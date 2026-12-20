@@ -97,6 +97,11 @@ claude-header{--claude-color:var(--ink);--claude-background:var(--surface);--cla
 /* Heute */
 .greet h1{font-size:clamp(28px,6vw,40px);line-height:1.05;margin-top:2px;text-wrap:balance}
 .greet p{color:var(--mute);margin-top:6px}
+.e-mini{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;color:var(--mute);margin-top:-6px}.e-mini b{color:var(--ink)}.e-mini>span{display:flex;align-items:center;gap:6px}.e-mini .bat{margin:0}
+/* Ansicht: Schriftgröße, gedämpfte Farben, weniger Bewegung */
+html.v-big .app,html.v-big #layer,html.v-big .focus{zoom:1.12}html.v-xl .app,html.v-xl #layer,html.v-xl .focus{zoom:1.25}
+html.v-soft .main,html.v-soft .nav,html.v-soft #layer .sheet,html.v-soft .focus,html.v-soft #bfab{filter:saturate(.45)}
+html.v-still *,html.v-still *::before,html.v-still *::after{animation:none!important;transition:none!important}html.v-still .pop,html.v-still .bit{display:none!important}
 .energy{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .energy button{padding:10px 4px;border-radius:14px;background:var(--surface);box-shadow:var(--shadow);font-weight:600;font-size:12.5px;display:flex;flex-direction:column;align-items:center;gap:6px;border:2px solid transparent}
 .energy button[aria-pressed="true"]{border-color:var(--ink)}
@@ -733,15 +738,16 @@ function todayView(){
   const eve=(hour()>=17||hour()<SH())&&done>0&&!dd.wrapped?eveningCard(done):'';
   return `<header class="greet"><div class="row" style="align-items:center"><span class="eyebrow grow">${esc(dateStr())}</span><button class="btn sm ghost" data-act="toomuch" style="margin-right:6px">Zu viel?</button><button class="avatar c${p.hue||0}" data-act="profile" aria-label="Profil und Einstellungen">${esc((p.name||'Ich').slice(0,1).toUpperCase())}</button></div>
       <h1>${hello()}${p.name?', '+esc(p.name):''}.</h1></header>
-    <section aria-label="Energie"><span class="lbl" style="margin-top:0">Wie viel Akku hast du gerade?</span>
-      <div class="energy">${[1,2,3,4].map(n=>`<button data-act="energy" data-id="${n}" aria-pressed="${e===n}">${bat(n)}${lab[n-1]}</button>`).join('')}</div></section>
+    ${e&&!G.eEdit?`<section aria-label="Energie" class="e-mini"><span>Akku heute: ${bat(e)} <b>${lab[e-1]}</b></span><button class="btn sm ghost" data-act="eedit">Ändern</button></section>`:`<section aria-label="Energie"><span class="lbl" style="margin-top:0">Wie viel Akku hast du gerade?</span>
+      <div class="energy">${[1,2,3,4].map(n=>`<button data-act="energy" data-id="${n}" aria-pressed="${e===n}">${bat(n)}${lab[n-1]}</button>`).join('')}</div></section>`}
     ${hero}
     ${eve}
-    ${buddyHome()}
+
+    ${tt.length?`<div class="h-sec calm-hide"><h2>Dein Tag</h2><div class="row" style="gap:8px">${G.sample&&open.length>0?`<button class="btn sm ai" data-act="aiplan">${ico('spark','s')}Tag planen</button>`:''}<button class="btn sm" data-act="capture">${ico('plus','s')}Neu</button></div></div><div class="tl calm-hide">${tl}</div>`:''}
+        ${buddyHome()}
     <section class="card stats c0 calm-hide"><div class="ring" style="--p:${pct}"><b class="mono">${pct}%</b></div>
       <div class="stack" style="gap:10px"><div><div class="eyebrow">Tagesziel</div><div style="font-weight:700;font-size:17px"><span class="mono">${dd.xp}</span> von ${p.goal||100} Punkten</div></div>
       <div><div class="bar c1" style="--p:${tt.length?Math.round(done/tt.length*100):0}"><i></i></div><div class="eyebrow" style="margin-top:6px">${done} von ${tt.length} Aufgaben</div></div></div></section>
-    ${tt.length?`<div class="h-sec calm-hide"><h2>Dein Tag</h2><div class="row" style="gap:8px">${G.sample&&open.length>0?`<button class="btn sm ai" data-act="aiplan">${ico('spark','s')}Tag planen</button>`:''}<button class="btn sm" data-act="capture">${ico('plus','s')}Neu</button></div></div><div class="tl calm-hide">${tl}</div>`:''}
     <div class="row calm-only" style="justify-content:center"><button class="btn" data-act="showtl">Ganzen Tag zeigen${tt.length?' ('+tt.length+')':''}</button></div>`;
 }
 
@@ -977,6 +983,7 @@ function profileSheet(first){
    <span class="lbl">Tagesziel in Punkten</span>${chipRow('goal',[50,100,150,250],p.goal||100)}
    <span class="lbl">Töne</span>${seg3('sound',[['1','An'],['0','Aus']],G.sound?'1':'0')}`}
    ${first?`<small style="color:var(--mute);display:block;margin-top:8px">Mehr brauchst du nicht. Farben, Töne und alles andere findest du später unter deinem Profil.</small>`:`<span class="lbl">Startbildschirm</span>${seg3('calm',[['0','Voll'],['1','Ruhig']],p.calm?1:0)}
+   <span class="lbl">Ansicht auf diesem Gerät</span>${viewHtml()}
    <span class="lbl">Spielelemente</span>${seg3('play',[['full','Voll'],['quiet','Leise'],['off','Aus']],p.play||'full')}
    ${G.sample?`<span class="lbl">Claudes Ton</span>${seg3('tone',[['soft','Sanft'],['direct','Direkt'],['fun','Locker']],p.tone||'soft')}`:''}
    <span class="lbl">Buddy</span><div class="chips"><button class="btn sm" data-act="bset">${buddyOn()?'Anpassen':'Einschalten'}</button>${buddyOn()?'<button class="btn sm" data-act="tour">Rundgang</button>':''}</div>
@@ -1377,6 +1384,18 @@ async function eveningSheet(){
   }
 }
 
+/* ---------- Ansicht (pro Gerät) ---------- */
+const VIEW_LS='wusel.view';
+const viewGet=()=>{try{return JSON.parse(localStorage.getItem(VIEW_LS)||'{}')}catch{return {}}};
+function applyView(){const v=viewGet(),h=document.documentElement;h.classList.toggle('v-big',v.size==='big');h.classList.toggle('v-xl',v.size==='xl');h.classList.toggle('v-soft',v.color==='soft');h.classList.toggle('v-still',v.motion==='still')}
+function setView(k,val){const v=viewGet();v[k]=val;try{localStorage.setItem(VIEW_LS,JSON.stringify(v))}catch{};applyView();
+  document.querySelectorAll(`[data-act="view"][data-k="${k}"]`).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===val)))}
+function viewHtml(){const v=viewGet(),seg=(k,items,cur)=>`<div class="seg">${items.map(([val,l])=>`<button data-act="view" data-k="${k}" data-v="${val}" aria-pressed="${cur===val}">${l}</button>`).join('')}</div>`;
+  return `<small style="color:var(--mute);display:block;margin:-2px 0 6px">Schrift</small>${seg('size',[['','Normal'],['big','Groß'],['xl','Sehr groß']],v.size||'')}
+   <small style="color:var(--mute);display:block;margin:8px 0 6px">Farben</small>${seg('color',[['','Bunt'],['soft','Gedämpft']],v.color||'')}
+   <small style="color:var(--mute);display:block;margin:8px 0 6px">Bewegung</small>${seg('motion',[['','Normal'],['still','Ganz ruhig']],v.motion||'')}
+   <small style="color:var(--mute);display:block;margin-top:6px">Gedämpft nimmt Farbe raus, Ganz ruhig schaltet Animationen und Konfetti ab.</small>`}
+applyView();
 /* ---------- Stil: jeder Mensch mit ADHS ist anders ---------- */
 const TONES={soft:'Dein Ton ist sanft, ruhig und ermutigend.',direct:'Dein Ton ist knapp, klar und direkt, ohne Floskeln und ohne Schönrederei, aber nie abwertend.',fun:'Dein Ton ist locker, humorvoll und verspielt, wie ein guter Kumpel, aber nie spöttisch.'};
 const toneRule=()=>TONES[prof().tone]||TONES.soft;
@@ -2676,7 +2695,9 @@ document.addEventListener('click',e=>{
     case 'rm':confirmRm(id);break;
     case 'rmok':del(id);G.open.delete(id);syncShared();closeSheet();render();toast('Gelöscht.');break;
     case 'skip':G.why=false;G.skip++;render();break;
-    case 'energy':mutProf(p=>{p.energy={day:dayKey(),lvl:+id}});G.skip=0;render();break;
+    case 'energy':mutProf(p=>{p.energy={day:dayKey(),lvl:+id}});G.skip=0;G.eEdit=false;render();break;
+    case 'eedit':G.eEdit=true;render();break;
+    case 'view':setView(el.dataset.k,el.dataset.v);break;
     case 'filter':G.filter=id;G.tab='tasks';render();break;
     case 'redeem':{const r=(prof().rewards||[]).find(x=>x.id===id);if(r&&bal()>=r.cost){mutProf(p=>{p.spent+=r.cost;p.redeemed=(p.redeemed||0)+1});burst(e.clientX,e.clientY,30);tone([784,988,1175],.12,.09);toast('Verdient. Genieß: '+r.name);render()}break}
     case 'rmreward':mutProf(p=>{p.rewards=p.rewards.filter(r=>r.id!==id)});render();break;
