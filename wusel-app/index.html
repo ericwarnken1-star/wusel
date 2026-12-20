@@ -4,7 +4,7 @@
 <style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
 <script src="config.js"></script><script src="supabase.js"></script><script src="shim.js"></script></head><body>
 <title>Wusel</title>
-<meta name="claude:search" content="Wusel ist eine Alltags-App für Erwachsene mit ADHS. Man kippt Gedanken in eine Aufgabenliste, zerlegt sie in Mini-Schritte, plant den Tag in Zeitblöcken, startet einen Time-Timer-Fokus mit schrumpfender Scheibe, sammelt XP und löst eigene Belohnungen ein. Claude sortiert Gedanken zu Aufgaben, plant den Tag, zerlegt Hürden in Mini-Schritte, coacht im Chat und schreibt einen Wochenrückblick. Ein Partner-Modus zeigt den Fortschritt eines zweiten Menschen und erlaubt gemeinsames Fokussieren. Ähnlich wie ein To-do-Planer, Pomodoro-Timer und Habit-Tracker in einem.">
+<meta name="claude:search" content="Wusel ist eine Alltags-App für Erwachsene mit ADHS. Man kippt Gedanken in eine Aufgabenliste, zerlegt sie in Mini-Schritte, plant den Tag in Zeitblöcken, startet einen Time-Timer-Fokus mit schrumpfender Scheibe, sammelt Punkte und löst eigene Belohnungen ein. Claude sortiert Gedanken zu Aufgaben, plant den Tag, zerlegt Hürden in Mini-Schritte, coacht im Chat und schreibt einen Wochenrückblick. Ein Partner-Modus zeigt den Fortschritt eines zweiten Menschen und erlaubt gemeinsames Fokussieren. Ähnlich wie ein To-do-Planer, Pomodoro-Timer und Habit-Tracker in einem.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="fonts.css">
 <style>
@@ -546,17 +546,17 @@ function levelUp(l){
   if(play()!=='full')return;
   tone([523,659,784,1047],.14,.1);
   const e=document.createElement('div');e.className='lvlup';
-  e.innerHTML=`<div><span class="eyebrow">Neues Level</span><b>${l}</b><h2>${esc(lvName(l))}</h2><button class="btn pri" style="margin-top:14px">Weiter</button></div>`;
+  e.innerHTML=`<div><span class="eyebrow">Neue Stufe</span><b>${l}</b><h2>${esc(lvName(l))}</h2><button class="btn pri" style="margin-top:14px">Weiter</button></div>`;
   e.onclick=()=>e.remove();document.body.append(e);burst(innerWidth/2,innerHeight/2,40);
 }
 
-/* ---------- XP und Aufgaben ---------- */
+/* ---------- XP (Punkte) und Aufgaben ---------- */
 function award(n,x,y){
   if(!n)return;
   const before=lvlOf(prof().xp);
   mutProf(p=>{p.xp=Math.max(0,p.xp+n)});
   mutDay(d=>{d.xp=Math.max(0,d.xp+n)});
-  if(n>0)pop('+'+n+' XP',x??innerWidth/2,y??innerHeight/2);
+  if(n>0)pop('+'+n+' Punkte',x??innerWidth/2,y??innerHeight/2);
   const after=lvlOf(prof().xp);
   if(after>before)setTimeout(()=>levelUp(after),500);
   mutProf(p=>{p.streakBest=Math.max(p.streakBest||0,streak())});
@@ -712,7 +712,7 @@ function todayView(){
     const ns=(nx.steps||[]).find(s=>!s.d);
     hero=`<section class="card now c${(nx.color||0)%5}" aria-label="Jetzt dran">
       <span class="eyebrow">Jetzt dran</span><h2>${esc(nx.title)}</h2>
-      <div class="meta"><span class="pill">${ico('clock','s')}${nx.mins} Min.</span>${nx.prio==='high'?'<span class="pill hi">Wichtig</span>':''}<span class="pill xpp">+${xpFor(nx)} XP</span></div>
+      <div class="meta"><span class="pill">${ico('clock','s')}${nx.mins} Min.</span>${nx.prio==='high'?'<span class="pill hi">Wichtig</span>':''}<span class="pill xpp">+${xpFor(nx)} Punkte</span></div>
       <div class="step">${ico('target')}<span>${ns?'Erster Schritt: '+esc(ns.t):'Fang einfach mit zwei Minuten an.'}</span></div>
       ${nx.iff?`<div class="step">${ico('bolt')}<span>${esc(iffText(nx))}</span></div>`:''}
       <div class="row" style="flex-wrap:wrap"><button class="btn pri big" data-act="focus" data-id="${nx.id}">${ico('play')}Los geht’s</button>
@@ -739,7 +739,7 @@ function todayView(){
     ${eve}
     ${buddyHome()}
     <section class="card stats c0 calm-hide"><div class="ring" style="--p:${pct}"><b class="mono">${pct}%</b></div>
-      <div class="stack" style="gap:10px"><div><div class="eyebrow">Tagesziel</div><div style="font-weight:700;font-size:17px"><span class="mono">${dd.xp}</span> von ${p.goal||100} XP</div></div>
+      <div class="stack" style="gap:10px"><div><div class="eyebrow">Tagesziel</div><div style="font-weight:700;font-size:17px"><span class="mono">${dd.xp}</span> von ${p.goal||100} Punkten</div></div>
       <div><div class="bar c1" style="--p:${tt.length?Math.round(done/tt.length*100):0}"><i></i></div><div class="eyebrow" style="margin-top:6px">${done} von ${tt.length} Aufgaben</div></div></div></section>
     ${tt.length?`<div class="h-sec calm-hide"><h2>Dein Tag</h2><div class="row" style="gap:8px">${G.sample&&open.length>0?`<button class="btn sm ai" data-act="aiplan">${ico('spark','s')}Tag planen</button>`:''}<button class="btn sm" data-act="capture">${ico('plus','s')}Neu</button></div></div><div class="tl calm-hide">${tl}</div>`:''}
     <div class="row calm-only" style="justify-content:center"><button class="btn" data-act="showtl">Ganzen Tag zeigen${tt.length?' ('+tt.length+')':''}</button></div>`;
@@ -764,7 +764,7 @@ const BADGES=[
  {n:'Drei am Stück',d:'3 Tage in Folge aktiv',ic:'flame',c:3,cur:p=>p.streakBest||0,max:3},
  {n:'Frühstarter',d:'Etwas vor 9 Uhr abhaken',ic:'sunrise',c:4,cur:p=>p.stats.early,max:1},
  {n:'Gedankenparker',d:'5 Ablenkungen parken',ic:'park',c:1,cur:p=>p.stats.parked,max:5},
- {n:'Level 5',d:'Level 5 erreichen',ic:'bolt',c:0,cur:p=>lvlOf(p.xp),max:5},
+ {n:'Stufe 5',d:'Stufe 5 erreichen',ic:'bolt',c:0,cur:p=>lvlOf(p.xp),max:5},
  {n:'Teamplayer',d:'3 Aufmunterungen senden',ic:'heart',c:2,cur:p=>p.stats.cheers,max:3}];
 
 function rewardsView(){
@@ -772,15 +772,15 @@ function rewardsView(){
   const days=[];for(let i=6;i>=0;i--){const d=nowD();d.setDate(d.getDate()-i);const x=(G.items.get('d_'+dayKey(d))||{xp:0}).xp;days.push({l:['So','Mo','Di','Mi','Do','Fr','Sa'][d.getDay()],h:x>=(p.goal||100)?3:x>=(p.goal||100)/2?2:x>0?1:0,t:i===0})}
   const rws=(p.rewards||[]).slice().sort((a,b)=>a.cost-b.cost);
   return `<header class="greet"><span class="eyebrow">Dopamin-Menü</span><h1>Belohnungen</h1></header>${buddyShopCard()}
-    <section class="card lvl"><div class="lvl-n">${l}</div><div class="stack" style="gap:8px"><div><div class="eyebrow">Level ${l}</div><h2 style="font-size:24px">${esc(lvName(l))}</h2></div>
-      <div class="bar c0" style="--p:${pct}"><i></i></div><div class="eyebrow">noch <span class="mono">${hi-p.xp}</span> XP bis Level ${l+1}</div></div></section>
+    <section class="card lvl"><div class="lvl-n">${l}</div><div class="stack" style="gap:8px"><div><div class="eyebrow">Stufe ${l}</div><h2 style="font-size:24px">${esc(lvName(l))}</h2></div>
+      <div class="bar c0" style="--p:${pct}"><i></i></div><div class="eyebrow">noch <span class="mono">${hi-p.xp}</span> Punkte bis Stufe ${l+1}</div></div></section>
     ${weekChart()}
     <section class="card streak-card"><div class="row" style="align-items:flex-end;justify-content:space-between;margin-bottom:14px"><div><div class="eyebrow">Serie</div><div class="streak">${ico('flame')}${s}</div></div>
       <div style="text-align:right;color:var(--mute);font-size:13px;max-width:190px">${s?'Ein freier Tag pro Woche unterbricht deine Serie nicht. Kein Druck.':'Heute etwas abhaken startet deine Serie.'}</div></div>
       <div class="week">${days.map(d=>`<div class="h${d.h} ${d.t?'today':''}">${d.l}</div>`).join('')}</div></section>
     ${G.sample?`<button class="btn ai" data-act="review">${ico('spark','s')}Wochenrückblick mit Claude</button>`:''}
-    <div class="h-sec"><h2>Dein Belohnungs-Menü</h2><span class="mono" style="font-weight:500">${bal()} XP frei</span></div>
-    ${rws.length?rws.map(r=>`<div class="rw"><div class="grow"><b>${esc(r.name)}</b><div class="price" style="color:var(--mute)">${r.cost} XP</div></div>
+    <div class="h-sec"><h2>Dein Belohnungs-Menü</h2><span class="mono" style="font-weight:500">${bal()} Punkte frei</span></div>
+    ${rws.length?rws.map(r=>`<div class="rw"><div class="grow"><b>${esc(r.name)}</b><div class="price" style="color:var(--mute)">${r.cost} Punkte</div></div>
       <button class="btn sm ${bal()>=r.cost?'pri':''}" data-act="redeem" data-id="${r.id}" ${bal()>=r.cost?'':'disabled'}>Einlösen</button>
       <button class="btn sm ghost" data-act="rmreward" data-id="${r.id}" aria-label="${esc(r.name)} entfernen">${ico('x','s')}</button></div>`).join(''):'<div class="card empty"><b>Noch nichts auf der Karte.</b>Schreib auf, worauf du dich freust.</div>'}
     <button class="btn" data-act="addreward">${ico('plus','s')}Eigene Belohnung hinzufügen</button>
@@ -799,15 +799,15 @@ function partnerView(){
     const others=[...G.people].filter(([id])=>id!==G.uid);
     main=`<div class="card stack"><h2 style="font-size:21px">Partner verbinden</h2>
       <p style="color:var(--mute)">Teile diese App über den Teilen-Knopf oben rechts. Gib deinem Partner Rechte zum Mitbearbeiten. Sobald er sie öffnet und seinen Namen setzt, taucht er hier auf.</p>
-      ${others.length?`<div class="stack" style="gap:8px">${others.map(([id,o])=>`<button class="rw" data-act="pick" data-id="${esc(id)}" style="text-align:left"><span class="avatar c${(o.hue||0)%5}">${esc((o.name||'?').slice(0,1).toUpperCase())}</span><span class="grow"><b>${esc(o.name||'Jemand')}</b><br><small style="color:var(--mute)">Level ${o.level||1}</small></span><span class="btn sm pri">Verbinden</span></button>`).join('')}</div>`:'<div class="banner">Noch niemand sonst hier. Das aktualisiert sich von selbst.</div>'}
+      ${others.length?`<div class="stack" style="gap:8px">${others.map(([id,o])=>`<button class="rw" data-act="pick" data-id="${esc(id)}" style="text-align:left"><span class="avatar c${(o.hue||0)%5}">${esc((o.name||'?').slice(0,1).toUpperCase())}</span><span class="grow"><b>${esc(o.name||'Jemand')}</b><br><small style="color:var(--mute)">Stufe ${o.level||1}</small></span><span class="btn sm pri">Verbinden</span></button>`).join('')}</div>`:'<div class="banner">Noch niemand sonst hier. Das aktualisiert sich von selbst.</div>'}
       <button class="btn" data-act="demo">Demo mit Sarah ansehen</button></div>`;
   }else{
     const today=partner.day===dayKey(),pd=today?partner.done:0,pt=today?partner.total:0,focusing=partner.focusUntil>Date.now(),mine=myPublic();
     const left=focusing?Math.ceil((partner.focusUntil-Date.now())/60000):0;
     const status=focusing?`<span class="live f"><i></i>Im Fokus, noch ${left} Min.</span>`:`<span class="live o"><i></i>${esc(ago(partner.at||0))}</span>`;
     main=`<section class="card stack c${(partner.hue||0)%5}">
-      <div class="row"><span class="avatar">${esc((partner.name||'?').slice(0,1).toUpperCase())}</span><div class="grow"><h2 style="font-size:22px">${esc(partner.name||'Partner')}</h2><div class="eyebrow">Level ${partner.level||1} · Serie ${partner.streak||0}</div></div>${status}</div>
-      <div class="stats"><div class="ring" style="--p:${pt?Math.round(pd/pt*100):0}"><b class="mono">${pd}/${pt}</b></div><div><div class="eyebrow">Heute</div><div style="font-weight:700;font-size:17px"><span class="mono">${today?partner.xp:0}</span> XP</div><div style="color:var(--mute);font-size:13px">${today?'Aufgaben erledigt':'Heute noch nicht gestartet'}</div></div></div>
+      <div class="row"><span class="avatar">${esc((partner.name||'?').slice(0,1).toUpperCase())}</span><div class="grow"><h2 style="font-size:22px">${esc(partner.name||'Partner')}</h2><div class="eyebrow">Stufe ${partner.level||1} · Serie ${partner.streak||0}</div></div>${status}</div>
+      <div class="stats"><div class="ring" style="--p:${pt?Math.round(pd/pt*100):0}"><b class="mono">${pd}/${pt}</b></div><div><div class="eyebrow">Heute</div><div style="font-weight:700;font-size:17px"><span class="mono">${today?partner.xp:0}</span> Punkte</div><div style="color:var(--mute);font-size:13px">${today?'Aufgaben erledigt':'Heute noch nicht gestartet'}</div></div></div>
       ${focusing?`<button class="btn pri big" data-act="join" data-id="${partner.focusUntil}">${ico('users')}Mitfokussieren, ${left} Min.</button>`:''}
     </section>
     <section class="card stack"><div class="eyebrow">Gemeinsam heute</div>
@@ -820,7 +820,7 @@ function partnerView(){
   const feed=G.cheers.slice().sort((a,b)=>b.at-a.at).slice(0,8);
   return `<header class="greet"><span class="eyebrow">Body-Doubling</span><h1>Zu zweit</h1><p>Ihr seht nur Fortschritt. Aufgabentitel bleiben bei dir.</p></header>${main}
     ${feed.length?`<div class="h-sec"><h2>Für dich</h2></div><div class="stack" style="gap:8px">${feed.map(c=>`<div class="cheer ${G.cheersFresh.has(c.id)?'new':''}">${ico('heart')}<div class="grow"><b>${esc(c.name||'Jemand')}</b>: ${esc(c.text)}<div class="eyebrow">${esc(ago(c.at))}</div></div></div>`).join('')}</div>`:''}
-    ${can?`<section class="card stack"><div class="row"><div class="grow"><b>Meinen Fortschritt teilen</b><div style="color:var(--mute);font-size:13px">Name, Level, Serie, erledigte Anzahl und Fokus-Status.</div></div></div>
+    ${can?`<section class="card stack"><div class="row"><div class="grow"><b>Meinen Fortschritt teilen</b><div style="color:var(--mute);font-size:13px">Name, Stufe, Serie, erledigte Anzahl und Fokus-Status.</div></div></div>
       <div class="seg"><button data-act="share" data-id="1" aria-pressed="${p.share!==false}">An</button><button data-act="share" data-id="0" aria-pressed="${p.share===false}">Aus</button></div></section>`:''}`;
 }
 
@@ -958,13 +958,13 @@ function editSave(){
 }
 function confirmRm(id){
   const t=G.items.get(id);if(!t)return;
-  sheet(`<h2>Aufgabe löschen?</h2><p style="color:var(--mute)">„${esc(t.title)}“ verschwindet für immer. Schon erhaltene XP bleiben.</p>
+  sheet(`<h2>Aufgabe löschen?</h2><p style="color:var(--mute)">„${esc(t.title)}“ verschwindet für immer. Schon erhaltene Punkte bleiben.</p>
    <div class="row" style="margin-top:18px"><button class="btn grow" data-act="close">Behalten</button><button class="btn ink grow" data-act="rmok" data-id="${id}">Löschen</button></div>`);
 }
 function rewardSheet(){
   G.form={cost:100};
   sheet(`<h2>Neue Belohnung</h2><label class="lbl" for="r-n" style="margin-top:0">Worauf freust du dich?</label><input class="inp" id="r-n" placeholder="z. B. Eine Stunde Gaming" maxlength="60">
-   <span class="lbl">Preis in XP</span>${chipRow('cost',[40,100,200,400,800],100)}
+   <span class="lbl">Preis in Punkten</span>${chipRow('cost',[40,100,200,400,800],100)}
    <div class="row" style="margin-top:20px"><button class="btn" data-act="close">Abbrechen</button><button class="btn pri grow" data-act="rwsave">Hinzufügen</button></div>`);
 }
 const HUES=['--red','--blue','--mint','--sun','--lilac'];
@@ -974,7 +974,7 @@ function profileSheet(first){
    ${first?'<p style="color:var(--mute);margin-bottom:6px">Eine Sache nach der anderen. Ohne Strafpunkte, ohne Schuldgefühl.</p>':''}
    <label class="lbl" for="p-n">Wie sollen wir dich nennen?</label><input class="inp" id="p-n" value="${esc(p.name)}" maxlength="24" placeholder="Dein Name">
    ${first?'':`<span class="lbl">Deine Farbe</span><div class="chips" data-grp="hue">${HUES.map((h,i)=>`<button class="avatar c${i}" style="width:44px;height:44px;box-shadow:${i===(p.hue||0)?'0 0 0 3px var(--surface),0 0 0 6px var(--ink)':'none'}" data-act="hue" data-v="${i}" aria-label="Farbe ${i+1}"></button>`).join('')}</div>
-   <span class="lbl">Tagesziel in Punkten (XP)</span>${chipRow('goal',[50,100,150,250],p.goal||100)}
+   <span class="lbl">Tagesziel in Punkten</span>${chipRow('goal',[50,100,150,250],p.goal||100)}
    <span class="lbl">Töne</span>${seg3('sound',[['1','An'],['0','Aus']],G.sound?'1':'0')}`}
    ${first?`<small style="color:var(--mute);display:block;margin-top:8px">Mehr brauchst du nicht. Farben, Töne und alles andere findest du später unter deinem Profil.</small>`:`<span class="lbl">Startbildschirm</span>${seg3('calm',[['0','Voll'],['1','Ruhig']],p.calm?1:0)}
    <span class="lbl">Spielelemente</span>${seg3('play',[['full','Voll'],['quiet','Leise'],['off','Aus']],p.play||'full')}
@@ -1231,11 +1231,11 @@ function coachTeaser(){
 async function aiReview(){
   const rows=[];
   for(let i=6;i>=0;i--){const d=nowD();d.setDate(d.getDate()-i);const r=dayRec(dayKey(d));
-    rows.push(`${new Intl.DateTimeFormat('de-DE',{weekday:'short',day:'numeric',month:'numeric'}).format(d)}: ${r.xp} XP, ${r.done} Aufgaben, ${r.focus||0} Min. Fokus`)}
+    rows.push(`${new Intl.DateTimeFormat('de-DE',{weekday:'short',day:'numeric',month:'numeric'}).format(d)}: ${r.xp} Punkte, ${r.done} Aufgaben, ${r.focus||0} Min. Fokus`)}
   sheet(`<h2>Wochenrückblick</h2><div id="rv" class="ai-wait"><span class="dotsp"></span><p>Claude schaut sich deine Woche an …</p></div><div class="row" style="margin-top:18px"><button class="btn grow" data-act="close">Schließen</button></div>`);
   const ctl=newCtl();
   try{
-    await G.sample(`Du bist ein freundlicher Coach für Menschen mit ADHS. Hier sind die letzten sieben Tage der Person (Tagesziel ${prof().goal||100} XP, aktuelle Serie ${streak()} Tage):\n${rows.join('\n')}\n\nSchreibe einen kurzen Rückblick auf Deutsch, höchstens 90 Wörter, ohne Markdown und ohne Listen: eine Sache, die gut lief, ein Muster, das dir auffällt, und ein konkreter kleiner Vorschlag für die nächste Woche. Kein Tadel, keine Schuldgefühle. ${toneRule()} Gibt es kaum Daten, sag das freundlich und mach einen leichten Startvorschlag.`,
+    await G.sample(`Du bist ein freundlicher Coach für Menschen mit ADHS. Hier sind die letzten sieben Tage der Person (Tagesziel ${prof().goal||100} Punkte, aktuelle Serie ${streak()} Tage):\n${rows.join('\n')}\n\nSchreibe einen kurzen Rückblick auf Deutsch, höchstens 90 Wörter, ohne Markdown und ohne Listen: eine Sache, die gut lief, ein Muster, das dir auffällt, und ein konkreter kleiner Vorschlag für die nächste Woche. Kein Tadel, keine Schuldgefühle. ${toneRule()} Gibt es kaum Daten, sag das freundlich und mach einen leichten Startvorschlag.`,
       {modelTier:'default',cache:false,signal:ctl.signal,onText:({text})=>{const el=$('#rv');if(el){el.className='';el.style.whiteSpace='pre-wrap';el.style.fontSize='16px';el.textContent=text}}});
   }catch(e){
     if(e&&e.code==='cancelled')return;
@@ -1360,7 +1360,7 @@ const staticWrap=(n,o)=>(n>=5?'Das war ein voller Tag. Du hast viel bewegt. Lass
 async function eveningSheet(){
   const p=prof(),dd=dayRec(dayKey()),tt=todayTasks(),done=tt.filter(t=>t.done),open=tt.length-done.length;
   sheet(`<h2>Tag abschließen</h2>
-   <div class="ev-stats"><div><b class="mono">${done.length}</b><span>erledigt</span></div><div><b class="mono">${dd.xp}</b><span>XP</span></div><div><b class="mono">${dd.focus||0}</b><span>Min. Fokus</span></div></div>
+   <div class="ev-stats"><div><b class="mono">${done.length}</b><span>erledigt</span></div><div><b class="mono">${dd.xp}</b><span>Punkte</span></div><div><b class="mono">${dd.focus||0}</b><span>Min. Fokus</span></div></div>
    <p id="ev-t" class="ev-t" aria-live="polite">${esc(staticWrap(done.length,open))}</p>
    <div class="row" style="margin-top:18px"><button class="btn pri grow" data-act="close">Gute Nacht</button></div>`);
   mutDay(d=>{d.wrapped=true});render();
@@ -1925,7 +1925,7 @@ function openHub(t){
   G.swap=false;
 }
 function reSheet(fn){const s=$('#layer .sheet'),y=s?s.scrollTop:0;G.swap=!!s;fn();G.swap=false;const n=$('#layer .sheet');if(n)n.scrollTop=y}
-const balChip=()=>play()==='off'?'<span class="xpbal">Alles frei</span>':`<span class="xpbal">${ico('star','s')}${bal()} XP</span>`;
+const balChip=()=>play()==='off'?'<span class="xpbal">Alles frei</span>':`<span class="xpbal">${ico('star','s')}${bal()} Punkte</span>`;
 function openHome(){
   const b=bud(),R=roomOf(b),nx=pickNext();
   const mine=ROOM.filter(it=>it.p>0&&owns(b,it.id));
@@ -1933,17 +1933,17 @@ function openHome(){
    <div class="room">${roomSvg(b)}<div class="bub room-bub" aria-live="polite">${esc(bLine(bCat(),{t:nx?nx.title:''}))}</div></div>
    <div class="row" style="justify-content:space-between;align-items:center;margin-top:12px">${balChip()}<button class="btn sm pri" data-act="hub" data-t="shop">Laden öffnen</button></div>
    ${mine.length?`<span class="lbl">Deine Sachen (antippen zum Aufstellen oder Wegräumen)</span><div class="chips">${mine.map(it=>`<button class="chip" data-act="buse" data-id="${it.id}" aria-pressed="${R[it.slot]===it.id}">${esc(it.n)}</button>`).join('')}</div>`
-     :`<p style="color:var(--mute);font-size:14px;margin-top:12px">Noch ziemlich leer hier. ${play()==='off'?'Im Laden ist alles frei.':'Mit XP aus erledigten Aufgaben kannst du im Laden Möbel, Technik, Spielzeug und Kleidung holen.'}</p>`}`);
+     :`<p style="color:var(--mute);font-size:14px;margin-top:12px">Noch ziemlich leer hier. ${play()==='off'?'Im Laden ist alles frei.':'Mit Punkten aus erledigten Aufgaben kannst du im Laden Möbel, Technik, Spielzeug und Kleidung holen.'}</p>`}`);
 }
 function openShop(cat){
   const b=bud();G.shopCat=cat;const items=SHOP.filter(i=>i.cat===cat);
   sheet(`${hubHead('shop')}
-   <div class="row" style="justify-content:space-between;align-items:center;margin:12px 0 4px">${balChip()}<small style="color:var(--mute)">${play()==='off'?'Spielelemente sind aus, darum ist alles frei.':'XP bekommst du für Erledigtes.'}</small></div>
+   <div class="row" style="justify-content:space-between;align-items:center;margin:12px 0 4px">${balChip()}<small style="color:var(--mute)">${play()==='off'?'Spielelemente sind aus, darum ist alles frei.':'Punkte bekommst du für Erledigtes.'}</small></div>
    <div class="chips">${SHOP_CATS.map(([k,l])=>`<button class="chip" data-act="bshopcat" data-c="${k}" aria-pressed="${k===cat}">${l}</button>`).join('')}</div>
    <div class="shop">${items.map(it=>{
      const own=owns(b,it.id),on=isOn(b,it),pr=price(it),poor=!own&&bal()<pr;
      const lab=own?(on?(canOff(it)?'Ablegen':'Aktiv'):(it.cat==='look'?'Anziehen':'Aufstellen')):'Kaufen';
-     return `<div class="si${on?' on':''}"><div class="si-p">${itemPrev(b,it)}</div><b>${esc(it.n)}</b><small>${own?(on?'In Benutzung':'Gehört dir'):pr+' XP'}</small>
+     return `<div class="si${on?' on':''}"><div class="si-p">${itemPrev(b,it)}</div><b>${esc(it.n)}</b><small>${own?(on?'In Benutzung':'Gehört dir'):pr+' Punkte'}</small>
        <button class="btn sm${own?'':' pri'}" data-act="${own?'buse':'bbuy'}" data-id="${it.id}"${poor?' aria-disabled="true"':''}${own&&on&&!canOff(it)?' disabled':''}>${lab}</button></div>`}).join('')}</div>`);
 }
 const isOn=(b,it)=>it.cat==='look'?wearOf(b)[it.slot]===it.id:roomOf(b)[it.slot]===it.id;
@@ -1956,7 +1956,7 @@ function bBuy(id){
   const b=bud(),it=SHOPI[id];if(!b||!it)return;
   if(owns(b,id))return bUse(id);
   const pr=price(it);
-  if(bal()<pr){toast(`Dafür fehlen dir noch ${pr-bal()} XP. Eine erledigte Aufgabe bringt dich näher ran.`);return}
+  if(bal()<pr){toast(`Dafür fehlen dir noch ${pr-bal()} Punkte. Eine erledigte Aufgabe bringt dich näher ran.`);return}
   mutProf(p=>{p.spent=(p.spent||0)+pr;p.buddy.own=[...new Set([...(p.buddy.own||[]),id])];bEquip(p.buddy,it)});
   toast(`${it.n} gehört jetzt ${bud().name}.`);burstMaybe();
   reSheet(()=>openShop(it.cat));
@@ -1972,7 +1972,7 @@ function bUse(id){
 }
 function buddyShopCard(){
   if(!buddyOn()||play()==='off')return '';const b=bud();
-  return `<section class="card b-shopcard"><div class="mini-room">${roomSvg(b)}</div><div class="grow"><b>${esc(b.name)}s Zuhause</b><p style="color:var(--mute);font-size:14px;margin:4px 0 10px">Hol mit deinen XP Kleidung, Möbel, Technik und Spielzeug.</p><button class="btn sm pri" data-act="hub" data-t="shop">Zum Laden</button> <button class="btn sm" data-act="hub" data-t="home">Ansehen</button></div></section>`;
+  return `<section class="card b-shopcard"><div class="mini-room">${roomSvg(b)}</div><div class="grow"><b>${esc(b.name)}s Zuhause</b><p style="color:var(--mute);font-size:14px;margin:4px 0 10px">Hol mit deinen Punkten Kleidung, Möbel, Technik und Spielzeug.</p><button class="btn sm pri" data-act="hub" data-t="shop">Zum Laden</button> <button class="btn sm" data-act="hub" data-t="home">Ansehen</button></div></section>`;
 }
 
 /* Aussehen und Charakter */
@@ -2022,7 +2022,7 @@ function buddySetup(first){
      <span class="lbl">Ohrringe</span>${bOpts('ear',[[0,'Aus'],[1,'An']])}<span class="lbl">Bart</span>${bOpts('beard',ix(BEARDS))}<span class="lbl">Brille</span>${bOpts('glasses',ix(GLASSES))}`)}
    ${sec('Haare',`<span class="lbl">Frisur</span>${bOpts('hs',ix(HS))}<span class="lbl">Haarfarbe</span>${bCol('hair',HAIRP,'Haarfarbe')}`)}
    ${sec('Körper',`<span class="lbl">Figur</span>${bOpts('build',ix(BUILDS))}<span class="lbl">Größe</span>${bOpts('height',ix(HEIGHTS))}<span class="lbl">Schultern</span>${bOpts('sh',ix(SIZES3))}<span class="lbl">Hüfte</span>${bOpts('hip',ix(SIZES3))}`)}
-   ${sec('Kleidung',WEAR_SLOTS.map(([s,l])=>`<span class="lbl">${l}</span>${bOpts('w_'+s,wearOpts(s))}${['top','bot','shoes'].includes(s)?bCol('c_'+s,CLOTHP,l+' Farbe'):''}${s==='top'?`<span class="lbl">Muster</span>${bOpts('c_pat',[[0,'Uni'],[1,'Streifen'],[2,'Karo']])}`:''}`).join('')+(play()==='off'?'':`<p style="color:var(--mute);font-size:13px;margin-top:10px">Mehr Kleidung gibt es im Laden, für XP.</p>`))}
+   ${sec('Kleidung',WEAR_SLOTS.map(([s,l])=>`<span class="lbl">${l}</span>${bOpts('w_'+s,wearOpts(s))}${['top','bot','shoes'].includes(s)?bCol('c_'+s,CLOTHP,l+' Farbe'):''}${s==='top'?`<span class="lbl">Muster</span>${bOpts('c_pat',[[0,'Uni'],[1,'Streifen'],[2,'Karo']])}`:''}`).join('')+(play()==='off'?'':`<p style="color:var(--mute);font-size:13px;margin-top:10px">Mehr Kleidung gibt es im Laden, für Punkte.</p>`))}
    ${sec('Stimme und Verhalten',`${G.tts?`<span class="lbl">Stimme zum Vorlesen</span>${bOpts('voice',VOICE_N)}<div class="chips" style="margin-top:8px"><button class="btn sm" data-act="bvoice">${ico('vol','s')}Probe hören</button></div>`:''}
      ${G.tts?`<span class="lbl">Antworten automatisch vorlesen</span>${bOpts('talk',[['0','Aus'],['1','An']])}`:''}
      <span class="lbl">Aufgaben aus dem Gespräch</span>${bOpts('auto',[['0','Erst fragen'],['1','Direkt eintragen']])}
@@ -2508,9 +2508,9 @@ function tourSteps(){
   if(!calm)S.push({tab:'today',sel:'.tl,.h-sec',t:'Das ist dein Tag als Zeitleiste. Du siehst, was wann dran ist, und wann der nächste Termin wartet.'});
   S.push({tab:'tasks',sel:'.seg',t:'Hier liegt alles: Heute, Später und Erledigt. Später ist dein Parkplatz. Nichts geht verloren.'});
   S.push({tab:'tasks',sel:'[data-act=routine]',t:'Für Dinge, die immer wiederkommen, legst du eine Routine an, zum Beispiel Morgenroutine oder Abendroutine.'});
-  if(p.play!=='off')S.push({tab:'rewards',sel:'#view > :nth-child(2)',t:'Für Erledigtes gibt es XP. Davon holst du dir Belohnungen, die du dir selbst ausdenkst. Magst du das nicht? Dann schalte es in den Einstellungen ganz aus.'});
+  if(p.play!=='off')S.push({tab:'rewards',sel:'#view > :nth-child(2)',t:'Für Erledigtes gibt es Punkte. Davon holst du dir Belohnungen, die du dir selbst ausdenkst. Magst du das nicht? Dann schalte es in den Einstellungen ganz aus.'});
   S.push({tab:'partner',sel:'#view > :nth-child(2)',t:'Hier kannst du mit einer Person zusammenarbeiten: Fortschritt teilen, Aufmunterungen schicken, gemeinsam fokussieren. Nur wenn du magst.'});
-  S.push({tab:'today',sel:'.card.buddy .avbtn',t:'Das bin ich. Tipp mich an, dann reden wir. Unter „Zuhause“ siehst du meine Wohnung, die du mit XP einrichten kannst, und unter „Aussehen“ gestaltest du mich von Kopf bis Fuß.'});
+  S.push({tab:'today',sel:'.card.buddy .avbtn',t:'Das bin ich. Tipp mich an, dann reden wir. Unter „Zuhause“ siehst du meine Wohnung, die du mit Punkten einrichten kannst, und unter „Aussehen“ gestaltest du mich von Kopf bis Fuß.'});
   S.push({tab:'today',sel:'.avatar[data-act=profile]',t:'Hier stellst du alles ein: Töne, Ruhe-Modus, Spielelemente, Tagesbeginn. ADHS ist bei jedem anders, also mach es so, wie es für dich passt. Auch mich kannst du hier anpassen.'});
   S.push({tab:'today',sel:null,k:'outro'});
   return S;
