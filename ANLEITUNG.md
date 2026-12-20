@@ -1,3 +1,7 @@
+## Neue Versionen online stellen (GitHub)
+
+Der Code liegt im privaten GitHub-Speicher `ericwarnken1-star/wusel`. Ist Netlify mit diesem Speicher verbunden, geht jede Änderung automatisch online. Die Datei `netlify.toml` sagt Netlify, dass der Ordner `wusel-app` veröffentlicht wird, ein Build ist nicht nötig.
+
 # Wusel betreiben
 
 Ordner:
