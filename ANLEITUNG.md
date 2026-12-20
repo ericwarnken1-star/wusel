@@ -1,0 +1,38 @@
+# Wusel betreiben
+
+Ordner:
+- `wusel-app/` ist die fertige Web-App (App, Verwaltung, Rechtstexte). Diesen Ordner lädst du hoch.
+- `supabase/` enthält die Datenbank-Einrichtung (SQL) und den Quelltext der Server-Funktionen. Die drei Funktionen (`fokus-ai`, `fokus-stripe`, `fokus-cancel`) sind in deinem Supabase-Projekt „ElPatronINK“ schon installiert.
+
+Alle Wusel-Tabellen (intern weiter fokus_) beginnen mit `fokus_`. Die Tabellen von ElPatronINK werden nicht angefasst.
+
+## Einmalig einrichten (ca. 20 Minuten)
+
+1. **Datenbank anlegen:** supabase.com → Projekt ElPatronINK → SQL Editor → Inhalt von `supabase/fokus.sql` einfügen → Run. Danach dasselbe mit `supabase/fokus_zugang.sql`.
+   (Ich konnte das nicht selbst ausführen: Die Verbindung meldete „password authentication failed“ für die Datenbank.)
+2. **KI-Schlüssel:** console.anthropic.com → API Keys → neuen Schlüssel anlegen. Dort am besten auch ein monatliches Ausgabelimit setzen. Dann in Supabase: Edge Functions → Secrets → `ANTHROPIC_API_KEY` = dein Schlüssel.
+3. **Hochladen:** app.netlify.com/drop öffnen und den Ordner `wusel-app` hineinziehen. Du bekommst eine Adresse wie `https://wusel.netlify.app`. Unter „Site configuration“ kannst du den Namen ändern oder später eine eigene Domain verbinden.
+4. **Adresse bei Supabase eintragen:** Authentication → URL Configuration → Site URL = deine Netlify-Adresse, und dieselbe Adresse unter Redirect URLs hinzufügen. Sonst führen die Bestätigungs-Mails ins Leere.
+5. **Konto anlegen:** Deine Adresse öffnen, registrieren, Mail bestätigen.
+6. **Admin werden:** Im SQL Editor ausführen (deine E-Mail einsetzen):
+   `insert into public.fokus_admins(uid) select id from auth.users where lower(email)=lower('DEINE@EMAIL.DE');`
+- **Anleitung fürs Handy:** `https://deine-adresse/installieren.html`.
+- **Preisseite:** `https://deine-adresse/preise.html` zeigt die aktiven Pakete aus der Verwaltung, auch ohne Anmeldung.
+7. **Verwaltung:** `https://deine-adresse/admin.html`. Dort schaltest du neue Konten frei, vergibst Zugänge und bearbeitest Pakete.
+
+Aufs Handy: Adresse im Handy-Browser öffnen → Teilen → „Zum Home-Bildschirm“.
+
+## Später: Verkauf starten
+
+1. Gewerbe anmelden.
+2. In der Verwaltung unter „Gewerbe“ deine Daten eintragen. Impressum, Datenschutz und AGB füllen sich damit automatisch. Lass die Texte trotzdem prüfen (Anwalt oder Dienst wie eRecht24), vor allem wegen Gesundheitsdaten und Widerrufsrecht. In der Datenschutzerklärung den Hosting-Anbieter (z. B. Netlify) eintragen: Datei `wusel-app/datenschutz.html`, Platzhalter in eckigen Klammern.
+3. Stripe-Konto anlegen (stripe.com). Pro Paket einen **Payment Link** mit wiederkehrender Zahlung erstellen, als Weiterleitung nach der Zahlung deine App-Adresse eintragen. Den Link in der Verwaltung beim Paket einfügen.
+4. In Stripe unter Entwickler → Webhooks den Endpunkt aus der Verwaltung (Seite „Start“) anlegen, Ereignisse: `checkout.session.completed`, `invoice.paid`, `customer.subscription.deleted`. Das Signing Secret in Supabase als Secret `STRIPE_WEBHOOK_SECRET` speichern, den geheimen Stripe-Schlüssel als `STRIPE_SECRET_KEY` (für den Kündigungsknopf).
+5. In der Verwaltung das Häkchen „Rechtstexte geprüft“ setzen und **Verkauf starten**.
+
+## Gut zu wissen
+
+- **Supabase kostenlos:** Projekte im kostenlosen Tarif werden nach einer Woche ohne Nutzung pausiert, und die eingebauten Mails sind auf wenige pro Stunde begrenzt. Für den echten Verkauf: Supabase Pro und unter Authentication → SMTP einen eigenen Mail-Versand (z. B. Brevo, Postmark) eintragen.
+- **KI-Kosten:** Jede KI-Anfrage kostet dich einen kleinen Betrag bei Anthropic. Die Tageslimits pro Paket schützen dich. Behalte die Zahlen in der Anthropic-Konsole und den KI-Zähler in der Verwaltung im Blick.
+- **Grenzen des Buddys:** Flirten höchstens „Frech“, nur nach Bestätigung 18+, nichts Sexuelles. Das ist auch für die App-Stores und die Nutzungsrichtlinien von Anthropic wichtig.
+- Wusel ist kein Medizinprodukt. Werbe nicht mit Heilversprechen (z. B. „hilft gegen ADHS“), sonst kann die App als Medizinprodukt gelten.

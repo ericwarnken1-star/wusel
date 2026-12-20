@@ -1,0 +1,9 @@
+# Netlify: veröffentlicht den Ordner wusel-app, kein Build nötig
+[build]
+  publish = "wusel-app"
+  command = ""
+
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"

@@ -1,0 +1,61 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Preise – Wusel</title><link rel="icon" href="icon-192.png">
+<meta name="description" content="Pakete und Preise von Wusel, der Alltagshilfe für Menschen mit ADHS.">
+<style>:root{color-scheme:light dark;--bg:light-dark(#f7f6fb,#14141c);--card:light-dark(#fff,#1e1e2a);--line:light-dark(#e2e2ec,#3a3a4c);--ink:light-dark(#17171f,#f2f2f6);--mute:light-dark(#5c5c70,#a9a9bd);--acc:#e84a4a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:32px max(16px,env(safe-area-inset-left)) 64px}nav{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;margin-bottom:28px}a{color:inherit}
+h1{font-size:clamp(30px,6vw,44px);line-height:1.08;margin:0 0 10px}.lead{color:var(--mute);max-width:620px;margin:0 0 28px;font-size:17px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px;align-items:stretch}
+.plan{position:relative;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:22px 20px;display:flex;flex-direction:column;gap:10px}
+.plan.top{border-color:var(--acc)}.tag{position:absolute;top:-12px;left:18px;background:var(--acc);color:#fff;font:600 12px system-ui;padding:3px 10px;border-radius:99px}
+.plan h2{margin:0;font-size:20px}.price{font:700 32px/1 system-ui;letter-spacing:-.01em}.price small{font-size:14px;font-weight:500;color:var(--mute);letter-spacing:0}
+.per{color:var(--mute);font-size:14px;min-height:20px;margin-top:-4px}.plan p{margin:0;color:var(--ink);flex:1}
+.ai{font-size:14px;color:var(--mute)}.cta{display:block;text-align:center;text-decoration:none;font:600 16px system-ui;padding:12px;border-radius:12px;border:2px solid var(--line)}
+.plan.top .cta,.cta.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.sw{display:inline-flex;gap:4px;padding:4px;border:2px solid var(--line);border-radius:99px;background:var(--card);margin:0 0 26px}.sw button{font:600 15px system-ui;border:0;border-radius:99px;padding:9px 16px;background:none;color:inherit;cursor:pointer}.sw button[aria-pressed=true]{background:var(--ink);color:var(--bg)}.sw small{font-weight:500;opacity:.8}
+.faq{margin-top:40px;display:grid;gap:14px;max-width:760px}.faq h3{margin:0 0 2px;font-size:17px}.faq p{margin:0;color:var(--mute)}.note{color:var(--mute);font-size:13px;margin-top:28px}</style>
+<script src="config.js"></script><script src="supabase.js"></script></head><body><main>
+<nav><a href="./">Zur App</a><a href="installieren.html">Aufs Handy</a><a href="preise.html" aria-current="page">Preise</a><a href="impressum.html">Impressum</a><a href="datenschutz.html">Datenschutz</a><a href="agb.html">AGB</a></nav>
+<h1>Pakete und Preise</h1><p class="lead">Starte kostenlos und probier alles in Ruhe aus. Danach wählst du das Paket, das zu deinem Alltag passt. Alle Pakete enthalten alle Funktionen, sie unterscheiden sich nur darin, wie oft du die KI pro Tag nutzen kannst.</p>
+<div class="sw" id="sw" role="group" aria-label="Abrechnung" hidden><button type="button" data-m="monat" aria-pressed="true">Monatlich</button><button type="button" data-m="jahr" aria-pressed="false">Jährlich <small>spare 30 %</small></button></div>
+<div class="grid" id="plans" aria-live="polite"></div>
+<section class="faq"><div><h3>Brauche ich für die Probezeit eine Kreditkarte?</h3><p>Nein. Du legst nur ein Konto an. Die Probezeit endet von selbst, es entstehen keine Kosten.</p></div>
+<div><h3>Was ist eine KI-Anfrage?</h3><p>Jedes Mal, wenn der Buddy dir antwortet, eine Aufgabe zerlegt oder deinen Tag plant, zählt das als eine Anfrage. Die Zählung beginnt jeden Tag neu.</p></div>
+<div><h3>Wie kündige ich?</h3><p>Jederzeit zum Ende der bezahlten Zeit, direkt in der App unter Einstellungen mit „Verträge hier kündigen“. Deine Daten bleiben bis dahin erhalten.</p></div></section>
+<p class="note">Alle Preise in Euro, Endpreise.<span data-if="small"> Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.</span></p>
+</main><script>
+(async()=>{
+  const FALLBACK=[
+   {id:'probe',name:'Probezeit',description:'Alles ausprobieren, ohne Zahlungsdaten. Bis zu 30 KI-Anfragen pro Tag.',price_cents:0,billing:'kostenlos',period_days:14,ai_per_day:30},
+   {id:'basis',name:'Basis',description:'Alle Funktionen: Tagesplan, Fokus-Timer, Buddy, Belohnungen, Partner-Modus. Bis zu 40 KI-Anfragen pro Tag. Monatlich kündbar.',price_cents:699,billing:'monat',ai_per_day:40},
+   {id:'basis-jahr',name:'Basis Jahr',description:'Wie Basis, aber 12 Monate für 59 €. Das sind 4,92 € im Monat, du sparst rund 30 %.',price_cents:5900,billing:'jahr',ai_per_day:40},
+   {id:'plus',name:'Plus',description:'Für alle, die viel mit dem Buddy arbeiten: bis zu 150 KI-Anfragen pro Tag, Fotos zu Aufgaben ohne Limit-Sorgen. Monatlich kündbar.',price_cents:1199,billing:'monat',ai_per_day:150},
+   {id:'plus-jahr',name:'Plus Jahr',description:'Wie Plus, aber 12 Monate für 99 €. Das sind 8,25 € im Monat, du sparst rund 30 %.',price_cents:9900,billing:'jahr',ai_per_day:150}];
+  let trial=14,small=true;
+  const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const eur=c=>(c/100).toLocaleString('de-DE',{style:'currency',currency:'EUR',minimumFractionDigits:c%100?2:0});
+  const BILL={monat:'/ Monat',jahr:'/ Jahr',einmalig:'einmalig',kostenlos:''};
+  let mode='monat',last=FALLBACK;
+  const draw=all=>{last=all;
+    const ids=new Set(all.map(p=>p.id)),paired=all.some(p=>p.id.endsWith('-jahr')&&ids.has(p.id.slice(0,-5)));
+    document.getElementById('sw').hidden=!paired;
+    const plans=!paired?all:all.filter(p=>p.id.endsWith('-jahr')&&ids.has(p.id.slice(0,-5))?mode==='jahr':!(mode==='jahr'&&ids.has(p.id+'-jahr')));
+    const top=(plans.find(p=>/^plus/.test(p.id))||{}).id;
+    document.getElementById('plans').innerHTML=plans.map(p=>{const free=!(p.price_cents>0);
+      const per=free?`${trial>0?trial:14} Tage, endet von selbst`:p.billing==='jahr'?`entspricht ${eur(Math.round(p.price_cents/12))} im Monat`:'';
+      return `<article class="plan${p.id===top?' top':''}">${p.id===top?'<span class="tag">Beliebt</span>':''}<h2>${esc(p.name)}</h2>
+       <div class="price">${free?'0 €':eur(p.price_cents)} <small>${BILL[p.billing]||''}</small></div><div class="per">${per}</div>
+       <p>${esc(p.description)}</p><div class="ai">${p.ai_per_day==null?'KI ohne Tageslimit':`bis zu ${p.ai_per_day} KI-Anfragen am Tag`}</div>
+       <a class="cta${free?' pri':''}" href="./">${free?'Kostenlos testen':'Konto anlegen'}</a></article>`}).join('');
+    document.querySelectorAll('[data-if="small"]').forEach(e=>e.hidden=!small);
+  };
+  document.getElementById('sw').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;mode=b.dataset.m;
+    document.querySelectorAll('#sw button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));draw(last)});
+  draw(FALLBACK);
+  try{
+    const sb=window.supabase.createClient(FOKUS_CFG.url,FOKUS_CFG.key);
+    const [p,s]=await Promise.all([sb.from('fokus_plans').select('*').eq('active',true).order('sort'),sb.from('fokus_settings').select('*').in('key',['trial_days','company'])]);
+    for(const r of s.data||[]){if(r.key==='trial_days')trial=+r.value;if(r.key==='company')small=(r.value||{}).small_business!==false}
+    draw(p.data&&p.data.length?p.data:FALLBACK);
+  }catch{}
+})();
+</script></body></html>

@@ -1,0 +1,110 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wusel Verwaltung</title><meta name="robots" content="noindex"><link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f5fa,#121219);--card:light-dark(#fff,#1c1c26);--ink:light-dark(#17171f,#f2f2f6);--mute:light-dark(#62627a,#a2a2b8);--line:light-dark(#e3e3ec,#30303e);--acc:#e84a4a;--ok:light-dark(#178a52,#4cd08a);--warn:light-dark(#a86200,#f5b935)}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+header{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:14px max(16px,env(safe-area-inset-left));border-bottom:1px solid var(--line);background:var(--card)}
+header h1{font-size:20px;margin:0 auto 0 0}nav{display:flex;gap:6px;flex-wrap:wrap}
+nav button,button,.btn{font:600 14px system-ui;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;min-height:40px}
+nav button[aria-pressed=true]{background:var(--ink);color:var(--bg)}button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+main{max-width:1100px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-left));display:grid;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:12px}
+h2{margin:0;font-size:18px}p{margin:0;color:var(--mute)}
+label{display:grid;gap:4px;font-size:13px;color:var(--mute)}input,select,textarea{font:16px system-ui;padding:9px 11px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mute);font-weight:600}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700;border:1px solid currentColor}.st-active{color:var(--ok)}.st-trial{color:var(--warn)}.st-paused,.st-ended{color:var(--mute)}.st-pending{color:var(--acc)}
+.stats{display:flex;gap:12px;flex-wrap:wrap}.stat{background:var(--bg);border-radius:12px;padding:12px 16px}.stat b{display:block;font-size:26px}
+.check{display:flex;gap:8px;align-items:flex-start}.check i{font-style:normal;font-weight:700}.okk{color:var(--ok)}.no{color:var(--acc)}
+.live{display:flex;gap:12px;align-items:center;font-size:17px;font-weight:700;color:var(--ink)}.live input{width:26px;height:26px}
+.msg{min-height:20px;font-size:14px}#login{max-width:380px;margin:12vh auto;padding:0 16px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+</style><script src="config.js"></script><script src="supabase.js"></script></head><body>
+<div id="login" hidden><div class="card"><h2>Wusel Verwaltung</h2><p>Nur für Admins.</p><form id="lf" style="display:grid;gap:10px"><label>E-Mail<input id="lm" type="email" autocomplete="email" required></label><label>Passwort<input id="lp" type="password" autocomplete="current-password" required></label><button class="pri">Anmelden</button></form><div class="msg" id="lmsg" role="status"></div></div></div>
+<div id="app" hidden>
+<header><h1>Wusel Verwaltung</h1><nav id="tabs"></nav><a class="btn" href="./" style="text-decoration:none">Zur App</a><button id="out">Abmelden</button></header>
+<main id="view"></main></div>
+<script>
+{
+const sb=window.supabase.createClient(FOKUS_CFG.url,FOKUS_CFG.key);
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=c=>(c/100).toLocaleString('de-DE',{style:'currency',currency:'EUR'}),day=d=>d?new Date(d).toLocaleDateString('de-DE'):'–';
+const TABS=[['start','Start'],['users','Nutzer'],['plans','Pakete'],['company','Gewerbe']],STAT={pending:'Wartet',trial:'Probezeit',active:'Aktiv',paused:'Pausiert',ended:'Beendet'};
+let tab='start',S={},plans=[],users=[];
+const msg=(t,el='#vmsg')=>{const m=$(el);if(m)m.textContent=t};const alert2=t=>msg(t);
+async function load(){
+  const [s,p,u]=await Promise.all([sb.from('fokus_settings').select('*'),sb.from('fokus_plans').select('*').order('sort'),sb.rpc('fokus_admin_users')]);
+  S=Object.fromEntries((s.data||[]).map(r=>[r.key,r.value]));plans=p.data||[];users=u.data||[];
+}
+function tabs(){$('#tabs').innerHTML=TABS.map(([k,l])=>`<button data-tab="${k}" aria-pressed="${k===tab}">${l}</button>`).join('')}
+const C=()=>S.company||{};
+function checklist(){const c=C(),items=[
+  ['Gewerbedaten eingetragen (Name, Anschrift, E-Mail)',!!(c.name&&c.street&&c.zip&&c.city&&c.email)],
+  ['Mindestens ein bezahltes Paket mit Zahlungslink',plans.some(p=>p.active&&p.price_cents>0&&/^https:\/\//.test(p.checkout_url))],
+  ['Rechtstexte geprüft (dein Häkchen unten)',!!S.legal_ok]];return items}
+function vStart(){
+  const act=users.filter(u=>u.status==='active'&&(!u.valid_until||new Date(u.valid_until)>new Date())).length,tri=users.filter(u=>u.status==='trial'&&new Date(u.valid_until)>new Date()).length;
+  const mrr=users.filter(u=>u.status==='active').reduce((a,u)=>{const p=plans.find(x=>x.id===u.plan_id);return a+(p?(p.billing==='jahr'?p.price_cents/12:p.billing==='monat'?p.price_cents:0):0)},0);
+  const cl=checklist(),ready=cl.every(x=>x[1]),live=S.sales_live===true;
+  const pend=users.filter(u=>u.status==='pending');
+  return (pend.length?`<section class="card" style="border-color:var(--acc)"><h2>Warten auf Freischaltung (${pend.length})</h2>${pend.map(u=>`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1">${esc(u.email)} <small style="color:var(--mute)">seit ${day(u.created_at)}</small></span><button class="pri" data-approve="${esc(u.uid)}">Freischalten</button></div>`).join('')}</section>`:'')+`<section class="card"><h2>Überblick</h2><div class="stats"><div class="stat"><b>${users.length}</b>Konten</div><div class="stat"><b>${act}</b>zahlend aktiv</div><div class="stat"><b>${tri}</b>in Probezeit</div><div class="stat"><b>${money(Math.round(mrr))}</b>pro Monat (geschätzt)</div></div></section>
+  <section class="card"><h2>Verkauf starten</h2><p>${S.require_approval!==false?'<b>Freischaltung ist an:</b> Neue Konten warten, bis du sie oben freischaltest (abschaltbar unter „Gewerbe“). ':''}${live?'Der Verkauf läuft: Neue Konten bekommen eine Probezeit, danach erscheinen die Buchen-Knöpfe.':'Testbetrieb: Nur Admins und Leute, die du unter „Nutzer“ freischaltest, kommen rein.'}</p>
+   ${cl.map(([t,ok])=>`<div class="check"><i class="${ok?'okk':'no'}">${ok?'✓':'✗'}</i><span>${t}</span></div>`).join('')}
+   <label class="check" style="color:var(--ink);font-size:15px"><input type="checkbox" id="legalok" ${S.legal_ok?'checked':''}> Ich habe Impressum, Datenschutzerklärung und AGB geprüft bzw. prüfen lassen.</label>
+   <label class="live"><input type="checkbox" id="live" ${live?'checked':''} ${!ready&&!live?'disabled':''}> Verkauf starten</label>
+   ${!ready&&!live?'<p>Der Schalter wird aktiv, sobald alle Punkte grün sind.</p>':''}<div class="msg" id="vmsg" role="status"></div></section>
+  <section class="card"><h2>Stripe einrichten</h2><p>1. In Stripe pro Paket einen Zahlungslink (Payment Link) anlegen und unter „Pakete“ eintragen. 2. In Stripe unter Entwickler → Webhooks diesen Endpunkt anlegen:</p>
+   <code style="overflow-wrap:anywhere">${esc(FOKUS_CFG.url)}/functions/v1/fokus-stripe</code><p>Ereignisse: checkout.session.completed, invoice.paid, customer.subscription.deleted. 3. Das Signing Secret in Supabase als Secret STRIPE_WEBHOOK_SECRET speichern.</p></section>`;
+}
+function vUsers(){
+  return `<section class="card"><h2>Zugang vergeben</h2><p>Die Person muss sich vorher in Wusel registriert haben.</p><form id="grant" class="grid">
+   <label>E-Mail<input name="email" type="email" required></label><label>Paket<select name="plan">${plans.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select></label>
+   <label>Status<select name="status">${Object.entries(STAT).map(([k,l])=>`<option value="${k}" ${k==='active'?'selected':''}>${l}</option>`).join('')}</select></label>
+   <label>Gültig bis (leer = unbegrenzt)<input name="until" type="date"></label><label>Notiz<input name="note"></label><button class="pri" style="align-self:end">Speichern</button></form><div class="msg" id="vmsg" role="status"></div></section>
+  <section class="card"><h2>Konten (${users.length})</h2><input id="q" placeholder="Suchen nach E-Mail" aria-label="Suchen"><div class="scroll"><table><thead><tr><th>E-Mail</th><th>Paket</th><th>Status</th><th>Gültig bis</th><th>KI heute</th><th>Seit</th><th></th></tr></thead><tbody id="ut">${rows(users)}</tbody></table></div></section>`;
+}
+const rows=list=>list.map(u=>{const exp=u.valid_until&&new Date(u.valid_until)<new Date();return `<tr><td>${esc(u.email)}${u.note?`<br><small style="color:var(--mute)">${esc(u.note)}</small>`:''}</td><td>${esc((plans.find(p=>p.id===u.plan_id)||{}).name||'–')}</td><td><span class="pill st-${exp?'ended':u.status}">${exp?'Abgelaufen':STAT[u.status]||u.status}</span></td><td>${day(u.valid_until)}</td><td>${u.ai_today}</td><td>${day(u.created_at)}</td><td>${u.status==='pending'?`<button class="pri" data-approve="${esc(u.uid)}">Freischalten</button> `:''}<button data-edit="${esc(u.email)}">Bearbeiten</button></td></tr>`}).join('')||'<tr><td colspan="7">Noch keine Konten.</td></tr>';
+function vPlans(){
+  return `<section class="card"><h2>Pakete</h2><p>Preise in Euro. „KI pro Tag“ leer = unbegrenzt. Der Zahlungslink kommt aus Stripe (Payment Link).</p></section>`+
+   plans.concat([{id:'',name:'',description:'',price_cents:0,billing:'monat',period_days:31,ai_per_day:60,checkout_url:'',active:true,sort:plans.length}]).map((p,i)=>`<form class="card plan" data-i="${i}"><h2>${p.id?esc(p.name):'Neues Paket'}</h2><div class="grid">
+    <label>Kürzel (fest, nur Kleinbuchstaben)<input name="id" value="${esc(p.id)}" pattern="[a-z0-9-]+" ${p.id?'readonly':''} required></label><label>Name<input name="name" value="${esc(p.name)}" required></label>
+    <label>Preis in €<input name="price" type="number" step="0.01" min="0" value="${(p.price_cents/100).toFixed(2)}"></label>
+    <label>Abrechnung<select name="billing">${['monat','jahr','einmalig','kostenlos'].map(b=>`<option ${b===p.billing?'selected':''}>${b}</option>`).join('')}</select></label>
+    <label>Laufzeit in Tagen<input name="period" type="number" min="1" value="${p.period_days}"></label><label>KI pro Tag<input name="ai" type="number" min="0" value="${p.ai_per_day??''}"></label>
+    <label>Reihenfolge<input name="sort" type="number" value="${p.sort}"></label><label>Aktiv<select name="active"><option value="1" ${p.active?'selected':''}>ja</option><option value="0" ${p.active?'':'selected'}>nein</option></select></label></div>
+    <label>Beschreibung<textarea name="description" rows="2">${esc(p.description)}</textarea></label><label>Zahlungslink (https://buy.stripe.com/…)<input name="url" type="url" value="${esc(p.checkout_url)}"></label>
+    <div style="display:flex;gap:10px;align-items:center"><button class="pri">Speichern</button><span class="msg" role="status"></span></div></form>`).join('');
+}
+function vCompany(){const c=C();const f=(k,l,t='text')=>`<label>${l}<input name="${k}" type="${t}" value="${esc(c[k]||'')}"></label>`;
+  return `<form class="card" id="co"><h2>Gewerbedaten</h2><p>Diese Angaben erscheinen im Impressum, in der Datenschutzerklärung und den AGB.</p><div class="grid">
+   ${f('name','Firmen- oder Geschäftsname')}${f('owner','Inhaber/in (vollständiger Name)')}${f('street','Straße und Hausnummer')}${f('zip','PLZ')}${f('city','Ort')}${f('country','Land')}${f('email','E-Mail','email')}${f('phone','Telefon','tel')}${f('vat_id','USt-IdNr. (falls vorhanden)')}</div>
+   <label class="check" style="color:var(--ink)"><input type="checkbox" name="small_business" ${c.small_business!==false?'checked':''}> Kleinunternehmer nach § 19 UStG (keine Umsatzsteuer ausweisen)</label>
+   <label class="check" style="color:var(--ink)"><input type="checkbox" name="approval" ${S.require_approval!==false?'checked':''}> Neue Konten erst nach meiner Freischaltung zulassen</label>
+   <div class="grid"><label>Kontakt für Fragen (wird Kunden gezeigt)<input name="contact" value="${esc(S.contact||'')}"></label><label>Probezeit in Tagen (0 = keine)<input name="trial" type="number" min="0" value="${S.trial_days??14}"></label></div>
+   <div style="display:flex;gap:10px;align-items:center"><button class="pri">Speichern</button><span class="msg" id="vmsg" role="status"></span></div></form>`}
+async function render(){tabs();$('#view').innerHTML={start:vStart,users:vUsers,plans:vPlans,company:vCompany}[tab]()}
+const setS=(key,value)=>sb.from('fokus_settings').upsert({key,value});
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-tab]');if(t){tab=t.dataset.tab;render();return}
+  const ap=e.target.closest('[data-approve]');if(ap){ap.disabled=true;const {error}=await sb.rpc('fokus_admin_approve',{p_uid:ap.dataset.approve});if(error){alert2(error.message);ap.disabled=false;return}await load();render();return}
+  const ed=e.target.closest('[data-edit]');if(ed){const u=users.find(x=>x.email===ed.dataset.edit),f=$('#grant');f.email.value=u.email;if(u.plan_id)f.plan.value=u.plan_id;f.status.value=u.status;f.until.value=u.valid_until?u.valid_until.slice(0,10):'';f.note.value=u.note||'';f.scrollIntoView({behavior:'smooth'});f.email.focus()}});
+document.addEventListener('input',e=>{if(e.target.id==='q'){const q=e.target.value.toLowerCase();$('#ut').innerHTML=rows(users.filter(u=>(u.email||'').toLowerCase().includes(q)))}});
+document.addEventListener('change',async e=>{
+  if(e.target.id==='legalok'){await setS('legal_ok',e.target.checked);await load();render()}
+  if(e.target.id==='live'){const on=e.target.checked;const {error}=await setS('sales_live',on);if(error){msg('Speichern ging nicht: '+error.message);return}await load();render();msg(on?'Der Verkauf ist gestartet.':'Zurück im Testbetrieb.')}});
+document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target;
+  if(f.id==='grant'){const {error}=await sb.rpc('fokus_admin_grant',{p_email:f.email.value.trim(),p_plan:f.plan.value,p_status:f.status.value,p_valid_until:f.until.value?new Date(f.until.value+'T23:59:59').toISOString():null,p_note:f.note.value});
+    if(error){msg(error.message);return}await load();render();msg('Gespeichert.')}
+  if(f.classList.contains('plan')){const m=f.querySelector('.msg'),row={id:f.id.value.trim(),name:f.name.value.trim(),description:f.description.value.trim(),price_cents:Math.round(parseFloat(f.price.value||'0')*100),billing:f.billing.value,period_days:+f.period.value||31,ai_per_day:f.ai.value===''?null:+f.ai.value,checkout_url:f.url.value.trim(),active:f.active.value==='1',sort:+f.sort.value||0};
+    const {error}=await sb.from('fokus_plans').upsert(row);m.textContent=error?'Fehler: '+error.message:'Gespeichert.';if(!error){await load();render()}}
+  if(f.id==='co'){const c={};['name','owner','street','zip','city','country','email','phone','vat_id'].forEach(k=>c[k]=f[k].value.trim());c.small_business=f.small_business.checked;
+    const r=await Promise.all([setS('company',c),setS('contact',f.contact.value.trim()),setS('trial_days',Math.max(0,+f.trial.value||0)),setS('require_approval',f.approval.checked)]);const er=r.find(x=>x.error);
+    if(er){msg('Fehler: '+er.error.message);return}await load();msg('Gespeichert.')}
+});
+$('#lf').addEventListener('submit',async e=>{e.preventDefault();$('#lmsg').textContent='Einen Moment …';const {error}=await sb.auth.signInWithPassword({email:$('#lm').value.trim(),password:$('#lp').value});if(error)$('#lmsg').textContent='Anmelden hat nicht geklappt.';else start()});
+$('#out').addEventListener('click',async()=>{await sb.auth.signOut();location.reload()});
+async function start(){const {data:{session}}=await sb.auth.getSession();if(!session){$('#login').hidden=false;return}
+  const {data:isA}=await sb.rpc('fokus_is_admin');if(!isA){$('#login').hidden=false;$('#lmsg').textContent='Dieses Konto ist kein Admin. Siehe Anleitung, Schritt „Admin werden“.';return}
+  $('#login').hidden=true;$('#app').hidden=false;await load();render()}
+start();
+}
+</script></body></html>

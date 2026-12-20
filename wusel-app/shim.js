@@ -1,0 +1,236 @@
+/* Wusel eigenständig: stellt dieselben Fähigkeiten bereit wie claude.ai (Speicher, Konto, KI, Sprache),
+   aber über Supabase, die Anthropic-API (über eine Edge Function) und die Sprachfunktionen des Browsers. */
+(function(){
+const CFG=window.FOKUS_CFG||{};
+const sb=window.supabase&&CFG.url?window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true}}):null;
+let uid=null;
+
+/* ---- Speicher (gleiche Form wie claude.ai db) ---- */
+function route(path){
+  const p=path.split('/');
+  if(p[0]==='data'&&p[1]==='users')return {t:'fokus_items',key:'id',filter:q=>q.eq('owner',uid),row:(id,data)=>({owner:uid,id,data,updated_at:new Date().toISOString()})};
+  if(p[0]==='people')return {t:'fokus_people',key:'uid',filter:q=>q,row:(id,data)=>({uid:id,data,updated_at:new Date().toISOString()})};
+  if(p[0]==='cheers')return {t:'fokus_cheers',key:'id',filter:q=>q,row:(id,data)=>({to_uid:data.to,data})};
+  throw new Error('unknown path '+path);
+}
+const snapDoc=(id,data)=>({id,exists:true,data:()=>Object.freeze({...data})});
+function collection(path,wh,lim){
+  const r=route(path);
+  const api={
+    doc:id=>docRef(path,id),
+    where:(f,op,v)=>collection(path,[f,v],lim),
+    limit:n=>collection(path,wh,n),
+    async add(data){const {error}=await sb.from(r.t).insert(r.row(null,data));if(error)throw error},
+    async get(){return fetchSnap()},
+    onSnapshot(next,err){
+      let prev=new Set(),alive=true,first=true,t=null;
+      const run=async()=>{if(!alive)return;try{const s=await fetchSnap();const ids=new Set(s.docs.map(d=>d.id));
+        const ch=first?[]:s.docs.filter(d=>!prev.has(d.id)).map(d=>({type:'added',doc:d}));s.docChanges=()=>ch;prev=ids;first=false;next(s)}catch(e){if(first&&err)err(e)}};
+      run();
+      const ch=sb.channel('f-'+r.t+'-'+Math.random().toString(36).slice(2)).on('postgres_changes',{event:'*',schema:'public',table:r.t},()=>{clearTimeout(t);t=setTimeout(run,250)}).subscribe();
+      const poll=setInterval(run,30000);
+      const vis=()=>{if(document.visibilityState==='visible')run()};document.addEventListener('visibilitychange',vis);
+      return ()=>{alive=false;clearInterval(poll);document.removeEventListener('visibilitychange',vis);sb.removeChannel(ch)};
+    }
+  };
+  async function fetchSnap(){
+    let q=r.filter(sb.from(r.t).select('*'));
+    if(wh&&wh[0]==='to')q=q.eq('to_uid',wh[1]);
+    if(r.t==='fokus_cheers')q=q.order('created_at',{ascending:false});
+    if(lim)q=q.limit(lim);
+    const {data,error}=await q;if(error)throw error;
+    const docs=(data||[]).map(row=>snapDoc(String(row[r.key]),row.data||{}));
+    return {docs,size:docs.length,empty:!docs.length,metadata:{fromCache:false},docChanges:()=>[]};
+  }
+  return api;
+}
+function docRef(path,id){
+  if(id===undefined){const p=path.split('/');id=p.pop();path=p.join('/')}
+  const r=route(path);
+  return {
+    id,
+    async get(){const {data,error}=await r.filter(sb.from(r.t).select('*')).eq(r.key,id).maybeSingle();if(error)throw error;return data?snapDoc(id,data.data):{id,exists:false,data:()=>undefined}},
+    async set(data){const {error}=await sb.from(r.t).upsert(r.row(id,JSON.parse(JSON.stringify(data))));if(error)throw error},
+    async update(patch){const cur=await this.get();await this.set({...(cur.exists?cur.data():{}),...patch})},
+    async delete(){const {error}=await r.filter(sb.from(r.t).delete()).eq(r.key,id);if(error)throw error}
+  };
+}
+const db={collection:p=>collection(p),doc:p=>docRef(p)};
+const user={id:async()=>uid,me:async()=>({id:uid}),isOwner:async()=>true,canEdit:async()=>true,can:async()=>true,profiles:async ids=>Object.fromEntries((ids||[]).map(i=>[i,{id:i,name:''}]))};
+
+/* ---- KI über die Edge Function ---- */
+const toB64=b=>new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(',')[1]);fr.onerror=rej;fr.readAsDataURL(b)});
+async function ask(input,o={}){
+  const messages=typeof input==='string'?[{role:'user',content:input}]:input;
+  const images=o.images?await Promise.all(o.images.slice(0,3).map(async b=>({type:b.type||'image/jpeg',data:await toB64(b)}))):undefined;
+  const {data:{session}}=await sb.auth.getSession();
+  let res;
+  try{res=await fetch(CFG.url+'/functions/v1/fokus-ai',{method:'POST',signal:o.signal,headers:{'Content-Type':'application/json',apikey:CFG.key,Authorization:'Bearer '+(session?session.access_token:CFG.key)},body:JSON.stringify({messages,images,tier:o.modelTier||'default',max_tokens:o.json?1500:1200})})}
+  catch(e){if(e&&e.name==='AbortError')throw {code:'cancelled'};throw {code:'network',message:'Keine Verbindung'}}
+  const out=await res.json().catch(()=>({}));
+  if(!res.ok)throw {code:out.code||(res.status===401?'not_granted':'error'),message:out.message||'Fehler'};
+  return out;
+}
+const sample=async(input,o={})=>{const r=await ask(input,o);if(o.onText)try{o.onText({text:r.text,delta:r.text})}catch{}return {text:r.text,truncated:!!r.truncated}};
+sample.json=async(prompt,o={})=>{
+  const r=await ask((typeof prompt==='string'?prompt:JSON.stringify(prompt))+'\n\nAntworte ausschließlich mit gültigem JSON, ohne Erklärung und ohne Codeblock.',{...o,json:true});
+  const t=r.text.trim().replace(/^```(?:json)?\s*|\s*```$/g,'');
+  try{return JSON.parse(t)}catch{}
+  const m=t.match(/[\[{][\s\S]*[\]}]/);if(m)try{return JSON.parse(m[0])}catch{}
+  throw {code:'bad_json',message:'Antwort war kein JSON'};
+};
+sample.limits=async()=>({images:true,webSearch:false});
+
+/* ---- Einsprechen (Web Speech) ---- */
+function makeDictation(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return null;
+  let rec=null,state='idle';const L={final:new Set(),partial:new Set(),state:new Set()};
+  const emit=(k,v)=>L[k].forEach(f=>{try{f(v)}catch{}});const setS=(s,reason)=>{state=s;emit('state',{state:s,reason})};
+  const on=k=>f=>{L[k].add(f);return ()=>L[k].delete(f)};
+  return {
+    start(){return new Promise((res,rej)=>{try{rec=new SR();rec.lang='de-DE';rec.continuous=true;rec.interimResults=true;
+      rec.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];emit(r.isFinal?'final':'partial',{text:r[0].transcript})}};
+      rec.onerror=e=>{setS('idle',e.error);if(e.error==='not-allowed')rej({code:'not_granted'})};
+      rec.onend=()=>setS('idle','stopped');rec.onstart=()=>{setS('listening');res()};rec.start()}catch(e){rej({code:'error'})}})},
+    stop(){return new Promise(r=>{if(!rec||state==='idle')return r();rec.addEventListener('end',()=>r(),{once:true});rec.stop()})},
+    active:()=>state!=='idle',onFinal:on('final'),onPartial:on('partial'),onState:on('state')
+  };
+}
+/* ---- Vorlesen (speechSynthesis) ---- */
+function makeTts(){
+  const S=window.speechSynthesis;if(!S)return null;const L=new Set();const emit=v=>L.forEach(f=>{try{f(v)}catch{}});
+  const pick=v=>{const vs=S.getVoices().filter(x=>/^de/i.test(x.lang));if(!vs.length)return null;const i={buttery:0,airy:1,glassy:2,rounded:3}[v];return vs[(i??0)%vs.length]};
+  return {
+    speak(text,o={}){return new Promise((res,rej)=>{S.cancel();const u=new SpeechSynthesisUtterance(String(text).slice(0,2000));u.lang='de-DE';const vo=pick(o.voice);if(vo)u.voice=vo;if(o.rate)u.rate=o.rate;
+      u.onstart=()=>emit({state:'speaking'});u.onend=()=>{emit({state:'idle',reason:'completed'});res()};u.onerror=e=>{emit({state:'idle',reason:'error'});e.error==='interrupted'||e.error==='canceled'?res():rej({code:'error'})};S.speak(u)})},
+    stop(){S.cancel();emit({state:'idle',reason:'viewer_stopped'})},onState:f=>{L.add(f);return ()=>L.delete(f)}
+  };
+}
+
+/* ---- Anmeldung, Zugang, Bezahlung ---- */
+const LEGAL_V='2026-12';
+const css=`#gate{position:fixed;inset:0;z-index:999;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;display:flex;flex-direction:column;padding:calc(24px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(32px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));-webkit-text-size-adjust:100%;background:#f7f6fb;color:#16161f;font-family:system-ui,sans-serif}
+#gate .box{width:min(400px,100%);margin:auto;display:grid;gap:12px;flex:none}#gate *{box-sizing:border-box}#gate label{display:grid;gap:6px}#gate label.ck{display:flex}
+#gate input,#gate button{-webkit-appearance:none;appearance:none;margin:0}#gate input[type=checkbox]{-webkit-appearance:checkbox;appearance:auto}#gate h1{margin:0;font-size:32px}#gate h2{margin:6px 0 0;font-size:20px}#gate p{margin:0;color:#5c5c70;line-height:1.45}
+#gate input[type=email],#gate input[type=password]{width:100%;font:16px system-ui;padding:12px 14px;border:2px solid #cfcfdc;border-radius:12px;background:#fff;color:inherit}
+#gate button,#gate .buy{font:600 16px system-ui;padding:13px;border-radius:12px;border:0;background:#e84a4a;color:#fff;cursor:pointer;text-align:center;text-decoration:none;display:block}
+#gate button.alt{background:none;color:inherit;border:2px solid #cfcfdc}#gate label.ck{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.4;color:#3c3c50}
+#gate label.ck input{width:20px;height:20px;flex:none;margin-top:1px}#gate a{color:inherit}#gate .msg{min-height:20px;font-size:14px}
+#gate .plan{border:2px solid #e2e2ec;border-radius:14px;padding:14px;display:grid;gap:6px;background:#fff}#gate .plan b{font-size:17px}#gate .price{font:700 20px system-ui}
+#gate .legal{font-size:13px;display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+@media(prefers-color-scheme:dark){#gate{background:#14141c;color:#f4f4f6}#gate p{color:#a9a9bd}#gate input[type=email],#gate input[type=password],#gate .plan{background:#1e1e2a;border-color:#3a3a4c}#gate label.ck{color:#c9c9d8}#gate button.alt{border-color:#3a3a4c}}`;
+const legal='<div class="legal"><a href="installieren.html" target="_blank">Aufs Handy holen</a><a href="preise.html" target="_blank">Preise</a><a href="impressum.html" target="_blank">Impressum</a><a href="datenschutz.html" target="_blank">Datenschutz</a><a href="agb.html" target="_blank">AGB</a></div>';
+const domReady=()=>document.body?Promise.resolve():new Promise(r=>addEventListener('DOMContentLoaded',r,{once:true}));
+let G2=null;
+async function shell(html){await domReady();if(!document.getElementById('gate-css')){const st=document.createElement('style');st.id='gate-css';st.textContent=css;document.head.appendChild(st)}
+  if(!G2||!G2.isConnected){G2=document.createElement('div');G2.id='gate';document.body.appendChild(G2)}document.documentElement.style.overflow='hidden';G2.innerHTML=`<div class="box">${html}</div>`;return G2}
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function loginUi(){return new Promise(async resolve=>{
+  const g=await shell(`<h1>Wusel</h1><p>Melde dich an. Deine Aufgaben, dein Buddy und der Partner-Modus sind dann auf allen Geräten da.</p>
+   <form id="g-f" style="display:grid;gap:12px"><label>E-Mail<input id="g-mail" type="email" autocomplete="email" required></label>
+   <label>Passwort<input id="g-pw" type="password" autocomplete="current-password" minlength="8" required></label>
+   <button type="submit">Anmelden</button></form>
+   <h2>Neu hier?</h2>
+   <label class="ck"><input type="checkbox" id="g-agb"><span>Ich akzeptiere die <a href="agb.html" target="_blank">AGB</a> und habe die <a href="datenschutz.html" target="_blank">Datenschutzerklärung</a> gelesen. Ich bin mindestens 16 Jahre alt.</span></label>
+   <label class="ck"><input type="checkbox" id="g-art9"><span>Ich willige ein, dass Wusel meine Angaben zum Alltag mit ADHS (Aufgaben, Stimmung, Notizen) speichert und zur KI-Unterstützung an Anthropic überträgt (Art. 9 Abs. 2 lit. a DSGVO). Widerruf jederzeit durch Löschen des Kontos.</span></label>
+   <button type="button" class="alt" id="g-up">Konto anlegen</button>
+   <button type="button" class="alt" id="g-reset" style="border:0;padding:6px;font-weight:500">Passwort vergessen?</button>
+   <div class="msg" role="status" id="g-msg"></div>${legal}`);
+  const msg=t=>g.querySelector('#g-msg').textContent=t,val=()=>[g.querySelector('#g-mail').value.trim(),g.querySelector('#g-pw').value];
+  g.querySelector('#g-f').addEventListener('submit',async e=>{e.preventDefault();const [email,password]=val();msg('Einen Moment …');
+    const {error}=await sb.auth.signInWithPassword({email,password});if(error)msg(/confirm/i.test(error.message)?'Bitte bestätige zuerst deine E-Mail-Adresse über den Link in der Mail.':'Anmelden hat nicht geklappt. Prüf E-Mail und Passwort.')});
+  g.querySelector('#g-up').addEventListener('click',async()=>{const [email,password]=val();
+    if(!email||password.length<8){msg('E-Mail und ein Passwort mit mindestens 8 Zeichen eingeben.');return}
+    if(!g.querySelector('#g-agb').checked||!g.querySelector('#g-art9').checked){msg('Bitte beide Häkchen setzen, sonst kann Wusel nicht arbeiten.');return}
+    msg('Einen Moment …');try{localStorage.setItem('fokus.consent',LEGAL_V)}catch{}
+    const {data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:location.href.split('#')[0],data:{consent:LEGAL_V}}});
+    if(error)msg('Das Konto konnte nicht angelegt werden: '+error.message);else if(!data.session)msg('Fast geschafft: Bestätige den Link in deiner E-Mail und melde dich dann hier an.')});
+  g.querySelector('#g-reset').addEventListener('click',async()=>{const [email]=val();if(!email){msg('Trag oben deine E-Mail ein.');return}
+    await sb.auth.resetPasswordForEmail(email,{redirectTo:location.href.split('#')[0]});msg('Wenn es ein Konto gibt, kommt gleich eine Mail zum Zurücksetzen.')});
+  const {data:sub}=sb.auth.onAuthStateChange((ev,s)=>{if(ev==='PASSWORD_RECOVERY'){newPwUi()}else if(s&&s.user){sub.subscription.unsubscribe();uid=s.user.id;resolve(true)}});
+})}
+async function newPwUi(){const g=await shell(`<h1>Neues Passwort</h1><label>Neues Passwort<input id="g-npw" type="password" minlength="8" autocomplete="new-password"></label><button id="g-save">Speichern</button><div class="msg" id="g-msg" role="status"></div>`);
+  g.querySelector('#g-save').addEventListener('click',async()=>{const pw=g.querySelector('#g-npw').value;if(pw.length<8)return;const {error}=await sb.auth.updateUser({password:pw});g.querySelector('#g-msg').textContent=error?'Hat nicht geklappt.':'Gespeichert. Einen Moment …';if(!error)setTimeout(()=>location.reload(),800)})}
+const money=c=>(c/100).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
+const BILL={monat:'pro Monat',jahr:'pro Jahr',einmalig:'einmalig',kostenlos:''};
+async function paywallUi(acc){
+  const {data:plans}=await sb.from('fokus_plans').select('*').eq('active',true).order('sort');
+  const {data:set}=await sb.from('fokus_settings').select('*').eq('key','contact').maybeSingle();
+  const contact=set&&set.value?String(set.value):'';
+  const {data:{user}}=await sb.auth.getUser();
+  if(acc&&acc.status==='pending'){const g=await shell(`<h1>Fast geschafft</h1><p>Dein Konto ist angelegt und wartet auf Freischaltung. Du bekommst Bescheid, sobald es losgehen kann. Schau dann einfach wieder rein.</p>${contact?'<p><small>Fragen? '+esc(contact)+'</small></p>':''}<button class="alt" id="g-re">Neu prüfen</button><button class="alt" id="g-out">Abmelden</button>${legal}`);
+    g.querySelector('#g-re').addEventListener('click',()=>location.reload());g.querySelector('#g-out').addEventListener('click',()=>window.fokusAccount.signOut());return}
+  const g=await shell(`<h1>Dein Zugang</h1><p>${acc&&acc.status==='trial'?'Deine Probezeit ist vorbei.':acc&&acc.status==='paused'?'Dein Zugang ist pausiert.':'Du hast gerade keinen aktiven Zugang.'} Wähl ein Paket, um weiterzumachen. Deine Daten bleiben gespeichert.</p>
+   ${acc&&acc.live===false?'<p><b>Wusel ist gerade im Testbetrieb.</b> Der Verkauf startet bald. Wenn du eingeladen wurdest, melde dich bei der Person, die dir Wusel gezeigt hat. So sehen die Pakete aus:</p>':''}${(plans||[]).filter(p=>p.price_cents>0).map(p=>`<div class="plan"><b>${esc(p.name)}</b><span class="price">${money(p.price_cents)} <small style="font-size:14px;font-weight:500">${BILL[p.billing]||''}</small></span><p>${esc(p.description)}</p>
+     ${acc&&acc.live!==false&&/^https:\/\//.test(p.checkout_url)?`<a class="buy" href="${esc(p.checkout_url)}${p.checkout_url.includes('?')?'&':'?'}prefilled_email=${encodeURIComponent(user&&user.email||'')}&client_reference_id=${encodeURIComponent(uid+'__'+p.id)}" target="_blank" rel="noopener">Buchen</a>`:'<p><small>Buchung bald möglich.</small></p>'}</div>`).join('')}
+   <p><small>Nach der Zahlung wird dein Zugang freigeschaltet. ${contact?'Fragen? '+esc(contact):''}</small></p>
+   <button class="alt" id="g-re">Ich habe bezahlt, neu prüfen</button><button class="alt" id="g-out">Abmelden</button>${legal}`);
+  g.querySelector('#g-re').addEventListener('click',()=>location.reload());
+  g.querySelector('#g-out').addEventListener('click',()=>window.fokusAccount.signOut());
+}
+let ACC=null;
+async function checkAccess(){
+  try{const {data,error}=await sb.rpc('fokus_my_access');if(error)throw error;ACC=data;try{localStorage.setItem('fokus.acc',JSON.stringify({...data,at:Date.now()}))}catch{}return data}
+  catch(e){try{const c=JSON.parse(localStorage.getItem('fokus.acc')||'null');if(c&&c.ok&&(!c.valid_until||new Date(c.valid_until)>new Date())){ACC=c;return c}}catch{}return {ok:navigator.onLine===false,offline:true}}
+}
+async function gate(){
+  if(!sb){await shell('<h1>Wusel</h1><p>Die Verbindung zum Server ist nicht eingerichtet (config.js).</p>');return new Promise(()=>{})}
+  const {data:{session}}=await sb.auth.getSession();
+  if(session&&session.user)uid=session.user.id;else await loginUi();
+  try{const v=localStorage.getItem('fokus.consent');if(v)await sb.from('fokus_consents').upsert([{uid,kind:'agb_datenschutz',version:v},{uid,kind:'art9',version:v}]);localStorage.removeItem('fokus.consent')}catch{}
+  const acc=await checkAccess();
+  if(!acc||!acc.ok){await paywallUi(acc);return new Promise(()=>{})}
+  if(G2)G2.remove();document.documentElement.style.overflow='';
+  return true;
+}
+window.fokusAccount={
+  get signedIn(){return !!uid},
+  get access(){return ACC},
+  get isAdmin(){return !!(ACC&&ACC.admin)},
+  async signOut(){if(sb)await sb.auth.signOut();try{localStorage.removeItem('fokus.acc')}catch{}location.reload()},
+  async cancel(){const {data:{session}}=await sb.auth.getSession();const r=await fetch(CFG.url+'/functions/v1/fokus-cancel',{method:'POST',headers:{'Content-Type':'application/json',apikey:CFG.key,Authorization:'Bearer '+(session&&session.access_token)},body:'{}'});const o=await r.json().catch(()=>({}));if(!r.ok)throw o;return o},
+  async email(){const {data:{user}}=await sb.auth.getUser();return user&&user.email||''},
+  async deleteMe(){const {error}=await sb.rpc('fokus_delete_me');if(error)throw error;await sb.auth.signOut().catch(()=>{});try{localStorage.clear()}catch{}location.reload()}
+};
+/* ---- Push-Erinnerungen ---- */
+const b64u=s=>{const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
+const isIos=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+let lastSync='';
+window.fokusPush={
+  // 'ok' | 'needs-install' (iPhone im Browser) | 'unsupported'
+  support(){if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))return isIos&&!standalone()?'needs-install':'unsupported';return 'ok'},
+  async state(){if(this.support()!=='ok')return 'off';if(Notification.permission==='denied')return 'denied';
+    try{const r=await navigator.serviceWorker.ready;const s=await r.pushManager.getSubscription();return s&&Notification.permission==='granted'?'on':'off'}catch{return 'off'}},
+  async enable(){
+    if(this.support()!=='ok')throw {code:this.support()};
+    const perm=await Notification.requestPermission();if(perm!=='granted')throw {code:'denied'};
+    const {data:key,error}=await sb.rpc('fokus_vapid_public');if(error||!key)throw {code:'server'};
+    const r=await navigator.serviceWorker.ready;
+    let sub=await r.pushManager.getSubscription();
+    if(!sub)sub=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(key)});
+    const j=sub.toJSON();
+    const {error:e2}=await sb.from('fokus_push_subs').upsert({uid,endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth},{onConflict:'endpoint'});
+    if(e2)throw {code:'server'};lastSync='';return true},
+  async disable(){try{const r=await navigator.serviceWorker.ready;const s=await r.pushManager.getSubscription();if(s){await sb.from('fokus_push_subs').delete().eq('endpoint',s.endpoint);await s.unsubscribe()}}catch{}
+    await sb.from('fokus_reminders').delete().eq('uid',uid).is('sent_at',null);lastSync=''},
+  async test(){const at=new Date(Date.now()+60e3).toISOString();
+    const {error}=await sb.from('fokus_reminders').upsert({uid,key:'test',at,title:'Wusel',body:'So sehen deine Erinnerungen aus. 👋',sent_at:null});if(error)throw error},
+  // list: [{key, at (ms), title, body}] – ersetzt alle noch offenen Erinnerungen
+  async sync(list){
+    if(!uid)return;const sig=JSON.stringify(list);if(sig===lastSync)return;
+    const {data:cur,error}=await sb.from('fokus_reminders').select('key,at,title,body').eq('uid',uid).is('sent_at',null);if(error)return;
+    const want=new Map(list.filter(x=>x.at>Date.now()).map(x=>[x.key,x]));
+    const del=(cur||[]).filter(r=>r.key!=='test'&&!want.has(r.key)).map(r=>r.key);
+    const up=[...want.values()].filter(x=>{const c=(cur||[]).find(r=>r.key===x.key);return !c||new Date(c.at).getTime()!==x.at||c.title!==x.title||c.body!==x.body})
+      .map(x=>({uid,key:x.key,at:new Date(x.at).toISOString(),title:x.title,body:x.body,sent_at:null}));
+    if(del.length)await sb.from('fokus_reminders').delete().eq('uid',uid).in('key',del);
+    if(up.length)await sb.from('fokus_reminders').upsert(up);
+    lastSync=sig}
+};
+const dict=makeDictation(),tts=makeTts();
+window.__fokusGate=gate().then(ok=>{
+  const caps={dictation:dict,tts,db,user,sample};
+  window.claude={use:async n=>caps[n]||null};
+});
+})();
