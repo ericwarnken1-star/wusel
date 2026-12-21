@@ -86,16 +86,21 @@ export const PROP={
   pult(){return grp(box(1.8,1,.55,'#9c6b4f'),box(1.95,.07,.7,'#7a5236',0,1,0),ball(.1,'#f5b300',.6,1.12,.1),box(.4,.02,.3,'#fff',-.3,1.07,.1))},
   steine(){const g=grp();[[0,0,0],[.62,0,0],[-.62,0,0],[.31,.4,0],[-.31,.4,0],[0,.8,0]].forEach(([x,y],i)=>g.add(box(.58,.38,.5,['#d9bc86','#cfae76','#e0c795'][i%3],x,y,0)));return g},
   bett(){return PROP.moebel()},
+  sprungbrett(){const g=grp(box(.34,.06,1.7,'#2f6fe8',0,1.1,.35),box(.3,.02,.4,'#ffffff',0,1.16,1),box(.5,.9,.5,'#e9ecf2',0,0,-.35),box(.06,.2,.06,'#9aa0ad',0,.9,.1));[-1,1].forEach(q=>g.add(cyl(.025,.025,1.75,'#c9ced8',q*.24,0,-.6,8),cyl(.025,.025,.75,'#c9ced8',q*.24,1.1,-.05,8),box(.04,.04,.6,'#c9ced8',q*.24,1.75,-.32)));for(let i=1;i<5;i++)g.add(box(.46,.04,.06,'#c9ced8',0,i*.22,-.62));return g},
+  liege(){const g=grp(box(.7,.07,1.1,'#ffffff',0,.3,.25),box(.6,.05,1,'#35b9e6',0,.36,.25)),l=box(.7,.07,.75,'#ffffff',0,0,0),k=box(.6,.05,.7,'#35b9e6',0,.06,0),h=grp(l,k);h.position.set(0,.32,-.32);h.rotation.x=2.25;h.children.forEach(m=>{m.position.z=.36});k.position.y=-.05;g.add(h);[[-1,-.2],[1,-.2],[-1,.7],[1,.7]].forEach(([x,z])=>g.add(box(.05,.3,.05,'#c9ced8',x*.3,0,z)));
+    const sch=mesh(new THREE.ConeGeometry(.75,.34,8),mat('#ff8a70',{flatShading:true}),.62,1.95,-.3);g.add(cyl(.025,.025,1.9,'#ffffff',.62,0,-.3,8),sch);return g},
+  schwimmring(){const g=grp();for(let i=0;i<8;i++){const m=new THREE.Mesh(new THREE.TorusGeometry(.32,.115,12,8,Math.PI/4+.01),mat(i%2?'#ffffff':'#f0432b'));m.rotation.set(-Math.PI/2,0,i*Math.PI/4);m.castShadow=true;g.add(m)}return g},
   pflanze(){const g=grp(cyl(.2,.15,.34,'#e9ecf2',0,0,0,18));for(let i=0;i<7;i++){const l=mesh(new THREE.SphereGeometry(.2,8,6),i%2?'#3e8e5e':'#4fa872',Math.cos(i*.9)*.16,.62+i*.07,Math.sin(i*.9)*.16);l.scale.set(.6,1.2,.6);l.rotation.set(Math.sin(i)*.5,0,Math.cos(i)*.5);g.add(l)}return g}
 };
 
 /* Einfache Figur in den Farben des Begleiters. Füße bei y=0, Höhe 1, Blick nach +z */
 export function einfacheFigur({look:L,wear:W,cols:C}){
-  const g=new THREE.Group(),sk=L.skin,hc=L.hair,tc=C.top,dress=/kleid|ruesche|bademantel/.test(W.top||'');
-  const leg=s=>{const p=new THREE.Group();p.position.set(s*.075,.3,0);const bare=/shorts|rock/.test(W.bot||'')||dress;p.add(cyl(.05,.045,.27,bare?sk:C.bot,0,-.27,0,10),mesh(new THREE.SphereGeometry(.062,10,8),C.shoes,0,-.262,.025));if(bare&&!dress)p.add(cyl(.06,.058,.12,C.bot,0,-.12,0,10));p.children[1].scale.set(1,.62,1.5);g.add(p);return p};
-  const arm=s=>{const p=new THREE.Group();p.position.set(s*.145,.5,0);const lang=/hoodie|hemd|pulli|jacke|bademantel/.test(W.top||'');p.add(cyl(.036,.032,.21,lang?tc:sk,0,-.21,0,10),mesh(new THREE.SphereGeometry(.042,10,8),sk,0,-.225,0));if(!lang&&!/tank/.test(W.top||''))p.add(cyl(.046,.044,.09,tc,0,-.09,0,10));p.rotation.z=s*.16;g.add(p);return p};
+  const aussen=new THREE.Group(),g=new THREE.Group(),sk=L.skin,hc=L.hair,tc=C.top,dress=/kleid|ruesche|bademantel/.test(W.top||'');
+  const leg=s=>{const p=new THREE.Group();p.position.set(s*.075,.3,0);const bare=/shorts|rock/.test(W.bot||'')||dress;p.add(cyl(.05,.045,.27,bare?sk:C.bot,0,-.27,0,10),mesh(new THREE.SphereGeometry(.062,10,8),W.shoes===''?sk:C.shoes,0,-.262,.025));if(bare&&!dress)p.add(cyl(.06,.058,.12,C.bot,0,-.12,0,10));p.children[1].scale.set(1,.62,1.5);g.add(p);return p};
+  const arm=s=>{const p=new THREE.Group();p.position.set(s*.145,.5,0);const lang=/hoodie|hemd|pulli|jacke|bademantel|badeshirt/.test(W.top||'');p.add(cyl(.036,.032,.21,lang?tc:sk,0,-.21,0,10),mesh(new THREE.SphereGeometry(.042,10,8),sk,0,-.225,0));if(!lang&&!/tank/.test(W.top||''))p.add(cyl(.046,.044,.09,tc,0,-.09,0,10));p.rotation.z=s*.16;g.add(p);return p};
   const l=[leg(-1),leg(1)],a=[arm(-1),arm(1)];
-  g.add(cyl(.125,dress?.21:.12,dress?.34:.27,tc,0,dress?.2:.28,0,18));
+  g.add(cyl(.125,dress?.21:.12,dress?.34:.27,tc,0,dress?.2:.28,0,18));aussen.add(g);
+  if(W.top==='badeshirt')g.add(cyl(.127,.127,.05,'#ffffff',0,.41,0,18));if(W.bot==='badeshorts')g.add(cyl(.124,.126,.07,C.bot,0,.265,0,18));
   const h=new THREE.Group();h.position.y=.74;g.add(h);
   const head=ball(.2,sk,0,0,0);head.scale.set(1,1.03,.95);h.add(head);
   [-1,1].forEach(s=>{const e=ball(.026,'#1b1b28',s*.075,-.005,.176);e.scale.set(.85,1.35,.5);h.add(e,ball(.008,mat('#fff',{emissive:'#fff'}),s*.075+.008,.012,.191));const b=ball(.024,'#f29c97',s*.115,-.06,.152);b.scale.z=.3;h.add(b)});
@@ -114,9 +119,14 @@ export function einfacheFigur({look:L,wear:W,cols:C}){
   if(L.glasses|0){[-1,1].forEach(s=>{const r=new THREE.Mesh(new THREE.TorusGeometry(.045,.008,6,18),mat('#22242e'));r.position.set(s*.075,-.005,.192);h.add(r)})}
   if(W.head==='cap'||W.head==='muetze'){const k=new THREE.Mesh(new THREE.SphereGeometry(.236,20,12,0,Math.PI*2,0,Math.PI*.42),mat('#e84a4a'));k.position.y=.03;h.add(k)}
   if(W.head==='krone')h.add(mesh(new THREE.CylinderGeometry(.13,.11,.09,8,1,true),mat('#f5b300',{side:2}),0,.24,0));
-  let t=0;
-  return {object:g,update(dt,z){t+=dt;const w=z==='walk',s=w?Math.sin(t*10):0;
+  let t=0,liegt=0;
+  return {object:aussen,update(dt,z){t+=dt;
+    /* Schwimmen: Körper kippt nach vorn um die Mitte, Arme kraulen */
+    liegt+=((z==='swim'?1:0)-liegt)*(dt?Math.min(1,dt*6):1);g.rotation.x=liegt*1.22;g.position.z=-liegt*.45;h.rotation.x=-liegt*.75;
+    if(z==='swim'){l[0].rotation.x=Math.sin(t*13)*.32;l[1].rotation.x=-l[0].rotation.x;a[0].rotation.x=-t*5.5;a[1].rotation.x=-t*5.5+Math.PI;a[1].rotation.z=.16;h.rotation.z=Math.sin(t*5.5)*.12;h.position.y=.74;return}
+    const w=z==='walk',s=w?Math.sin(t*10):0;
     l[0].rotation.x=s*.7;l[1].rotation.x=-s*.7;a[0].rotation.x=-s*.6;
     a[1].rotation.x=w?s*.6:0;a[1].rotation.z=z==='wave'?2.5+Math.sin(t*9)*.35:.16;
+    a[0].rotation.z=z==='cheer'?-2.6:-.16;if(z==='cheer')a[1].rotation.z=2.6;
     h.rotation.z=z==='wave'?Math.sin(t*4.5)*.06:0;g.children.forEach(()=>0);h.position.y=.74+(w?Math.abs(s)*.018:Math.sin(t*2)*.004)}};
 }

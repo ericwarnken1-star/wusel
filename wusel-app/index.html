@@ -1917,7 +1917,7 @@ const glApi={
   still:()=>reduce||viewGet().motion==='still',
   covered:()=>!!G.focus||!!$('#layer').firstChild||!!G.tour||(document.documentElement.classList.contains('gl-win')&&innerWidth<860),
   hello:()=>{const t=pickNext();return bLine(bCat(),{t:t?t.title:''})},
-  roomLine:k=>({newyorkb:'Schau dich um. Punkte bekommst du für Erledigtes.',tokiob:'Hier ist es ruhig. Setz dich ruhig kurz hin.',berlina:'Von hier oben sieht der Tag gleich kleiner aus.',tokioa:'Such dir eine Länge aus, ich bleib dabei.',kairoa:'Stein für Stein. So ist das hier auch entstanden.',sydneyb:'Willkommen bei mir.'})[k]||'',
+  roomLine:k=>({newyorkb:'Schau dich um. Punkte bekommst du für Erledigtes.',tokiob:'Hier ist es ruhig. Setz dich ruhig kurz hin.',berlina:'Von hier oben sieht der Tag gleich kleiner aus.',tokioa:'Such dir eine Länge aus, ich bleib dabei.',kairoa:'Stein für Stein. So ist das hier auch entstanden.',sydneyb:'Willkommen bei mir.',riob:'Tipp aufs Wasser, dann schwimme ich hin.'})[k]||'',
   exit:()=>glExit(),toast,sheet,close:closeSheet,digifit:dfSheet,
   gamesOn:glGames,pickGame:used=>{if(!SPL)return null;const l=SPL.SPIELE.filter(s=>!used.includes(s.k)&&s.k!==G.lastGame);return l[Math.floor(Math.random()*l.length)]},
   play:k=>{if(SPL)SPL.start(k,glApi,GL)},points:n=>play()==='off'?0:Math.max(0,Math.min(n,GMAX-gpk())),
