@@ -1162,6 +1162,12 @@ async function calShare(){
   if(!navigator.canShare||!navigator.canShare({files:[file]})){toast('Teilen geht hier leider nicht. Google Kalender klappt aber.');return}
   try{await navigator.share({files:[file]});closeSheet()}catch(e){if(!e||e.name!=='AbortError')toast('Das hat gerade nicht geklappt.')}
 }
+/* Anmeldung weg (z. B. nach dem Serverumzug)? Dann nicht still ausfallen, sondern neu anbieten */
+async function pushCheck(){
+  const P=window.fokusPush;
+  try{if(P&&localStorage.getItem(PUSH_LS)==='1'&&await P.state()==='off'){localStorage.removeItem(PUSH_LS);localStorage.removeItem(PUSH_ASK);render()}}catch{}
+  pushSync();
+}
 let pushT=0;
 function pushSync(){if(!window.fokusPush||localStorage.getItem(PUSH_LS)!=='1'||G.mode!=='db')return;clearTimeout(pushT);pushT=setTimeout(()=>window.fokusPush.sync(reminderList()).catch(()=>{}),1500)}
 async function pushAct(a,id){const P=window.fokusPush;if(!P)return;
@@ -2977,7 +2983,7 @@ function maybeOnboard(){
   if(G.mode==='db'&&G.definitive){const l=altItems();if(l.length){G.onb=true;moveSheet(l);return}}
   if(G.mode==='local'||G.definitive||G.timedOut){G.onb=true;profileSheet(true)}
 }
-function markReady(){setTimeout(pushSync,3000);const ab=document.getElementById('admin-btn');if(ab)ab.hidden=!(window.fokusAccount&&window.fokusAccount.isAdmin);G.ready=true;render();maybeOnboard();syncShared();setTimeout(checkDay,50);setTimeout(maybeMeet,900);dfLoad();setTimeout(dfMaybeConsent,1200)}
+function markReady(){setTimeout(pushCheck,3000);const ab=document.getElementById('admin-btn');if(ab)ab.hidden=!(window.fokusAccount&&window.fokusAccount.isAdmin);G.ready=true;render();maybeOnboard();syncShared();setTimeout(checkDay,50);setTimeout(maybeMeet,900);dfLoad();setTimeout(dfMaybeConsent,1200)}
 async function boot(){
   srvCheck();draw();netSync();
   const c=window.claude;
