@@ -12,13 +12,14 @@ Wusel läuft im selben Supabase-Projekt wie DigiFit (Projektname in Supabase: �
 
 ## Einmalig einrichten (im Projekt „Zeus“ schon erledigt: Schritt 1 und 6)
 
-1. **Datenbank anlegen:** SQL Editor → Inhalt von `supabase/fokus.sql` einfügen → Run. Danach dasselbe mit `supabase/fokus_zugang.sql` und `supabase/fokus_gemeinsam.sql` (Aufgaben zu zweit). In einem anderen Projekt vorher die Adresse in `fokus_push_tick` anpassen. Stripe-Links trägst du in der Verwaltung bei den Paketen ein.
+1. **Datenbank anlegen:** SQL Editor → Inhalt von `supabase/fokus.sql` einfügen → Run. Danach dasselbe mit `supabase/fokus_zugang.sql` `supabase/fokus_gemeinsam.sql` (Aufgaben zu zweit) und `supabase/fokus_einladung.sql` (Partner per Code), in dieser Reihenfolge. In einem anderen Projekt vorher die Adresse in `fokus_push_tick` anpassen. Stripe-Links trägst du in der Verwaltung bei den Paketen ein.
 2. **KI-Schlüssel:** console.anthropic.com → API Keys → neuen Schlüssel anlegen. Dort am besten auch ein monatliches Ausgabelimit setzen. Dann in Supabase: Edge Functions → Secrets → `ANTHROPIC_API_KEY` = dein Schlüssel.
 3. **Hochladen:** app.netlify.com/drop öffnen und den Ordner `wusel-app` hineinziehen. Du bekommst eine Adresse wie `https://wusel.netlify.app`. Unter „Site configuration“ kannst du den Namen ändern oder später eine eigene Domain verbinden.
 4. **Adresse bei Supabase eintragen:** Authentication → URL Configuration → unter Redirect URLs deine Netlify-Adresse mit `/**` hinzufügen. Die Site URL gehört DigiFit und bleibt, wie sie ist. Ohne den Eintrag landen Bestätigungs-Mails aus Wusel bei DigiFit.
 5. **Konto anlegen:** Deine Adresse öffnen, registrieren, Mail bestätigen.
 6. **Admin werden:** Im SQL Editor ausführen (deine E-Mail einsetzen):
    `insert into public.fokus_admins(uid) select id from auth.users where lower(email)=lower('DEINE@EMAIL.DE');`
+- **Automatischer Kalender:** `supabase/fokus_kalender.sql` im SQL Editor ausführen und die Funktion `fokus-cal` ohne JWT-Prüfung installieren (bei DigiFit schon erledigt).
 - **Anleitung fürs Handy:** `https://deine-adresse/installieren.html`.
 - **Preisseite:** `https://deine-adresse/preise.html` zeigt die aktiven Pakete aus der Verwaltung, auch ohne Anmeldung.
 7. **Verwaltung:** `https://deine-adresse/admin.html`. Dort schaltest du neue Konten frei, vergibst Zugänge und bearbeitest Pakete.
