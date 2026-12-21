@@ -252,7 +252,7 @@ function decalTex(k,col){
   if(k==='pfote'){x.beginPath();x.ellipse(0,40,52,42,0,0,7);x.fill();[[-68,-8,-.4],[-26,-58,-.1],[26,-58,.1],[68,-8,.4]].forEach(([a,b,r])=>{x.beginPath();x.ellipse(a,b,19,27,r,0,7);x.fill()})}
   if(k==='smiley'){x.beginPath();x.arc(0,0,95,0,7);x.fill();x.globalCompositeOperation='destination-out';x.beginPath();x.arc(-33,-22,12,0,7);x.arc(33,-22,12,0,7);x.fill();x.lineWidth=13;x.beginPath();x.arc(0,8,52,.3,Math.PI-.3);x.stroke()}
   if(k==='mond'){x.beginPath();x.arc(0,0,92,0,7);x.fill();x.globalCompositeOperation='destination-out';x.beginPath();x.arc(42,-24,78,0,7);x.fill()}
-  if(k==='wusel'){x.font='900 78px system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('wusel',0,4)}
+  if(k==='wusel'){x.font='900 64px system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('fluselo',0,4)}
   if(k==='flamme'){x.beginPath();x.moveTo(0,-110);x.bezierCurveTo(20,-50,80,-20,70,45);x.bezierCurveTo(62,95,20,105,0,105);x.bezierCurveTo(-45,105,-80,70,-65,20);x.bezierCurveTo(-55,-10,-35,-10,-30,-40);x.bezierCurveTo(-10,-30,-5,-70,0,-110);x.fill()}
   if(k==='kirsche'){x.lineWidth=9;x.beginPath();x.moveTo(-42,45);x.quadraticCurveTo(-20,-40,30,-95);x.quadraticCurveTo(40,-30,48,55);x.stroke();x.beginPath();x.arc(-46,58,40,0,7);x.fill();x.beginPath();x.arc(48,66,40,0,7);x.fill()}
   if(k==='note'){x.lineWidth=15;x.beginPath();x.moveTo(-30,60);x.lineTo(-30,-75);x.lineTo(62,-95);x.lineTo(62,38);x.stroke();x.beginPath();x.ellipse(-54,64,32,24,-.3,0,7);x.fill();x.beginPath();x.ellipse(38,42,32,24,-.3,0,7);x.fill()}

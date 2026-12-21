@@ -1,4 +1,4 @@
-/* Wusel-Globus: Weltall, Erde, Städte mit echten Gebäuden und Räume zum Reingehen.
+/* Fluselo-Globus: Weltall, Erde, Städte mit echten Gebäuden und Räume zum Reingehen.
    index.html ruft open(api) auf. Alles, was in der App etwas auslöst, läuft über data-act-Knöpfe und damit über den Klick-Verteiler in index.html.
    Gebäude, Straßen und Flächen: © OpenStreetMap-Mitwirkende, Overture Maps Foundation (ODbL). Erdbild: NASA Blue Marble. */
 import {THREE,mat,mesh,LM,PROP,einfacheFigur} from './modelle.js';

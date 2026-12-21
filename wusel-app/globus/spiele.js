@@ -1,4 +1,4 @@
-/* Wusel-Globus: kurze Minispiele, jedes dauert höchstens zwei Minuten. Allein oder mit dem Begleiter.
+/* Fluselo-Globus: kurze Minispiele, jedes dauert höchstens zwei Minuten. Allein oder mit dem Begleiter.
    Der Begleiter spielt hier nach einfachen Regeln mit, ohne KI-Anfrage. Verlieren gibt es nicht. */
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const mix=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -17,7 +17,7 @@ const FOLGE=[
  ['Aus dem Haus gehen',['Uhrzeit für den Aufbruch festlegen','Tasche packen','Schuhe und Jacke an','Schlüssel, Handy, Geldbeutel prüfen','Tür zu']]];
 /* Nur Aussagen, die auch unter „Was die Forschung sagt“ stehen */
 const WISSEN=[
- ['ADHS zeigt sich bei allen gleich.',false,'Manche sind eher unaufmerksam, manche innerlich unruhig, viele beides. Darum ist in Wusel so viel einstellbar.'],
+ ['ADHS zeigt sich bei allen gleich.',false,'Manche sind eher unaufmerksam, manche innerlich unruhig, viele beides. Darum ist in Fluselo so viel einstellbar.'],
  ['Aufschieben ist oft ein Gefühlsproblem und keine Faulheit.',true,'Langeweile, Angst vor Fehlern und Unklarheit lassen Aufgaben schwer wirken.'],
  ['Bei ADHS sind Schlafprobleme sehr häufig.',true,'Oft geht die innere Uhr später. Feste Aufstehzeit und Morgenlicht gelten als sinnvoll.'],
  ['Rauschen im Hintergrund hilft allen mit ADHS stark.',false,'Der Effekt war in Studien klein und wurde fast nur bei Kindern gemessen. Ausprobieren lohnt sich trotzdem.'],

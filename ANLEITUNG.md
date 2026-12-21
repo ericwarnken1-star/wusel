@@ -2,20 +2,20 @@
 
 Der Code liegt im privaten GitHub-Speicher `ericwarnken1-star/wusel`. Ist Netlify mit diesem Speicher verbunden, geht jede Änderung automatisch online. Die Datei `netlify.toml` sagt Netlify, dass der Ordner `wusel-app` veröffentlicht wird, ein Build ist nicht nötig.
 
-# Wusel betreiben
+# Fluselo betreiben
 
 Ordner:
 - `wusel-app/` ist die fertige Web-App (App, Verwaltung, Rechtstexte). Diesen Ordner lädst du hoch.
 - `supabase/` enthält die Datenbank-Einrichtung (SQL) und den Quelltext der Server-Funktionen (`fokus-ai`, `fokus-stripe`, `fokus-cancel`, `fokus-push`).
 
-Wusel läuft im selben Supabase-Projekt wie DigiFit (Projektname in Supabase: „Zeus“). Alle Wusel-Tabellen beginnen mit `fokus_`, die DigiFit-Tabellen werden nicht angefasst. Beide Apps teilen sich die Konten: Wer ein DigiFit-Konto hat, meldet sich in Wusel damit an und wartet dort auf Freischaltung. Wird ein Konto in der DigiFit-Verwaltung gelöscht, sind auch seine Wusel-Daten weg.
+Fluselo läuft im selben Supabase-Projekt wie DigiFit (Projektname in Supabase: „Zeus“). Alle Fluselo-Tabellen beginnen mit `fokus_`, die DigiFit-Tabellen werden nicht angefasst. Beide Apps teilen sich die Konten: Wer ein DigiFit-Konto hat, meldet sich in Fluselo damit an und wartet dort auf Freischaltung. Wird ein Konto in der DigiFit-Verwaltung gelöscht, sind auch seine Fluselo-Daten weg.
 
 ## Einmalig einrichten (im Projekt „Zeus“ schon erledigt: Schritt 1 und 6)
 
 1. **Datenbank anlegen:** SQL Editor → Inhalt von `supabase/fokus.sql` einfügen → Run. Danach dasselbe mit `supabase/fokus_zugang.sql` `supabase/fokus_gemeinsam.sql` (Aufgaben zu zweit) und `supabase/fokus_einladung.sql` (Partner per Code), in dieser Reihenfolge. In einem anderen Projekt vorher die Adresse in `fokus_push_tick` anpassen. Stripe-Links trägst du in der Verwaltung bei den Paketen ein.
 2. **KI-Schlüssel:** console.anthropic.com → API Keys → neuen Schlüssel anlegen. Dort am besten auch ein monatliches Ausgabelimit setzen. Dann in Supabase: Edge Functions → Secrets → `ANTHROPIC_API_KEY` = dein Schlüssel.
-3. **Hochladen:** app.netlify.com/drop öffnen und den Ordner `wusel-app` hineinziehen. Du bekommst eine Adresse wie `https://wusel.netlify.app`. Unter „Site configuration“ kannst du den Namen ändern oder später eine eigene Domain verbinden.
-4. **Adresse bei Supabase eintragen:** Authentication → URL Configuration → unter Redirect URLs deine Netlify-Adresse mit `/**` hinzufügen. Die Site URL gehört DigiFit und bleibt, wie sie ist. Ohne den Eintrag landen Bestätigungs-Mails aus Wusel bei DigiFit.
+3. **Hochladen:** app.netlify.com/drop öffnen und den Ordner `wusel-app` hineinziehen. Du bekommst eine Adresse wie `https://fluselo.netlify.app`. Unter „Site configuration“ kannst du den Namen ändern oder später eine eigene Domain verbinden.
+4. **Adresse bei Supabase eintragen:** Authentication → URL Configuration → unter Redirect URLs deine Netlify-Adresse mit `/**` hinzufügen. Die Site URL gehört DigiFit und bleibt, wie sie ist. Ohne den Eintrag landen Bestätigungs-Mails aus Fluselo bei DigiFit.
 5. **Konto anlegen:** Deine Adresse öffnen, registrieren, Mail bestätigen.
 6. **Admin werden:** Im SQL Editor ausführen (deine E-Mail einsetzen):
    `insert into public.fokus_admins(uid) select id from auth.users where lower(email)=lower('DEINE@EMAIL.DE');`
@@ -39,4 +39,4 @@ Aufs Handy: Adresse im Handy-Browser öffnen → Teilen → „Zum Home-Bildschi
 - **Supabase kostenlos:** Projekte im kostenlosen Tarif werden nach einer Woche ohne Nutzung pausiert, und die eingebauten Mails sind auf wenige pro Stunde begrenzt. Für den echten Verkauf: Supabase Pro und unter Authentication → SMTP einen eigenen Mail-Versand (z. B. Brevo, Postmark) eintragen.
 - **KI-Kosten:** Jede KI-Anfrage kostet dich einen kleinen Betrag bei Anthropic. Die Tageslimits pro Paket schützen dich. Behalte die Zahlen in der Anthropic-Konsole und den KI-Zähler in der Verwaltung im Blick.
 - **Grenzen des Buddys:** Flirten höchstens „Frech“, nur nach Bestätigung 18+, nichts Sexuelles. Das ist auch für die App-Stores und die Nutzungsrichtlinien von Anthropic wichtig.
-- Wusel ist kein Medizinprodukt. Werbe nicht mit Heilversprechen (z. B. „hilft gegen ADHS“), sonst kann die App als Medizinprodukt gelten.
+- Fluselo ist kein Medizinprodukt. Werbe nicht mit Heilversprechen (z. B. „hilft gegen ADHS“), sonst kann die App als Medizinprodukt gelten.

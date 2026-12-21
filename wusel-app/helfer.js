@@ -1,4 +1,4 @@
-/* Wusel: der Helfer läuft ab und zu durchs Bild, winkt und sagt etwas.
+/* Fluselo: der Helfer läuft ab und zu durchs Bild, winkt und sagt etwas.
    Bekommt alles Nötige über init(), damit index.html nur wenige Haken braucht.
    Gemalte Figuren kommen lebendig aus gemalt.js (H.gm), gezeichnete als einfache Bilder über full(). */
 (()=>{

@@ -1,4 +1,4 @@
-// Baut aus den Wusel-Aufgaben einen Kalender (ICS). Reine Logik ohne Datenbank, damit sie sich testen lässt.
+// Baut aus den Fluselo-Aufgaben einen Kalender (ICS). Reine Logik ohne Datenbank, damit sie sich testen lässt.
 export type Task = {
   kind?: string; title?: string; slot?: string; plan?: string; due?: string; dueSlot?: string; mins?: number;
   done?: boolean; doneAt?: number; repeat?: string; repDay?: number; lastReset?: string; example?: boolean;
@@ -25,7 +25,7 @@ const weekday = (k: string) => new Date(k + "T00:00:00Z").getUTCDay();
 const isDue = (t: Task, k: string) => { const w = weekday(k); return t.repeat === "daily" || (t.repeat === "weekdays" && w >= 1 && w <= 5) || (t.repeat === "weekly" && w === (t.repDay ?? 1)); };
 
 type Ev = { uid: string; title: string; day: string; min: number | null; mins: number };
-/** dayStart: Uhrzeit, ab der in Wusel der neue Tag zählt */
+/** dayStart: Uhrzeit, ab der in Fluselo der neue Tag zählt */
 export function events(items: { id: string; data: Task }[], now: number, tz: string, dayStart = 0): Ev[] {
   const today = keyOf(wall(now, tz) - dayStart * 36e5), out: Ev[] = [];
   for (const { id, data: t } of items) {
@@ -55,13 +55,13 @@ const text = (s: string) => s.replace(/[\u0000-\u0008\u000b-\u001f]/g, "").repla
 const utc = (ms: number) => new Date(ms).toISOString().replace(/[-:]|\.\d+/g, "");
 
 export function ics(evs: Ev[], now: number, tz: string, neutral: boolean) {
-  const L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Wusel//Kalender//DE", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "X-WR-CALNAME:Wusel", "X-WR-TIMEZONE:" + tz,
+  const L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Fluselo//Kalender//DE", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "X-WR-CALNAME:Fluselo", "X-WR-TIMEZONE:" + tz,
     "REFRESH-INTERVAL;VALUE=DURATION:PT1H", "X-PUBLISHED-TTL:PT1H"];
   for (const e of evs) {
     L.push("BEGIN:VEVENT", `UID:${e.uid}@wusel`, "DTSTAMP:" + utc(now));
     if (e.min === null) L.push("DTSTART;VALUE=DATE:" + e.day.replace(/-/g, ""), "DTEND;VALUE=DATE:" + addDays(e.day, 1).replace(/-/g, ""), "TRANSP:TRANSPARENT");
     else { const s = localToUtc(e.day, e.min, tz); L.push("DTSTART:" + utc(s), "DTEND:" + utc(s + e.mins * 6e4)); }
-    L.push("SUMMARY:" + (neutral ? "Wusel-Zeit" : text(e.title)), "END:VEVENT");
+    L.push("SUMMARY:" + (neutral ? "Fluselo-Zeit" : text(e.title)), "END:VEVENT");
   }
   L.push("END:VCALENDAR");
   return L.map(fold).join("\r\n") + "\r\n";

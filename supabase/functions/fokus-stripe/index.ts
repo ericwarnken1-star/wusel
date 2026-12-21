@@ -1,6 +1,6 @@
 // Stripe-Webhook: schaltet Zugänge nach Zahlung frei, verlängert bei Abo-Zahlung, beendet bei Kündigung.
 // Signing Secret: fokus_intern.stripe_webhook_secret oder Secret WUSEL_STRIPE_WEBHOOK_SECRET.
-// Verarbeitet nur Wusel-Käufe (metadata.app = wusel), weil DigiFit und andere Apps dasselbe Stripe-Konto nutzen.
+// Verarbeitet nur Fluselo-Käufe (metadata.app = wusel), weil DigiFit und andere Apps dasselbe Stripe-Konto nutzen.
 // client_reference_id = <uid>__<paket-id> (setzt die App).
 import Stripe from "npm:stripe@17.4.0";
 import { createClient } from "jsr:@supabase/supabase-js@2";
