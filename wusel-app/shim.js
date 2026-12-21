@@ -196,11 +196,15 @@ window.fokusAccount={
 const rpc=async(n,a)=>{const {data,error}=await sb.rpc(n,a);if(error)throw error;return data};
 window.fokusShared={
   // ok=false: Tabelle gibt es in diesem Projekt (noch) nicht, die App blendet den Bereich aus
-  async load(partner){
+  async load(){
+    const partner=await rpc('fokus_my_partner',{});
     const {data,error}=await sb.from('fokus_shared').select('*').order('created_at',{ascending:false}).limit(200);
-    if(error){if(['PGRST205','42P01','42501'].includes(error.code))return {ok:false,paired:false,style:null,list:[]};throw error}
-    const paired=partner?!!(await rpc('fokus_is_paired',{p_other:partner})):false;
-    return {ok:true,paired,style:paired?await rpc('fokus_partner_style',{p_other:partner}):null,list:data||[]}},
+    if(error){if(['PGRST205','42P01','42501'].includes(error.code))return {ok:false,partner,style:null,list:[]};throw error}
+    return {ok:true,partner,style:partner?await rpc('fokus_partner_style',{p_other:partner}):null,list:data||[]}},
+  inviteNew:fresh=>rpc('fokus_invite_new',{p_new:fresh}),
+  inviteCancel:()=>rpc('fokus_invite_cancel',{}),
+  inviteUse:(code,ok)=>rpc('fokus_invite_use',{p_code:code,p_ok:ok}),
+  unpair:()=>rpc('fokus_unpair',{}),
   create:(partner,title,mins,steps)=>rpc('fokus_shared_new',{p_partner:partner,p_title:title,p_mins:mins,p_steps:steps}),
   act:(id,act,step,val)=>rpc('fokus_shared_act',{p_id:id,p_act:act,p_step:step??null,p_val:val??null}),
   async remove(id){const {error}=await sb.from('fokus_shared').delete().eq('id',id);if(error)throw error},

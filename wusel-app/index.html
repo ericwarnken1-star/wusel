@@ -865,24 +865,21 @@ function rewardsView(){
 
 function partnerView(){
   const p=prof(),can=!!(G.db&&G.uid);
-  let partner=G.demo?{...DEMO,day:dayKey()}:(p.partnerId?G.people.get(p.partnerId):null);
+  // Verbunden, aber ohne geteilten Fortschritt: Aufgaben und Aufmuntern gehen trotzdem
+  let partner=G.demo?{...DEMO,day:dayKey()}:(p.partnerId?G.people.get(p.partnerId)||(G.sh.paired?{name:G.sh.name||'Dein Partner',off:true}:null):null);
   const pid=G.demo?'demo':p.partnerId;
   let main='';
   if(!can&&!G.demo){
     main=`<div class="card empty"><b>Der Partner-Modus braucht die Claude-Ansicht.</b>Hier läuft die App nur lokal auf diesem Gerät. Wenn du sie in Claude öffnest und teilst, seht ihr gegenseitig euren Fortschritt.<div class="row" style="justify-content:center;margin-top:14px"><button class="btn" data-act="demo">Demo mit Sarah ansehen</button></div></div>`;
   }else if(!partner){
-    const others=[...G.people].filter(([id])=>id!==G.uid);
-    main=`<div class="card stack"><h2 style="font-size:21px">Partner verbinden</h2>
-      <p style="color:var(--mute)">Teile diese App über den Teilen-Knopf oben rechts. Gib deinem Partner Rechte zum Mitbearbeiten. Sobald er sie öffnet und seinen Namen setzt, taucht er hier auf.</p>
-      ${others.length?`<div class="stack" style="gap:8px">${others.map(([id,o])=>`<button class="rw" data-act="pick" data-id="${esc(id)}" style="text-align:left"><span class="avatar c${(o.hue||0)%5}">${esc((o.name||'?').slice(0,1).toUpperCase())}</span><span class="grow"><b>${esc(o.name||'Jemand')}</b><br><small style="color:var(--mute)">Stufe ${o.level||1}</small></span><span class="btn sm pri">Verbinden</span></button>`).join('')}</div>`:'<div class="banner">Noch niemand sonst hier. Das aktualisiert sich von selbst.</div>'}
-      <button class="btn" data-act="demo">Demo mit Sarah ansehen</button></div>`;
+    main=inviteCard();
   }else{
     const today=partner.day===dayKey(),pd=today?partner.done:0,pt=today?partner.total:0,focusing=partner.focusUntil>Date.now(),mine=myPublic();
     const left=focusing?Math.ceil((partner.focusUntil-Date.now())/60000):0;
-    const status=focusing?`<span class="live f"><i></i>Im Fokus, noch ${left} Min.</span>`:`<span class="live o"><i></i>${esc(ago(partner.at||0))}</span>`;
+    const status=partner.off?'<span class="live"><i></i>Fortschritt privat</span>':focusing?`<span class="live f"><i></i>Im Fokus, noch ${left} Min.</span>`:`<span class="live o"><i></i>${esc(ago(partner.at||0))}</span>`;
     main=`<section class="card stack c${(partner.hue||0)%5}">
       <div class="row"><span class="avatar">${esc((partner.name||'?').slice(0,1).toUpperCase())}</span><div class="grow"><h2 style="font-size:22px">${esc(partner.name||'Partner')}</h2><div class="eyebrow">Stufe ${partner.level||1} · Serie ${partner.streak||0}</div></div>${status}</div>
-      <div class="stats"><div class="ring" style="--p:${pt?Math.round(pd/pt*100):0}"><b class="mono">${pd}/${pt}</b></div><div><div class="eyebrow">Heute</div><div style="font-weight:700;font-size:17px"><span class="mono">${today?partner.xp:0}</span> Punkte</div><div style="color:var(--mute);font-size:13px">${today?'Aufgaben erledigt':'Heute noch nicht gestartet'}</div></div></div>
+      <div class="stats"><div class="ring" style="--p:${pt?Math.round(pd/pt*100):0}"><b class="mono">${pd}/${pt}</b></div><div><div class="eyebrow">Heute</div><div style="font-weight:700;font-size:17px"><span class="mono">${today?partner.xp:0}</span> Punkte</div><div style="color:var(--mute);font-size:13px">${today?'Aufgaben erledigt':partner.off?'Teilt gerade keinen Fortschritt':'Heute noch nicht gestartet'}</div></div></div>
       ${focusing?`<button class="btn pri big" data-act="join" data-id="${partner.focusUntil}">${ico('users')}Mitfokussieren, ${left} Min.</button>`:''}
     </section>
     <section class="card stack"><div class="eyebrow">Gemeinsam heute</div>
@@ -891,7 +888,7 @@ function partnerView(){
     ${sharedSection()}
     <section class="stack"><div class="h-sec"><h2>Aufmuntern</h2></div><div class="chips">${['Du schaffst das','Stark gemacht','Mach mal Pause','Ich bin dabei','Stolz auf dich','Trink was','Nur zwei Minuten'].map(t=>`<button class="chip" data-act="cheer" data-id="${esc(pid)}" data-text="${t}">${ico('heart','s')}${t}</button>`).join('')}</div>
       <form class="row" data-form="cheerx" data-id="${esc(pid)}" style="gap:8px;margin-top:10px"><label class="sr" for="cx-in">Eigene Nachricht</label><input class="inp grow" id="cx-in" name="c" maxlength="80" placeholder="Eigene kurze Nachricht" autocomplete="off"><button class="btn pri" type="submit">Senden</button></form></section>
-    <button class="btn ghost" data-act="unpair">${G.demo?'Demo beenden':'Partner wechseln'}</button>`;
+    <button class="btn ghost" data-act="unpair">${G.demo?'Demo beenden':'Verbindung trennen'}</button>`;
   }
   const feed=G.cheers.slice().sort((a,b)=>b.at-a.at).slice(0,8);
   return `<header class="greet"><span class="eyebrow">Body-Doubling</span><h1>Zu zweit</h1><p>Ihr seht euren Fortschritt und was ihr bewusst teilt. Alle anderen Aufgaben bleiben bei dir.</p></header>${main}${partner?'':sharedSection()}${usCard()}
@@ -905,7 +902,7 @@ G.sh={ok:false,paired:false,list:[],style:null,pid:''};
 const DEMOSH=()=>[{id:'demo1',creator:'demo',partner:'me',title:'Wocheneinkauf',mins:45,done_at:null,steps:[{id:'a',t:'Kühlschrank checken',d:true,by:'demo',who:'demo'},{id:'b',t:'Einkaufsliste tippen',d:false,by:null,who:null},{id:'c',t:'Tüten einpacken',d:false,by:null,who:null}]}];
 const shMe=()=>G.demo?'me':G.uid;
 const shList=()=>G.demo?(G.demoSh=G.demoSh||DEMOSH()):G.sh.list;
-const shOther=()=>G.demo?'Sarah':((G.people.get(prof().partnerId)||{}).name||'Partner');
+const shOther=()=>G.demo?'Sarah':((G.people.get(prof().partnerId)||{}).name||G.sh.name||'Partner');
 const shLive=t=>G.demo||(G.sh.paired&&(t.creator===G.uid?t.partner:t.creator)===prof().partnerId);
 const shCan=()=>!G.demo&&G.sh.ok&&G.sh.paired&&!!prof().partnerId;
 let shSig='',shBusy=false,shAgain=false;
@@ -913,9 +910,15 @@ async function shLoad(){
   const S=window.fokusShared;if(!S||G.mode!=='db'||!G.definitive)return;
   if(shBusy){shAgain=true;return}shBusy=true;
   try{
-    const pid=prof().partnerId||'',r=await S.load(pid);
-    if(pid===(prof().partnerId||'')){
-      G.sh={ok:r.ok,paired:r.paired,style:r.style,list:r.ok?r.list:G.sh.list,pid};
+    const r=await S.load(),pid=r.partner||'';
+    // Wer verbunden ist, weiß nur der Server. Das Profil merkt es sich für die Anzeige.
+    if(G.items.has('profile')){
+      const was=prof().partnerId||'',fresh=pid&&pid!==was;
+      if(pid!==was)mutProf(p=>{p.partnerId=pid});
+      if(pid&&!G.people.has(pid))try{const d=await G.db.doc('people/'+pid).get();if(d.exists)G.people.set(pid,d.data())}catch{}
+      if(fresh){G.inv=null;G.demo=false;shSig='';syncShared();tone([660,880],.12,.07);toast(`Du bist jetzt mit ${shOther()} verbunden.`)}
+      if(was&&!pid){G.people.delete(was);shSig=''}
+      G.sh={ok:r.ok,paired:!!pid,style:r.style,name:G.sh.name,list:r.ok?r.list:G.sh.list,pid};
       const sig=JSON.stringify(G.sh);if(sig!==shSig){shSig=sig;shPay();render()}
     }
   }catch{}
@@ -997,15 +1000,71 @@ function shCard(t){
       ${mine?`<div class="chips">${dn?`<button class="btn sm ghost" data-act="shrm" data-id="${t.id}">Aus der Liste nehmen</button>`:`<button class="btn sm ghost" data-act="shback" data-id="${t.id}">Wieder privat machen</button>`}</div>`:''}</div>`:''}</article>`;
 }
 function sharedSection(){
-  const all=shList(),on=G.demo||shCan();if(!on&&!all.length&&!(G.sh.ok&&prof().partnerId))return '';
+  const all=shList(),on=G.demo||shCan();if(!on&&!all.length)return '';
   const open=all.filter(t=>!t.done_at),done=all.filter(t=>t.done_at).slice(0,3);
   return `<section class="stack" style="gap:10px"><div class="h-sec"><h2>Gemeinsame Aufgaben</h2></div>
-   ${!on&&prof().partnerId?`<div class="banner">Fast da: ${esc(shOther())} muss dich in Wusel unter „Partner“ auch auswählen. Dann könnt ihr Aufgaben teilen.</div>`:''}
    ${on?`<form class="row" data-form="shnew" style="gap:8px"><label class="sr" for="shn-in">Neue gemeinsame Aufgabe</label><input class="inp grow" id="shn-in" name="t" maxlength="140" placeholder="Was wollt ihr zusammen schaffen?" autocomplete="off"><button class="btn pri" type="submit">Dazu</button></form>`:''}
    ${open.map(shCard).join('')}${done.map(shCard).join('')}
    ${on&&!all.length?'<p style="color:var(--mute);font-size:14px">Oder öffne eine deiner Aufgaben und tippe auf „Zu zweit machen“. Nur diese wird geteilt.</p>':''}</section>`;
 }
 const shHome=()=>{const n=shCan()?G.sh.list.filter(t=>!t.done_at&&shLive(t)).length:0;return n?`<button class="rw" data-act="tab" data-id="partner" style="text-align:left;width:100%">${ico('users')}<span class="grow"><b>Zu zweit</b><br><small style="color:var(--mute)">${n===1?'Eine gemeinsame Aufgabe':n+' gemeinsame Aufgaben'} mit ${esc(shOther())}</small></span><span class="btn sm">Ansehen</span></button>`:''};
+
+/* ---------- Partner per Einladungscode ---------- */
+const INV_LS='wusel.einladung';
+G.inv=null;let invPending='';
+try{invPending=localStorage.getItem(INV_LS)||'';const m=/[#&]partner=([A-Za-z0-9-]{8,9})/.exec(location.hash);if(m){invPending=m[1];localStorage.setItem(INV_LS,invPending);history.replaceState(null,'',location.pathname+location.search)}}catch{}
+const invDrop=()=>{invPending='';try{localStorage.removeItem(INV_LS)}catch{}};
+const invFmt=c=>c.slice(0,4)+'-'+c.slice(4);
+const invLink=c=>location.origin+location.pathname.replace(/index\.html$/,'')+'#partner='+c;
+function inviteCard(){
+  const v=G.inv&&new Date(G.inv.expires_at)>new Date()?G.inv:null;
+  return `<section class="card stack"><h2 style="font-size:21px">Partner einladen</h2>
+    ${v?`<p style="color:var(--mute)">Schick den Code der Person, mit der du dich verbinden willst. Er gilt für eine Person, bis ${esc(new Date(v.expires_at).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'}))}.</p>
+      <div class="mono" id="inv-c" style="font-size:30px;font-weight:500;letter-spacing:.06em;text-align:center;padding:14px;border-radius:14px;background:var(--surface2);user-select:all">${esc(invFmt(v.code))}</div>
+      <button class="btn pri" data-act="invsend">Einladung schicken</button>
+      <div class="chips"><button class="btn sm" data-act="invnew" data-v="1">Neuer Code</button><button class="btn sm ghost" data-act="invcancel">Einladung zurückziehen</button></div>`
+     :`<p style="color:var(--mute)">Dich sieht nur, wer deinen Code einlöst. Sonst niemand.</p><button class="btn pri" data-act="invnew">Code erstellen</button>`}
+    </section><section class="card stack"><h2 style="font-size:21px">Ich habe einen Code</h2>
+    <form class="row" data-form="inv" style="gap:8px"><label class="sr" for="inv-in">Einladungscode</label><input class="inp grow mono" id="inv-in" name="c" maxlength="12" placeholder="ABCD-EFGH" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn pri" type="submit">Weiter</button></form></section>
+    <p style="color:var(--mute);font-size:13px">Dein Partner braucht ein eigenes Wusel-Konto. Neue Konten werden erst freigeschaltet.</p>
+    <button class="btn" data-act="demo">Demo mit Sarah ansehen</button>`;
+}
+async function invNew(fresh){try{G.inv=await window.fokusShared.inviteNew(!!fresh);render()}catch{toast('Das hat gerade nicht geklappt.');shLoad()}}
+async function invSend(){
+  const v=G.inv;if(!v)return;const text=`Magst du dich in Wusel mit mir verbinden? Dein Code: ${invFmt(v.code)}`,url=invLink(v.code);
+  if(navigator.share){try{await navigator.share({title:'Wusel',text,url});return}catch(e){if(e&&e.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(text+'\n'+url);toast('Kopiert. Jetzt kannst du sie einfügen und schicken.')}catch{toast('Kopieren klappt hier nicht. Schreib den Code einfach ab.')}
+}
+const INV_ERR={invalid:'Der Code passt nicht oder gilt nicht mehr. Lass dir einfach einen neuen schicken.',own:'Das ist dein eigener Code. Schick ihn deinem Partner.',already_paired:'Du bist schon verbunden. Trenne die Verbindung zuerst.',slow_down:'Das waren viele Versuche. Probier es in einer Stunde noch mal.',no_access:'Dein Konto ist noch nicht freigeschaltet.'};
+async function invCheck(code){
+  try{const r=await window.fokusShared.inviteUse(code,false);
+    if(r.s!=='found'){invDrop();toast(INV_ERR[r.s]||'Das hat gerade nicht geklappt.');return}
+    const n=esc(r.name||'dieser Person');
+    sheet(`<h2>Mit ${n} verbinden?</h2><p>Ihr seht dann voneinander:</p><p style="margin-top:8px">· Name, Stufe und Serie<br>· wie viele Aufgaben heute geschafft sind<br>· ob jemand gerade im Fokus ist</p>
+     <p style="color:var(--mute);font-size:14px;margin-top:10px">Aufgabentitel bleiben privat, außer du machst eine Aufgabe „zu zweit“. Trennen kannst du jederzeit.</p>
+     <div class="row" style="margin-top:18px"><button class="btn" data-act="invno">Nein danke</button><button class="btn pri grow" data-act="invok" data-id="${esc(code)}">Verbinden</button></div>`);
+  }catch{toast('Das hat gerade nicht geklappt. Versuch es gleich noch mal.')}
+}
+async function invOk(code,btn){
+  if(btn.disabled)return;btn.disabled=true;
+  try{const r=await window.fokusShared.inviteUse(code,true);invDrop();closeSheet();
+    if(r.s!=='paired'){toast(INV_ERR[r.s]||'Das hat gerade nicht geklappt.');return}
+    G.sh.name=r.name||'';G.tab='partner';render();shLoad();
+  }catch{btn.disabled=false;toast('Das hat gerade nicht geklappt. Versuch es gleich noch mal.')}
+}
+function unpairSheet(){
+  const n=esc(shOther());
+  sheet(`<h2>Verbindung trennen?</h2><p style="color:var(--mute)">Ihr seht dann nichts mehr voneinander. Aufgaben, die du geteilt hast, bleiben bei dir. Aufgaben von ${n} verschwinden bei dir. Wieder verbinden geht mit einem neuen Code.</p>
+   <div class="row" style="margin-top:18px"><button class="btn" data-act="close">Verbunden bleiben</button><button class="btn ink grow" data-act="unpairgo">Trennen</button></div>`);
+}
+async function unpairGo(btn){
+  if(btn.disabled)return;btn.disabled=true;
+  try{await window.fokusShared.unpair()}catch{btn.disabled=false;toast('Das hat gerade nicht geklappt. Ihr seid noch verbunden.');return}
+  const old=prof().partnerId;mutProf(p=>{p.partnerId=''});G.people.delete(old);G.sh={...G.sh,paired:false,style:null,name:'',pid:''};shSig='';closeSheet();render();shLoad();toast('Getrennt.');
+}
+// Link geöffnet: wartet, bis angemeldet, Profil angelegt und kein anderes Fenster offen ist
+function invMaybe(){if(invPending&&G.mode==='db'&&G.definitive&&G.items.has('profile')&&!G.focus&&!G.tour&&!$('#layer').firstChild&&!dfPending&&window.fokusShared){const c=invPending;invDrop();invCheck(c)}}
+setInterval(()=>{invMaybe();if(G.inv&&G.tab==='partner'&&!prof().partnerId&&!document.hidden)shLoad()},4000);
 
 /* ---------- Für euch beide: Beziehung ---------- */
 const HELP2='<p style="color:var(--mute);font-size:13px;margin-top:14px">Wusel ist keine Paartherapie. Wenn es dir sehr schlecht geht: Telefonseelsorge 0800 111 0 111. Wenn du Angst hast oder dir jemand wehtut: Hilfetelefon Gewalt gegen Frauen 116 016, für Männer <a href="https://www.maennerhilfetelefon.de" target="_blank" rel="noopener noreferrer">maennerhilfetelefon.de</a>, im Notfall 110.</p>';
@@ -3240,9 +3299,14 @@ document.addEventListener('click',e=>{
     case 'addreward':rewardSheet();break;
     case 'rwsave':{const n=($('#r-n').value||'').trim();if(!n){toast('Gib der Belohnung einen Namen.');break}
       mutProf(p=>{p.rewards=[...(p.rewards||[]),{id:'r'+uid8(),name:n.slice(0,60),cost:G.form.cost}]});closeSheet();render();break}
-    case 'pick':mutProf(p=>{p.partnerId=id});G.demo=false;syncShared();render();shSoon();break;
     case 'demo':G.demo=true;render();break;
-    case 'unpair':if(G.demo){G.demo=false;G.demoSh=null}else{mutProf(p=>{p.partnerId=''});G.sh.paired=false;G.sh.style=null;shSig='';shSoon()}render();break;
+    case 'unpair':if(G.demo){G.demo=false;G.demoSh=null;render()}else unpairSheet();break;
+    case 'unpairgo':unpairGo(el);break;
+    case 'invnew':invNew(el.dataset.v);break;
+    case 'invsend':invSend();break;
+    case 'invcancel':window.fokusShared.inviteCancel().then(()=>{G.inv=null;render();toast('Zurückgezogen. Der Code gilt nicht mehr.')},()=>toast('Das hat gerade nicht geklappt.'));break;
+    case 'invno':closeSheet();break;
+    case 'invok':invOk(id,el);break;
     case 'cheer':sendCheer(id,el.dataset.text);break;
     case 'shshare':shareSheet(id);break;
     case 'shgo':shareGo(id,el);break;
@@ -3369,6 +3433,7 @@ document.addEventListener('submit',e=>{
   else if(fm.dataset.form==='cheerx'){const v=fm.c.value.replace(/[<>]/g,'').trim().slice(0,80);if(!v)return;sendCheer(fm.dataset.id,v);fm.c.value=''}
   else if(fm.dataset.form==='shnew'){const v=fm.t.value.trim();if(!v||fm.dataset.b)return;fm.dataset.b='1';fm.t.value='';
     shNew(v.slice(0,140),15,[]).then(()=>shLoad(),()=>{const i=$('#shn-in');if(i&&!i.value)i.value=v;delete fm.dataset.b;toast('Das hat gerade nicht geklappt.')}).then(()=>{delete fm.dataset.b})}
+  else if(fm.dataset.form==='inv'){const v=fm.c.value.trim();if(v)invCheck(v)}
   else if(fm.dataset.form==='shadd'){const v=fm.s.value.trim();if(!v)return;fm.s.value='';G.refocus='#shs-'+fm.dataset.id;shAct(fm.dataset.id,'add',null,v.slice(0,90))}
   else if(fm.dataset.form==='fun'){funGo(fm.dataset.id,fm.f.value)}
 });
@@ -3415,7 +3480,7 @@ async function boot(){
     if(!snap.metadata.fromCache){G.definitive=true;clearTimeout(tmo);if(G.timedOut){G.timedOut=false;banner('')}}
     if(G.definitive||m.size)clearTimeout(tmo);
     if(G.definitive||m.size||G.timedOut)markReady();else render();
-    if(G.definitive&&(shSig===''||G.sh.pid!==(prof().partnerId||'')))shSoon(300);
+    if(G.definitive&&shSig==='')shSoon(300);
     if(G.focus&&G.tab)paintDial();
   },()=>{clearTimeout(tmo);G.mode='local';G.db=null;lsLoad();banner('Der Cloud-Speicher ist gerade nicht erreichbar. Alles bleibt auf diesem Gerät.');markReady()});
   if(window.fokusShared)window.fokusShared.watch(shLoad);
