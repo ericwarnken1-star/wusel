@@ -355,6 +355,8 @@ class Figur{
       P[i]=x;P[i+1]=y;P[i+2]=z}
   }
   fit(){this.hgt=this.S.h}
+  /* nur Körper und Gesichtsform ändern, ohne Haare und Kleidung neu zu bauen (für Regler) */
+  tune(L){this.L=L;this.S=scales(L.b||{});this.fit();this.fkey='';this.fgeo.forEach(q=>{const P=q[0].attributes.position;P.array.set(q[1].pos);this.shape(q[0],q[1],L.b||{});q[2]=P.array.slice();P.needsUpdate=true})}
   setPose(n,o){if(this.act!==n){this.act=n;this.actT=0}this.ao=o||{}}
   morph(){
     const F=this.fw;let key='';for(const k in F)if(F[k]>.004)key+=k+F[k].toFixed(2);if(key===this.fkey)return;this.fkey=key;
@@ -415,4 +417,10 @@ const ZONES={kopf:['C_Head'],bauch:['C_Spine'],handL:['L_Hand'],handR:['R_Hand']
 function hit(fig,x,y){let best=null,bd=9;for(const z in ZONES)for(const b of ZONES[z]){const s=spot(fig,b);if(!s)continue;const a=fig.view.w/fig.view.h,dy=y-s[1]+(z==='kopf'?.05:0),d=Math.hypot((x-s[0])*a,dy)*(z==='kopf'?.75:1);if(d<bd){bd=d;best=z}}return bd<.14?best:null}
 let ok=null;
 const supported=()=>{if(ok!==null)return ok;try{const c=document.createElement('canvas');ok=!!c.getContext('webgl2')}catch{ok=false}return ok};
+/* Für andere 3D-Szenen: Füße bei y=0, Höhe 1, Blick nach +z */
+window.wuselFigur3D=async(THREE,buddy)=>{
+  await load();const f=new Figur();f.set(window.wusel3D?window.wusel3D.lookOf(buddy):{b:{},f:{skin:'#FFE3CF',hair:'#3A2550',eye:'#8B66F5',hs:'bob'},w:{}});
+  const object=new Group();object.add(f.root);f.root.scale.setScalar(1/f.hgt);f.meshes.forEach(m=>{if(m.userData.line)m.material.uniforms.uOut.value=.0035*m.userData.line});
+  let ph=0;return {object,figur:f,update(dt,z){if(z==='walk')ph+=dt*.95;f.setPose(POSES[z]?z:'idle',z==='walk'?{ph}:{});f.step(dt)},dispose(){f.dispose()}};
+};
 window.wuselFigur={load,supported,ready:()=>!!D,make:()=>new Figur(),draw,spot,hit,SLIDERS,HAIRS,WEAR,DECALS,POSES:Object.keys(POSES)};
