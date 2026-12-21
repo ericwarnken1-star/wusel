@@ -870,12 +870,13 @@ function partnerView(){
     <section class="card stack"><div class="eyebrow">Gemeinsam heute</div>
       <div class="duo"><i style="flex:${Math.max(mine.done,.001)};--c:var(--red)"></i><i style="flex:${Math.max(pd,.001)};--c:var(--blue)"></i><i style="flex:${Math.max(mine.total+pt-mine.done-pd,.001)};--c:transparent"></i></div>
       <div style="font-weight:700;font-size:17px"><span class="mono">${mine.done+pd}</span> von <span class="mono">${mine.total+pt}</span> Aufgaben geschafft</div></section>
+    ${sharedSection()}
     <section class="stack"><div class="h-sec"><h2>Aufmuntern</h2></div><div class="chips">${['Du schaffst das','Stark gemacht','Mach mal Pause','Ich bin dabei','Stolz auf dich','Trink was','Nur zwei Minuten'].map(t=>`<button class="chip" data-act="cheer" data-id="${esc(pid)}" data-text="${t}">${ico('heart','s')}${t}</button>`).join('')}</div>
       <form class="row" data-form="cheerx" data-id="${esc(pid)}" style="gap:8px;margin-top:10px"><label class="sr" for="cx-in">Eigene Nachricht</label><input class="inp grow" id="cx-in" name="c" maxlength="80" placeholder="Eigene kurze Nachricht" autocomplete="off"><button class="btn pri" type="submit">Senden</button></form></section>
     <button class="btn ghost" data-act="unpair">${G.demo?'Demo beenden':'Partner wechseln'}</button>`;
   }
   const feed=G.cheers.slice().sort((a,b)=>b.at-a.at).slice(0,8);
-  return `<header class="greet"><span class="eyebrow">Body-Doubling</span><h1>Zu zweit</h1><p>Ihr seht euren Fortschritt und was ihr bewusst teilt. Alle anderen Aufgaben bleiben bei dir.</p></header>${main}${sharedSection()}${usCard()}
+  return `<header class="greet"><span class="eyebrow">Body-Doubling</span><h1>Zu zweit</h1><p>Ihr seht euren Fortschritt und was ihr bewusst teilt. Alle anderen Aufgaben bleiben bei dir.</p></header>${main}${partner?'':sharedSection()}${usCard()}
     ${feed.length?`<div class="h-sec"><h2>Für dich</h2></div><div class="stack" style="gap:8px">${feed.map(c=>`<div class="cheer ${G.cheersFresh.has(c.id)?'new':''}">${ico('heart')}<div class="grow"><b>${esc(c.name||'Jemand')}</b>: ${esc(c.text)}<div class="eyebrow">${esc(ago(c.at))}</div></div></div>`).join('')}</div>`:''}
     ${can?`<section class="card stack"><div class="row"><div class="grow"><b>Meinen Fortschritt teilen</b><div style="color:var(--mute);font-size:13px">Name, Stufe, Serie, erledigte Anzahl und Fokus-Status.</div></div></div>
       <div class="seg"><button data-act="share" data-id="1" aria-pressed="${p.share!==false}">An</button><button data-act="share" data-id="0" aria-pressed="${p.share===false}">Aus</button></div></section>`:''}`;
@@ -1021,7 +1022,7 @@ function usSheet(){
    <span class="lbl">Ich</span>${row('me',u.me)}
    ${!G.demo&&G.sh.ok&&u.me?`<label class="row" style="margin-top:10px;cursor:pointer"><input type="checkbox" id="us-share" ${u.share?'checked':''} style="width:20px;height:20px;flex:none"><span>Mein Partner darf das sehen<br><small style="color:var(--mute)">Sonst bleibt es nur bei dir.</small></span></label>`:''}
    <span class="lbl">${esc(nm)}</span>${u.shared?`<p><b>${esc(styName(u.shared))}</b> <small style="color:var(--mute)">selbst eingetragen</small></p>`:row('other',u.other)+`<small style="color:var(--mute);display:block;margin-top:6px">Deine Einschätzung, nur für dich. Am besten trägt es die Person in ihrem Wusel selbst ein, auch „Nichts davon“.</small>`}
-   ${tips.length?`<span class="lbl">Ideen für euch</span><div class="stack" style="gap:10px">${tips.map((t,i)=>`<div class="kb"><h3>${esc(t[0])}</h3><p>${esc(t[1])}</p><button class="btn sm" data-act="ustry" data-id="${i}" style="margin-top:8px">Ausprobieren</button></div>`).join('')}</div>
+   ${tips.length?`<span class="lbl">Ideen für euch</span><div class="stack" style="gap:10px">${tips.map((t,i)=>`<div class="kb"><h3>${esc(t[0])}</h3><p>${esc(t[1])}</p><button class="btn sm" data-act="ustry" data-id="${i}" style="background:var(--surface);margin-top:8px">Ausprobieren</button></div>`).join('')}</div>
    <p style="color:var(--mute);font-size:13px;margin-top:12px">Das sind Alltagsideen, keine Diagnose. INFJ ist ein Persönlichkeitsmodell und wissenschaftlich umstritten, taugt aber als Sprache für Bedürfnisse. Mehr dazu: <a href="https://doi.org/10.1111/jmft.12475" target="_blank" rel="noopener noreferrer">Übersicht zu ADHS und Partnerschaft (2021, Englisch)</a>.</p>`:'<p style="margin-top:14px">Tippe bei euch beiden etwas an, dann kommen passende Ideen.</p>'}
    ${HELP2}<div class="row" style="margin-top:16px"><button class="btn grow" data-act="close">Schließen</button></div>`);
   const n=$('#layer .sheet');if(n)n.scrollTop=top;
@@ -1063,7 +1064,7 @@ ${v.slice(0,1000)}
     const e=$('#say-o');if(!e)return;
     if(r&&r.help===true){e.innerHTML='<div class="banner"><b>Das klingt ernst.</b> Dafür ist ein guter Satz nicht das Richtige. Du musst das nicht allein tragen: Die Nummern unten sind für dich da, die Telefonseelsorge kostenlos und rund um die Uhr. Bei akuter Gefahr 110 oder 112.</div>';return}
     const t=String(r&&r.text||'').trim().slice(0,600);if(!t)throw {code:'invalid_json'};
-    e.innerHTML=`<div class="kb"><p style="font-size:17px" id="say-r">${esc(t)}</p><button class="btn sm" data-act="saycopy" style="margin-top:8px">Kopieren</button></div>`;
+    e.innerHTML=`<div class="kb"><p style="font-size:17px" id="say-r">${esc(t)}</p><button class="btn sm" data-act="saycopy" style="background:var(--surface);margin-top:8px">Kopieren</button></div>`;
   }catch(e){if(e&&e.code==='cancelled')return;const x=$('#say-o');if(x)x.innerHTML=`<p>${esc(aiErr(e))} Vorlage: „Ich fühle mich …, wenn … Ich wünsche mir …“</p>`}
   finally{btn.disabled=false}
 }

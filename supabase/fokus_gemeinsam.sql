@@ -1,4 +1,4 @@
--- Gemeinsame Aufgaben für zwei Partner. Nach fokus_digifit.sql ausführen, mehrfach ausführbar.
+-- Gemeinsame Aufgaben für zwei Partner. Nach fokus.sql und fokus_zugang.sql ausführen, mehrfach ausführbar.
 -- Grundsatz: Private Aufgaben bleiben in fokus_items und sind nur für dich lesbar.
 -- Hier landet nur, was jemand bewusst teilt, und nur wenn sich BEIDE gegenseitig als Partner gewählt haben.
 create table if not exists public.fokus_shared (
