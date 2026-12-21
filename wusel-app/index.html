@@ -405,7 +405,7 @@ body.play-off .b-shopcard{display:none}
 <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.500S3 15 3 8.800A4.800 4.800 0 0112 6.500a4.800 4.800 0 019 2.300C21 15 12 20.500 12 20.500z"/></symbol>
 <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
 <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
-<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol><symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></symbol>
 <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></symbol>
 <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.500"/><circle cx="12" cy="12" r=".8" fill="currentColor"/></symbol>
 <symbol id="i-sunrise" viewBox="0 0 24 24"><path d="M3 18h18M6 18a6 6 0 0112 0M12 4v4M4.500 9.500l2 2M19.500 9.500l-2 2"/></symbol>
@@ -616,8 +616,8 @@ function award(n,x,y){
   mutProf(p=>{p.streakBest=Math.max(p.streakBest||0,streak())});
 }
 const CHEERS=['Stark. Das war ein Brocken.','Haken dran. Weiter so.','Genau so geht das.','Geliefert. Dein Gehirn sagt Danke.','Eins weniger im Kopf.'];
-function toastUndo(t,fn){
-  toast(t);const e=$('.toast');if(!e)return;const b=document.createElement('button');b.className='undo';b.textContent='Rückgängig';
+function toastUndo(t,fn,label='Rückgängig'){
+  toast(t);const e=$('.toast');if(!e)return;const b=document.createElement('button');b.className='undo';b.textContent=label;
   b.addEventListener('click',()=>{e.remove();fn()});e.append(b);clearTimeout(toastT);toastT=setTimeout(()=>e.remove(),5000);
 }
 /* Wischen: nach rechts = erledigt, nach links = später */
@@ -743,6 +743,7 @@ function taskCard(t){
       ${G.sample&&steps.some(s=>!s.d)?`<button class="btn sm" data-act="shrink" data-id="${t.id}" ${busy?'disabled':''}>Noch kleiner</button>`:''}
       ${t.done?'':`<button class="btn sm" data-act="stuck" data-id="${t.id}">Hängt es?</button>`}
       ${t.done?'':`<button class="btn sm pri" data-act="focus" data-id="${t.id}">${ico('timer','s')}Fokus</button>`}
+      ${t.done?'':`<button class="btn sm" data-act="cal" data-id="${t.id}">${ico('cal','s')}In den Kalender</button>`}
       <button class="btn sm" data-act="edit" data-id="${t.id}">Bearbeiten</button>
       <button class="btn sm ghost" data-act="rm" data-id="${t.id}" aria-label="Aufgabe löschen">${ico('trash','s')}</button>
     </div></div>`:'';
@@ -793,7 +794,7 @@ function todayView(){
     ${eve}
 
     ${tt.length?`<div class="h-sec calm-hide"><h2>Dein Tag</h2><div class="row" style="gap:8px">${G.sample&&open.length>0?`<button class="btn sm ai" data-act="aiplan">${ico('spark','s')}Tag planen</button>`:''}<button class="btn sm" data-act="capture">${ico('plus','s')}Neu</button></div></div><div class="tl calm-hide">${tl}</div>`:''}
-        ${buddyHome()}
+    ${(()=>{const o=pushOffer();return o&&!buddyOn()?o:o+buddyHome()})()/* nie zwei Angebote auf einmal */}
     <section class="card stats c0 calm-hide"><div class="ring" style="--p:${pct}"><b class="mono">${pct}%</b></div>
       <div class="stack" style="gap:10px"><div><div class="eyebrow">Tagesziel</div><div style="font-weight:700;font-size:17px"><span class="mono">${dd.xp}</span> von ${p.goal||100} Punkten</div></div>
       <div><div class="bar c1" style="--p:${tt.length?Math.round(done/tt.length*100):0}"><i></i></div><div class="eyebrow" style="margin-top:6px">${done} von ${tt.length} Aufgaben</div></div></div></section>
@@ -983,8 +984,8 @@ function capSave(){
   award(Math.min(10,lines.length*2));syncShared();closeSheet();
   const w1=lines.length===1?parseWhen(lines[0]):null;
   toast(w1&&w1.found?`Festgehalten für ${whenLabel(w1)}.${w1.slot&&localStorage.getItem(PUSH_LS)==='1'?' Ich erinnere dich.':''}`:lines.length===1?'Festgehalten. Dein Kopf ist leichter.':lines.length+' Dinge festgehalten. Dein Kopf ist leichter.');
-  if(f.plan==='later'&&G.tab==='today'){}
   render();
+  if(w1&&w1.found&&w1.slot)toastUndo(`Festgehalten für ${whenLabel(w1)}.${localStorage.getItem(PUSH_LS)==='1'?' Ich erinnere dich.':''}`,()=>calSheet(ids[0]),'In den Kalender');
   if(ai)ids.forEach(id=>splitTask(id));
 }
 function editSheet(id){
@@ -1048,7 +1049,7 @@ function profileSheet(first){
 }
 /* ---------- Push-Erinnerungen ---------- */
 const PUSH_LS='wusel.push',LEAD_LS='wusel.lead';
-const pushLead=()=>{const v=+localStorage.getItem(LEAD_LS);return [0,5,10,15].includes(v)?v:5};
+const pushLead=()=>{const r=localStorage.getItem(LEAD_LS),v=+r;return r!==null&&[0,5,10,15].includes(v)?v:5};
 function pushBoxHtml(st){
   const P=window.fokusPush;if(!P)return '<small style="color:var(--mute)">Erinnerungen gibt es nur mit Konto.</small>';
   const sup=P.support();
@@ -1063,17 +1064,109 @@ function pushBoxHtml(st){
    <div class="chips" style="margin-top:8px"><button class="btn sm" data-act="pushtest">Test in 1 Minute</button><button class="btn sm ghost" data-act="pushoff">Ausschalten</button></div>`;
 }
 async function fillPushBox(){const b=$('#push-box');if(!b||!window.fokusPush)return;const st=await window.fokusPush.state();const b2=$('#push-box');if(b2)b2.innerHTML=pushBoxHtml(st)}
+const atMs=(k,m)=>{const [y,mo,d]=k.split('-').map(Number);return new Date(y,mo-1,d,0,m).getTime()};
+const REM_DAYS=7; // Routinen so viele Tage im Voraus, damit sie auch ohne Öffnen der App erinnern
 function reminderList(){
-  const L=pushLead(),now=new Date(),base=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime(),dk=dayKey();
-  return todayTasks().filter(t=>!t.done&&toMin(t.slot)!=null).map(t=>{const m=toMin(t.slot);
-    return {key:t.id+'_'+dk,at:base+(m-L)*6e4,title:L?`In ${L} Minuten: ${t.title}`:`Jetzt: ${t.title}`,body:`${t.slot} Uhr · ${t.mins} Min.${(t.steps||[]).length?' · Erster Schritt: '+((t.steps.find(s=>!s.d)||{}).t||''):''}`.slice(0,200)}}).concat(tasksAll().filter(t=>!t.done&&t.plan!=='today'&&t.due&&t.dueSlot&&t.due>dk).slice(0,50).map(t=>{const [y,mo,d]=t.due.split('-').map(Number),m=toMin(t.dueSlot);
-    return {key:t.id+'_'+t.due,at:new Date(y,mo-1,d).getTime()+(m-L)*6e4,title:L?`In ${L} Minuten: ${t.title}`:`Jetzt: ${t.title}`,body:`${t.dueSlot} Uhr · ${t.mins} Min.`}}));
+  const L=pushLead(),dk=dayKey();
+  const rem=(t,k,slot,step)=>({key:t.id+'_'+k,at:atMs(k,toMin(slot)-L),title:L?`In ${L} Minuten: ${t.title}`:`Jetzt: ${t.title}`,body:`${slot} Uhr · ${t.mins} Min.${step?' · Erster Schritt: '+step:''}`.slice(0,200)});
+  const first=t=>((t.steps||[]).find(s=>!s.d)||{}).t||'';
+  const out=todayTasks().filter(t=>!t.done&&toMin(t.slot)!=null).map(t=>rem(t,dk,t.slot,first(t)));
+  tasksAll().filter(t=>!t.done&&!t.repeat&&t.plan!=='today'&&t.due&&toMin(t.dueSlot)!=null&&t.due>dk).slice(0,50).forEach(t=>out.push(rem(t,t.due,t.dueSlot,'')));
+  tasksAll().filter(t=>t.repeat&&toMin(t.slot)!=null).slice(0,30).forEach(t=>{
+    for(let i=1;i<=REM_DAYS;i++){const d=nowD();d.setDate(d.getDate()+i);if(isDue(t,d))out.push(rem(t,dayKey(d),t.slot,''))}});
+  return out;
+}
+const PUSH_ASK='wusel.pushask';
+/* Einmaliges Angebot auf „Heute“, sobald es eine Aufgabe mit Uhrzeit gibt */
+function pushOffer(){
+  const P=window.fokusPush;if(!P||G.mode!=='db')return '';
+  try{if(localStorage.getItem(PUSH_LS)==='1'||localStorage.getItem(PUSH_ASK))return ''}catch{return ''}
+  if(!tasksAll().some(t=>!t.done&&(toMin(t.slot)!=null||toMin(t.dueSlot)!=null)))return '';
+  const sup=P.support(),inst=sup==='needs-install';
+  if(!inst&&(sup!=='ok'||Notification.permission==='denied'))return '';
+  return `<section class="card calm-hide" id="push-offer" aria-label="Erinnerungen"><h2 style="font-size:18px">Soll ich dich erinnern?</h2>
+    <p style="color:var(--mute);font-size:14px;margin:6px 0 12px">${inst?'Dafür muss Wusel auf deinem Home-Bildschirm liegen. Das dauert eine Minute.':'Wusel stupst dich kurz vor Aufgaben mit Uhrzeit an, auch wenn die App zu ist.'}</p>
+    <div class="row" style="flex-wrap:wrap">${inst?'<a class="btn sm pri" href="installieren.html" style="text-decoration:none">So geht’s</a>':'<button class="btn sm pri" data-act="pushon">Ja, gern</button>'}<button class="btn sm ghost" data-act="pushno">Nein danke</button></div></section>`;
+}
+/* ---------- Kalender ---------- */
+const isApple=/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent),isIosDev=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+const calStamp=ms=>{const d=new Date(ms);return `${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`};
+const calRule=t=>t.repeat==='daily'?'FREQ=DAILY':t.repeat==='weekdays'?'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR':t.repeat==='weekly'?'FREQ=WEEKLY;BYDAY='+['SU','MO','TU','WE','TH','FR','SA'][t.repDay??1]:'';
+/* ev: {id,title,start (ms),mins,rule,alarm (Minuten vorher oder null)} – Zeiten ohne Zeitzone, der Kalender nimmt die des Geräts */
+function icsOf(ev){
+  const tx=s=>String(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
+  const enc=new TextEncoder();
+  const fold=l=>{let out='',n=0;for(const c of l){const b=enc.encode(c).length;if(n+b>74){out+='\r\n ';n=1}out+=c;n+=b}return out};
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Wusel//DE','CALSCALE:GREGORIAN','METHOD:PUBLISH','BEGIN:VEVENT','UID:'+ev.id+'@wusel',
+    'DTSTAMP:'+new Date().toISOString().replace(/[-:]|\.\d+/g,''),'SEQUENCE:'+Math.floor(Date.now()/6e4),
+    'DTSTART:'+calStamp(ev.start),'DTEND:'+calStamp(ev.start+ev.mins*6e4),'SUMMARY:'+tx(ev.title)];
+  if(ev.rule)L.push('RRULE:'+ev.rule);
+  if(ev.alarm!=null)L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+tx(ev.title),'TRIGGER:-PT'+ev.alarm+'M','END:VALARM');
+  L.push('END:VEVENT','END:VCALENDAR');
+  return L.map(fold).join('\r\n')+'\r\n';
+}
+function gcalUrl(ev){
+  const q=new URLSearchParams({action:'TEMPLATE',text:ev.title,dates:calStamp(ev.start)+'/'+calStamp(ev.start+ev.mins*6e4)});
+  try{q.set('ctz',Intl.DateTimeFormat().resolvedOptions().timeZone)}catch{}
+  if(ev.rule)q.set('recur','RRULE:'+ev.rule);
+  return 'https://calendar.google.com/calendar/render?'+q;
+}
+function calSheet(id){
+  const t=G.items.get(id);if(!t)return;G.form={id};
+  const d=nowD();if(t.repeat)for(let i=0;i<7&&!isDue(t,d);i++)d.setDate(d.getDate()+1);
+  const dk=dayKey(),day=t.repeat?dayKey(d):t.plan!=='today'&&t.due>=dk?t.due:dk;
+  const next=new Date(Date.now()+36e5),slot=toMin(t.slot)!=null?t.slot:toMin(t.dueSlot)!=null?t.dueSlot:pad(next.getHours())+':00';
+  const on=localStorage.getItem(PUSH_LS)==='1',L=pushLead();
+  const go=`<button class="btn ${isApple?'':'pri'} grow" data-act="calgo" data-id="google">Google Kalender</button>`,ap=`<button class="btn ${isApple?'pri':''} grow" data-act="calgo" data-id="ics">${isApple?'Apple Kalender':'Anderer Kalender'}</button>`;
+  sheet(`<h2>In den Kalender</h2>
+    <label class="lbl" for="k-t" style="margin-top:0">So heißt es im Kalender</label><input class="inp" id="k-t" value="${esc(t.title)}" maxlength="140">
+    <small style="color:var(--mute);display:block;margin-top:6px">Teilst du deinen Kalender? Dann nimm hier ruhig einen neutralen Namen. In Wusel bleibt alles, wie es ist.</small>
+    <div class="row" style="gap:10px;align-items:flex-end">${t.repeat?`<div class="grow"><span class="lbl">Wann</span><p style="margin:0;padding:10px 0">${repLabel(t)}</p></div>`:`<div class="grow"><label class="lbl" for="k-d">Tag</label><input class="inp" id="k-d" type="date" min="${dk}" value="${day}"></div>`}
+    <div class="grow"><label class="lbl" for="k-s">Uhrzeit</label><input class="inp" id="k-s" type="time" value="${esc(slot)}"></div></div>
+    <small style="color:var(--mute);display:block;margin-top:8px">${t.mins} Minuten. Wusel merkt sich die Zeit auch.${on?' Erinnern übernimmt Wusel.':''}</small>
+    <div class="row" style="margin-top:20px;flex-wrap:wrap">${isApple?ap+go:go+ap}</div>
+    <div class="row" style="margin-top:8px;justify-content:center"><button class="btn ghost" data-act="close">Abbrechen</button></div>
+    <p id="k-help" hidden style="font-size:14px;margin:10px 0 0;text-align:center">Nichts passiert? <button class="btn sm" data-act="calshare">Termin teilen</button></p>`);
+  G.form.day=day;G.form.alarm=on?null:L;
+}
+/* Liest das Formular, speichert Tag und Uhrzeit in der Aufgabe und liefert den Termin */
+function calRead(){
+  const f=G.form,t=G.items.get(f.id);if(!t)return null;
+  const title=$('#k-t').value.trim(),slot=$('#k-s').value.slice(0,5),m=toMin(slot),day=t.repeat?f.day:$('#k-d').value,dk=dayKey();
+  if(!title){toast('Gib dem Termin einen Namen.');return null}
+  if(m==null||!DKR.test(day)){toast('Wähl noch Tag und Uhrzeit aus.');return null}
+  if(day<dk){toast('Such dir einen Tag ab heute aus.');return null}
+  if(t.repeat){if(t.slot!==slot)edit(f.id,o=>{o.slot=slot})}
+  else if(day===dk){if(t.plan!=='today'||t.slot!==slot)edit(f.id,o=>{o.plan='today';o.slot=slot;delete o.due;delete o.dueSlot;delete o.parked})}
+  else if(t.due!==day||t.dueSlot!==slot||t.plan==='today')edit(f.id,o=>{o.plan='later';o.slot='';o.due=day;o.dueSlot=slot;delete o.parked});
+  syncShared();render();
+  return {id:f.id,title,start:atMs(day,m),mins:t.mins,rule:calRule(t),alarm:f.alarm};
+}
+async function calGo(kind){
+  const ev=calRead();if(!ev)return;
+  if(kind==='google'){window.open(gcalUrl(ev),'_blank','noopener');closeSheet();toast('Google Kalender öffnet sich. Dort noch auf „Speichern“ tippen.');return}
+  const ics=icsOf(ev);
+  if(isIosDev&&navigator.serviceWorker&&navigator.serviceWorker.controller){
+    // Das iPhone öffnet Termine nur von einer echten Adresse: Der Service Worker liefert die Datei, sie verlässt das Gerät nicht.
+    try{const u=new URL('kalender/termin.ics',document.baseURI).href,c=await caches.open('wusel-ics');
+      await c.put(u,new Response(ics,{headers:{'Content-Type':'text/calendar; charset=utf-8','Content-Disposition':'inline; filename="termin.ics"'}}));
+      const h=$('#k-help');if(h)h.hidden=false;location.assign(u);return}catch{}
+  }
+  const a=document.createElement('a'),u=URL.createObjectURL(new Blob([ics],{type:'text/calendar;charset=utf-8'}));
+  a.href=u;a.download='wusel-termin.ics';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3e4);
+  closeSheet();toast('Termin gespeichert. Öffne die Datei, dann landet er im Kalender.');
+}
+async function calShare(){
+  const ev=calRead();if(!ev)return;
+  const file=new File([icsOf(ev)],'wusel-termin.ics',{type:'text/calendar'});
+  if(!navigator.canShare||!navigator.canShare({files:[file]})){toast('Teilen geht hier leider nicht. Google Kalender klappt aber.');return}
+  try{await navigator.share({files:[file]});closeSheet()}catch(e){if(!e||e.name!=='AbortError')toast('Das hat gerade nicht geklappt.')}
 }
 let pushT=0;
 function pushSync(){if(!window.fokusPush||localStorage.getItem(PUSH_LS)!=='1'||G.mode!=='db')return;clearTimeout(pushT);pushT=setTimeout(()=>window.fokusPush.sync(reminderList()).catch(()=>{}),1500)}
 async function pushAct(a,id){const P=window.fokusPush;if(!P)return;
   try{
-    if(a==='pushon'){await P.enable();localStorage.setItem(PUSH_LS,'1');pushSync();toast('Erinnerungen sind an.')}
+    if(a==='pushon'){await P.enable();localStorage.setItem(PUSH_LS,'1');pushSync();toast('Erinnerungen sind an.');render()}
     else if(a==='pushoff'){await P.disable();localStorage.removeItem(PUSH_LS);toast('Erinnerungen sind aus.')}
     else if(a==='pushlead'){localStorage.setItem(LEAD_LS,String(+id));pushSync()}
     else if(a==='pushtest'){await P.test();toast('Gleich kommt eine Test-Nachricht. Du kannst die App dafür schließen.')}
@@ -2811,6 +2904,10 @@ document.addEventListener('click',e=>{
     case 'bxt':bxT(+el.dataset.i,+el.dataset.j);break;
     case 'bxadd':bxAdd(+el.dataset.i);break;
     case 'why':G.why=!G.why;render();break;
+    case 'pushno':try{localStorage.setItem(PUSH_ASK,'1')}catch{}render();toast('Alles klar. Im Profil kannst du sie jederzeit einschalten.');break;
+    case 'cal':calSheet(id);break;
+    case 'calgo':calGo(id);break;
+    case 'calshare':calShare();break;
     case 'pushon':case 'pushoff':case 'pushlead':case 'pushtest':pushAct(a,id);break;
     case 'signout':if(window.fokusAccount)window.fokusAccount.signOut();break;
     case 'cancelsheet':cancelSheet();break;

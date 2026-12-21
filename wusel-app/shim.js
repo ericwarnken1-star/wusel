@@ -187,10 +187,10 @@ window.fokusAccount={
   get signedIn(){return !!uid},
   get access(){return ACC},
   get isAdmin(){return !!(ACC&&ACC.admin)},
-  async signOut(){if(sb)await sb.auth.signOut();try{localStorage.removeItem('fokus.acc')}catch{}location.reload()},
+  async signOut(){if(sb)await sb.auth.signOut();try{await caches.delete('wusel-ics')}catch{}try{localStorage.removeItem('fokus.acc')}catch{}location.reload()},
   async cancel(){const {data:{session}}=await sb.auth.getSession();const r=await fetch(CFG.url+'/functions/v1/fokus-cancel',{method:'POST',headers:{'Content-Type':'application/json',apikey:CFG.key,Authorization:'Bearer '+(session&&session.access_token)},body:'{}'});const o=await r.json().catch(()=>({}));if(!r.ok)throw o;return o},
   async email(){const {data:{user}}=await sb.auth.getUser();return user&&user.email||''},
-  async deleteMe(){const {error}=await sb.rpc('fokus_delete_me');if(error)throw error;await sb.auth.signOut().catch(()=>{});try{localStorage.clear()}catch{}location.reload()}
+  async deleteMe(){const {error}=await sb.rpc('fokus_delete_me');if(error)throw error;await sb.auth.signOut().catch(()=>{});try{localStorage.clear();await caches.delete('wusel-ics')}catch{}location.reload()}
 };
 /* ---- Push-Erinnerungen ---- */
 const b64u=s=>{const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
