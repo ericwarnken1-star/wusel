@@ -517,17 +517,29 @@ let dfSum=null;try{dfSum=JSON.parse(localStorage.getItem(DF.CACHE)||'null')}catc
 const dfOk=()=>dfTok()&&dfSum&&!dfSum.dead&&dfSum.day===dayKey()?dfSum:null;
 const hmin=m=>`${Math.floor(m/60)} Std.${m%60?' '+(m%60)+' Min.':''}`;
 async function dfLoad(force){
-  const tok=dfTok();if(!tok)return;
-  if(!force&&dfSum&&dfSum.day===dayKey()&&Date.now()-(dfSum.at||0)<30*6e4)return;
+  const tok=dfTok();if(!tok)return 'skip';
+  if(!force&&dfSum&&dfSum.day===dayKey()&&Date.now()-(dfSum.at||0)<30*6e4)return 'skip';
   try{
     let tz='Europe/Berlin';try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||tz}catch{}
     const r=await fetch(DF.url,{method:'POST',headers:{apikey:DF.key,'Content-Type':'application/json'},body:JSON.stringify({p_token:tok,p_tz:tz})});
-    if(!r.ok)return;
+    if(!r.ok)return 'err';
     const s=await r.json();
     dfSum=s===null?{dead:true,day:dayKey(),at:Date.now()}:{...s,day:dayKey(),at:Date.now()};
     try{localStorage.setItem(DF.CACHE,JSON.stringify(dfSum))}catch{}
-    render();
-  }catch{}
+    render();return s===null?'dead':'ok';
+  }catch{return 'err'}
+}
+// Verbinden erst bestätigen, wenn DigiFit den Code angenommen hat.
+async function dfConnect(tok){
+  closeSheet();toast('Verbindung wird geprüft …');
+  const prev=dfTok(),prevSum=dfSum;
+  try{localStorage.setItem(DF.LS,tok);localStorage.removeItem(DF.CACHE)}catch{}
+  dfSum=null;const res=await dfLoad(true);
+  if(res==='ok'){dfDrop();toast('Mit DigiFit verbunden.');return}
+  if(res==='dead'){dfDrop();try{if(prev&&prev!==tok)localStorage.setItem(DF.LS,prev);else localStorage.removeItem(DF.LS);localStorage.removeItem(DF.CACHE)}catch{}dfSum=prev&&prev!==tok?prevSum:null;render();
+    toast('Der Code gilt nicht mehr. Hol dir in DigiFit unter „Mit Wusel verbinden“ einen neuen.');return}
+  try{if(prev)localStorage.setItem(DF.LS,prev);else localStorage.removeItem(DF.LS)}catch{}dfSum=prevSum;render();
+  toast('DigiFit ist gerade nicht erreichbar. Versuch es gleich noch mal.');
 }
 function dfLine(){
   const s=dfOk();if(!s)return '';const a=[];
@@ -1943,9 +1955,9 @@ function glHub(teil,t){
 }
 function dfSheet(){
   const t=dfTok()&&!(dfSum&&dfSum.dead);
-  sheet(`<h2>DigiFit</h2>${dfBlock()}<p style="color:var(--mute);font-size:14px;margin-top:14px">DigiFit ist deine Fitness-App. Im Browser öffnet sich die Web-Version.</p><div class="row" style="margin-top:16px"><button class="btn" data-act="close">Schließen</button><a class="btn ${t?'pri':''} grow" style="text-decoration:none" href="${DF_WEB}" target="_blank" rel="noopener">DigiFit öffnen</a></div>`);
+  sheet(`<h2>DigiFit</h2>${dfBlock()}<p style="color:var(--mute);font-size:14px;margin-top:14px">DigiFit ist deine Fitness-App für iPhone und Android. Verbinden geht in der Handy-App unter „Mit Wusel verbinden“.</p><div class="row" style="margin-top:16px"><button class="btn" data-act="close">Schließen</button><a class="btn ${t?'pri':''} grow" style="text-decoration:none" href="${DF_WEB}" target="_blank" rel="noopener">DigiFit laden</a></div>`);
 }
-const DF_WEB='https://ericwarnken1-star.github.io/zeus-ios/app/';
+const DF_WEB='https://ericwarnken1-star.github.io/zeus-ios/download.html';
 /* ---------- Stil: jeder Mensch mit ADHS ist anders ---------- */
 const TONES={soft:'Dein Ton ist sanft, ruhig und ermutigend.',direct:'Dein Ton ist knapp, klar und direkt, ohne Floskeln und ohne Schönrederei, aber nie abwertend.',fun:'Dein Ton ist locker, humorvoll und verspielt, wie ein guter Kumpel, aber nie spöttisch.'};
 const toneRule=()=>(TONES[prof().tone]||TONES.soft)+(prof().drive==='sinn'?' Die Person ist eher sinnorientiert und introvertiert: sprich über das Warum und die Werte hinter Aufgaben statt über Leistung, Punkte oder Tempo, lass Raum zum Nachdenken, keine Hype-Sprache.':'');
@@ -2910,7 +2922,7 @@ async function cancelSheet(){
 async function cancelGo(){
   const st=$('#cx-st'),b=$('[data-act=cancelgo]');if(b)b.disabled=true;if(st)st.textContent='Einen Moment …';
   try{const r=await window.fokusAccount.cancel();const d=new Date(r.at).toLocaleString('de-DE'),u=r.until?new Date(r.until).toLocaleDateString('de-DE'):'';
-    sheet(`<h2>Kündigung eingegangen</h2><p>Eingang: ${esc(d)}${u?`<br>Wirksam zum: ${esc(u)}`:''}<br>Konto: ${esc(r.email||'')}</p><p style="color:var(--mute)">Bitte mach einen Screenshot als Bestätigung. Eine Bestätigung kommt zusätzlich per E-Mail, sobald der Anbieter sie verschickt.</p><div class="row" style="margin-top:16px"><button class="btn pri grow" data-act="close">Okay</button></div>`)}
+    sheet(`<h2>Kündigung eingegangen</h2><p>Eingang: ${esc(d)}${u?`<br>Wirksam zum: ${esc(u)}`:''}<br>Konto: ${esc(r.email||'')}</p>${r.stripe===false?'<p><b>Die Zahlung konnte nicht automatisch gestoppt werden.</b> Deine Kündigung ist trotzdem eingegangen. Wir beenden das Abo von Hand und melden uns per E-Mail.</p>':''}<p style="color:var(--mute)">Bitte mach einen Screenshot als Bestätigung. Eine Bestätigung kommt zusätzlich per E-Mail, sobald der Anbieter sie verschickt.</p><div class="row" style="margin-top:16px"><button class="btn pri grow" data-act="close">Okay</button></div>`)}
   catch(e){if(st)st.textContent='Das hat gerade nicht geklappt. Bitte versuch es noch mal oder kündige per E-Mail an die Adresse im Impressum.';if(b)b.disabled=false}
 }
 function delSheet(){
@@ -3343,7 +3355,7 @@ document.addEventListener('click',e=>{
       render();scrollTo(0,0);break;
     case 'capture':captureSheet();break;
     case 'close':if(dfPending)dfDrop();closeSheet();break;
-    case 'dfok':if(dfValid(dfPending)){try{localStorage.setItem(DF.LS,dfPending);localStorage.removeItem(DF.CACHE)}catch{}dfSum=null;dfDrop();closeSheet();dfLoad(true);toast('Mit DigiFit verbunden.')}break;
+    case 'dfok':if(dfValid(dfPending))dfConnect(dfPending);break;
     case 'dfcode':{const v=(($('#df-c')||{}).value||'').trim();if(dfValid(v))dfConsent(v);else toast('Der Code passt nicht. Hol ihn dir in DigiFit unter „Mit Wusel verbinden“.');break}
     case 'dfoff':try{localStorage.removeItem(DF.LS);localStorage.removeItem(DF.CACHE)}catch{}dfSum=null;closeSheet();render();toast('Getrennt. In DigiFit kannst du den Zugang auch ganz widerrufen.');break;
     case 'mic':micClick();break;
