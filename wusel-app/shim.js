@@ -126,7 +126,7 @@ async function shell(html){await domReady();if(!document.getElementById('gate-cs
   if(!G2||!G2.isConnected){G2=document.createElement('div');G2.id='gate';document.body.appendChild(G2)}document.documentElement.style.overflow='hidden';G2.innerHTML=`<div class="box">${html}</div>`;return G2}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function loginUi(){return new Promise(async resolve=>{
-  const g=await shell(`<h1>Wusel</h1><p>Melde dich an. Deine Aufgaben, dein Buddy und der Partner-Modus sind dann auf allen Geräten da.</p>
+  const g=await shell(`<h1>Wusel</h1><p>Melde dich an. Deine Aufgaben, dein Buddy und der Partner-Modus sind dann auf allen Geräten da.</p><p><small>Wusel und DigiFit nutzen dasselbe Konto. Hast du schon eins bei DigiFit, melde dich einfach damit an.</small></p>
    <form id="g-f" style="display:grid;gap:12px"><label>E-Mail<input id="g-mail" type="email" autocomplete="email" required></label>
    <label>Passwort<input id="g-pw" type="password" autocomplete="current-password" minlength="8" required></label>
    <button type="submit">Anmelden</button></form>
@@ -213,21 +213,24 @@ const b64u=s=>{const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+
 const isIos=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 let lastSync='';
+// Push-Anmeldungen gelten nur für den Server, auf dem sie entstanden sind (eigener VAPID-Schlüssel).
+const PSRV='fokus.push.srv',srvOk=()=>{try{return localStorage.getItem(PSRV)===CFG.url}catch{return true}};
 window.fokusPush={
   // 'ok' | 'needs-install' (iPhone im Browser) | 'unsupported'
   support(){if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))return isIos&&!standalone()?'needs-install':'unsupported';return 'ok'},
   async state(){if(this.support()!=='ok')return 'off';if(Notification.permission==='denied')return 'denied';
-    try{const r=await navigator.serviceWorker.ready;const s=await r.pushManager.getSubscription();return s&&Notification.permission==='granted'?'on':'off'}catch{return 'off'}},
+    try{const r=await navigator.serviceWorker.ready;const s=await r.pushManager.getSubscription();return s&&srvOk()&&Notification.permission==='granted'?'on':'off'}catch{return 'off'}},
   async enable(){
     if(this.support()!=='ok')throw {code:this.support()};
     const perm=await Notification.requestPermission();if(perm!=='granted')throw {code:'denied'};
     const {data:key,error}=await sb.rpc('fokus_vapid_public');if(error||!key)throw {code:'server'};
     const r=await navigator.serviceWorker.ready;
     let sub=await r.pushManager.getSubscription();
+    if(sub&&!srvOk()){await sub.unsubscribe();sub=null}
     if(!sub)sub=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(key)});
     const j=sub.toJSON();
     const {error:e2}=await sb.from('fokus_push_subs').upsert({uid,endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth},{onConflict:'endpoint'});
-    if(e2)throw {code:'server'};lastSync='';return true},
+    if(e2)throw {code:'server'};try{localStorage.setItem(PSRV,CFG.url)}catch{}lastSync='';return true},
   async disable(){try{const r=await navigator.serviceWorker.ready;const s=await r.pushManager.getSubscription();if(s){await sb.from('fokus_push_subs').delete().eq('endpoint',s.endpoint);await s.unsubscribe()}}catch{}
     await sb.from('fokus_reminders').delete().eq('uid',uid).is('sent_at',null);lastSync=''},
   async test(){const at=new Date(Date.now()+60e3).toISOString();
