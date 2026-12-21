@@ -9,7 +9,14 @@ async function loadCfg() {
   if (cfg) return cfg;
   const { data, error } = await sb.from("fokus_intern").select("k,v");
   if (error) throw error;
-  cfg = Object.fromEntries((data || []).map((r: { k: string; v: string }) => [r.k, r.v]));
+  const c: Record<string, string> = Object.fromEntries((data || []).map((r: { k: string; v: string }) => [r.k, r.v]));
+  if (!c.vapid_public || !c.vapid_private) {
+    const k = webpush.generateVAPIDKeys();
+    const { error: e2 } = await sb.from("fokus_intern").insert([{ k: "vapid_public", v: k.publicKey }, { k: "vapid_private", v: k.privateKey }]);
+    if (e2) throw e2;
+    c.vapid_public = k.publicKey; c.vapid_private = k.privateKey;
+  }
+  cfg = c;
   webpush.setVapidDetails(cfg.vapid_subject, cfg.vapid_public, cfg.vapid_private);
   return cfg;
 }
