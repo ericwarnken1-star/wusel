@@ -9,7 +9,7 @@ export function mesh(geo,c,x=0,y=0,z=0,o){const m=new THREE.Mesh(geo,typeof c===
 const box=(w,h,d,c,x=0,y=0,z=0,o)=>mesh(new THREE.BoxGeometry(w,h,d),c,x,y+h/2,z,o);
 const cyl=(r1,r2,h,c,x=0,y=0,z=0,n=16,o)=>mesh(new THREE.CylinderGeometry(r1,r2,h,n),c,x,y+h/2,z,o);
 const ball=(r,c,x=0,y=0,z=0,o)=>mesh(new THREE.SphereGeometry(r,18,14),c,x,y,z,o);
-const grp=(...a)=>{const g=new THREE.Group();g.add(...a.flat());return g};
+const grp=(...a)=>{const g=new THREE.Group();if(a.length)g.add(...a.flat());return g};
 
 /* Fachwerkturm aus Balken: Eiffelturm und Tokyo Tower */
 function lattice(ys,ws,colorAt,t){
