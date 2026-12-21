@@ -480,6 +480,55 @@ function put(id,obj){G.items.set(id,obj);persist(id,'set')}
 function del(id){G.items.delete(id);persist(id,'del')}
 function edit(id,fn){const o=cl(G.items.get(id));fn(o);put(id,o)}
 function mutProf(fn){const o=cl(prof());fn(o);put('profile',o)}
+/* ---------- DigiFit: liest nur eine Tageszusammenfassung. Der Schlüssel bleibt auf diesem Gerät. ---------- */
+const DF={url:'https://lysvcbekyxsykoyhclse.supabase.co/rest/v1/rpc/link_day_summary',key:'sb_publishable_-tNJBQok5I9hst-mBbW3EQ_SLPAlgwG',LS:'wusel.digifit',CACHE:'wusel.digifit.sum'};
+const dfTok=()=>{try{return localStorage.getItem(DF.LS)||''}catch{return ''}};
+const dfValid=t=>/^dfl_[0-9a-f]{64}$/.test(t||'');
+let dfSum=null;try{dfSum=JSON.parse(localStorage.getItem(DF.CACHE)||'null')}catch{}
+const dfOk=()=>dfTok()&&dfSum&&!dfSum.dead&&dfSum.day===dayKey()?dfSum:null;
+const hmin=m=>`${Math.floor(m/60)} Std.${m%60?' '+(m%60)+' Min.':''}`;
+async function dfLoad(force){
+  const tok=dfTok();if(!tok)return;
+  if(!force&&dfSum&&dfSum.day===dayKey()&&Date.now()-(dfSum.at||0)<30*6e4)return;
+  try{
+    let tz='Europe/Berlin';try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||tz}catch{}
+    const r=await fetch(DF.url,{method:'POST',headers:{apikey:DF.key,'Content-Type':'application/json'},body:JSON.stringify({p_token:tok,p_tz:tz})});
+    if(!r.ok)return;
+    const s=await r.json();
+    dfSum=s===null?{dead:true,day:dayKey(),at:Date.now()}:{...s,day:dayKey(),at:Date.now()};
+    try{localStorage.setItem(DF.CACHE,JSON.stringify(dfSum))}catch{}
+    render();
+  }catch{}
+}
+function dfLine(){
+  const s=dfOk();if(!s)return '';const a=[];
+  if(s.sleep_minutes!=null)a.push('Schlaf letzte Nacht '+hmin(s.sleep_minutes));
+  if(s.resting_hr!=null)a.push('Ruhepuls '+s.resting_hr+(s.resting_hr_avg14!=null?' (sonst '+s.resting_hr_avg14+')':''));
+  a.push('Schritte heute '+(s.steps_today||0));
+  if(s.workout_minutes_today)a.push('Training heute '+s.workout_minutes_today+' Min.');
+  return a.join(', ');
+}
+const dfAi=()=>{const l=dfLine();return l?` Aus der Fitness-App DigiFit: ${l}. Berücksichtige das behutsam, zum Beispiel nach wenig Schlaf kleinere Schritte und bei wenig Bewegung kurze Bewegungspausen, ohne medizinische Aussagen.`:''};
+// Link aus DigiFit: …/#digifit=dfl_… . Bis zur Antwort gemerkt, falls erst noch die Anmeldung kommt.
+const DFP='wusel.digifit.pending';
+let dfPending='';
+try{dfPending=localStorage.getItem(DFP)||'';const m=/[#&]digifit=(dfl_[0-9a-f]{64})/.exec(location.hash);if(m){dfPending=m[1];localStorage.setItem(DFP,dfPending);history.replaceState(null,'',location.pathname+location.search)}}catch{}
+const dfDrop=()=>{dfPending='';try{localStorage.removeItem(DFP)}catch{}};
+function dfConsent(tok){
+  dfPending=tok;
+  sheet(`<h2>Mit DigiFit verbinden?</h2><p>Wusel liest dann aus deiner Fitness-App DigiFit nur eine Tageszusammenfassung: wie lange du letzte Nacht geschlafen hast, deinen Ruhepuls, deine Schritte und Trainingsminuten.</p>
+   <p style="color:var(--mute);font-size:14px">Damit schlägt Wusel morgens deinen Akku vor, und Claude plant deinen Tag passend dazu. Das sind Gesundheitsdaten. Sie bleiben auf diesem Gerät und gehen nur an Claude, wenn du eine KI-Funktion nutzt. Trennen kannst du jederzeit im Profil oder in DigiFit.</p>
+   <div class="row" style="margin-top:20px"><button class="btn" data-act="close">Nein danke</button><button class="btn pri grow" data-act="dfok">Ja, verbinden</button></div>`);
+}
+let dfTries=0;
+function dfMaybeConsent(){if(!dfPending)return;const l=$('#layer');if(l&&l.innerHTML.trim()){if(++dfTries<30)setTimeout(dfMaybeConsent,2000);return}dfConsent(dfPending)}
+function dfBlock(){
+  const t=dfTok();
+  if(t&&!(dfSum&&dfSum.dead))return `<p style="font-size:14px;margin:0 0 8px">Verbunden. ${esc(dfLine()||'Noch keine Werte für heute.')}</p><div class="chips"><button class="btn sm" data-act="dfoff">Trennen</button></div>`;
+  return `${t?'<p style="font-size:14px;margin:0 0 8px">Die Verbindung wurde in DigiFit getrennt.</p>':'<p style="font-size:14px;margin:0 0 8px">Wusel kann deinen Schlaf, Ruhepuls und deine Bewegung aus DigiFit nutzen. Tippe dafür in DigiFit auf „Mit Wusel verbinden“ oder füge den Code hier ein.</p>'}
+   <div class="row" style="gap:8px"><input class="inp grow" id="df-c" placeholder="dfl_…" autocomplete="off" spellcheck="false"><button class="btn sm" data-act="dfcode">Verbinden</button></div>`;
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)dfLoad()});
 function mutDay(fn,k=dayKey()){const o=cl(dayRec(k));o.kind='day';fn(o);put('d_'+k,o)}
 function persist(id,op){
   if(G.mode==='local'){lsSave();return}
@@ -738,7 +787,7 @@ function todayView(){
   const eve=(hour()>=17||hour()<SH())&&done>0&&!dd.wrapped?eveningCard(done):'';
   return `<header class="greet"><div class="row" style="align-items:center"><span class="eyebrow grow">${esc(dateStr())}</span><button class="btn sm ghost" data-act="toomuch" style="margin-right:6px">Zu viel?</button><button class="avatar c${p.hue||0}" data-act="profile" aria-label="Profil und Einstellungen">${esc((p.name||'Ich').slice(0,1).toUpperCase())}</button></div>
       <h1>${hello()}${p.name?', '+esc(p.name):''}.</h1></header>
-    ${e&&!G.eEdit?`<section aria-label="Energie" class="e-mini"><span>Akku heute: ${bat(e)} <b>${lab[e-1]}</b></span><button class="btn sm ghost" data-act="eedit">Ändern</button></section>`:`<section aria-label="Energie"><span class="lbl" style="margin-top:0">Wie viel Akku hast du gerade?</span>
+    ${e&&!G.eEdit?`<section aria-label="Energie" class="e-mini"><span>Akku heute: ${bat(e)} <b>${lab[e-1]}</b></span><button class="btn sm ghost" data-act="eedit">Ändern</button></section>`:`<section aria-label="Energie"><span class="lbl" style="margin-top:0">Wie viel Akku hast du gerade?</span>${(()=>{const s=dfOk();return s&&s.form_suggestion?`<p class="df-hint" style="color:var(--mute);font-size:14px;margin:0 0 8px">Laut DigiFit: ${esc(dfLine())}. Vorschlag: <b style="color:var(--ink)">${lab[s.form_suggestion-1]}</b>. Du entscheidest.</p>`:''})()}
       <div class="energy">${[1,2,3,4].map(n=>`<button data-act="energy" data-id="${n}" aria-pressed="${e===n}">${bat(n)}${lab[n-1]}</button>`).join('')}</div></section>`}
     ${hero}
     ${eve}
@@ -992,7 +1041,7 @@ function profileSheet(first){
    <span class="lbl">Begleiter im Fokus</span>${seg3('bd',[['off','Aus'],['quiet','Still dabei'],['talk','Mit Sätzen']],p.bd||'quiet')}
    <span class="lbl">Rauschen im Fokus</span>${seg3('noise',[['off','Aus'],['white','Weiß'],['pink','Rosa']],p.noise||'off')}<small style="color:var(--mute)">Hilft manchen, anderen nicht. Leise lassen und ausprobieren.</small>`}
    ${first?`<label class="row" style="margin-top:18px;cursor:pointer"><input type="checkbox" id="p-seed" checked style="width:20px;height:20px"><span>Mit einem Beispiel-Tag starten (ein paar Aufgaben und Belohnungen, alles änderbar)</span></label>`:''}
-   ${first?'':`<span class="lbl">Erinnerungen</span><div id="push-box">${pushBoxHtml(null)}</div>`}${first?'':`<span class="lbl">Daten</span><div class="chips"><button class="btn sm" data-act="exp">Sichern</button><button class="btn sm" data-act="imp">Wiederherstellen</button></div>${accountBlock()}
+   ${first?'':`<span class="lbl">DigiFit</span>${dfBlock()}`}${first?'':`<span class="lbl">Erinnerungen</span><div id="push-box">${pushBoxHtml(null)}</div>`}${first?'':`<span class="lbl">Daten</span><div class="chips"><button class="btn sm" data-act="exp">Sichern</button><button class="btn sm" data-act="imp">Wiederherstellen</button></div>${accountBlock()}
    <span class="lbl">Hintergrund</span><div class="chips"><button class="btn sm" data-act="know">Was die Forschung sagt</button></div>
    <p style="color:var(--mute);font-size:13px;margin-top:14px">Wusel ersetzt keine Behandlung. Wenn es dir sehr schlecht geht: Telefonseelsorge 0800 111 0 111 (kostenlos, rund um die Uhr) oder Notruf 112.</p>`}
    <div class="row" style="margin-top:20px">${first?'':'<button class="btn" data-act="close">Abbrechen</button>'}<button class="btn pri grow" data-act="profsave">${first?'Los geht’s':'Speichern'}</button></div>`);
@@ -1193,7 +1242,7 @@ async function aiPlanDay(){
   const nowM=Math.ceil(nowMin()/5)*5,e=energyLvl(),ctl=newCtl();
   sheet('<h2>Dein Tagesplan</h2>');sheetBusy('Claude plant deinen Tag','Reihenfolge, Puffer und Pausen abwägen …');
   const W={high:'wichtig',mid:'normal',low:'Nebensache'};
-  const prompt=`Plane den Rest des Tages für einen Menschen mit ADHS. Jetzt ist es ${hm(nowM)} Uhr. Akku: ${e?ENERGY[e-1]:'nicht angegeben'}.
+  const prompt=`Plane den Rest des Tages für einen Menschen mit ADHS. Jetzt ist es ${hm(nowM)} Uhr. Akku: ${e?ENERGY[e-1]:'nicht angegeben'}.${dfAi()}
 Aufgaben (id | Titel | Dauer | Wichtigkeit | feste Uhrzeit):
 ${open.map(t=>`${t.id} | ${t.title} | ${t.mins} Min. | ${W[t.prio]||'normal'} | ${toMin(t.slot)!=null?t.slot:'-'}`).join('\n')}
 Regeln: Gib jeder Aufgabe ohne feste Uhrzeit eine Startzeit im Format HH:MM auf volle 5 Minuten, frühestens ${hm(nowM)}, spätestens 21:00. Aufgaben mit fester Uhrzeit sind Fixpunkte, nichts darf sich überschneiden. Plane 10 Minuten Puffer zwischen Aufgaben und nach 90 Minuten am Stück 15 Minuten Pause. Bei Akku leer oder wenig kommen leichte, kurze Aufgaben zuerst, sonst die wichtigen und schweren. Passt etwas nicht mehr in den Tag, setze slot auf "".
@@ -2587,7 +2636,7 @@ const VIBE_TXT={
 const CORE_RULES=COACH_RULES.replace(/^[^.]*\.\s*/,'');
 function coachRules(){
   const p=prof(),tt=todayTasks(),open=tt.filter(t=>!t.done),e=energyLvl(),b=buddyOn()?bud():null;
-  const state=`Stand jetzt: ${nowStr()}. Name der Person: ${p.name||'unbekannt'}. Akku: ${e?ENERGY[e-1]:'nicht angegeben'}. Heute erledigt: ${tt.length-open.length}. Offene Aufgaben heute: ${open.length?open.slice(0,10).map(t=>`${t.title} (${t.mins} Min.)`).join('; '):'keine'}.`;
+  const state=`Stand jetzt: ${nowStr()}. Name der Person: ${p.name||'unbekannt'}. Akku: ${e?ENERGY[e-1]:'nicht angegeben'}.${dfAi()} Heute erledigt: ${tt.length-open.length}. Offene Aufgaben heute: ${open.length?open.slice(0,10).map(t=>`${t.title} (${t.mins} Min.)`).join('; '):'keine'}.`;
   if(!b)return `${COACH_RULES} ${toneRule()}\n\n${state}`;
   const role=b.who==='f'?'die digitale Freundin':b.who==='m'?'der digitale Freund':'die digitale Begleitung';
   const form=b.who==='f'?'Sprich von dir in der weiblichen Form.':b.who==='m'?'Sprich von dir in der männlichen Form.':'Vermeide geschlechtliche Formen für dich selbst.';
@@ -2681,7 +2730,10 @@ document.addEventListener('click',e=>{
       if(id==='partner'&&G.cheers.some(c=>c.at>(prof().cheerSeen||0))){mutProf(p=>{p.cheerSeen=Date.now()});setTimeout(()=>{G.cheersFresh.clear()},100)}
       render();scrollTo(0,0);break;
     case 'capture':captureSheet();break;
-    case 'close':closeSheet();break;
+    case 'close':if(dfPending)dfDrop();closeSheet();break;
+    case 'dfok':if(dfValid(dfPending)){try{localStorage.setItem(DF.LS,dfPending);localStorage.removeItem(DF.CACHE)}catch{}dfSum=null;dfDrop();closeSheet();dfLoad(true);toast('Mit DigiFit verbunden.')}break;
+    case 'dfcode':{const v=(($('#df-c')||{}).value||'').trim();if(dfValid(v))dfConsent(v);else toast('Der Code passt nicht. Hol ihn dir in DigiFit unter „Mit Wusel verbinden“.');break}
+    case 'dfoff':try{localStorage.removeItem(DF.LS);localStorage.removeItem(DF.CACHE)}catch{}dfSum=null;closeSheet();render();toast('Getrennt. In DigiFit kannst du den Zugang auch ganz widerrufen.');break;
     case 'mic':micClick();break;
     case 'pick3':pick3(el);break;
     case 'capsave':capSave();break;
@@ -2815,7 +2867,7 @@ function maybeOnboard(){
   if(!G.ready||G.onb||G.items.has('profile'))return;
   if(G.mode==='local'||G.definitive||G.timedOut){G.onb=true;profileSheet(true)}
 }
-function markReady(){setTimeout(pushSync,3000);const ab=document.getElementById('admin-btn');if(ab)ab.hidden=!(window.fokusAccount&&window.fokusAccount.isAdmin);G.ready=true;render();maybeOnboard();syncShared();setTimeout(checkDay,50);setTimeout(maybeMeet,900)}
+function markReady(){setTimeout(pushSync,3000);const ab=document.getElementById('admin-btn');if(ab)ab.hidden=!(window.fokusAccount&&window.fokusAccount.isAdmin);G.ready=true;render();maybeOnboard();syncShared();setTimeout(checkDay,50);setTimeout(maybeMeet,900);dfLoad();setTimeout(dfMaybeConsent,1200)}
 async function boot(){
   draw();netSync();
   const c=window.claude;
