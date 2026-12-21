@@ -384,6 +384,17 @@ body.play-off .wk{display:none}
 body.play-off .b-shopcard{display:none}
 @media (prefers-reduced-motion:reduce){.blink,.b-idle{animation:none}}
 @media (prefers-reduced-motion:reduce){.b-av.talk,.dots i{animation:none}.t-hole{transition:none}}
+/* Globus-Ansicht: Die Seiten der App öffnen sich als Fenster über der Welt (siehe globus/) */
+.gl-bar{display:none}
+html.gl body{overflow:hidden}
+html.gl .main{display:none}
+html.gl #bfab,html.gl .hf{display:none!important}
+html.gl.gl-win .main{display:block;position:fixed;z-index:15;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top,0px));bottom:calc(76px + env(safe-area-inset-bottom,0px));max-width:none;overflow:auto;overscroll-behavior:contain;background:var(--bg);border-radius:22px;padding:0 14px 40px;box-shadow:0 18px 50px rgba(0,0,0,.45);animation:up .28s cubic-bezier(.2,.9,.3,1)}
+html.gl .main .top{display:none}
+html.gl .gl-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:0;z-index:6;background:var(--bg);padding:10px 0;margin-bottom:8px}
+html.gl .gl-bar b{font-family:var(--f-display);font-size:18px}
+@media (min-width:860px){html.gl.gl-win .main{left:auto;right:24px;top:24px;bottom:24px;width:min(560px,calc(100vw - 150px));padding:0 22px 40px}
+ html.gl .nav{position:fixed;left:16px;top:16px;height:auto;padding:16px 8px 10px;border-radius:24px;background:var(--surface);box-shadow:var(--shadow)}}
 @media (max-width:420px){.buddy .chips{margin-left:0}.b-prev .b-av{--s:68px}}
 </style>
 
@@ -412,6 +423,7 @@ body.play-off .b-shopcard{display:none}
 <symbol id="i-vol" viewBox="0 0 24 24"><path d="M4 9.500h4l5-4v13l-5-4H4zM16.500 8.500a5 5 0 010 7M19 6a8.500 8.500 0 010 12"/></symbol>
 <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9.500h4l5-4v13l-5-4H4zM17 9.500l5 5M22 9.500l-5 5"/></symbol>
 <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.700 5.800 6.300.7-4.700 4.300 1.300 6.200L12 17l-5.600 3 1.300-6.200L3 9.500l6.300-.7z"/></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.600 2.600 3.900 5.600 3.900 9s-1.300 6.400-3.900 9c-2.600-2.600-3.900-5.600-3.900-9S9.400 5.600 12 3z"/></symbol>
 </defs></svg>
 
 <div class="app">
@@ -424,8 +436,9 @@ body.play-off .b-shopcard{display:none}
   </nav>
   <main class="main">
     <div class="top">
-      <claude-header><span class="brand"><i></i>Wusel</span><a class="btn sm" id="admin-btn" href="admin.html" hidden>Adminbereich</a></claude-header>
+      <claude-header><span class="brand"><i></i>Wusel</span><span class="row" style="gap:8px"><a class="btn sm" id="admin-btn" href="admin.html" hidden>Adminbereich</a><button class="btn sm" id="gl-btn" data-act="globus" hidden><svg class="ico s"><use href="#i-globe"/></svg>Globus</button></span></claude-header>
     </div>
+    <div class="gl-bar" id="gl-bar"><b></b><button class="btn sm" data-act="glback">Zurück zum Globus</button></div>
     <div id="net"></div>
     <div id="banner"></div>
     <div id="view" class="stack" aria-live="polite"></div>
@@ -1131,7 +1144,7 @@ function sheet(html){
   const sh=$('#layer .sheet'),h=sh.querySelector('h2');if(h){h.id='sheet-h';sh.setAttribute('aria-labelledby','sheet-h')}
   const f=$('#layer input:not([type=checkbox]):not([type=file]):not(.sr),#layer textarea');setTimeout(()=>{if(!sh.isConnected)return;if(f&&f.isConnected)f.focus();else sh.focus()},60);
 }
-function closeSheet(){aiAbort();$('#layer').innerHTML='';stopDict();const o=G.opener;G.opener=null;if(o&&o.isConnected)try{o.focus()}catch{}}
+function closeSheet(){aiAbort();const had=!!$('#layer').firstChild;$('#layer').innerHTML='';if(had&&G.globe&&GL)GL.refresh();stopDict();const o=G.opener;G.opener=null;if(o&&o.isConnected)try{o.focus()}catch{}}
 document.addEventListener('keydown',e=>{if(e.key!=='Tab')return;const sh=$('#layer .sheet');if(!sh)return;
   const fs=[...sh.querySelectorAll('button:not([disabled]),input:not([disabled]),textarea,select,a[href],summary,[tabindex="0"]')].filter(x=>x.offsetParent!==null||x.classList.contains('sr'));if(!fs.length)return;
   const a=fs[0],z=fs[fs.length-1];if(e.shiftKey&&(document.activeElement===a||document.activeElement===sh)){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}});
@@ -1469,7 +1482,7 @@ function focusPay(){
 }
 function closeFocus(){
   focusPay();clearInterval(tick);tick=null;try{wake&&wake.release()}catch{}wake=null;
-  G.focus=null;noiseSync();$('#focus').classList.remove('on');document.body.style.overflow='';syncShared();render();
+  G.focus=null;noiseSync();$('#focus').classList.remove('on');document.body.style.overflow='';syncShared();render();if(G.globe&&GL)GL.refresh();
 }
 function drawFocus(){
   const f=G.focus,el=$('#focus');if(!f)return;
@@ -1763,13 +1776,54 @@ const VIEW_LS='wusel.view';
 const viewGet=()=>{try{return JSON.parse(localStorage.getItem(VIEW_LS)||'{}')}catch{return {}}};
 function applyView(){const v=viewGet(),h=document.documentElement;h.classList.toggle('v-big',v.size==='big');h.classList.toggle('v-xl',v.size==='xl');h.classList.toggle('v-soft',v.color==='soft');h.classList.toggle('v-still',v.motion==='still')}
 function setView(k,val){const v=viewGet();v[k]=val;try{localStorage.setItem(VIEW_LS,JSON.stringify(v))}catch{};applyView();
-  document.querySelectorAll(`[data-act="view"][data-k="${k}"]`).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===val)))}
+  document.querySelectorAll(`[data-act="view"][data-k="${k}"],[data-act="gl${k==='globe'?'start':k}"]`).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===val)));if(k==='globe')glBtn()}
 function viewHtml(){const v=viewGet(),seg=(k,items,cur)=>`<div class="seg">${items.map(([val,l])=>`<button data-act="view" data-k="${k}" data-v="${val}" aria-pressed="${cur===val}">${l}</button>`).join('')}</div>`;
   return `<small style="color:var(--mute);display:block;margin:-2px 0 6px">Schrift</small>${seg('size',[['','Normal'],['big','Groß'],['xl','Sehr groß']],v.size||'')}
    <small style="color:var(--mute);display:block;margin:8px 0 6px">Farben</small>${seg('color',[['','Bunt'],['soft','Gedämpft']],v.color||'')}
    <small style="color:var(--mute);display:block;margin:8px 0 6px">Bewegung</small>${seg('motion',[['','Normal'],['still','Ganz ruhig']],v.motion||'')}
+   ${window.wuselTeile?'':`<small style="color:var(--mute);display:block;margin:8px 0 6px">Globus</small>${seg('globe',[['','Knopf oben'],['start','Direkt starten'],['off','Aus']],v.globe||'')}`}
    <small style="color:var(--mute);display:block;margin-top:6px">Gedämpft nimmt Farbe raus, Ganz ruhig schaltet Animationen und Konfetti ab.</small>`}
 applyView();
+/* ---------- Globus: Weltansicht, wird erst beim Öffnen geladen (globus/globus.js) ---------- */
+const TEILE=window.wuselTeile;let GL=null,SPL=null,glLoading=false;
+if(TEILE){TEILE.add({id:'welt',name:'Globus',text:'Eine drehbare Welt mit echten Städten, in denen du alles aus Wusel findest'});TEILE.add({id:'spiele',name:'Minispiele',text:'Kurze Spiele, die ab und zu auf dem Globus auftauchen'});TEILE.bei(()=>{glBtn();if(G.globe&&!glAn())glExit()})}
+const glAn=()=>TEILE?!!TEILE.an('welt'):viewGet().globe!=='off';
+const glGames=()=>play()!=='off'&&(TEILE?!!TEILE.an('spiele'):viewGet().games!=='off');
+function glBtn(){const b=$('#gl-btn');if(b)b.hidden=!glAn()}
+const TABN={today:'Heute',tasks:'Aufgaben',rewards:'Belohnungen',partner:'Zu zweit'};
+function glWin(v){const h=document.documentElement;h.classList.toggle('gl-win',v);if(v){$('#gl-bar b').textContent=TABN[G.tab]||'';const m=$('.main');m.scrollTop=0;const b=$('#gl-bar button');b.focus({preventScroll:true})}else{const c=$('#globe canvas');if(c)c.focus({preventScroll:true});if(GL)GL.refresh()}}
+const GPKT='wusel.spielpunkte',GMAX=40; // Spielpunkte pro Tag gedeckelt, damit echte Aufgaben wichtiger bleiben
+const gpk=()=>{try{const o=JSON.parse(localStorage.getItem(GPKT)||'{}');return o.d===dayKey()?o.n:0}catch{return 0}};
+const glApi={
+  bud:()=>buddyOn()?bud():null,parts:b=>({look:lookOf(b),wear:wearOf(b),cols:colsOf(b)}),
+  next:pickNext,tasks:()=>todayTasks().filter(t=>!t.done),ai:()=>!!G.sample,playOff:()=>play()==='off',
+  still:()=>reduce||viewGet().motion==='still',
+  covered:()=>!!G.focus||!!$('#layer').firstChild||!!G.tour||(document.documentElement.classList.contains('gl-win')&&innerWidth<860),
+  hello:()=>{const t=pickNext();return bLine(bCat(),{t:t?t.title:''})},
+  roomLine:k=>({newyorkb:'Schau dich um. Punkte bekommst du für Erledigtes.',tokiob:'Hier ist es ruhig. Setz dich ruhig kurz hin.',berlina:'Von hier oben sieht der Tag gleich kleiner aus.',tokioa:'Such dir eine Länge aus, ich bleib dabei.',kairoa:'Stein für Stein. So ist das hier auch entstanden.',sydneyb:'Willkommen bei mir.'})[k]||'',
+  exit:()=>glExit(),toast,sheet,close:closeSheet,digifit:dfSheet,
+  gamesOn:glGames,pickGame:used=>{if(!SPL)return null;const l=SPL.SPIELE.filter(s=>!used.includes(s.k)&&s.k!==G.lastGame);return l[Math.floor(Math.random()*l.length)]},
+  play:k=>{if(SPL)SPL.start(k,glApi,GL)},points:n=>play()==='off'?0:Math.max(0,Math.min(n,GMAX-gpk())),
+  award:n=>{try{localStorage.setItem(GPKT,JSON.stringify({d:dayKey(),n:gpk()+n}))}catch{}award(n);syncShared();render()},done:k=>{G.lastGame=k},tick:()=>tone([660],.07,.05),chime};
+async function glOpen(){
+  if(G.globe||glLoading||!glAn())return;glLoading=true;closeSheet();const b=$('#gl-btn');b.disabled=true;
+  try{
+    if(!GL)[GL,SPL]=await Promise.all([import('./globus/globus.js'),import('./globus/spiele.js')]);
+    G.globe=true;document.documentElement.classList.add('gl');await GL.open(glApi);
+  }catch(e){G.globe=false;document.documentElement.classList.remove('gl','gl-win');const g=$('#globe');if(g)g.hidden=true;toast(navigator.onLine===false?'Der Globus braucht beim ersten Mal Internet.':'Der Globus lässt sich auf diesem Gerät gerade nicht öffnen. Sonst geht alles wie immer.')}
+  glLoading=false;b.disabled=false}
+function glExit(){if(!G.globe)return;G.globe=false;document.documentElement.classList.remove('gl','gl-win');if(GL)GL.close();render();scrollTo(0,0);const b=$('#gl-btn');if(b)b.focus({preventScroll:true})}
+function glPlaces(){
+  if(!GL)return;const v=viewGet(),seg=(act,items,cur)=>`<div class="seg">${items.map(([val,l])=>`<button data-act="${act}" data-v="${val}" aria-pressed="${cur===val}">${l}</button>`).join('')}</div>`;
+  sheet(`<h2>Alle Orte</h2><div class="stack" style="gap:14px">${GL.places().map(c=>`<div><b>${esc(c.n)}</b> <span style="color:var(--mute)">${esc(c.t)}</span><div class="chips" style="margin-top:6px">${c.doors.map(d=>`<button class="chip" data-act="glgo" data-c="${c.k}" data-d="${d.d}">${esc(d.n)}: ${esc(d.t)}</button>`).join('')}<button class="chip" data-act="glgo" data-c="${c.k}">Stadt ansehen</button></div></div>`).join('')}</div>
+   ${TEILE?'':`${play()==='off'?'':`<span class="lbl">Minispiele auf dem Globus</span>${seg('glgames',[['','An'],['off','Aus']],v.games||'')}`}<span class="lbl">Beim Start</span>${seg('glstart',[['','Normale Ansicht'],['start','Globus']],v.globe||'')}`}
+   <div class="row" style="margin-top:20px"><button class="btn grow" data-act="close">Schließen</button></div>`);
+}
+function dfSheet(){
+  const t=dfTok()&&!(dfSum&&dfSum.dead);
+  sheet(`<h2>DigiFit</h2>${dfBlock()}<p style="color:var(--mute);font-size:14px;margin-top:14px">DigiFit ist deine Fitness-App. Im Browser öffnet sich die Web-Version.</p><div class="row" style="margin-top:16px"><button class="btn" data-act="close">Schließen</button><a class="btn ${t?'pri':''} grow" style="text-decoration:none" href="${DF_WEB}" target="_blank" rel="noopener">DigiFit öffnen</a></div>`);
+}
+const DF_WEB='https://ericwarnken1-star.github.io/zeus-ios/app/';
 /* ---------- Stil: jeder Mensch mit ADHS ist anders ---------- */
 const TONES={soft:'Dein Ton ist sanft, ruhig und ermutigend.',direct:'Dein Ton ist knapp, klar und direkt, ohne Floskeln und ohne Schönrederei, aber nie abwertend.',fun:'Dein Ton ist locker, humorvoll und verspielt, wie ein guter Kumpel, aber nie spöttisch.'};
 const toneRule=()=>TONES[prof().tone]||TONES.soft;
@@ -3052,7 +3106,16 @@ document.addEventListener('click',e=>{
   const a=el.dataset.act,id=el.dataset.id,f=G.focus;
   if(a==='scrim'){if(e.target===el)closeSheet();return}
   switch(a){
-    case 'tab':G.tab=id;closeSheet();
+    case 'globus':glOpen();break;
+    case 'glback':glWin(false);break;
+    case 'glplaces':glPlaces();break;
+    case 'glgo':closeSheet();glWin(false);if(GL)GL.go(el.dataset.c,el.dataset.d);break;
+    case 'glshop':G.shopCat=el.dataset.c;openHub('shop');break;
+    case 'glfocus':{const t=pickNext();openFocus(t?t.id:null,{mins:+el.dataset.m});break}
+    case 'glstart':setView('globe',el.dataset.v);glBtn();break;
+    case 'glgames':setView('games',el.dataset.v);break;
+    case 'digifit':dfSheet();break;
+    case 'tab':G.tab=id;closeSheet();if(G.globe)glWin(true);
       if(id==='partner'&&G.cheers.some(c=>c.at>(prof().cheerSeen||0))){mutProf(p=>{p.cheerSeen=Date.now()});setTimeout(()=>{G.cheersFresh.clear()},100)}
       render();scrollTo(0,0);break;
     case 'capture':captureSheet();break;
@@ -3076,7 +3139,7 @@ document.addEventListener('click',e=>{
     case 'energy':mutProf(p=>{p.energy={day:dayKey(),lvl:+id}});G.skip=0;G.eEdit=false;render();break;
     case 'eedit':G.eEdit=true;render();break;
     case 'view':setView(el.dataset.k,el.dataset.v);break;
-    case 'filter':G.filter=id;G.tab='tasks';render();break;
+    case 'filter':G.filter=id;G.tab='tasks';if(G.globe)glWin(true);render();break;
     case 'redeem':{const r=(prof().rewards||[]).find(x=>x.id===id);if(r&&bal()>=r.cost){mutProf(p=>{p.spent+=r.cost;p.redeemed=(p.redeemed||0)+1});burst(e.clientX,e.clientY,30);tone([784,988,1175],.12,.09);toast('Verdient. Genieß: '+r.name);render()}break}
     case 'rmreward':mutProf(p=>{p.rewards=p.rewards.filter(r=>r.id!==id)});render();break;
     case 'addreward':rewardSheet();break;
@@ -3173,7 +3236,7 @@ document.addEventListener('click',e=>{
     case 'bno':bno();break;
     case 'bmic':bMic();break;
     case 'btalk':mutProf(p=>{p.buddy.talk=!p.buddy.talk});el.setAttribute('aria-pressed',String(!!prof().buddy.talk));break;
-    case 'tour':tourStart();break;
+    case 'tour':if(G.globe)glExit();tourStart();break;
     case 'tnext':tourNext();break;
     case 'tprev':tourPrev();break;
     case 'tend':tourEnd();break;
@@ -3208,7 +3271,7 @@ document.addEventListener('submit',e=>{
 });
 document.addEventListener('keydown',e=>{
   if(G.tour){if(e.key==='Escape')tourEnd();else if(e.key==='ArrowRight')tourNext();else if(e.key==='ArrowLeft')tourPrev();return}
-  if(e.key==='Escape'&&$('#layer').firstChild)closeSheet()});
+  if(e.key==='Escape'){if($('#layer').firstChild)closeSheet();else if(G.globe&&!G.focus){if(document.documentElement.classList.contains('gl-win'))glWin(false);else GL.goBack()}}});
 document.addEventListener('change',e=>{if(e.target.id==='us-ai'){const c=e.target.checked;mutProf(p=>{p.us={...cleanUs(p.us),ai:c}});toast(c?'Dein KI-Helfer weiß jetzt Bescheid.':'Dein KI-Helfer bekommt das nicht.');return}if(e.target.id==='us-share'){const c=e.target.checked;mutProf(p=>{p.us={...cleanUs(p.us),share:c}});toast(c?'Dein Partner kann das jetzt sehen.':'Bleibt nur bei dir.');return}if(e.target.id==='cap-ai'){const m=$('#cap-manual');if(m)m.hidden=e.target.checked}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkDay();render();if(G.focus&&G.focus.running)onTick()}});
 setInterval(()=>{checkDay();const a=document.activeElement;if(G.ready&&!G.focus&&!(a&&/INPUT|TEXTAREA/.test(a.tagName)&&$('#view').contains(a)))render()},60000);
@@ -3229,7 +3292,7 @@ function maybeOnboard(){
   if(G.mode==='db'&&G.definitive){const l=altItems();if(l.length){G.onb=true;moveSheet(l);return}}
   if(G.mode==='local'||G.definitive||G.timedOut){G.onb=true;profileSheet(true)}
 }
-function markReady(){setTimeout(pushCheck,3000);const ab=document.getElementById('admin-btn');if(ab)ab.hidden=!(window.fokusAccount&&window.fokusAccount.isAdmin);G.ready=true;render();maybeOnboard();syncShared();setTimeout(checkDay,50);setTimeout(maybeMeet,900);dfLoad();setTimeout(dfMaybeConsent,1200)}
+function markReady(){setTimeout(pushCheck,3000);const ab=document.getElementById('admin-btn');if(ab)ab.hidden=!(window.fokusAccount&&window.fokusAccount.isAdmin);const erst=!G.ready;G.ready=true;render();glBtn();if(erst&&!TEILE&&viewGet().globe==='start'&&G.items.has('profile'))setTimeout(()=>{if(!$('#layer').firstChild&&!G.focus)glOpen()},300);maybeOnboard();syncShared();setTimeout(checkDay,50);setTimeout(maybeMeet,900);dfLoad();setTimeout(dfMaybeConsent,1200)}
 async function boot(){
   srvCheck();draw();netSync();
   const c=window.claude;
