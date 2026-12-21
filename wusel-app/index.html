@@ -2387,7 +2387,7 @@ const accLine=()=>{const A=window.fokusAccount&&window.fokusAccount.access;if(!A
 function accountBlock(){
   const F=window.fokusAccount;if(!F||!F.signedIn)return '';
   return `<span class="lbl">Mein Zugang</span><p style="font-size:14px;margin:0 0 8px">${accLine()}</p>
-   <div class="chips"><a class="btn sm" href="installieren.html" style="text-decoration:none">Aufs Handy holen</a>${F.isAdmin?'<a class="btn sm" href="admin.html">Adminbereich</a>':''}<button class="btn sm" data-act="cancelsheet">Verträge hier kündigen</button><button class="btn sm ghost" data-act="signout">Abmelden</button><button class="btn sm ghost" data-act="delsheet">Konto löschen</button></div>
+   <div class="chips"><a class="btn sm" href="installieren.html" style="text-decoration:none">Aufs Handy holen</a>${F.isAdmin?'<a class="btn sm" href="admin.html">Adminbereich</a>':''}<button class="btn sm" data-act="cancelsheet">Verträge hier kündigen</button><button class="btn sm ghost" data-act="signout">Abmelden</button><button class="btn sm ghost" data-act="delsheet">Wusel-Daten löschen</button></div>
    <p style="font-size:13px;margin-top:8px"><a href="impressum.html" target="_blank">Impressum</a> · <a href="datenschutz.html" target="_blank">Datenschutz</a> · <a href="agb.html" target="_blank">AGB</a></p>`;
 }
 async function cancelSheet(){
@@ -2405,7 +2405,7 @@ async function cancelGo(){
   catch(e){if(st)st.textContent='Das hat gerade nicht geklappt. Bitte versuch es noch mal oder kündige per E-Mail an die Adresse im Impressum.';if(b)b.disabled=false}
 }
 function delSheet(){
-  sheet(`<h2>Konto löschen</h2><p>Dein Konto und alle Inhalte werden sofort und endgültig gelöscht: Aufgaben, Buddy, Wohnung, Verlauf. Ein laufendes Abo kündige bitte vorher über „Verträge hier kündigen“.</p><p style="color:var(--mute)">Tipp: Vorher unter Daten „Sichern“ eine Kopie machen.</p>
+  sheet(`<h2>Wusel-Daten löschen</h2><p>Dein Wusel-Zugang und alle Inhalte werden sofort und endgültig gelöscht: Aufgaben, Buddy, Wohnung, Verlauf. Dein Login und deine DigiFit-Daten bleiben, weil beide Apps dasselbe Konto nutzen. Ein laufendes Abo kündige bitte vorher über „Verträge hier kündigen“.</p><p style="color:var(--mute)">Tipp: Vorher unter Daten „Sichern“ eine Kopie machen.</p>
    <label class="lbl" for="del-in">Zum Bestätigen LÖSCHEN eintippen</label><input class="inp" id="del-in" autocomplete="off">
    <div class="row" style="margin-top:18px"><button class="btn" data-act="close">Abbrechen</button><button class="btn pri grow" data-act="delgo">Endgültig löschen</button></div><p id="del-st" class="f-hint" aria-live="polite"></p>`);
 }
@@ -2783,6 +2783,8 @@ document.addEventListener('click',e=>{
     case 'carryok':carryOk();break;
     case 'evening':eveningSheet();break;
     case 'showtl':G.showTl=true;render();break;
+    case 'movego':G.imp=altItems();importDo();try{localStorage.removeItem(ALT_LS)}catch{}break;
+    case 'movenew':closeSheet();profileSheet(true);break;
     case 'exp':exportData();break;
     case 'imp':importSheet();break;
     case 'impcheck':importCheck();break;
@@ -2863,13 +2865,24 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkDay(
 setInterval(()=>{checkDay();const a=document.activeElement;if(G.ready&&!G.focus&&!(a&&/INPUT|TEXTAREA/.test(a.tagName)&&$('#view').contains(a)))render()},60000);
 
 /* ---------- Start ---------- */
+// Umzug auf einen neuen Server: Die letzte Gerätekopie wird einmal beiseitegelegt und nach der Anmeldung angeboten.
+const SRV_LS='fokus.srv',ALT_LS=LS+'.alt';
+function srvCheck(){const u=(window.FOKUS_CFG||{}).url;if(!u)return;
+  try{if(localStorage.getItem(SRV_LS)===u)return;const m=localStorage.getItem(LS+'.m');if(m&&m.length>2){localStorage.setItem(ALT_LS,m);localStorage.removeItem(LS+'.m')}localStorage.setItem(SRV_LS,u)}catch{}}
+function altItems(){try{const o=JSON.parse(localStorage.getItem(ALT_LS)||'{}'),out=[];for(const [k,v] of Object.entries(o)){const c=cleanItem(k,v);if(!c)continue;if(k==='profile')c.partnerId='';out.push([k,c])}return out}catch{return []}}
+function moveSheet(list){
+  const n=list.filter(([,v])=>v.kind==='task').length;
+  sheet(`<h2>Wusel ist umgezogen</h2><p>Auf diesem Gerät liegt noch dein bisheriger Stand mit ${n} ${n===1?'Aufgabe':'Aufgaben'}, Punkten und Buddy. Soll ich ihn in dein Konto übernehmen?</p><p style="color:var(--mute);font-size:14px">Deinen Partner verbindest du danach einmal neu.</p>
+   <div class="row" style="margin-top:18px"><button class="btn" data-act="movenew">Neu starten</button><button class="btn pri grow" data-act="movego">Übernehmen</button></div>`);
+}
 function maybeOnboard(){
   if(!G.ready||G.onb||G.items.has('profile'))return;
+  if(G.mode==='db'&&G.definitive){const l=altItems();if(l.length){G.onb=true;moveSheet(l);return}}
   if(G.mode==='local'||G.definitive||G.timedOut){G.onb=true;profileSheet(true)}
 }
 function markReady(){setTimeout(pushSync,3000);const ab=document.getElementById('admin-btn');if(ab)ab.hidden=!(window.fokusAccount&&window.fokusAccount.isAdmin);G.ready=true;render();maybeOnboard();syncShared();setTimeout(checkDay,50);setTimeout(maybeMeet,900);dfLoad();setTimeout(dfMaybeConsent,1200)}
 async function boot(){
-  draw();netSync();
+  srvCheck();draw();netSync();
   const c=window.claude;
   if(!c||typeof c.use!=='function'){G.mode='local';lsLoad();markReady();return}
   const lim=(ms,v)=>new Promise(r=>setTimeout(()=>r(v),ms));

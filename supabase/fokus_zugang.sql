@@ -228,14 +228,16 @@ insert into public.fokus_plans (id,name,description,price_cents,billing,period_d
  ('plus-jahr','Plus Jahr','Wie Plus, aber 12 Monate für 99 €. Das sind 8,25 € im Monat, du sparst rund 30 %.',9900,'jahr',366,150,4)
 on conflict (id) do update set name=excluded.name,description=excluded.description,price_cents=excluded.price_cents,billing=excluded.billing,ai_per_day=excluded.ai_per_day,sort=excluded.sort;
 
--- Push-Erinnerungen (Dezember 2026). VAPID-Schlüssel und hook_secret stehen nur in der Datenbank (fokus_intern), nicht hier.
+-- Push-Erinnerungen (Dezember 2026). hook_secret entsteht hier zufällig, die VAPID-Schlüssel legt fokus-push beim ersten Aufruf an.
+-- Beides steht nur in der Datenbank (fokus_intern).
 -- Push-Erinnerungen für Wusel
 create extension if not exists pg_cron;
+create extension if not exists pg_net;
 create table if not exists public.fokus_intern (k text primary key, v text not null);
 alter table public.fokus_intern enable row level security;
 revoke all on public.fokus_intern from anon, authenticated;
 insert into public.fokus_intern values
- ('vapid_public','<vapid_public>'),('vapid_private','<vapid_private>'),('vapid_subject','https://wusel.netlify.app'),('hook_secret','<hook_secret>')
+ ('vapid_subject','https://wusel.netlify.app'),('hook_secret',replace(gen_random_uuid()::text||gen_random_uuid()::text,'-',''))
 on conflict (k) do nothing;
 
 create table if not exists public.fokus_push_subs (
@@ -267,10 +269,45 @@ declare s text;
 begin
   if not exists (select 1 from public.fokus_reminders where sent_at is null and at <= now() and at > now() - interval '30 minutes') then return; end if;
   select v into s from public.fokus_intern where k='hook_secret';
-  perform net.http_post(url := 'https://nhbkcfrmoodvpdnonmld.supabase.co/functions/v1/fokus-push', headers := jsonb_build_object('Content-Type','application/json','x-hook-secret',s), body := '{}'::jsonb, timeout_milliseconds := 20000);
+  perform net.http_post(url := 'https://lysvcbekyxsykoyhclse.supabase.co/functions/v1/fokus-push', headers := jsonb_build_object('Content-Type','application/json','x-hook-secret',s), body := '{}'::jsonb, timeout_milliseconds := 20000);
 end $$;
 revoke all on function public.fokus_push_tick() from public, anon, authenticated;
 select cron.unschedule('fokus-push') where exists (select 1 from cron.job where jobname='fokus-push');
 select cron.schedule('fokus-push', '* * * * *', 'select public.fokus_push_tick()');
-grant select on public.fokus_intern to service_role; grant select, insert, update, delete on public.fokus_reminders, public.fokus_push_subs to service_role;
+grant select, insert, update on public.fokus_intern to service_role; grant select, insert, update, delete on public.fokus_reminders, public.fokus_push_subs to service_role;
 grant usage on schema public to anon, authenticated; grant select, insert, update, delete on public.fokus_access, public.fokus_admins, public.fokus_cheers, public.fokus_consents, public.fokus_items, public.fokus_people, public.fokus_plans, public.fokus_settings, public.fokus_usage to authenticated; grant select on public.fokus_settings, public.fokus_plans to anon;
+
+-- Gemeinsames Projekt mit DigiFit (Dezember 2026)
+-- service_role braucht die Tabellen für die Server-Funktionen
+grant select, insert, update, delete on public.fokus_access, public.fokus_admins, public.fokus_cheers, public.fokus_consents, public.fokus_items, public.fokus_people, public.fokus_plans, public.fokus_settings, public.fokus_usage to service_role;
+-- Ohne Anmeldung nur Pakete und öffentliche Einstellungen
+revoke all on public.fokus_access, public.fokus_admins, public.fokus_cheers, public.fokus_consents, public.fokus_items, public.fokus_people, public.fokus_usage, public.fokus_push_subs, public.fokus_reminders from anon;
+revoke insert, update, delete, truncate, references, trigger on public.fokus_plans, public.fokus_settings from anon;
+
+-- Partner-Fortschritt sehen nur Leute mit gültigem Wusel-Zugang, nicht jedes DigiFit-Konto
+create or replace function public.fokus_is_member() returns boolean language sql stable security definer set search_path='' as
+$$ select public.fokus_is_admin() or exists(select 1 from public.fokus_access where uid = auth.uid() and status in ('trial','active') and (valid_until is null or valid_until > now())) $$;
+revoke all on function public.fokus_is_member() from public, anon;
+grant execute on function public.fokus_is_member() to authenticated;
+drop policy if exists "fokus people read" on public.fokus_people;
+create policy "fokus people read" on public.fokus_people for select to authenticated using (uid = (select auth.uid()) or (select public.fokus_is_member()));
+
+drop policy if exists "fokus cheers send" on public.fokus_cheers;
+create policy "fokus cheers send" on public.fokus_cheers for insert to authenticated with check (from_uid = (select auth.uid()) and (select public.fokus_is_member()) and length(data::text) < 2000);
+
+-- Löschen in Wusel entfernt nur Wusel-Daten. Das Login bleibt, weil daran auch DigiFit hängt.
+create or replace function public.fokus_delete_me() returns void language plpgsql security definer set search_path='' as $$
+begin
+  if auth.uid() is null then raise exception 'nicht angemeldet'; end if;
+  delete from public.fokus_cheers where from_uid = auth.uid() or to_uid = auth.uid();
+  delete from public.fokus_items where owner = auth.uid();
+  delete from public.fokus_people where uid = auth.uid();
+  delete from public.fokus_push_subs where uid = auth.uid();
+  delete from public.fokus_reminders where uid = auth.uid();
+  delete from public.fokus_consents where uid = auth.uid();
+  delete from public.fokus_usage where uid = auth.uid();
+  delete from public.fokus_access where uid = auth.uid();
+  delete from public.fokus_admins where uid = auth.uid();
+end $$;
+revoke all on function public.fokus_delete_me() from public, anon;
+grant execute on function public.fokus_delete_me() to authenticated;
