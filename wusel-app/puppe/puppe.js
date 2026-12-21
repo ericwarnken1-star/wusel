@@ -120,7 +120,7 @@ async function wuselPuppe(cv, wer, start) {
   const dunkel = h => '#' + hex(h).map(v => Math.round(v * .5).toString(16).padStart(2, '0')).join('');
   function stack(c) {
     if (L.jacke.t) put(c, L.jacke.t + '_h', wear(L.jacke.t + '_h', { f: L.jacke.f && dunkel(L.jacke.f) })); c.drawImage(bod, 0, 0); put(c, L.haar.t + '_s', skin(L.haar.t + '_s')); put(c, 'lid', skin('lid')); eye(c, 'L', -1); eye(c, 'R', 1); mouth(c);
-    if (E.rot > .02) { for (const [x, y] of M.rouge) { const g = c.createRadialGradient(x, y, 1, x, y, 24); g.addColorStop(0, 'rgba(255,80,90,' + .42 * E.rot + ')'); g.addColorStop(1, 'rgba(255,80,90,0)'); c.fillStyle = g; c.fillRect(x - 25, y - 26, 50, 50); } }
+    if (E.rot > .02) { for (const [x, y] of M.rouge) { const g = c.createRadialGradient(x, y, 1, x, y, 24); g.addColorStop(0, 'rgba(255,80,90,' + .27 * E.rot + ')'); g.addColorStop(1, 'rgba(255,80,90,0)'); c.fillStyle = g; c.fillRect(x - 25, y - 26, 50, 50); } }
     if (L.gesicht.sprossen) { c.fillStyle = 'rgba(150,80,50,.5)'; for (const [x, y] of [[541, 296], [548, 301], [555, 295], [562, 303], [571, 297], [596, 296], [603, 302], [611, 294], [618, 300], [626, 293], [579, 293], [588, 299]]) { c.beginPath(); c.arc(M.spr[0] + (x - 583.5) * M.spr[2], M.spr[1] + (y - 298) * M.spr[2], 1.35, 0, 7); c.fill(); } }
     if (L.schuhe.t) put(c, L.schuhe.t, wear(L.schuhe.t, L.schuhe));
     const u = L.unten.t; if (u && !(L.oben.t == 'kleid' && WEIT[u])) { if (u == 'rock') put(c, 'bein', skin('bein')); if (u == 'shorts') put(c, 'bein2', skin('bein2')); put(c, u, wear(u, L.unten)); }
@@ -203,11 +203,11 @@ async function wuselPuppe(cv, wer, start) {
   ARM.forEach(a => { a.u = norm(a.s, a.e); a.f = norm(a.e, a.w); const m = [a.u[0] + a.f[0], a.u[1] + a.f[1]], l = Math.hypot(...m); a.m = [m[0] / l, m[1] / l]; });
 
   /* ---------- Haltung ---------- */
-  const P = { x: 0, y: 0, k: 1, lean: 0, tilt: 0, kopf: 0, dreh: 0, nick: 0, a: [[0, 0, 0], [0, 0, 0]], bein: [0, 0], atem: 0, zopf: 0, straehne: 0, huefte: 0, sitz: 0 };
+  const P = { x: 0, y: 0, k: 1, lean: 0, tilt: 0, kopf: 0, dreh: 0, nick: 0, a: [[0, 0, 0], [0, 0, 0]], bein: [0, 0], atem: 0, q: 1, sch: [0, 0], zopf: 0, straehne: 0, huefte: 0, sitz: 0 };
   let BOT = 0, zoom = 0, zoomT = 0, RX = 1000, RY = 1700, BASE = 1;
   function solve() {
-    shapeKeys(); const ground = legY(BO), k = BASE * P.k * B.groesse * lerp(1, 2.1, zoom), ox = RX / 2 + P.x, oy = lerp(RY - BOT - 40 * BASE, RY * .47 + (ground - KN + 67) * k, zoom) + P.y;
-    const fin = (p, o, i) => { rot(p, CX, ground, P.lean); o[i * 2] = ox + (p[0] - CX) * k; o[i * 2 + 1] = oy + (p[1] - ground) * k; };
+    shapeKeys(); const ground = legY(BO), k = BASE * P.k * B.groesse * lerp(1, 2.55, zoom), ox = RX / 2 + P.x, oy = lerp(RY - BOT - 40 * BASE, RY * .54 + (ground - KN + 67) * k, zoom) + P.y;
+    const fin = (p, o, i) => { rot(p, CX, ground, P.lean); o[i * 2] = ox + (p[0] - CX) * k * P.q; o[i * 2 + 1] = oy + (p[1] - ground) * k; };
     const top = (p, y) => { const w = 1 - ss(440, 690, y); if (P.tilt) rot(p, CX, 650, P.tilt * w); p[1] -= P.atem * 3.2 * (1 - ss(330, 620, y)); };
     const head = (p, x, y) => { const w = 1 - ss(KN - 8, KN + 44, y); if (w <= 0) return; const f = Math.exp(-((x - CX) ** 2 + (y - KN + 70 * HS) ** 2) / (7800 * HS * HS)) * HS; p[0] += P.dreh * 13 * f; p[1] += P.nick * 9 * f; rot(p, CX, M.hals - (B.hals - 1) * 20, P.kopf * w); };
     const p = [0, 0], q = [0, 0];
@@ -231,7 +231,7 @@ async function wuselPuppe(cv, wer, start) {
           const kp = KN - 7, [zx, zy] = L.haar.t == 'pony' ? [410, 150] : [CX, KN - 130], schwer = L.haar.t == 'pony' ? 1 : .35; body(x, Math.min(y, kp), -1); p[0] = out[0]; p[1] = y < kp ? out[1] : kp - (B.hals - 1) * 40 + (y - kp) * B.kopf; if (y >= kp) p[0] = CX + (x - CX) * B.kopf; body(zx, zy, -1); const d = Math.hypot(x - zx, y - zy); rot(p, out[0], out[1], P.zopf * schwer * ss(20, 460, d)); p[0] += Math.sin(P.zopfw - d * .013) * 5 * ss(80, 420, d); p[1] -= P.atem * 3; rot(p, CX, M.hals, P.kopf * (schwer == 1 ? 1 : 1 - .7 * ss(KN, KN + 160, y))); if (P.tilt) rot(p, CX, 650, P.tilt); fin(p, o, i); continue;
         }
         body(x, y, lg); p[0] = out[0]; p[1] = out[1];
-        if (lg >= 0) { const l = P.bein[lg], u = ss(SP + 20, 1400, y); if (l > 0) { p[1] -= l * 88 * u; const c = curve(LEG[lg], y); p[0] += (p[0] - (CX + (c - CX))) * l * .09 * u + (lg ? -1 : 1) * l * 12 * u; } p[0] += P.huefte * ss(1450, 700, y); }
+        if (lg >= 0) { const l = P.bein[lg], u = ss(SP + 20, 1400, y); if (l > 0) { p[1] -= l * 88 * u; const c = curve(LEG[lg], y); p[0] += (p[0] - (CX + (c - CX))) * l * .09 * u + (lg ? -1 : 1) * l * 12 * u; } p[0] += P.huefte * ss(1450, 700, y) + P.sch[lg] * ss(SR - 40, FY, y); }
         else { p[0] += P.huefte * ss(300, 700, y); if (y > SP + 20 && (L.unten.t == 'rock' || L.oben.t == 'kleid' || L.jacke.t == 'mantel')) p[0] += Math.sin(P.zopfw * .9 + x * .03) * 2.2 * P.schwung * ss(SP + 40, SP + 300, y); }
         const br = P.atem * ss(330, 430, y) * (1 - ss(470, 580, y)); p[0] += (p[0] - CX) * br * .012;
         top(p, y); head(p, x, y); fin(p, o, i);
@@ -246,13 +246,13 @@ async function wuselPuppe(cv, wer, start) {
   }
 
   /* ---------- Leben ---------- */
-  const T0 = { act: '', t: 0 }; let now = 0, blink = 2, look = [0, 0], lookT = [0, 0], zv = 0, talk = 0, joy = 0, blush = 0, wink = 0, idle = 0, calm = false, halt = '', mim = null;
+  const T0 = { act: '', t: 0 }; let now = 0, blink = 2, look = [0, 0], lookT = [0, 0], zv = 0, talk = 0, joy = 0, blush = 0, wink = 0, idle = 0, calm = false, halt = '', mim = null, geh = null;
   const DUR = { winken: 2.9, jubeln: 2.4, tanzen: 5.2, laufen: 4.6, kichern: 1.5, streicheln: 1.6, hopp: .8, high5: 1.5 };
   const ez = (t, d, a = .3, b = .35) => Math.min(ss(0, a, t), 1 - ss(d - b, d, t));
   function step(dt) {
     now += dt; zoom = lerp(zoom, zoomT, 1 - Math.exp(-dt * 6)); if (T0.act) { T0.t += dt; if (T0.t > DUR[T0.act]) { T0.act = ''; } }
     const a = T0.act, t = T0.t, i = calm ? 0 : 1, sw = Math.sin(now * 1.15);
-    P.x = P.y = 0; P.k = 1; P.lean = 0; P.schwung = i * .6; P.atem = i * (.5 + .5 * Math.sin(now * 1.9)); P.tilt = i * sw * .008; P.huefte = i * Math.sin(now * .6) * 2.5; P.bein = [0, 0];
+    P.x = P.y = 0; P.k = 1; P.lean = 0; P.schwung = i * .6; P.atem = i * (.5 + .5 * Math.sin(now * 1.9)); P.tilt = i * sw * .008; P.huefte = i * Math.sin(now * .6) * 2.5; P.bein = [0, 0]; P.sch = [0, 0];
     const A = [[i * (.02 + sw * .012), .02 * sw * i, .05 * sw * i], [i * (.02 - sw * .012), -.02 * sw * i, -.05 * sw * i]]; let kopf = i * Math.sin(now * .8) * .02 + look[0] * .055, fr = 0, m = 'laecheln', ny = 0;
     if (a == 'winken') { const k = ez(t, DUR.winken); A[1] = [k * 1.02, k * 1.78 + k * Math.sin(t * 11) * .26, k * (.1 + Math.sin(t * 11 - .8) * .22)]; kopf += k * .07; P.tilt -= k * .025; m = t < 1.7 ? 'froh' : m; }
     if (a == 'high5') { const k = ez(t, DUR.high5, .22, .3); A[1] = [k * 1.15, k * 1.75, k * .1]; fr = t > .3 && t < 1.2 ? 1 : 0; m = 'froh'; P.y -= Math.max(0, Math.sin(t * 6)) * 16 * k * BASE; }
@@ -262,11 +262,14 @@ async function wuselPuppe(cv, wer, start) {
     if (a == 'kichern') { const k = ez(t, DUR.kichern, .15, .3); P.y = -Math.abs(Math.sin(t * 17)) * 5 * k * BASE; P.tilt += Math.sin(t * 17) * .012 * k; kopf += -.08 * k; A[0] = [k * -.02, k * -.95, 0]; A[1] = [k * -.02, k * -.95, 0]; fr = 1; m = 'froh'; blush = 1; }
     if (a == 'streicheln') { const k = ez(t, DUR.streicheln, .2, .4); kopf += Math.sin(t * 3.4) * .06 * k; ny = .5 * k; fr = 1; m = 'zu'; blush = 1; }
     if (a == 'hopp') { const k = Math.sin(clamp(t / .5) * Math.PI); P.y = -k * 46 * BASE; P.bein = [k * .3, k * .3]; A[0][0] += k * .35; A[1][0] += k * .35; m = 'o'; }
+    // Seitlich gehen (von = -1 bis 1): ein Fuß trägt, der andere schwingt vor
+    P.q = lerp(P.q, geh && !a ? 1 - Math.abs(geh) * .2 : 1, 1 - Math.exp(-dt * 8));
+    if (geh !== null && !a) { const b = now * 9, s = Math.sin(b), c = Math.cos(b); P.bein = [Math.max(0, s) * .62, Math.max(0, -s) * .62]; P.sch = [-c * 58 * geh, c * 58 * geh]; P.y = -Math.abs(c) * 8 * BASE; P.huefte = s * 5; P.tilt = geh * .025 + s * .01; A[0] = [.06 + c * .2 * (geh || .5), .12, 0]; A[1] = [.06 - c * .2 * (geh || .5), .12, 0]; P.schwung = 2.2; }
     // Haltungen bleiben, bis eine andere kommt (Sachen im Zuhause benutzen)
-    let zu = false, sitz = 0; if (halt && !a) { const w = Math.sin(now * 2.2), v = Math.sin(now * 9);
+    let zu = false, sitz = 0; if (halt && !a && geh === null) { const w = Math.sin(now * 2.2), v = Math.sin(now * 9);
       if (halt == 'sitzen') { sitz = 1; A[0] = [.02, -.5, 0]; A[1] = [.02, -.5, 0]; }
       if (halt == 'schlafen') { zu = true; kopf = .1 + Math.sin(now * .9) * .015; m = 'zu'; P.huefte = 0; }
-      if (halt == 'lesen') { sitz = L.sitzt === false ? 0 : 1; A[0] = [.05, -1.75 + w * .02, 0]; A[1] = [.05, -1.75 + w * .02, 0]; ny = .55; }
+      if (halt == 'lesen' || halt == 'halten') { sitz = halt == 'lesen' ? 1 : 0; A[0] = [.05, -1.75 + w * .02, 0]; A[1] = [.05, -1.75 + w * .02, 0]; ny = .55; }
       if (halt == 'gitarre') { sitz = 1; A[0] = [.12, -1.2 + v * .13, v * .2]; A[1] = [.5, .95 + Math.sin(now * 1.7) * .1, 0]; kopf += w * .05; ny = .15; m = Math.sin(now * .7) > .2 ? 'froh' : m; }
       if (halt == 'zocken') { sitz = 1; A[0] = [.02, -1.28 + v * .03, v * .05]; A[1] = [.02, -1.28 - v * .03, -v * .05]; ny = .2; kopf += Math.sin(now * 1.4) * .05; }
       if (halt == 'dehnen') { const k = .5 + .5 * Math.sin(now * .9); A[0] = [1.2 + k * 1.35, .5 - k * .2, 0]; A[1] = [1.2 + k * 1.35, .5 - k * .2, 0]; P.tilt = Math.sin(now * .45) * .09; ny = -.3 * k; zu = k > .8; }
@@ -277,7 +280,7 @@ async function wuselPuppe(cv, wer, start) {
     }
     P.sitz = lerp(P.sitz, sitz, 1 - Math.exp(-dt * 7)); if (P.sitz < .004) P.sitz = 0;
     if (mim) { if (mim.froh) { m = 'froh'; fr = mim.froh > .75 ? 1 : fr; } if (mim.staunen) m = 'o'; if (mim.neigung) kopf += mim.neigung; }
-    if (talk > 0) { talk -= dt; const s = Math.sin(now * 19) + Math.sin(now * 11.3); if (m != 'froh') m = s > .9 ? 'a' : s > .1 ? 'e' : s > -.7 ? 'm' : 'o'; ny += Math.sin(now * 3.1) * .18; if (!a && !halt) { const g = Math.min(1, talk * 2) * .8; A[1] = [g * (.02 + Math.sin(now * 2.3) * .05), g * (1.5 + Math.sin(now * 3.7) * .16), g * Math.sin(now * 3.1) * .2]; } }
+    if (talk > 0) { talk -= dt; const s = Math.sin(now * 19) + Math.sin(now * 11.3); if (m != 'froh') m = s > .9 ? 'a' : s > .1 ? 'e' : s > -.7 ? 'm' : 'o'; ny += Math.sin(now * 3.1) * .18; if (!a && !halt && geh === null) { const g = Math.min(1, talk * 2) * .8; A[1] = [g * (.02 + Math.sin(now * 2.3) * .05), g * (1.5 + Math.sin(now * 3.7) * .16), g * Math.sin(now * 3.1) * .2]; } }
     const f = 1 - Math.exp(-dt * 14), g = 1 - Math.exp(-dt * 7);
     for (const s of [0, 1]) for (const j of [0, 1, 2]) P.a[s][j] = lerp(P.a[s][j], A[s][j], a == 'winken' || a == 'jubeln' || a == 'tanzen' || a == 'high5' ? lerp(f, 1, .45) : f);
     look[0] = lerp(look[0], lookT[0], g); look[1] = lerp(look[1], lookT[1], g); const pk = P.kopf; P.kopf = lerp(P.kopf, kopf, f); P.dreh = look[0]; P.nick = look[1] + ny;
@@ -288,9 +291,10 @@ async function wuselPuppe(cv, wer, start) {
   let lauf = 0, tot = false;
   const api = {
     M, haende: [[0, 0], [0, 0]], weg() { tot = true; const e = gl.getExtension('WEBGL_lose_context'); if (e) e.loseContext(); },
-    haltung(n) { halt = n || ''; }, get haltungIst() { return halt; }, mimik(m) { mim = m; }, wach() { blink = 2; },
+    haltung(n) { halt = n || ''; }, get haltungIst() { return halt; }, mimik(m) { mim = m; }, gang(v) { geh = v == null ? null : clamp(v, -1, 1); if (geh !== null) lookT = [geh * .9, .05]; else lookT = [0, 0]; }, wach() { blink = 2; },
     async look(n) { const k = ++lauf; await F.hol(namen(n)); if (k != lauf || tot) return; L = n; B = { ...B0, ...n.koerper }; rebuild(); }, body(k) { B = { ...B0, ...k }; }, act(n) { T0.act = n; T0.t = 0; if (n == 'laufen') { P.zopf = .1; } }, get acting() { return T0.act; }, talk(s) { talk = s; }, nah(v) { zoomT = v ? 1 : 0; }, get zoom() { return zoom; }, wink() { wink = .7; },
-    blick(x, y) { lookT = [clamp(x, -1, 1), clamp(y, -1, 1)]; }, schubs(v) { zv += clamp(v, -3, 3); }, calm(v) { calm = v; }, size(w, h, base, bot = 0) { BOT = bot; cv.width = w; cv.height = h; RX = w; RY = h; BASE = base; }, step, draw, hoehe() { shapeKeys(); return (legY(BO) - KN + (KN - M.scheitel) * B.kopf + (B.hals - 1) * 40) * B.groesse; }, P, muster: Object.keys(PAT), B0,
+    blick(x, y) { lookT = [clamp(x, -1, 1), clamp(y, -1, 1)]; }, schubs(v) { zv += clamp(v, -3, 3); }, calm(v) { calm = v; }, size(w, h, base, bot = 0) { BOT = bot; cv.width = w; cv.height = h; RX = w; RY = h; BASE = base; }, step, draw, hoehe() { shapeKeys(); return (legY(BO) - KN + (KN - M.scheitel) * B.kopf + (B.hals - 1) * 40) * B.groesse; }, P, muster: Object.keys(PAT),
+    probe(n, f, f2, g = 72) { const mitte = ['herz', 'blitz', 'mond', 'wusel'].includes(n), c = mk(g, g), x = c.getContext('2d'), k = g / 150; x.fillStyle = f || '#8b8f9c'; x.fillRect(0, 0, g, g); const m = mk(150, 150), y = m.getContext('2d'); if (mitte) y.translate(75 - CX * S, 75 - BR * S); PAT[n](y, 150, 150, [0, 0, 150, 150]); y.setTransform(1, 0, 0, 1, 0, 0); y.globalCompositeOperation = 'source-in'; y.fillStyle = f2 || '#ff6b5e'; y.fillRect(0, 0, 150, 150); x.scale(k, k); x.drawImage(m, 0, 0); return c.toDataURL(); }, B0,
     treffer(x, y) { const k = api.mass, X = (x - RX / 2 - P.x) / k + CX, Y = (y - api.unten) / k + legY(BO); if (Math.abs(X - CX) > 340 || Y < 20) return ''; if (Y < KN + 8) return Math.abs(X - CX) < 135 * HS ? 'kopf' : X < CX && L.haar.t == 'pony' ? 'zopf' : ''; if (Y > 650 && Math.abs(X - CX) > M.hw - 6 && Y < 940) return 'hand'; if (X < 330 && Y < 560 && X > 240 && L.haar.t == 'pony') return 'zopf'; if (Math.abs(X - CX) > 230) return ''; return Y < SP + 20 ? 'bauch' : Y < FY - 50 ? 'bein' : 'fuss'; }
   };
   await F.hol(namen(L)); rebuild(); return api;

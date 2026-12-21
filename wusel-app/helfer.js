@@ -1,13 +1,8 @@
 /* Wusel: der Helfer läuft ab und zu durchs Bild, winkt und sagt etwas.
    Bekommt alles Nötige über init(), damit index.html nur wenige Haken braucht.
-   Echte Figuren liegen als Clips unter helfer/<name>-<bewegung>.webp (mit durchsichtigem Hintergrund). */
+   Gemalte Figuren kommen lebendig aus gemalt.js (H.gm), gezeichnete als einfache Bilder über full(). */
 (()=>{
 'use strict';
-/* Je Figur: Bildgröße der Clips, Körperhöhe im Bild, Kopfausschnitt (x, y, Breite) im Standbild, Schrittweite in Körperhöhen pro Sekunde */
-const REAL={};
-const has=who=>!!REAL[who];
-const src=(who,m)=>`helfer/${REAL[who].n}${m==='still'?'':'-'+m}.webp`;
-
 const EVERY={oft:2,mittel:6,selten:15};
 const FREQ=[['oft','Oft'],['mittel','Ab und zu'],['selten','Selten'],['aus','Aus']];
 const freqOf=(b,calm)=>b&&(b.walk==='aus'||EVERY[b.walk])?b.walk:calm?'aus':'mittel';
@@ -33,9 +28,10 @@ function css(){
 .hf[hidden]{display:none}
 .hf-m{position:absolute;left:0;bottom:var(--floor);height:var(--hh);width:0;will-change:transform}
 .hf-b{position:absolute;bottom:0;left:0;height:100%;width:calc(var(--hh)*.4);transform:translateX(-50%);pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.hf-t{position:absolute;left:0;top:0;will-change:transform;filter:drop-shadow(0 6px 6px rgba(10,12,20,.28))}
-.hf-t img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
-.hf-t .hf-b{inset:15%;width:auto;height:auto;transform:none}
+.hf-gm .hf-f{width:calc(var(--hh)*1.15);height:calc(var(--hh)*1.25);left:0;bottom:0;inset:auto auto 0 calc(var(--hh)*-.575)}
+.hf-gm .hf-f>canvas{position:static;transform:none;width:100%;height:100%}
+.hf-gm.left .hf-f{transform:none}
+.hf-frei{bottom:auto;top:0;height:0}.hf-frei>*{position:absolute}
 .hf-f{position:absolute;inset:0;pointer-events:none}
 .hf-f>*{position:absolute;bottom:0;left:50%;transform:translateX(-50%);max-width:none;display:block}
 .hf-f>svg{height:100%;width:auto;overflow:visible}
@@ -58,23 +54,23 @@ function css(){
 .hf-go{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .hf-go .btn{min-height:40px;padding:0 12px;font-size:14px}
 @keyframes hfpop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-@media (min-width:860px){.hf{--hh:min(38vh,300px);--floor:8px}}
+.hf.gem{--hh:min(40vh,320px)}
+@media (min-width:860px){.hf{--hh:min(38vh,300px);--floor:8px}.hf.gem{--hh:min(46vh,430px)}}
 @media (prefers-reduced-motion:reduce){.hf *{animation:none!important}}`;
   document.head.append(s);
 }
 
 /* Zeichnet eine Bewegung: walk, wave, talk, cheer, idle */
 function pose(m){
-  if(!cur)return;const b=cur.b,f=cur.fig,who=b.who,real=H.isReal(b);
-  if(real){
-    const R=REAL[who],k=m==='walk'||m==='wave'||m==='talk'?m:m==='cheer'?'wave':'still',c=R.clips[k],i=new Image();
-    i.alt='';i.style.height=(100*c[1]/c[2])+'%';i.style.marginBottom=`calc(var(--hh)*${-c[3]/c[2]})`;
-    const put=()=>{if(cur&&cur.fig===f&&cur.pose===m){f.className='hf-f hf-'+m;f.replaceChildren(i)}};
-    cur.pose=m;i.onload=put;i.src=src(who,k);
-  }else{
-    cur.pose=m;f.className='hf-f draw hf-'+m;
-    f.innerHTML=m==='walk'?H.full(b,{stride:1})+H.full(b,{stride:-1}):H.full(b,{wave:m==='wave'||m==='cheer',mood:m==='cheer'?4:null,cls:m==='idle'?'b-idle':''});
+  if(!cur)return;const b=cur.b,f=cur.fig,A=cur.api;cur.pose=m;
+  if(cur.gm){
+    if(!A)return;
+    if(m==='walk'){A.act('');A.gang(cur.richtung||1);return}
+    A.gang(null);if(m==='wave')A.act('winken');else if(m==='cheer')A.act('jubeln');else if(m==='talk')A.talk(cur.rede||2.5);
+    return;
   }
+  f.className='hf-f draw hf-'+m;
+  f.innerHTML=m==='walk'?H.full(b,{stride:1})+H.full(b,{stride:-1}):H.full(b,{wave:m==='wave'||m==='cheer',mood:m==='cheer'?4:null,cls:m==='idle'?'b-idle':''});
 }
 
 const still=()=>document.documentElement.classList.contains('v-still');
@@ -87,7 +83,7 @@ const quiet=()=>{try{return localStorage.getItem(QUIET)===H.day()}catch{return f
 
 function move(to,run){
   const from=cur.x,d=Math.abs(to-from);cur.m.classList.toggle('left',to<from);
-  const hh=cur.m.offsetHeight,R=H.isReal(cur.b)&&REAL[cur.b.who],v=hh*(R?R.speed:.55);
+  const hh=cur.m.offsetHeight,v=hh*(cur.gm?.4:.55);cur.richtung=Math.sign(to-from)||1;
   pose('walk');cur.x=to;
   const a=cur.m.animate([{transform:`translateX(${from}px)`},{transform:`translateX(${to}px)`}],{duration:d/v*1000,easing:'linear',fill:'forwards'});
   cur.anim=a;
@@ -104,6 +100,7 @@ function plan(first){
 
 function text(){
   const b=H.bud(),cat=H.cat(),set=H.set(b),L=LINES[set]||LINES.warm;
+  const sp=cat!=='night'&&H.spruch();if(sp&&sp!==last)return {t:sp,k:'hi'};
   if(cat==='night')return {t:H.line('night'),k:'night'};
   /* auf „Heute“ steht der Satz zur Lage schon auf der Buddy-Karte */
   if(cat!=='start'&&!H.today()){if(Math.random()<.6){const t=H.line(cat);if(t&&t!==last)return {t,k:cat}}}
@@ -119,44 +116,41 @@ function bubble(o){
     const k=document.createElement('button');k.className='btn sm'+(i||!o.btn?'':' pri');k.textContent=l;k.onclick=fn;g.append(k)});
   e.append(g);root.append(e);
   const w=e.offsetWidth,l=Math.max(12,Math.min(innerWidth-w-15,cur.x-w*.5));
+  if(cur.oben)e.style.bottom=Math.min(innerHeight-e.offsetHeight-12,innerHeight-cur.oben+10)+'px';
   e.style.left=l+'px';e.style.setProperty('--tip',Math.max(14,Math.min(w-30,cur.x-l-7))+'px');
 }
 
-/* Spaziergang von oben gesehen: der Bildschirm ist der Boden. Tippst du ins Leere, läuft sie dorthin,
-   tippst du sie an, bleibt sie stehen, schaut hoch und redet. Braucht den Clip „top“. */
+/* Spaziergang: der ganze Bildschirm ist der Boden. Oben ist weit weg und klein, unten nah und groß.
+   Tippst du ins Leere, läuft die Figur dorthin. Tippst du sie an, bleibt sie stehen und reagiert. */
 async function stroll(){
-  const b=H.bud();if(cur||!b||!H.on()||!H.isReal(b)||!REAL[b.who].clips.top)return;
-  mount();const R=REAL[b.who],c=R.clips.top,W=innerWidth,HH=innerHeight,size=Math.min(150,W*.34);
-  root.innerHTML='<div class="hf-t"><img alt=""><div class="hf-b"></div></div>';
-  const m=root.firstChild,run=cur={b,m,top:true,pose:'top',leaving:false,x:0,y:0,to:null},img=m.firstChild;
-  m.style.width=m.style.height=size+'px';img.src=src(b.who,'top');H.shown(true);
-  await preload(b.who);if(cur!==run)return;
-  const rnd=(lo,hi)=>lo+Math.random()*(hi-lo),left=Math.random()<.5,pts=[];
-  run.x=left?-size:W+size;run.y=rnd(HH*.25,HH*.6);
-  const n=W<700?3:4;for(let i=1;i<=n;i++)pts.push([left?W*i/(n+1):W-W*i/(n+1),rnd(HH*.18,HH*.78)]);
-  const out=[left?W+size:-size,rnd(HH*.25,HH*.7)];
-  let ang=left?90:-90,last=performance.now(),goal=pts.shift(),calls=0;
-  const put=()=>{m.style.transform=`translate(${run.x-size/2}px,${run.y-size/2}px) rotate(${ang}deg)`};put();
-  m.lastChild.onclick=()=>{
-    if(cur!==run)return;const x=run.x;off();cur=null;root.innerHTML='';
-    visit({at:Math.max(70,Math.min(W-70,x)),say:{t:H.line('chat'),k:'hi'}})};
-  const tap=e=>{if(cur!==run||calls>=5||e.target.closest('button,a,input,textarea,select,summary,label,[data-act],.hf'))return;calls++;goal=[e.clientX,e.clientY]};
-  const off=()=>document.removeEventListener('pointerup',tap);document.addEventListener('pointerup',tap);
-  /* läuft in weichen Kurven von Punkt zu Punkt */
+  const b=H.bud();if(cur||!b||!H.on()||!H.isReal(b))return;
+  mount(true);root.innerHTML='<div class="hf-m hf-gm hf-frei"><div class="hf-sh"></div><div class="hf-f"></div><div class="hf-b"></div></div>';
+  const m=root.firstChild,run=cur={b,m,fig:m.children[1],gm:true,top:true,pose:'walk',leaving:false,x:0,y:0,dir:1},W=innerWidth,HH=innerHeight;
+  H.shown(true);const hh=parseFloat(getComputedStyle(run.fig).height)/1.25;m.children[2].style.cssText=`height:${hh}px;width:${hh*.4}px;left:0`;
+  const api=await H.gm.buehne(run.fig,b,{hoehe:hh*.96,fuss:hh*.012,still:true});if(cur!==run)return;if(!api){gone();return}run.api=api;
+  const rnd=(lo,hi)=>lo+Math.random()*(hi-lo),left=Math.random()<.5,rand=hh*.5,tief=y=>.5+.55*Math.max(0,Math.min(1,(y-HH*.2)/(HH*.75))),n=W<700?3:4,pts=[];
+  for(let i=1;i<=n;i++)pts.push([left?W*i/(n+1):W-W*i/(n+1),rnd(HH*.42,HH*.9)]);
+  const out=[left?W+rand:-rand,rnd(HH*.5,HH*.85)];run.x=left?-rand:W+rand;run.y=rnd(HH*.5,HH*.8);
+  let goal=pts.shift(),zuletzt=performance.now(),rufe=0,halt=0;
+  const put=()=>{const s=tief(run.y);m.style.transform=`translate(${run.x}px,${run.y}px) scale(${s})`;run.oben=run.y-hh*s*1.02};put();
+  const off=()=>document.removeEventListener('pointerup',tap);
+  function tap(e){if(cur!==run||rufe>=8||e.target.closest('button,a,input,textarea,select,summary,label,[data-act],.hf'))return;rufe++;halt=0;const o=root.querySelector('.hf-bub');if(o)o.remove();goal=[e.clientX,Math.max(HH*.3,Math.min(HH-6,e.clientY))]}
+  document.addEventListener('pointerup',tap);
+  m.children[2].onclick=e=>{if(cur!==run)return;halt=performance.now()+6500;api.gang(null);const t=beruehrt(run,e);bubble({t:t||H.line('chat')})};
   const step=t=>{
-    if(cur!==run){off();return}
-    const dt=Math.min(.05,(t-last)/1000);last=t;
-    const dx=goal[0]-run.x,dy=goal[1]-run.y,d=Math.hypot(dx,dy),want=Math.atan2(dx,-dy)*180/Math.PI,diff=((want-ang+540)%360)-180;
-    ang+=Math.max(-200*dt,Math.min(200*dt,diff));
-    const v=size*R.topSpeed*dt*Math.max(.25,1-Math.abs(diff)/120),a=ang*Math.PI/180;
-    run.x+=Math.sin(a)*v;run.y-=Math.cos(a)*v;put();
-    if(d<size*.35){if(goal===out){off();gone();return}goal=pts.shift()||out}
-    requestAnimationFrame(step)};
+    if(cur!==run){off();return}requestAnimationFrame(step);
+    const dt=Math.min(.05,(t-zuletzt)/1000);zuletzt=t;
+    if(halt){if(t<halt||root.contains(document.activeElement)||root.matches(':hover')&&t<halt+8000)return;halt=0;const o=root.querySelector('.hf-bub');if(o)o.remove()}
+    const dx=goal[0]-run.x,dy=goal[1]-run.y,d=Math.hypot(dx,dy*1.6),v=hh*.42*tief(run.y)*dt;
+    if(d<=v*1.5){if(goal===out){off();gone();return}api.gang(null);if(rufe){api.act('winken')}goal=pts.shift()||out;halt=t+(rufe?2600:900);return}
+    api.gang(Math.abs(dx)<Math.abs(dy)*.5?dx/Math.abs(dy||1):Math.sign(dx));run.x+=dx/d*v;run.y+=dy/d*v;put()};
   requestAnimationFrame(step);
 }
-function mount(){
+/* Berührung an einer gemalten Figur: liefert den passenden Satz */
+function beruehrt(run,e){const c=run.fig.querySelector('canvas');if(!c||!run.api)return '';const r=c.getBoundingClientRect();return H.gm.fass(run.api,run.api.treffer((e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height),run.b)}
+function mount(gm){
   if(!root){css();root=document.createElement('div');root.className='hf';document.body.append(root)}
-  root.hidden=false;
+  root.hidden=false;root.classList.toggle('gem',!!gm);
 }
 
 async function leave(){
@@ -173,29 +167,27 @@ async function linger(run,ms){
 }
 async function visit(o){
   o=o||{};const b=H.bud();if(cur||!b||!H.on())return;
-  mount();root.innerHTML='<div class="hf-m"><div class="hf-sh"></div><div class="hf-f"></div><div class="hf-b"></div></div>';
-  const m=root.firstChild,run=cur={b,m,fig:m.children[1],dir:Math.random()<.5?1:-1,x:0,pose:'',leaving:false};
+  const gm=H.isReal(b);mount(gm);root.innerHTML='<div class="hf-m'+(gm?' hf-gm':'')+'"><div class="hf-sh"></div><div class="hf-f"></div><div class="hf-b"></div></div>';
+  const m=root.firstChild,run=cur={b,m,fig:m.children[1],dir:Math.random()<.5?1:-1,x:0,pose:'',leaving:false,gm};
   H.shown(true);
-  m.children[2].onclick=()=>hello(run);
+  m.children[2].onclick=e=>hello(run,e);
+  if(gm){m.style.transform='translateX(-999px)';const hh=m.offsetHeight;run.api=await H.gm.buehne(run.fig,b,{hoehe:hh*.96,fuss:hh*.012,still:true});if(cur!==run)return;if(!run.api){gone();return}}
   const w=m.offsetHeight*.4,W=innerWidth,stop=W<700?W*(.4+Math.random()*.25):W*(.25+Math.random()*.5);
   const say=o.say||text();last=say.t;seen++;
   if(o.at){run.x=o.at;m.style.transform=`translateX(${o.at}px)`}
   else if(noMove()){run.x=stop;m.style.transform=`translateX(${stop}px)`}
-  else{run.x=run.dir>0?-w:W+w;m.style.transform=`translateX(${run.x}px)`;if(H.isReal(b))await preload(b.who);if(cur!==run)return;if(!await move(stop,run))return}
+  else{run.x=run.dir>0?-w:W+w;m.style.transform=`translateX(${run.x}px)`;if(!await move(stop,run))return}
   m.classList.remove('left');
   bubble(say);pose(say.k==='yay'?'cheer':'wave');
   if(!await wait(2600,run)||run.leaving)return;
-  pose('talk');if(!await wait(Math.min(5000,1200+say.t.length*35),run)||run.leaving)return;
+  run.rede=Math.min(4,.8+say.t.length*.05);pose('talk');if(!await wait(Math.min(5000,1200+say.t.length*35),run)||run.leaving)return;
   pose('idle');linger(run,say.btn?14000:7000);
 }
-const loaded={};
-function preload(who){
-  return loaded[who]||(loaded[who]=Promise.race([Promise.all(Object.keys(REAL[who].clips).map(k=>new Promise(r=>{const i=new Image();i.onload=i.onerror=r;i.src=src(who,k)}))),new Promise(r=>setTimeout(r,8000))]));
-}
 /* Antippen: winkt zurück */
-async function hello(run){
+async function hello(run,e){
   if(cur!==run||run.leaving||run.hold)return;
   if(run.anim&&run.anim.playState==='running')return;
+  if(run.gm){const t=e&&beruehrt(run,e);if(t){const p=root.querySelector('.hf-bub p');if(p&&!root.querySelector('.hf-go .pri'))p.textContent=t;run.hold=true;await wait(2600,run);run.hold=false;return}}
   run.hold=true;pose('wave');await wait(2200,run);run.hold=false;if(cur===run&&!run.leaving)pose('idle');
 }
 
@@ -205,10 +197,10 @@ function tick(){
   if(!next||Date.now()<next||!H.on()||quiet()||still())return;
   if(busy()){next=Date.now()+20e3;return}
   const offer=H.offer();
-  if(!offer&&!noMove()&&H.isReal(H.bud())&&REAL[H.bud().who].clips.top&&Math.random()<.4)stroll();else visit(offer?{say:offer}:null);
+  if(!offer&&!noMove()&&H.isReal(H.bud())&&Math.random()<.4)stroll();else visit(offer?{say:offer}:null);
 }
 window.wuselHelfer={
-  REAL,FREQ,has,src,freqOf,
+  FREQ,freqOf,
   init(h){H=h;plan(true);setInterval(tick,700)},
   /* neu planen, wenn die Einstellung geändert wurde */
   plan(){if(H){if(cur&&freqOf(H.bud(),H.calm())==='aus')gone();plan()}},
@@ -216,6 +208,8 @@ window.wuselHelfer={
   come(say){if(H&&!cur)setTimeout(()=>visit(say?{say}:null),350)},
   stroll(){if(H&&!cur)setTimeout(stroll,350)},
   hide(){gone()},
+  /* kurzer Dank nach einem Knopf in der Sprechblase */
+  freu(t){if(!cur||cur.leaving)return;const run=cur;bubble({t,btn:[]});pose('cheer');run.hold=true;setTimeout(()=>{run.hold=false},2600)},
   /* nach einem Haken: kurz mitfreuen, höchstens alle drei Minuten */
   yay(){
     if(!H||!H.on()||still()||quiet()||freqOf(H.bud(),H.calm())==='aus')return;
