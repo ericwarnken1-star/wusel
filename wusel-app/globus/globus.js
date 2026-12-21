@@ -31,7 +31,7 @@ const CITY={
   b:{n:'Zōjō-ji',t:'Ruhe',wall:'#e6dcc8',floor:'#8a6f4f',st:()=>[['kissen','Kurz durchatmen','toomuch'],['laterne','Tag abschließen','evening']]}}},
  sydney:{n:'Sydney',t:'Begleiter',ll:[-33.857,151.215],lm:'opera',s:.0072,side:-1,doors:{
   a:{n:'Opernhaus',t:'Reden',wall:'#e5dcef',floor:'#6b4a63',st:A=>A.bud()?[['mikro','Mit '+A.bud().name+' reden','buddy'],['spiegel','Aussehen ändern','hub',{t:'look'}]]:[['mikro','Begleiter kennenlernen','bset',{first:'1'}]]},
-  b:{n:'Cadmans Cottage',t:'Zuhause',wall:'#d8e8dc',floor:'#b98556',st:A=>A.bud()?[['bett','Zuhause einrichten','hub',{t:'home'}],['sofa','Reden','buddy'],['kleidung','Zum Laden','glshop',{c:'look'}]]:[['sofa','Begleiter kennenlernen','bset',{first:'1'}]]}}}
+  b:{n:'Cadmans Cottage',t:'Zuhause',wall:'#d8e8dc',floor:'#b98556',st:A=>A.bud()?[['bett','Zuhause einrichten','glhome'],['sofa','Reden','buddy'],['kleidung','Zum Laden','glshop',{c:'look'}]]:[['sofa','Begleiter kennenlernen','bset',{first:'1'}]]}}}
 };
 /* Farben: Fassaden, Dach, Boden, Straße, Hochhaus */
 const LOOK={

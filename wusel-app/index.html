@@ -1894,19 +1894,18 @@ const VIEW_LS='wusel.view';
 const viewGet=()=>{try{return JSON.parse(localStorage.getItem(VIEW_LS)||'{}')}catch{return {}}};
 function applyView(){const v=viewGet(),h=document.documentElement;h.classList.toggle('v-big',v.size==='big');h.classList.toggle('v-xl',v.size==='xl');h.classList.toggle('v-soft',v.color==='soft');h.classList.toggle('v-still',v.motion==='still')}
 function setView(k,val){const v=viewGet();v[k]=val;try{localStorage.setItem(VIEW_LS,JSON.stringify(v))}catch{};applyView();
-  document.querySelectorAll(`[data-act="view"][data-k="${k}"],[data-act="gl${k==='globe'?'start':k}"]`).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===val)));if(k==='globe')glBtn()}
+  document.querySelectorAll(`[data-act="view"][data-k="${k}"],[data-act="gl${k==='globe'?'start':k}"]`).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===val)))}
 function viewHtml(){const v=viewGet(),seg=(k,items,cur)=>`<div class="seg">${items.map(([val,l])=>`<button data-act="view" data-k="${k}" data-v="${val}" aria-pressed="${cur===val}">${l}</button>`).join('')}</div>`;
   return `<small style="color:var(--mute);display:block;margin:-2px 0 6px">Schrift</small>${seg('size',[['','Normal'],['big','Groß'],['xl','Sehr groß']],v.size||'')}
    <small style="color:var(--mute);display:block;margin:8px 0 6px">Farben</small>${seg('color',[['','Bunt'],['soft','Gedämpft']],v.color||'')}
    <small style="color:var(--mute);display:block;margin:8px 0 6px">Bewegung</small>${seg('motion',[['','Normal'],['still','Ganz ruhig']],v.motion||'')}
-   ${window.wuselTeile?'':`<small style="color:var(--mute);display:block;margin:8px 0 6px">Globus</small>${seg('globe',[['','Knopf oben'],['start','Direkt starten'],['off','Aus']],v.globe||'')}`}
    <small style="color:var(--mute);display:block;margin-top:6px">Gedämpft nimmt Farbe raus, Ganz ruhig schaltet Animationen und Konfetti ab.</small>`}
 applyView();
 /* ---------- Globus: Weltansicht, wird erst beim Öffnen geladen (globus/globus.js) ---------- */
 const TEILE=window.wuselTeile;let GL=null,SPL=null,glLoading=false;
-if(TEILE){TEILE.add({id:'welt',name:'Globus',text:'Eine drehbare Welt mit echten Städten, in denen du alles aus Wusel findest'});TEILE.add({id:'spiele',name:'Minispiele',text:'Kurze Spiele, die ab und zu auf dem Globus auftauchen'});TEILE.bei(()=>{glBtn();if(G.globe&&!glAn())glExit()})}
-const glAn=()=>TEILE?!!TEILE.an('welt'):viewGet().globe!=='off';
-const glGames=()=>play()!=='off'&&(TEILE?!!TEILE.an('spiele'):viewGet().games!=='off');
+TEILE.add({id:'welt',name:'Globus',text:'Eine drehbare Welt mit echten Städten, in denen du alles aus Wusel findest'});TEILE.add({id:'spiele',name:'Minispiele',text:'Kurze Spiele, die ab und zu auf dem Globus auftauchen'});TEILE.bei(()=>{glBtn();if(G.globe&&!glAn())glExit()});
+const glAn=()=>!!TEILE.an('welt');
+const glGames=()=>play()!=='off'&&!!TEILE.an('spiele');
 function glBtn(){const b=$('#gl-btn');if(b)b.hidden=!glAn()}
 const TABN={today:'Heute',tasks:'Aufgaben',rewards:'Belohnungen',partner:'Zu zweit'};
 function glWin(v){const h=document.documentElement;h.classList.toggle('gl-win',v);if(v){$('#gl-bar b').textContent=TABN[G.tab]||'';const m=$('.main');m.scrollTop=0;const b=$('#gl-bar button');b.focus({preventScroll:true})}else{const c=$('#globe canvas');if(c)c.focus({preventScroll:true});if(GL)GL.refresh()}}
@@ -1934,8 +1933,13 @@ function glExit(){if(!G.globe)return;G.globe=false;document.documentElement.clas
 function glPlaces(){
   if(!GL)return;const v=viewGet(),seg=(act,items,cur)=>`<div class="seg">${items.map(([val,l])=>`<button data-act="${act}" data-v="${val}" aria-pressed="${cur===val}">${l}</button>`).join('')}</div>`;
   sheet(`<h2>Alle Orte</h2><div class="stack" style="gap:14px">${GL.places().map(c=>`<div><b>${esc(c.n)}</b> <span style="color:var(--mute)">${esc(c.t)}</span><div class="chips" style="margin-top:6px">${c.doors.map(d=>`<button class="chip" data-act="glgo" data-c="${c.k}" data-d="${d.d}">${esc(d.n)}: ${esc(d.t)}</button>`).join('')}<button class="chip" data-act="glgo" data-c="${c.k}">Stadt ansehen</button></div></div>`).join('')}</div>
-   ${TEILE?'':`${play()==='off'?'':`<span class="lbl">Minispiele auf dem Globus</span>${seg('glgames',[['','An'],['off','Aus']],v.games||'')}`}<span class="lbl">Beim Start</span>${seg('glstart',[['','Normale Ansicht'],['start','Globus']],v.globe||'')}`}
+   ${play()==='off'?'':`<span class="lbl">Minispiele auf dem Globus</span>${seg('glgames',[['1','An'],['','Aus']],glGames()?'1':'')}`}<span class="lbl">Beim Start</span>${seg('glstart',[['','Normale Ansicht'],['start','Globus']],v.globe||'')}
    <div class="row" style="margin-top:20px"><button class="btn grow" data-act="close">Schließen</button></div>`);
+}
+/* Laden und Zuhause sind Extras. Wer sie auf dem Globus betritt, solange sie aus sind, wird gefragt. */
+function glHub(teil,t){
+  if(!buddyOn()||TEILE.an(teil))return openHub(t);
+  sheet(`<h2>${teil==='laden'?'Laden aufmachen?':'Zuhause einrichten?'}</h2><p>${teil==='laden'?'Hier gibt es Kleidung und Möbel für deine Punkte.':'Dein Helfer bekommt eine kleine Wohnung, die du einrichten kannst.'} Das ist gerade ausgeschaltet. Im Profil kannst du es jederzeit wieder ändern.</p><div class="row" style="margin-top:20px"><button class="btn" data-act="close">Jetzt nicht</button><button class="btn pri grow" data-act="glan" data-t="${teil}" data-h="${t}">Einschalten</button></div>`);
 }
 function dfSheet(){
   const t=dfTok()&&!(dfSum&&dfSum.dead);
@@ -3327,10 +3331,12 @@ document.addEventListener('click',e=>{
     case 'glback':glWin(false);break;
     case 'glplaces':glPlaces();break;
     case 'glgo':closeSheet();glWin(false);if(GL)GL.go(el.dataset.c,el.dataset.d);break;
-    case 'glshop':G.shopCat=el.dataset.c;openHub('shop');break;
+    case 'glshop':G.shopCat=el.dataset.c;glHub('laden','shop');break;
+    case 'glhome':glHub('zuhause','home');break;
+    case 'glan':TEILE.setze(el.dataset.t,true);openHub(el.dataset.h);break;
     case 'glfocus':{const t=pickNext();openFocus(t?t.id:null,{mins:+el.dataset.m});break}
-    case 'glstart':setView('globe',el.dataset.v);glBtn();break;
-    case 'glgames':setView('games',el.dataset.v);break;
+    case 'glstart':setView('globe',el.dataset.v);break;
+    case 'glgames':TEILE.setze('spiele',!!el.dataset.v);glPlaces();break;
     case 'digifit':dfSheet();break;
     case 'tab':G.tab=id;closeSheet();if(G.globe)glWin(true);
       if(id==='partner'&&G.cheers.some(c=>c.at>(prof().cheerSeen||0))){mutProf(p=>{p.cheerSeen=Date.now()});setTimeout(()=>{G.cheersFresh.clear()},100)}
@@ -3524,7 +3530,7 @@ function maybeOnboard(){
   if(G.mode==='db'&&G.definitive){const l=altItems();if(l.length){G.onb=true;moveSheet(l);return}}
   if(G.mode==='local'||G.definitive||G.timedOut){G.onb=true;einstieg(true)}
 }
-function markReady(){setTimeout(pushCheck,3000);const ab=document.getElementById('admin-btn');if(ab)ab.hidden=!(window.fokusAccount&&window.fokusAccount.isAdmin);const erst=!G.ready;G.ready=true;render();glBtn();if(erst&&!TEILE&&viewGet().globe==='start'&&G.items.has('profile'))setTimeout(()=>{if(!$('#layer').firstChild&&!G.focus)glOpen()},300);maybeOnboard();syncShared();setTimeout(checkDay,50);setTimeout(maybeMeet,900);dfLoad();setTimeout(dfMaybeConsent,1200)}
+function markReady(){setTimeout(pushCheck,3000);const ab=document.getElementById('admin-btn');if(ab)ab.hidden=!(window.fokusAccount&&window.fokusAccount.isAdmin);const erst=!G.ready;G.ready=true;render();glBtn();if(erst&&glAn()&&viewGet().globe==='start'&&G.items.has('profile'))setTimeout(()=>{if(!$('#layer').firstChild&&!G.focus)glOpen()},300);maybeOnboard();syncShared();setTimeout(checkDay,50);setTimeout(maybeMeet,900);dfLoad();setTimeout(dfMaybeConsent,1200)}
 async function boot(){
   srvCheck();draw();netSync();
   const c=window.claude;
