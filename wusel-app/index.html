@@ -994,24 +994,58 @@ const shHome=()=>{const n=shCan()?G.sh.list.filter(t=>!t.done_at&&shLive(t)).len
 const HELP2='<p style="color:var(--mute);font-size:13px;margin-top:14px">Wusel ist keine Paartherapie. Wenn es dir sehr schlecht geht: Telefonseelsorge 0800 111 0 111. Wenn du Angst hast oder dir jemand wehtut: Hilfetelefon Gewalt gegen Frauen 116 016, für Männer <a href="https://www.maennerhilfetelefon.de" target="_blank" rel="noopener noreferrer">maennerhilfetelefon.de</a>, im Notfall 110.</p>';
 const STY=[['adhs','ADHS'],['infj','INFJ'],['both','Beides'],['none','Nichts davon']];
 const styName=v=>(STY.find(x=>x[0]===v)||['',''])[1];
-const cleanUs=u=>{const ok=v=>STY.some(x=>x[0]===v)?v:'';u=u&&typeof u==='object'?u:{};return {me:ok(u.me),other:ok(u.other),share:u.share===true}};
+const cleanUs=u=>{const ok=v=>STY.some(x=>x[0]===v)?v:'';u=u&&typeof u==='object'?u:{};return {me:ok(u.me),other:ok(u.other),share:u.share===true,ai:u.ai===true}};
 const usGet=()=>{const u=cleanUs(prof().us),sh=!G.demo&&G.sh.paired?G.sh.style:null;return {...u,shared:sh||'',ot:sh||u.other}};
-/* Ideen je Mischung: a = wie viele mit ADHS, i = wie viele mit INFJ. [Titel, Text, Aufgabe zum Ausprobieren] */
+/* Quellen hinter den Ideen (Stand Dezember 2026). [Kurzbeschreibung, Link] */
+const SRC={
+ last:['Befragung von 100 Paaren, 2024','https://pmc.ncbi.nlm.nih.gov/articles/PMC11520260'],
+ fair:['Umfrage mit rund 10.000 Personen, 2019','https://pmc.ncbi.nlm.nih.gov/articles/PMC6426245'],
+ erleben:['335 Berichte von Menschen mit ADHS, 2025','https://pmc.ncbi.nlm.nih.gov/articles/PMC12662942'],
+ reiz:['Studie mit 274 Erwachsenen, 2020','https://doi.org/10.1016/j.psychres.2020.113477'],
+ streit:['Befragung von 206 jungen Erwachsenen, 2022','https://pmc.ncbi.nlm.nih.gov/articles/PMC9510169'],
+ allein:['Zwei Tagebuchstudien, 2022','https://pmc.ncbi.nlm.nih.gov/articles/PMC9132342/'],
+ plan:['Übersicht zu Wenn-dann-Plänen, 2015','https://pmc.ncbi.nlm.nih.gov/articles/PMC4500900'],
+ check:['Studie mit 215 Paaren und Fachleuten, 2014','https://pubmed.ncbi.nlm.nih.gov/24932565/']};
+/* Ideen je Mischung: a = wie viele mit ADHS, i = wie viele mit INFJ. [Titel, Text, Aufgabe zum Ausprobieren, Quelle in SRC oder leer = Alltagsidee] */
 function usTips(me,ot){
-  const A=v=>v==='adhs'||v==='both',I=v=>v==='infj'||v==='both',a=+A(me)+ +A(ot),i=+I(me)+ +I(ot),r=[];
-  if(a===2)r.push(['Merken übernimmt etwas Drittes','Wenn beide vergessen, hilft kein „Denk du dran“. Was wichtig ist, kommt sofort hierher oder an einen festen Platz, den ihr beide seht.','Einen festen Platz für Schlüssel und Post aussuchen'],
-    ['Zusammen anfangen','Allein starten ist oft das Schwerste. Zehn Minuten gleichzeitig im selben Raum, jeder an seiner Sache, reicht schon.','Zehn Minuten gleichzeitig aufräumen'],
-    ['Langweiliges klein halten','Rechnungen und Papierkram bleiben gern bei beiden liegen. Einmal pro Woche ein kurzer gemeinsamer Termin nimmt Druck raus.','Papierkram-Viertelstunde: eine Rechnung erledigen']);
-  if(a===1)r.push(['Ein Team, kein Chef','Wenn eine Person erinnert und die andere sich kontrolliert fühlt, werden beide müde. Lasst Wusel erinnern. Und jeder sucht sich seine Schritte selbst aus.','Drei Dinge im Haushalt aufteilen, jeder wählt selbst'],
-    ['Ganze Aufgaben statt Zuarbeit','„Hilf mal mit“ ist schwer greifbar. „Der Müll gehört mir, komplett“ ist klar und braucht kein Nachfragen.','Eine Aufgabe aussuchen, die ganz mir gehört'],
-    ['Vergessen heißt nicht egal','Bei ADHS geht oft unter, was gerade nicht zu sehen ist. Das sagt nichts über die Liebe. Der Frust der anderen Person darf trotzdem da sein.','Eine Sache sichtbar aufhängen, die oft untergeht']);
-  if(i===2)r.push(['Aussprechen statt erspüren','Wenn beide viel spüren, wird leicht geraten statt gefragt. Ein kurzes „Ich brauche gerade …“ erspart viel Grübeln.','Heute Abend: jeder sagt einen Wunsch laut'],
-    ['Auch Kleines ansprechen','Wer Harmonie mag, schluckt gern etwas runter. Eine Kleinigkeit pro Woche anzusprechen hält es leicht.','Eine Kleinigkeit freundlich ansprechen']);
-  if(i>=1)r.push(['Ruhe ist keine Abfuhr','Zeit allein tankt auf. Sagt kurz dazu, wann ihr wieder da seid: „Ich brauche eine halbe Stunde, danach bin ich bei dir.“','Eine ruhige halbe Stunde für jeden einplanen']);
-  if(a>=1&&i>=1&&!(me==='both'&&ot==='both'))r.push(['Tempo und Tiefe abwechseln','Der eine springt, der andere will zu Ende denken? Erst fünf Minuten wild sammeln, dann eine Sache in Ruhe besprechen.','Fünf Minuten Ideen sammeln, dann eine auswählen']);
-  if(me==='both'||ot==='both')r.push(['Anregung und Rückzug, beides','Wer Trubel sucht und schnell voll ist, wirkt manchmal widersprüchlich. Ein Wort wie „voll“ oder „Lust auf was“ macht es leicht verständlich.','Zwei Codewörter ausmachen: „voll“ und „Lust auf was“']);
-  if(!a&&!i)r.push(['Kurz und regelmäßig','Zehn Minuten pro Woche bringen oft mehr als ein großes Gespräch, wenn es schon brennt.','Einen festen Abend für den Check-in aussuchen'],['Fragen vor Lösen','„Willst du eine Idee oder soll ich zuhören?“ klärt vieles, bevor es schiefgeht.','Heute einmal fragen: Idee oder zuhören?']);
+  const A=v=>v==='adhs'||v==='both',I=v=>v==='infj'||v==='both',a=+A(me)+ +A(ot),i=+I(me)+ +I(ot),mix=[];
+  if(me==='both'||ot==='both')mix.push(['Anregung und Rückzug, beides','Wer viel ADHS-Züge hat, ist im Schnitt auch reizempfindlicher. Trubel suchen und schnell voll sein passt also zusammen. Ein Wort wie „voll“ oder „Lust auf was“ macht es leicht verständlich.','Zwei Codewörter ausmachen: „voll“ und „Lust auf was“','reiz']);
+  if(a>=1&&i>=1&&!(me==='both'&&ot==='both'))mix.push(['Tempo und Tiefe abwechseln','Eine Person springt, die andere will zu Ende denken? Erst fünf Minuten wild sammeln, dann eine Sache in Ruhe besprechen.','Fünf Minuten Ideen sammeln, dann eine auswählen','']);
+  const ta=a===2?[['Merken übernimmt etwas Drittes','Wenn beide vergessen, hilft kein „Denk du dran“. Hängt es an etwas, das sowieso passiert: „Wenn wir heimkommen, dann kommt der Schlüssel in die Schale.“','Einen Wenn-dann-Plan für Schlüssel oder Post ausmachen','plan'],
+    ['Zusammen anfangen','Allein starten ist oft das Schwerste. Zehn Minuten gleichzeitig im selben Raum, jeder an seiner Sache, reicht schon.','Zehn Minuten gleichzeitig aufräumen',''],
+    ['Euer Verständnis ist ein Plus','Manche mit ADHS erzählen, dass sie sich bei einem Menschen, der ähnlich tickt, endlich verstanden fühlen. Sagt euch ruhig, was ihr aneinander kennt und mögt.','Sich gegenseitig sagen: Das verstehe ich an dir','erleben']]:
+   a===1?[['Fair ist, was sich für beide fair anfühlt','Wer das Gefühl hat, zu viel zu tragen, ist oft unzufriedener. Ganze Aufgaben helfen: „Der Müll gehört mir, komplett“ braucht kein Nachfragen. Jeder sucht selbst aus.','Drei Dinge im Haushalt aufteilen, jeder wählt selbst','fair'],
+    ['Vergessen heißt nicht egal','Unaufmerksamkeit kommt beim anderen leicht als Desinteresse an. Sagt kurz dazu, was los war. Der Frust der anderen Person darf trotzdem da sein.','Eine Sache sichtbar aufhängen, die oft untergeht','erleben'],
+    ['Auch die andere Person braucht Eigenes','Partnerinnen von Männern mit ADHS ging es besser, wenn sie Zeit für Freunde, Hobbys und Gesundheit hatten. Plant das fest ein, für euch beide.','Jeder plant diese Woche eine Sache nur für sich','last']]:[];
+  const ti=[];
+  if(i===2)ti.push(['Aussprechen statt erspüren','Wenn beide viel spüren, wird leicht geraten statt gefragt. Ein kurzes „Ich brauche gerade …“ erspart viel Grübeln.','Heute Abend: jeder sagt einen Wunsch laut','']);
+  if(i>=1)ti.push(['Ruhe ist keine Abfuhr','Wie viel Zeit allein guttut, hängt nicht einfach am Persönlichkeitstyp. Fragt nach und sagt dazu, wann ihr wieder da seid: „Ich brauche eine halbe Stunde, danach bin ich bei dir.“','Fragen: Wie viel Zeit für dich brauchst du diese Woche?','allein'],
+    ['Pause, bevor es laut wird','Feinfühlig sein schadet einer Beziehung nicht von sich aus. Schwierig wird es eher über Anspannung und die Art zu streiten. Macht eine Pause und eine Uhrzeit zum Weiterreden aus.','Ein Pausenwort für Streit ausmachen','streit']);
+  if(!a&&!i)return [['Kurz und regelmäßig','Paare, die einmal im Jahr mit Fachleuten auf ihre Beziehung geschaut haben, fühlten sich danach näher. Ein kleiner Check-in zu Hause ist nicht dasselbe, aber ein leichter Anfang.','Einen festen Abend für den Check-in aussuchen','check'],['Fragen vor Lösen','„Willst du eine Idee oder soll ich zuhören?“ klärt vieles, bevor es schiefgeht.','Heute einmal fragen: Idee oder zuhören?','']];
+  /* Kombi zuerst, dann ADHS und INFJ abwechselnd, damit bei fünf Ideen keine Seite ganz wegfällt */
+  const r=[...mix];for(let n=0;n<3;n++){if(ta[n])r.push(ta[n]);if(ti[n])r.push(ti[n])}
   return r.slice(0,5);
+}
+const srcLine=k=>SRC[k]?`<small style="color:var(--mute)">Gestützt auf: <a href="${SRC[k][1]}" target="_blank" rel="noopener noreferrer">${SRC[k][0]}</a></small>`:'<small style="color:var(--mute)">Alltagsidee, dazu kennen wir keine gute Studie</small>';
+const US_EVID=`<details style="margin-top:14px"><summary style="cursor:pointer;font-weight:700">Was die Forschung weiß und was nicht</summary><div style="font-size:14px;margin-top:8px;display:flex;flex-direction:column;gap:8px">
+  <p><b>ADHS und Partnerschaft:</b> davon wissen wir am meisten. Paare berichten im Schnitt von mehr Streit und ungleicher Last. Das ist ein Durchschnitt und sagt nichts darüber, wie es bei euch läuft. <a href="https://doi.org/10.1111/jmft.12475" target="_blank" rel="noopener noreferrer">Übersicht 2021</a></p>
+  <p><b>Beide mit ADHS:</b> kommt öfter vor als Zufall. Was solchen Paaren hilft, ist kaum erforscht.</p>
+  <p><b>INFJ:</b> Die vier Skalen messen etwas, feste Typen <a href="https://pubmed.ncbi.nlm.nih.gov/2709300/" target="_blank" rel="noopener noreferrer">ließen sich aber nicht belegen</a>. Nimm es als Sprache für Bedürfnisse, nicht als Schublade.</p>
+  <p><b>ADHS und INFJ zusammen:</b> Dazu haben wir keine belastbare Studie gefunden. Diese Ideen stützen sich auf Forschung zu Reizempfindlichkeit, Alleinsein und Streit.</p></div></details>`;
+/* Dasselbe Wissen für den KI-Helfer. Enthält nichts Persönliches. */
+const WISSEN=`Hintergrundwissen, nur nutzen, wenn es zur Nachricht passt, und nie als Vortrag:
+- ADHS und Partnerschaft: Im Schnitt mehr Streit und ungleich verteilte Last, das gilt nicht für jedes Paar. Vergessen wirkt auf andere oft wie Desinteresse. Viele mit ADHS fürchten Ablehnung stark. Wer sich überlastet fühlt, darf das sein; auch die Person ohne ADHS braucht eigene Zeit und Unterstützung.
+- Hilfreich sein können: ganze Aufgaben statt Zuarbeit, selbst gewählt; Erinnern an Dinge auslagern statt an den Partner; Wenn-dann-Pläne („Wenn ich heimkomme, dann …“); im Streit Pause mit Uhrzeit zum Weiterreden; fragen „Idee oder zuhören?“.
+- Beide mit ADHS: oft viel gegenseitiges Verständnis, aber niemand ist das Gedächtnis für beide. Feste sichtbare Plätze und gemeinsames Anfangen passen gut. Kaum erforscht.
+- INFJ ist ein Persönlichkeitsmodell (MBTI), keine Diagnose, und feste Typen sind wissenschaftlich nicht belegt. Nutze es nur als Sprache für Bedürfnisse, wenn die Person es selbst benutzt, und rede es ihr nicht aus. Leite daraus nichts ab, frag nach: Wie viel Ruhe, wie viel Tiefe, wie viel Trubel?
+- ADHS und INFJ zusammen: keine belastbaren Studien. Belegt ist nur, dass ADHS-Züge oft mit Reizempfindlichkeit einhergehen. Anregung suchen und schnell voll sein ist kein Widerspruch.
+- INFJ-Paare und Paare ohne beides: Wünsche aussprechen statt erraten, Zeit allein ankündigen, kurze regelmäßige Gespräche. Ob Typen zusammenpassen, sagst du nie voraus.
+Fragt jemand nach Belegen, sag ehrlich, was gut belegt, was dünn und was nur eine Alltagsidee ist. Erfinde keine Studien und keine Zahlen. Schließe nie aus dem Verhalten auf ADHS, INFJ oder etwas anderes, auch nicht beim Partner. Nimm in Konflikten keine Partei und rate weder zur Trennung noch zum Bleiben. Bei Gewalt, Drohung, Kontrolle oder Angst vor der anderen Person gibst du keine Beziehungstipps, sondern nennst warm das Hilfetelefon Gewalt gegen Frauen 116 016, für Männer maennerhilfetelefon.de und bei akuter Gefahr 110.`;
+/* Persönliches geht nur mit Häkchen an Claude, und nur, was die Person selbst angetippt hat. Was der Partner freigegeben hat, war für Augen gedacht, nicht für die KI, und bleibt deshalb draußen. */
+function usAi(){
+  const u=cleanUs(prof().us);if(!u.ai||!u.me)return '';
+  const sh=usGet().shared;
+  return ` Selbst angegeben, wie die Person tickt: ${styName(u.me)}.${u.other&&!sh?` Eigene Einschätzung zum Partner: ${styName(u.other)}, unsicher.`:''}`;
 }
 const usCard=()=>`<section class="card stack"><div><span class="eyebrow">Für euch beide</span><h2 style="font-size:21px">Gut miteinander</h2></div>
   <div class="chips"><button class="btn sm" data-act="us">Was zu euch passt</button><button class="btn sm" data-act="chk" data-id="0">Wochen-Check-in</button><button class="btn sm" data-act="say">Schwieriges gut sagen</button></div></section>`;
@@ -1022,9 +1056,10 @@ function usSheet(){
   sheet(`<h2>Was zu euch passt</h2><p style="color:var(--mute);font-size:14px">Alles freiwillig. Jeder tickt anders, nimm nur mit, was sich richtig anfühlt.</p>
    <span class="lbl">Ich</span>${row('me',u.me)}
    ${!G.demo&&G.sh.ok&&u.me?`<label class="row" style="margin-top:10px;cursor:pointer"><input type="checkbox" id="us-share" ${u.share?'checked':''} style="width:20px;height:20px;flex:none"><span>Mein Partner darf das sehen<br><small style="color:var(--mute)">Sonst bleibt es nur bei dir.</small></span></label>`:''}
+   ${G.sample&&u.me?`<label class="row" style="margin-top:10px;cursor:pointer"><input type="checkbox" id="us-ai" ${u.ai?'checked':''} style="width:20px;height:20px;flex:none"><span>Mein KI-Helfer darf das nutzen<br><small style="color:var(--mute)">Dann geht beim Schreiben an Claude mit, was du hier antippst. Was dein Partner selbst einträgt, geht nie mit.</small></span></label>`:''}
    <span class="lbl">${esc(nm)}</span>${u.shared?`<p><b>${esc(styName(u.shared))}</b> <small style="color:var(--mute)">selbst eingetragen</small></p>`:row('other',u.other)+`<small style="color:var(--mute);display:block;margin-top:6px">Deine Einschätzung, nur für dich. Am besten trägt es die Person in ihrem Wusel selbst ein, auch „Nichts davon“.</small>`}
-   ${tips.length?`<span class="lbl">Ideen für euch</span><div class="stack" style="gap:10px">${tips.map((t,i)=>`<div class="kb"><h3>${esc(t[0])}</h3><p>${esc(t[1])}</p><button class="btn sm" data-act="ustry" data-id="${i}" style="background:var(--surface);margin-top:8px">Ausprobieren</button></div>`).join('')}</div>
-   <p style="color:var(--mute);font-size:13px;margin-top:12px">Das sind Alltagsideen, keine Diagnose. INFJ ist ein Persönlichkeitsmodell und wissenschaftlich umstritten, taugt aber als Sprache für Bedürfnisse. Mehr dazu: <a href="https://doi.org/10.1111/jmft.12475" target="_blank" rel="noopener noreferrer">Übersicht zu ADHS und Partnerschaft (2021, Englisch)</a>.</p>`:'<p style="margin-top:14px">Tippe bei euch beiden etwas an, dann kommen passende Ideen.</p>'}
+   ${tips.length?`<span class="lbl">Ideen für euch</span><div class="stack" style="gap:10px">${tips.map((t,i)=>`<div class="kb"><h3>${esc(t[0])}</h3><p>${esc(t[1])}</p>${srcLine(t[3])}<button class="btn sm" data-act="ustry" data-id="${i}" style="background:var(--surface);margin-top:8px">Ausprobieren</button></div>`).join('')}</div>
+   ${US_EVID}<p style="color:var(--mute);font-size:13px;margin-top:12px">Das sind Ideen, keine Diagnose und keine Vorhersage, ob ihr zusammenpasst.</p>`:'<p style="margin-top:14px">Tippe bei euch beiden etwas an, dann kommen passende Ideen.</p>'}
    ${HELP2}<div class="row" style="margin-top:16px"><button class="btn grow" data-act="close">Schließen</button></div>`);
   const n=$('#layer .sheet');if(n)n.scrollTop=top;
 }
@@ -2927,7 +2962,7 @@ const VIBE_TXT={
 const CORE_RULES=COACH_RULES.replace(/^[^.]*\.\s*/,'');
 function coachRules(){
   const p=prof(),tt=todayTasks(),open=tt.filter(t=>!t.done),e=energyLvl(),b=buddyOn()?bud():null;
-  const state=`Stand jetzt: ${nowStr()}. Name der Person: ${p.name||'unbekannt'}. Akku: ${e?ENERGY[e-1]:'nicht angegeben'}.${dfAi()} Heute erledigt: ${tt.length-open.length}. Offene Aufgaben heute: ${open.length?open.slice(0,10).map(t=>`${t.title} (${t.mins} Min.)`).join('; '):'keine'}.`;
+  const state=`Stand jetzt: ${nowStr()}. Name der Person: ${p.name||'unbekannt'}. Akku: ${e?ENERGY[e-1]:'nicht angegeben'}.${dfAi()} Heute erledigt: ${tt.length-open.length}. Offene Aufgaben heute: ${open.length?open.slice(0,10).map(t=>`${t.title} (${t.mins} Min.)`).join('; '):'keine'}.${usAi()}\n\n${WISSEN}`;
   if(!b)return `${COACH_RULES} ${toneRule()}\n\n${state}`;
   const role=b.who==='f'?'die digitale Freundin':b.who==='m'?'der digitale Freund':'die digitale Begleitung';
   const form=b.who==='f'?'Sprich von dir in der weiblichen Form.':b.who==='m'?'Sprich von dir in der männlichen Form.':'Vermeide geschlechtliche Formen für dich selbst.';
@@ -3174,7 +3209,7 @@ document.addEventListener('submit',e=>{
 document.addEventListener('keydown',e=>{
   if(G.tour){if(e.key==='Escape')tourEnd();else if(e.key==='ArrowRight')tourNext();else if(e.key==='ArrowLeft')tourPrev();return}
   if(e.key==='Escape'&&$('#layer').firstChild)closeSheet()});
-document.addEventListener('change',e=>{if(e.target.id==='us-share'){const c=e.target.checked;mutProf(p=>{p.us={...cleanUs(p.us),share:c}});toast(c?'Dein Partner kann das jetzt sehen.':'Bleibt nur bei dir.');return}if(e.target.id==='cap-ai'){const m=$('#cap-manual');if(m)m.hidden=e.target.checked}});
+document.addEventListener('change',e=>{if(e.target.id==='us-ai'){const c=e.target.checked;mutProf(p=>{p.us={...cleanUs(p.us),ai:c}});toast(c?'Dein KI-Helfer weiß jetzt Bescheid.':'Dein KI-Helfer bekommt das nicht.');return}if(e.target.id==='us-share'){const c=e.target.checked;mutProf(p=>{p.us={...cleanUs(p.us),share:c}});toast(c?'Dein Partner kann das jetzt sehen.':'Bleibt nur bei dir.');return}if(e.target.id==='cap-ai'){const m=$('#cap-manual');if(m)m.hidden=e.target.checked}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkDay();render();if(G.focus&&G.focus.running)onTick()}});
 setInterval(()=>{checkDay();const a=document.activeElement;if(G.ready&&!G.focus&&!(a&&/INPUT|TEXTAREA/.test(a.tagName)&&$('#view').contains(a)))render()},60000);
 
