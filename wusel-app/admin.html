@@ -54,7 +54,7 @@ function vStart(){
    <label class="live"><input type="checkbox" id="live" ${live?'checked':''} ${!ready&&!live?'disabled':''}> Verkauf starten</label>
    ${!ready&&!live?'<p>Der Schalter wird aktiv, sobald alle Punkte grün sind.</p>':''}<div class="msg" id="vmsg" role="status"></div></section>
   <section class="card"><h2>Stripe einrichten</h2><p>1. In Stripe pro Paket einen Zahlungslink (Payment Link) anlegen und unter „Pakete“ eintragen. 2. In Stripe unter Entwickler → Webhooks diesen Endpunkt anlegen:</p>
-   <code style="overflow-wrap:anywhere">${esc(FOKUS_CFG.url)}/functions/v1/fokus-stripe</code><p>Ereignisse: checkout.session.completed, invoice.paid, customer.subscription.deleted. 3. Das Signing Secret in Supabase als Secret STRIPE_WEBHOOK_SECRET speichern.</p></section>`;
+   <code style="overflow-wrap:anywhere">${esc(FOKUS_CFG.url)}/functions/v1/fokus-stripe</code><p>Ereignisse: checkout.session.completed, invoice.paid, customer.subscription.deleted. 3. Das Signing Secret in Supabase als Secret WUSEL_STRIPE_WEBHOOK_SECRET speichern.</p></section>`;
 }
 function vUsers(){
   return `<section class="card"><h2>Zugang vergeben</h2><p>Die Person muss sich vorher in Wusel registriert haben.</p><form id="grant" class="grid">
