@@ -19,6 +19,7 @@ Wusel läuft im selben Supabase-Projekt wie DigiFit (Projektname in Supabase: �
 5. **Konto anlegen:** Deine Adresse öffnen, registrieren, Mail bestätigen.
 6. **Admin werden:** Im SQL Editor ausführen (deine E-Mail einsetzen):
    `insert into public.fokus_admins(uid) select id from auth.users where lower(email)=lower('DEINE@EMAIL.DE');`
+- **Automatischer Kalender:** `supabase/fokus_kalender.sql` im SQL Editor ausführen und die Funktion `fokus-cal` ohne JWT-Prüfung installieren (bei DigiFit schon erledigt).
 - **Anleitung fürs Handy:** `https://deine-adresse/installieren.html`.
 - **Preisseite:** `https://deine-adresse/preise.html` zeigt die aktiven Pakete aus der Verwaltung, auch ohne Anmeldung.
 7. **Verwaltung:** `https://deine-adresse/admin.html`. Dort schaltest du neue Konten frei, vergibst Zugänge und bearbeitest Pakete.

@@ -97,6 +97,8 @@ claude-header{--claude-color:var(--ink);--claude-background:var(--surface);--cla
 /* Heute */
 .greet h1{font-size:clamp(28px,6vw,40px);line-height:1.05;margin-top:2px;text-wrap:balance}
 .greet p{color:var(--mute);margin-top:6px}
+.drive-sinn .xpp,.drive-sinn .task .xp{display:none}.social-off #nav-partner{visibility:hidden;pointer-events:none}
+.why-l{font-style:italic}.ev-q{font-weight:700;margin:14px 0 8px}
 .e-mini{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;color:var(--mute);margin-top:-6px}.e-mini b{color:var(--ink)}.e-mini>span{display:flex;align-items:center;gap:6px}.e-mini .bat{margin:0}
 /* Ansicht: Schriftgröße, gedämpfte Farben, weniger Bewegung */
 html.v-big .app,html.v-big #layer,html.v-big .focus{zoom:1.12}html.v-xl .app,html.v-xl #layer,html.v-xl .focus{zoom:1.25}
@@ -770,6 +772,7 @@ function todayView(){
       <span class="eyebrow">Jetzt dran</span><h2>${esc(nx.title)}</h2>
       <div class="meta"><span class="pill">${ico('clock','s')}${nx.mins} Min.</span>${nx.prio==='high'?'<span class="pill hi">Wichtig</span>':''}<span class="pill xpp">+${xpFor(nx)} Punkte</span></div>
       <div class="step">${ico('target')}<span>${ns?'Erster Schritt: '+esc(ns.t):'Fang einfach mit zwei Minuten an.'}</span></div>
+      ${prof().drive==='sinn'?(nx.why?`<div class="step">${ico('star')}<span class="why-l">Wofür: ${esc(nx.why)}</span></div>`:`<button class="btn sm ghost" data-act="edit" data-id="${nx.id}" style="align-self:flex-start">${ico('star','s')}Wofür mache ich das?</button>`):''}
       ${nx.iff?`<div class="step">${ico('bolt')}<span>${esc(iffText(nx))}</span></div>`:''}
       <div class="row" style="flex-wrap:wrap"><button class="btn pri big" data-act="focus" data-id="${nx.id}">${ico('play')}Los geht’s</button>
       ${open.length>1?`<button class="btn" data-act="skip">Etwas anderes</button>`:''}<button class="btn ghost" data-act="stuck" data-id="${nx.id}">Hängt es?</button><button class="btn ghost" data-act="why" aria-expanded="${!!G.why}">Warum jetzt?</button></div>${G.why?`<p class="why">${esc(whyNow(nx))}</p>`:''}</section>`;
@@ -1280,6 +1283,7 @@ function editSheet(id){
     <span class="lbl">Wann</span>${seg3('plan',[['today','Heute'],['later','Später']],t.plan)}
     <label class="lbl" for="e-s">Uhrzeit (optional)</label><input class="inp" id="e-s" type="time" value="${esc(t.slot||'')}">
     <span class="lbl">Wie wichtig</span>${seg3('prio',[['low','Nebensache'],['mid','Normal'],['high','Wichtig']],t.prio)}
+    ${prof().drive==='sinn'?`<label class="lbl" for="e-y">Wofür ist dir das wichtig? (optional)</label><input class="inp" id="e-y" value="${esc(t.why||'')}" maxlength="120" placeholder="z. B. damit Mama sich nicht allein fühlt">`:''}
     <span class="lbl">Wenn-dann-Plan (optional)</span>
     <div class="row" style="gap:8px"><span style="min-width:44px;font-weight:700">Wenn</span><input class="inp" id="e-w" value="${esc(t.iff?t.iff.w:'')}" maxlength="80" placeholder="der Kaffee fertig ist" aria-label="Wenn" style="flex:1;min-width:0"></div>
     <div class="row" style="gap:8px;margin-top:8px"><span style="min-width:44px;font-weight:700">dann</span><input class="inp" id="e-d" value="${esc(t.iff?t.iff.t:'')}" maxlength="80" placeholder="klappe ich den Laptop auf" aria-label="dann" style="flex:1;min-width:0"></div>
@@ -1294,6 +1298,7 @@ function editSave(){
   edit(f.id,o=>{o.title=title;o.mins=f.mins;o.prio=f.prio;o.plan=f.plan;o.slot=(f.plan==='today'||f.repeat)?slot:'';
     if(f.repeat){if(o.repeat!==f.repeat)o.lastReset=dayKey();o.repeat=f.repeat;if(f.repeat==='weekly'){if(o.repDay==null)o.repDay=nowD().getDay()}else delete o.repDay;if(sh)o.shuffle=sh.checked}
     else{delete o.repeat;delete o.repDay;delete o.lastReset;delete o.shuffle}
+    const ey=$('#e-y');if(ey){const y=ey.value.trim().slice(0,120);if(y)o.why=y;else delete o.why}
     if(iw&&idd){const w=iw.value.trim().replace(/^wenn\s+/i,'').slice(0,80),d=idd.value.trim().replace(/^dann\s+/i,'').slice(0,80);if(w&&d)o.iff={w,t:d};else delete o.iff}});
   syncShared();closeSheet();render();
 }
@@ -1310,7 +1315,7 @@ function rewardSheet(){
 }
 const HUES=['--red','--blue','--mint','--sun','--lilac'];
 function profileSheet(first){
-  const p=prof();G.form={hue:p.hue||0,goal:p.goal||100,sound:G.sound,first:!!first,calm:p.calm?1:0,play:p.play||'full',tone:p.tone||'soft',dayStart:p.dayStart||0,preset:'play',span:p.span||0,bd:p.bd||'quiet',noise:p.noise||'off'};
+  const p=prof();G.form={drive:p.drive||'',social:p.social||'',hue:p.hue||0,goal:p.goal||100,sound:G.sound,first:!!first,calm:p.calm?1:0,play:p.play||'full',tone:p.tone||'soft',dayStart:p.dayStart||0,preset:'play',span:p.span||0,bd:p.bd||'quiet',noise:p.noise||'off'};
   sheet(`<h2>${first?'Willkommen bei Wusel':'Profil'}</h2>
    ${first?'<p style="color:var(--mute);margin-bottom:6px">Eine Sache nach der anderen. Ohne Strafpunkte, ohne Schuldgefühl.</p>':''}
    <label class="lbl" for="p-n">Wie sollen wir dich nennen?</label><input class="inp" id="p-n" value="${esc(p.name)}" maxlength="24" placeholder="Dein Name">
@@ -1318,6 +1323,8 @@ function profileSheet(first){
    <span class="lbl">Tagesziel in Punkten</span>${chipRow('goal',[50,100,150,250],p.goal||100)}
    <span class="lbl">Töne</span>${seg3('sound',[['1','An'],['0','Aus']],G.sound?'1':'0')}`}
    ${first?`<small style="color:var(--mute);display:block;margin-top:8px">Mehr brauchst du nicht. Farben, Töne und alles andere findest du später unter deinem Profil.</small>`:`<span class="lbl">Startbildschirm</span>${seg3('calm',[['0','Voll'],['1','Ruhig']],p.calm?1:0)}
+   <span class="lbl">Was dich antreibt</span>${seg3('drive',[['','Erfolge sammeln'],['sinn','Sinn und Ruhe']],p.drive||'')}<small style="color:var(--mute)">„Sinn und Ruhe“ passt zu Menschen, die eher nach dem Warum fragen als nach Punkten, zum Beispiel vielen INFJ. Mit ADHS zusammen hilft ein klares Warum oft beim Anfangen: Wofür-Notiz bei Aufgaben, Abendfrage zum Nachdenken, keine Punkte-Zahlen.</small>
+   <span class="lbl">Partner-Bereich</span>${seg3('social',[['','Zeigen'],['off','Ausblenden']],p.social||'')}
    <span class="lbl">Ansicht auf diesem Gerät</span>${viewHtml()}
    <span class="lbl">Spielelemente</span>${seg3('play',[['full','Voll'],['quiet','Leise'],['off','Aus']],p.play||'full')}
    ${G.sample?`<span class="lbl">Claudes Ton</span>${seg3('tone',[['soft','Sanft'],['direct','Direkt'],['fun','Locker']],p.tone||'soft')}`:''}
@@ -1327,7 +1334,7 @@ function profileSheet(first){
    <span class="lbl">Begleiter im Fokus</span>${seg3('bd',[['off','Aus'],['quiet','Still dabei'],['talk','Mit Sätzen']],p.bd||'quiet')}
    <span class="lbl">Rauschen im Fokus</span>${seg3('noise',[['off','Aus'],['white','Weiß'],['pink','Rosa']],p.noise||'off')}<small style="color:var(--mute)">Hilft manchen, anderen nicht. Leise lassen und ausprobieren.</small>`}
    ${first?`<label class="row" style="margin-top:18px;cursor:pointer"><input type="checkbox" id="p-seed" checked style="width:20px;height:20px"><span>Mit einem Beispiel-Tag starten (ein paar Aufgaben und Belohnungen, alles änderbar)</span></label>`:''}
-   ${first?'':`<span class="lbl">DigiFit</span>${dfBlock()}`}${first?'':`<span class="lbl">Erinnerungen</span><div id="push-box">${pushBoxHtml(null)}</div>`}${first?'':`<span class="lbl">Daten</span><div class="chips"><button class="btn sm" data-act="exp">Sichern</button><button class="btn sm" data-act="imp">Wiederherstellen</button></div>${accountBlock()}
+   ${first?'':`<span class="lbl">DigiFit</span>${dfBlock()}`}${first?'':`<span class="lbl">Erinnerungen</span><div id="push-box">${pushBoxHtml(null)}</div><span class="lbl">Automatischer Kalender</span><div id="cal-box">${calBoxHtml()}</div>`}${first?'':`<span class="lbl">Daten</span><div class="chips"><button class="btn sm" data-act="exp">Sichern</button><button class="btn sm" data-act="imp">Wiederherstellen</button></div>${accountBlock()}
    <span class="lbl">Hintergrund</span><div class="chips"><button class="btn sm" data-act="know">Was die Forschung sagt</button></div>
    <p style="color:var(--mute);font-size:13px;margin-top:14px">Wusel ersetzt keine Behandlung. Wenn es dir sehr schlecht geht: Telefonseelsorge 0800 111 0 111 (kostenlos, rund um die Uhr) oder Notruf 112.</p>`}
    <div class="row" style="margin-top:20px">${first?'':'<button class="btn" data-act="close">Abbrechen</button>'}<button class="btn pri grow" data-act="profsave">${first?'Los geht’s':'Speichern'}</button></div>`);
@@ -1396,6 +1403,38 @@ function gcalUrl(ev){
   if(ev.rule)q.set('recur','RRULE:'+ev.rule);
   return 'https://calendar.google.com/calendar/render?'+q;
 }
+/* Automatischer Kalender: privater Link, den Apple oder Google abonniert */
+const CAL_LS='wusel.cal',calAuto=()=>{try{return localStorage.getItem(CAL_LS)==='1'}catch{return false}};
+let calSt; // undefined = noch nicht geladen, null = aus
+function calBoxHtml(){
+  if(!window.fokusCal||G.mode!=='db')return '<small style="color:var(--mute)">Den automatischen Kalender gibt es nur mit Konto.</small>';
+  if(calSt===undefined){setTimeout(calLoad,0);return '<small style="color:var(--mute)">Einen Moment …</small>'}
+  if(calSt===false)return '<p style="font-size:14px;margin:0 0 8px">Das konnte ich gerade nicht laden.</p><div class="chips"><button class="btn sm" data-act="calauto" data-id="load">Nochmal versuchen</button></div>';
+  if(!calSt)return `<p style="font-size:14px;margin:0 0 8px">Aufgaben mit Tag oder Uhrzeit und deine Routinen landen von selbst in deinem Kalender. Du abonnierst dafür einmal einen privaten Link.</p><div class="chips"><button class="btn sm pri" data-act="calauto" data-id="on">Einschalten</button><button class="btn sm" data-act="calauto" data-id="onneutral">Mit neutralen Titeln</button></div>`;
+  const w=calSt.url.replace(/^https:/,'webcal:'),g='https://calendar.google.com/calendar/render?cid='+encodeURIComponent(w);
+  const ap=`<a class="btn sm ${isApple?'pri':''}" href="${esc(w)}" style="text-decoration:none">Apple Kalender</a>`,go=`<a class="btn sm ${isApple?'':'pri'}" href="${esc(g)}" target="_blank" rel="noopener" style="text-decoration:none">Google Kalender</a>`;
+  return `<p style="font-size:14px;margin:0 0 8px">Der Link ist bereit. Verbinde ihn einmal mit deinem Kalender:</p>
+   <div class="chips">${isApple?ap+go:go+ap}<button class="btn sm" data-act="calauto" data-id="copy">Link kopieren</button></div>
+   <small style="color:var(--mute);display:block;margin-top:8px">Google verbindest du am besten einmal am Computer. Dort dauern Änderungen oft Stunden, manchmal einen Tag. Wer den Link hat, sieht diese Termine, also gib ihn nicht weiter.</small>
+   <div class="chips" style="margin-top:8px"><button class="btn sm${calSt.neutral?'':' ink'}" data-act="calauto" data-id="on" aria-pressed="${!calSt.neutral}">Echte Titel</button><button class="btn sm${calSt.neutral?' ink':''}" data-act="calauto" data-id="onneutral" aria-pressed="${calSt.neutral}">Nur „Wusel-Zeit“</button></div>
+   <div class="chips" style="margin-top:8px"><button class="btn sm ghost" data-act="calauto" data-id="new">Neuer Link</button><button class="btn sm ghost" data-act="calauto" data-id="off">Ausschalten</button></div>`;
+}
+function calDraw(){try{if(calSt)localStorage.setItem(CAL_LS,'1');else if(calSt===null)localStorage.removeItem(CAL_LS)}catch{}const b=$('#cal-box');if(b)b.innerHTML=calBoxHtml()}
+async function calLoad(){try{calSt=await window.fokusCal.get()}catch{calSt=false}calDraw()}
+let calBusy=false;
+async function calAct(k){
+  const C=window.fokusCal;if(!C||calBusy)return;
+  if(k==='copy'){try{await navigator.clipboard.writeText(calSt.url);toast('Link kopiert.')}catch{toast('Kopieren klappt hier nicht.')}return}
+  calBusy=true;
+  try{
+    if(k==='load'){await calLoad();return}
+    if(k==='off'){calSt=await C.off();toast('Ausgeschaltet. Lösch das Abo auch in deinem Kalender, dann ist alles weg.')}
+    else if(k==='new'){calSt=await C.set(calSt.neutral,true);toast('Neuer Link ist da, der alte gilt nicht mehr. Verbinde deinen Kalender neu.')}
+    else{const was=!!calSt;calSt=await C.set(k==='onneutral');toast(was?'Gespeichert. Dein Kalender zieht bald nach.':'Fast fertig. Verbinde jetzt noch deinen Kalender.')}
+    calDraw();
+  }catch{toast('Das hat gerade nicht geklappt. Versuch es gleich noch mal.')}
+  finally{calBusy=false}
+}
 function calSheet(id){
   const t=G.items.get(id);if(!t)return;G.form={id};
   const d=nowD();if(t.repeat)for(let i=0;i<7&&!isDue(t,d);i++)d.setDate(d.getDate()+1);
@@ -1408,7 +1447,7 @@ function calSheet(id){
     <small style="color:var(--mute);display:block;margin-top:6px">Teilst du deinen Kalender? Dann nimm hier ruhig einen neutralen Namen. In Wusel bleibt alles, wie es ist.</small>
     <div class="row" style="gap:10px;align-items:flex-end">${t.repeat?`<div class="grow"><span class="lbl">Wann</span><p style="margin:0;padding:10px 0">${repLabel(t)}</p></div>`:`<div class="grow"><label class="lbl" for="k-d">Tag</label><input class="inp" id="k-d" type="date" min="${dk}" value="${day}"></div>`}
     <div class="grow"><label class="lbl" for="k-s">Uhrzeit</label><input class="inp" id="k-s" type="time" value="${esc(slot)}"></div></div>
-    <small style="color:var(--mute);display:block;margin-top:8px">${t.mins} Minuten. Wusel merkt sich die Zeit auch.${on?' Erinnern übernimmt Wusel.':''}</small>
+    <small style="color:var(--mute);display:block;margin-top:8px">${t.mins} Minuten. Wusel merkt sich die Zeit auch.${on?' Erinnern übernimmt Wusel.':''}${calAuto()?' Dein automatischer Kalender übernimmt Aufgaben mit Zeit schon von selbst. Hier entsteht ein zusätzlicher Eintrag.':''}</small>
     <div class="row" style="margin-top:20px;flex-wrap:wrap">${isApple?ap+go:go+ap}</div>
     <div class="row" style="margin-top:8px;justify-content:center"><button class="btn ghost" data-act="close">Abbrechen</button></div>
     <p id="k-help" hidden style="font-size:14px;margin:10px 0 0;text-align:center">Nichts passiert? <button class="btn sm" data-act="calshare">Termin teilen</button></p>`);
@@ -1469,7 +1508,7 @@ function profSave(first){
   G.sound=String(f.sound)!=='0';try{localStorage.setItem('fokus.sound',G.sound?'1':'0')}catch{}
   mutProf(p=>{p.name=name;p.hue=f.hue;p.goal=f.goal;
     if(first){const m=f.preset==='min'?{play:'off',calm:true}:f.preset==='calm'?{play:'quiet',calm:true}:{play:'full',calm:false};p.play=m.play;p.calm=m.calm;p.lastOpen=dayKey()}
-    else{p.calm=!!+f.calm;p.play=f.play||'full';p.tone=f.tone||'soft';p.dayStart=+f.dayStart||0;p.span=+f.span||0;p.bd=f.bd||'quiet';p.noise=f.noise||'off'}});
+    else{p.drive=f.drive==='sinn'?'sinn':'';p.social=f.social==='off'?'off':'';p.calm=!!+f.calm;p.play=f.play||'full';p.tone=f.tone||'soft';p.dayStart=+f.dayStart||0;p.span=+f.span||0;p.bd=f.bd||'quiet';p.noise=f.noise||'off'}});
   if(first&&seed)seedExamples();
   closeSheet();syncShared();render();
 }
@@ -1797,12 +1836,14 @@ function carryOk(){
 /* Tagesabschluss */
 const eveningCard=n=>`<section class="card row"><div class="grow"><span class="eyebrow">Feierabend</span><div style="font-weight:700;font-size:17px">${n} ${n===1?'Sache':'Dinge'} geschafft heute.</div></div><button class="btn ink" data-act="evening">Tag abschließen</button></section>`;
 const staticWrap=(n,o)=>(n>=5?'Das war ein voller Tag. Du hast viel bewegt. Lass den Rest heute ruhen.':n>=2?'Du hast heute Dinge geschafft, die vorher nur im Kopf waren. Das zählt.':n===1?'Eine Sache ist erledigt. Mehr braucht ein Tag nicht, um zu zählen.':'Heute war ein ruhiger Tag. Auch das gehört dazu. Morgen gibt es einen frischen Start.')+(o?' Was offen ist, wartet auf dich, ohne Druck.':'');
+const EVQ=['Was hat sich heute stimmig angefühlt?','Wofür bist du heute dankbar?','Wann warst du heute ganz bei dir?','Was hat dir heute Energie gegeben, was hat sie genommen?','Was möchtest du morgen ein bisschen anders machen?','Wem hast du heute gutgetan, und sei es dir selbst?','Welcher Moment heute war leise, aber schön?'];
 async function eveningSheet(){
   const p=prof(),dd=dayRec(dayKey()),tt=todayTasks(),done=tt.filter(t=>t.done),open=tt.length-done.length;
   sheet(`<h2>Tag abschließen</h2>
-   <div class="ev-stats"><div><b class="mono">${done.length}</b><span>erledigt</span></div><div><b class="mono">${dd.xp}</b><span>Punkte</span></div><div><b class="mono">${dd.focus||0}</b><span>Min. Fokus</span></div></div>
+   <div class="ev-stats"><div><b class="mono">${done.length}</b><span>erledigt</span></div>${p.drive==='sinn'?'':`<div><b class="mono">${dd.xp}</b><span>Punkte</span></div>`}<div><b class="mono">${dd.focus||0}</b><span>Min. Fokus</span></div></div>
    <p id="ev-t" class="ev-t" aria-live="polite">${esc(staticWrap(done.length,open))}</p>
-   <div class="row" style="margin-top:18px"><button class="btn pri grow" data-act="close">Gute Nacht</button></div>`);
+   ${p.drive==='sinn'?`<p class="ev-q">${esc(EVQ[new Date().getDate()%EVQ.length])}</p><textarea class="inp" id="ev-note" rows="3" maxlength="500" placeholder="Nur für dich. Ein Satz reicht.">${esc(dd.note||'')}</textarea>`:''}
+   <div class="row" style="margin-top:18px"><button class="btn pri grow" data-act="evclose">Gute Nacht</button></div>`);
   mutDay(d=>{d.wrapped=true});render();
   if(!G.sample)return;
   const el=$('#ev-t');if(!el)return;el.textContent='Claude schreibt …';
@@ -1831,11 +1872,13 @@ function viewHtml(){const v=viewGet(),seg=(k,items,cur)=>`<div class="seg">${ite
 applyView();
 /* ---------- Stil: jeder Mensch mit ADHS ist anders ---------- */
 const TONES={soft:'Dein Ton ist sanft, ruhig und ermutigend.',direct:'Dein Ton ist knapp, klar und direkt, ohne Floskeln und ohne Schönrederei, aber nie abwertend.',fun:'Dein Ton ist locker, humorvoll und verspielt, wie ein guter Kumpel, aber nie spöttisch.'};
-const toneRule=()=>TONES[prof().tone]||TONES.soft;
+const toneRule=()=>(TONES[prof().tone]||TONES.soft)+(prof().drive==='sinn'?' Die Person ist eher sinnorientiert und introvertiert: sprich über das Warum und die Werte hinter Aufgaben statt über Leistung, Punkte oder Tempo, lass Raum zum Nachdenken, keine Hype-Sprache.':'');
 function applyStyle(){
   const p=prof(),pl=p.play||'full';
   document.body.classList.toggle('play-quiet',pl==='quiet');
   document.body.classList.toggle('play-off',pl==='off');
+  document.body.classList.toggle('drive-sinn',p.drive==='sinn');
+  document.body.classList.toggle('social-off',p.social==='off');
   const v=$('#view');if(v)v.classList.toggle('calm',!!p.calm&&!G.showTl);
 }
 
@@ -1855,6 +1898,7 @@ function cleanItem(k,v){
     if(!t.title)return null;
     if(t.done){t.doneAt=num(v.doneAt,0,4e12,Date.now());t.xpGot=num(v.xpGot,0,1000)}
     if(v.parked)t.parked=true;
+    if(typeof v.why==='string'&&v.why.trim())t.why=str(v.why,120).trim();
     if(/^\d{4}-\d{2}-\d{2}$/.test(v.due||'')){t.due=v.due;if(/^([01]?\d|2[0-3]):[0-5]\d$/.test(v.dueSlot||''))t.dueSlot=v.dueSlot}
     if(v.iff&&typeof v.iff==='object'){const w=str(v.iff.w,80).trim(),d=str(v.iff.t,80).trim();if(w&&d)t.iff={w,t:d}}
     if(v.spent)t.spent=num(v.spent,0,1e5);
@@ -1865,7 +1909,7 @@ function cleanItem(k,v){
   if(/^d_\d{4}-\d{2}-\d{2}$/.test(k)){
     if(v.kind!=='day')return null;
     const d={kind:'day',xp:num(v.xp,0,1e6),done:num(v.done,0,1e4),focus:num(v.focus,0,1e4)};
-    if(v.wrapped)d.wrapped=true;return d;
+    if(v.wrapped)d.wrapped=true;if(typeof v.note==='string'&&v.note.trim())d.note=str(v.note,500);return d;
   }
   if(k==='profile'){
     if(v.kind!=='profile')return null;const s=v.stats||{};
@@ -3133,6 +3177,7 @@ document.addEventListener('click',e=>{
     case 'rmok':del(id);G.open.delete(id);syncShared();closeSheet();render();toast('Gelöscht.');break;
     case 'skip':G.why=false;G.skip++;render();break;
     case 'energy':mutProf(p=>{p.energy={day:dayKey(),lvl:+id}});G.skip=0;G.eEdit=false;render();break;
+    case 'evclose':{const n=$('#ev-note');if(n){const v=n.value.trim().slice(0,500);mutDay(d=>{if(v)d.note=v;else delete d.note})}closeSheet();break}
     case 'eedit':G.eEdit=true;render();break;
     case 'view':setView(el.dataset.k,el.dataset.v);break;
     case 'filter':G.filter=id;G.tab='tasks';render();break;
@@ -3221,6 +3266,7 @@ document.addEventListener('click',e=>{
     case 'why':G.why=!G.why;render();break;
     case 'pushno':try{localStorage.setItem(PUSH_ASK,'1')}catch{}render();toast('Alles klar. Im Profil kannst du sie jederzeit einschalten.');break;
     case 'cal':calSheet(id);break;
+    case 'calauto':calAct(id);break;
     case 'calgo':calGo(id);break;
     case 'calshare':calShare();break;
     case 'pushon':case 'pushoff':case 'pushlead':case 'pushtest':pushAct(a,id);break;

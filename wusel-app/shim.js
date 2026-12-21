@@ -251,6 +251,16 @@ window.fokusPush={
     if(up.length)await sb.from('fokus_reminders').upsert(up);
     lastSync=sig}
 };
+/* ---- Automatischer Kalender (Abo-Link) ---- */
+const myTz=()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone}catch{return 'Europe/Berlin'}};
+window.fokusCal={
+  // null = aus, sonst {neutral, url}
+  async get(){const {data,error}=await sb.from('fokus_cal').select('token,neutral,tz').maybeSingle();if(error)throw error;
+    if(data&&data.tz!==myTz())return this.set(data.neutral);return this.out(data)},
+  async set(neutral,fresh){const {data,error}=await sb.rpc('fokus_cal_set',{p_neutral:!!neutral,p_tz:myTz(),p_new:!!fresh});if(error)throw error;return this.out(data)},
+  async off(){const {error}=await sb.rpc('fokus_cal_off');if(error)throw error;return null},
+  out(d){return d&&d.token?{neutral:!!d.neutral,url:CFG.url+'/functions/v1/fokus-cal/'+d.token+'.ics'}:null}
+};
 const dict=makeDictation(),tts=makeTts();
 window.__fokusGate=gate().then(ok=>{
   const caps={dictation:dict,tts,db,user,sample};
