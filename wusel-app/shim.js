@@ -126,7 +126,7 @@ async function shell(html){await domReady();if(!document.getElementById('gate-cs
   if(!G2||!G2.isConnected){G2=document.createElement('div');G2.id='gate';document.body.appendChild(G2)}document.documentElement.style.overflow='hidden';G2.innerHTML=`<div class="box">${html}</div>`;return G2}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function loginUi(){return new Promise(async resolve=>{
-  const g=await shell(`<h1>Wusel</h1><p>Melde dich an. Deine Aufgaben, dein Buddy und der Partner-Modus sind dann auf allen Geräten da.</p>
+  const g=await shell(`<h1>Wusel</h1><p>Melde dich an. Deine Aufgaben, dein Buddy und der Partner-Modus sind dann auf allen Geräten da.</p><p><small>Wusel und DigiFit nutzen dasselbe Konto. Hast du schon eins bei DigiFit, melde dich einfach damit an.</small></p>
    <form id="g-f" style="display:grid;gap:12px"><label>E-Mail<input id="g-mail" type="email" autocomplete="email" required></label>
    <label>Passwort<input id="g-pw" type="password" autocomplete="current-password" minlength="8" required></label>
    <button type="submit">Anmelden</button></form>
@@ -187,31 +187,54 @@ window.fokusAccount={
   get signedIn(){return !!uid},
   get access(){return ACC},
   get isAdmin(){return !!(ACC&&ACC.admin)},
-  async signOut(){if(sb)await sb.auth.signOut();try{localStorage.removeItem('fokus.acc')}catch{}location.reload()},
+  async signOut(){if(sb)await sb.auth.signOut();try{await caches.delete('wusel-ics')}catch{}try{localStorage.removeItem('fokus.acc')}catch{}location.reload()},
   async cancel(){const {data:{session}}=await sb.auth.getSession();const r=await fetch(CFG.url+'/functions/v1/fokus-cancel',{method:'POST',headers:{'Content-Type':'application/json',apikey:CFG.key,Authorization:'Bearer '+(session&&session.access_token)},body:'{}'});const o=await r.json().catch(()=>({}));if(!r.ok)throw o;return o},
   async email(){const {data:{user}}=await sb.auth.getUser();return user&&user.email||''},
-  async deleteMe(){const {error}=await sb.rpc('fokus_delete_me');if(error)throw error;await sb.auth.signOut().catch(()=>{});try{localStorage.clear()}catch{}location.reload()}
+  async deleteMe(){const {error}=await sb.rpc('fokus_delete_me');if(error)throw error;await sb.auth.signOut().catch(()=>{});try{localStorage.clear();await caches.delete('wusel-ics')}catch{}location.reload()}
+};
+/* ---- Gemeinsame Aufgaben (supabase/fokus_gemeinsam.sql) ---- */
+const rpc=async(n,a)=>{const {data,error}=await sb.rpc(n,a);if(error)throw error;return data};
+window.fokusShared={
+  // ok=false: Tabelle gibt es in diesem Projekt (noch) nicht, die App blendet den Bereich aus
+  async load(){
+    const partner=await rpc('fokus_my_partner',{});
+    const {data,error}=await sb.from('fokus_shared').select('*').order('created_at',{ascending:false}).limit(200);
+    if(error){if(['PGRST205','42P01','42501'].includes(error.code))return {ok:false,partner,style:null,list:[]};throw error}
+    return {ok:true,partner,style:partner?await rpc('fokus_partner_style',{p_other:partner}):null,list:data||[]}},
+  inviteNew:fresh=>rpc('fokus_invite_new',{p_new:fresh}),
+  inviteCancel:()=>rpc('fokus_invite_cancel',{}),
+  inviteUse:(code,ok)=>rpc('fokus_invite_use',{p_code:code,p_ok:ok}),
+  unpair:()=>rpc('fokus_unpair',{}),
+  create:(partner,title,mins,steps)=>rpc('fokus_shared_new',{p_partner:partner,p_title:title,p_mins:mins,p_steps:steps}),
+  act:(id,act,step,val)=>rpc('fokus_shared_act',{p_id:id,p_act:act,p_step:step??null,p_val:val??null}),
+  async remove(id){const {error}=await sb.from('fokus_shared').delete().eq('id',id);if(error)throw error},
+  watch(cb){let t;const go=()=>{clearTimeout(t);t=setTimeout(cb,300)};
+    sb.channel('f-shared').on('postgres_changes',{event:'*',schema:'public',table:'fokus_shared'},go).subscribe();
+    setInterval(()=>{if(document.visibilityState==='visible')cb()},30000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')cb()})}
 };
 /* ---- Push-Erinnerungen ---- */
 const b64u=s=>{const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
 const isIos=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 let lastSync='';
+// Push-Anmeldungen gelten nur für den Server, auf dem sie entstanden sind (eigener VAPID-Schlüssel).
+const PSRV='fokus.push.srv',srvOk=()=>{try{return localStorage.getItem(PSRV)===CFG.url}catch{return true}};
 window.fokusPush={
   // 'ok' | 'needs-install' (iPhone im Browser) | 'unsupported'
   support(){if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))return isIos&&!standalone()?'needs-install':'unsupported';return 'ok'},
   async state(){if(this.support()!=='ok')return 'off';if(Notification.permission==='denied')return 'denied';
-    try{const r=await navigator.serviceWorker.ready;const s=await r.pushManager.getSubscription();return s&&Notification.permission==='granted'?'on':'off'}catch{return 'off'}},
+    try{const r=await navigator.serviceWorker.ready;const s=await r.pushManager.getSubscription();return s&&srvOk()&&Notification.permission==='granted'?'on':'off'}catch{return 'off'}},
   async enable(){
     if(this.support()!=='ok')throw {code:this.support()};
     const perm=await Notification.requestPermission();if(perm!=='granted')throw {code:'denied'};
     const {data:key,error}=await sb.rpc('fokus_vapid_public');if(error||!key)throw {code:'server'};
     const r=await navigator.serviceWorker.ready;
     let sub=await r.pushManager.getSubscription();
+    if(sub&&!srvOk()){await sub.unsubscribe();sub=null}
     if(!sub)sub=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(key)});
     const j=sub.toJSON();
     const {error:e2}=await sb.from('fokus_push_subs').upsert({uid,endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth},{onConflict:'endpoint'});
-    if(e2)throw {code:'server'};lastSync='';return true},
+    if(e2)throw {code:'server'};try{localStorage.setItem(PSRV,CFG.url)}catch{}lastSync='';return true},
   async disable(){try{const r=await navigator.serviceWorker.ready;const s=await r.pushManager.getSubscription();if(s){await sb.from('fokus_push_subs').delete().eq('endpoint',s.endpoint);await s.unsubscribe()}}catch{}
     await sb.from('fokus_reminders').delete().eq('uid',uid).is('sent_at',null);lastSync=''},
   async test(){const at=new Date(Date.now()+60e3).toISOString();
@@ -227,6 +250,16 @@ window.fokusPush={
     if(del.length)await sb.from('fokus_reminders').delete().eq('uid',uid).in('key',del);
     if(up.length)await sb.from('fokus_reminders').upsert(up);
     lastSync=sig}
+};
+/* ---- Automatischer Kalender (Abo-Link) ---- */
+const myTz=()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone}catch{return 'Europe/Berlin'}};
+window.fokusCal={
+  // null = aus, sonst {neutral, url}
+  async get(){const {data,error}=await sb.from('fokus_cal').select('token,neutral,tz').maybeSingle();if(error)throw error;
+    if(data&&data.tz!==myTz())return this.set(data.neutral);return this.out(data)},
+  async set(neutral,fresh){const {data,error}=await sb.rpc('fokus_cal_set',{p_neutral:!!neutral,p_tz:myTz(),p_new:!!fresh});if(error)throw error;return this.out(data)},
+  async off(){const {error}=await sb.rpc('fokus_cal_off');if(error)throw error;return null},
+  out(d){return d&&d.token?{neutral:!!d.neutral,url:CFG.url+'/functions/v1/fokus-cal/'+d.token+'.ics'}:null}
 };
 const dict=makeDictation(),tts=makeTts();
 window.__fokusGate=gate().then(ok=>{

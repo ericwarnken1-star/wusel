@@ -6,20 +6,20 @@ Der Code liegt im privaten GitHub-Speicher `ericwarnken1-star/wusel`. Ist Netlif
 
 Ordner:
 - `wusel-app/` ist die fertige Web-App (App, Verwaltung, Rechtstexte). Diesen Ordner lädst du hoch.
-- `supabase/` enthält die Datenbank-Einrichtung (SQL) und den Quelltext der Server-Funktionen. Die drei Funktionen (`fokus-ai`, `fokus-stripe`, `fokus-cancel`) sind in deinem Supabase-Projekt „ElPatronINK“ schon installiert.
+- `supabase/` enthält die Datenbank-Einrichtung (SQL) und den Quelltext der Server-Funktionen (`fokus-ai`, `fokus-stripe`, `fokus-cancel`, `fokus-push`).
 
-Alle Wusel-Tabellen (intern weiter fokus_) beginnen mit `fokus_`. Die Tabellen von ElPatronINK werden nicht angefasst.
+Wusel läuft im selben Supabase-Projekt wie DigiFit (Projektname in Supabase: „Zeus“). Alle Wusel-Tabellen beginnen mit `fokus_`, die DigiFit-Tabellen werden nicht angefasst. Beide Apps teilen sich die Konten: Wer ein DigiFit-Konto hat, meldet sich in Wusel damit an und wartet dort auf Freischaltung. Wird ein Konto in der DigiFit-Verwaltung gelöscht, sind auch seine Wusel-Daten weg.
 
-## Einmalig einrichten (ca. 20 Minuten)
+## Einmalig einrichten (im Projekt „Zeus“ schon erledigt: Schritt 1 und 6)
 
-1. **Datenbank anlegen:** supabase.com → Projekt ElPatronINK → SQL Editor → Inhalt von `supabase/fokus.sql` einfügen → Run. Danach dasselbe mit `supabase/fokus_zugang.sql`.
-   (Ich konnte das nicht selbst ausführen: Die Verbindung meldete „password authentication failed“ für die Datenbank.)
+1. **Datenbank anlegen:** SQL Editor → Inhalt von `supabase/fokus.sql` einfügen → Run. Danach dasselbe mit `supabase/fokus_zugang.sql` `supabase/fokus_gemeinsam.sql` (Aufgaben zu zweit) und `supabase/fokus_einladung.sql` (Partner per Code), in dieser Reihenfolge. In einem anderen Projekt vorher die Adresse in `fokus_push_tick` anpassen. Stripe-Links trägst du in der Verwaltung bei den Paketen ein.
 2. **KI-Schlüssel:** console.anthropic.com → API Keys → neuen Schlüssel anlegen. Dort am besten auch ein monatliches Ausgabelimit setzen. Dann in Supabase: Edge Functions → Secrets → `ANTHROPIC_API_KEY` = dein Schlüssel.
 3. **Hochladen:** app.netlify.com/drop öffnen und den Ordner `wusel-app` hineinziehen. Du bekommst eine Adresse wie `https://wusel.netlify.app`. Unter „Site configuration“ kannst du den Namen ändern oder später eine eigene Domain verbinden.
-4. **Adresse bei Supabase eintragen:** Authentication → URL Configuration → Site URL = deine Netlify-Adresse, und dieselbe Adresse unter Redirect URLs hinzufügen. Sonst führen die Bestätigungs-Mails ins Leere.
+4. **Adresse bei Supabase eintragen:** Authentication → URL Configuration → unter Redirect URLs deine Netlify-Adresse mit `/**` hinzufügen. Die Site URL gehört DigiFit und bleibt, wie sie ist. Ohne den Eintrag landen Bestätigungs-Mails aus Wusel bei DigiFit.
 5. **Konto anlegen:** Deine Adresse öffnen, registrieren, Mail bestätigen.
 6. **Admin werden:** Im SQL Editor ausführen (deine E-Mail einsetzen):
    `insert into public.fokus_admins(uid) select id from auth.users where lower(email)=lower('DEINE@EMAIL.DE');`
+- **Automatischer Kalender:** `supabase/fokus_kalender.sql` im SQL Editor ausführen und die Funktion `fokus-cal` ohne JWT-Prüfung installieren (bei DigiFit schon erledigt).
 - **Anleitung fürs Handy:** `https://deine-adresse/installieren.html`.
 - **Preisseite:** `https://deine-adresse/preise.html` zeigt die aktiven Pakete aus der Verwaltung, auch ohne Anmeldung.
 7. **Verwaltung:** `https://deine-adresse/admin.html`. Dort schaltest du neue Konten frei, vergibst Zugänge und bearbeitest Pakete.
@@ -31,7 +31,7 @@ Aufs Handy: Adresse im Handy-Browser öffnen → Teilen → „Zum Home-Bildschi
 1. Gewerbe anmelden.
 2. In der Verwaltung unter „Gewerbe“ deine Daten eintragen. Impressum, Datenschutz und AGB füllen sich damit automatisch. Lass die Texte trotzdem prüfen (Anwalt oder Dienst wie eRecht24), vor allem wegen Gesundheitsdaten und Widerrufsrecht. In der Datenschutzerklärung den Hosting-Anbieter (z. B. Netlify) eintragen: Datei `wusel-app/datenschutz.html`, Platzhalter in eckigen Klammern.
 3. Stripe-Konto anlegen (stripe.com). Pro Paket einen **Payment Link** mit wiederkehrender Zahlung erstellen, als Weiterleitung nach der Zahlung deine App-Adresse eintragen. Den Link in der Verwaltung beim Paket einfügen.
-4. In Stripe unter Entwickler → Webhooks den Endpunkt aus der Verwaltung (Seite „Start“) anlegen, Ereignisse: `checkout.session.completed`, `invoice.paid`, `customer.subscription.deleted`. Das Signing Secret in Supabase als Secret `STRIPE_WEBHOOK_SECRET` speichern, den geheimen Stripe-Schlüssel als `STRIPE_SECRET_KEY` (für den Kündigungsknopf).
+4. In Stripe unter Entwickler → Webhooks den Endpunkt aus der Verwaltung (Seite „Start“) anlegen, Ereignisse: `checkout.session.completed`, `invoice.paid`, `customer.subscription.deleted`. Das Signing Secret in Supabase als Secret `WUSEL_STRIPE_WEBHOOK_SECRET` speichern, den geheimen Stripe-Schlüssel als `STRIPE_SECRET_KEY` (für den Kündigungsknopf).
 5. In der Verwaltung das Häkchen „Rechtstexte geprüft“ setzen und **Verkauf starten**.
 
 ## Gut zu wissen
