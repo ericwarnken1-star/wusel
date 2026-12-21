@@ -192,6 +192,22 @@ window.fokusAccount={
   async email(){const {data:{user}}=await sb.auth.getUser();return user&&user.email||''},
   async deleteMe(){const {error}=await sb.rpc('fokus_delete_me');if(error)throw error;await sb.auth.signOut().catch(()=>{});try{localStorage.clear()}catch{}location.reload()}
 };
+/* ---- Gemeinsame Aufgaben (supabase/fokus_gemeinsam.sql) ---- */
+const rpc=async(n,a)=>{const {data,error}=await sb.rpc(n,a);if(error)throw error;return data};
+window.fokusShared={
+  // ok=false: Tabelle gibt es in diesem Projekt (noch) nicht, die App blendet den Bereich aus
+  async load(partner){
+    const {data,error}=await sb.from('fokus_shared').select('*').order('created_at',{ascending:false}).limit(200);
+    if(error){if(['PGRST205','42P01','42501'].includes(error.code))return {ok:false,paired:false,style:null,list:[]};throw error}
+    const paired=partner?!!(await rpc('fokus_is_paired',{p_other:partner})):false;
+    return {ok:true,paired,style:paired?await rpc('fokus_partner_style',{p_other:partner}):null,list:data||[]}},
+  create:(partner,title,mins,steps)=>rpc('fokus_shared_new',{p_partner:partner,p_title:title,p_mins:mins,p_steps:steps}),
+  act:(id,act,step,val)=>rpc('fokus_shared_act',{p_id:id,p_act:act,p_step:step??null,p_val:val??null}),
+  async remove(id){const {error}=await sb.from('fokus_shared').delete().eq('id',id);if(error)throw error},
+  watch(cb){let t;const go=()=>{clearTimeout(t);t=setTimeout(cb,300)};
+    sb.channel('f-shared').on('postgres_changes',{event:'*',schema:'public',table:'fokus_shared'},go).subscribe();
+    setInterval(()=>{if(document.visibilityState==='visible')cb()},30000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')cb()})}
+};
 /* ---- Push-Erinnerungen ---- */
 const b64u=s=>{const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
 const isIos=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
