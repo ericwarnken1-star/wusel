@@ -1,4 +1,4 @@
-/* Wusel eigenständig: stellt dieselben Fähigkeiten bereit wie claude.ai (Speicher, Konto, KI, Sprache),
+/* Fluselo eigenständig: stellt dieselben Fähigkeiten bereit wie claude.ai (Speicher, Konto, KI, Sprache),
    aber über Supabase, die Anthropic-API (über eine Edge Function) und die Sprachfunktionen des Browsers. */
 (function(){
 const CFG=window.FOKUS_CFG||{};
@@ -126,13 +126,13 @@ async function shell(html){await domReady();if(!document.getElementById('gate-cs
   if(!G2||!G2.isConnected){G2=document.createElement('div');G2.id='gate';document.body.appendChild(G2)}document.documentElement.style.overflow='hidden';G2.innerHTML=`<div class="box">${html}</div>`;return G2}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function loginUi(){return new Promise(async resolve=>{
-  const g=await shell(`<h1>Wusel</h1><p>Melde dich an. Deine Aufgaben, dein Buddy und der Partner-Modus sind dann auf allen Geräten da.</p><p><small>Wusel und DigiFit nutzen dasselbe Konto. Hast du schon eins bei DigiFit, melde dich einfach damit an.</small></p>
+  const g=await shell(`<h1>Fluselo</h1><p>Melde dich an. Deine Aufgaben, dein Buddy und der Partner-Modus sind dann auf allen Geräten da.</p><p><small>Fluselo und DigiFit nutzen dasselbe Konto. Hast du schon eins bei DigiFit, melde dich einfach damit an.</small></p>
    <form id="g-f" style="display:grid;gap:12px"><label>E-Mail<input id="g-mail" type="email" autocomplete="email" required></label>
    <label>Passwort<input id="g-pw" type="password" autocomplete="current-password" minlength="8" required></label>
    <button type="submit">Anmelden</button></form>
    <h2>Neu hier?</h2>
    <label class="ck"><input type="checkbox" id="g-agb"><span>Ich akzeptiere die <a href="agb.html" target="_blank">AGB</a> und habe die <a href="datenschutz.html" target="_blank">Datenschutzerklärung</a> gelesen. Ich bin mindestens 16 Jahre alt.</span></label>
-   <label class="ck"><input type="checkbox" id="g-art9"><span>Ich willige ein, dass Wusel meine Angaben zum Alltag mit ADHS (Aufgaben, Stimmung, Notizen) speichert und zur KI-Unterstützung an Anthropic überträgt (Art. 9 Abs. 2 lit. a DSGVO). Widerruf jederzeit durch Löschen des Kontos.</span></label>
+   <label class="ck"><input type="checkbox" id="g-art9"><span>Ich willige ein, dass Fluselo meine Angaben zum Alltag mit ADHS (Aufgaben, Stimmung, Notizen) speichert und zur KI-Unterstützung an Anthropic überträgt (Art. 9 Abs. 2 lit. a DSGVO). Widerruf jederzeit durch Löschen des Kontos.</span></label>
    <button type="button" class="alt" id="g-up">Konto anlegen</button>
    <button type="button" class="alt" id="g-reset" style="border:0;padding:6px;font-weight:500">Passwort vergessen?</button>
    <div class="msg" role="status" id="g-msg"></div>${legal}`);
@@ -141,7 +141,7 @@ function loginUi(){return new Promise(async resolve=>{
     const {error}=await sb.auth.signInWithPassword({email,password});if(error)msg(/confirm/i.test(error.message)?'Bitte bestätige zuerst deine E-Mail-Adresse über den Link in der Mail.':'Anmelden hat nicht geklappt. Prüf E-Mail und Passwort.')});
   g.querySelector('#g-up').addEventListener('click',async()=>{const [email,password]=val();
     if(!email||password.length<8){msg('E-Mail und ein Passwort mit mindestens 8 Zeichen eingeben.');return}
-    if(!g.querySelector('#g-agb').checked||!g.querySelector('#g-art9').checked){msg('Bitte beide Häkchen setzen, sonst kann Wusel nicht arbeiten.');return}
+    if(!g.querySelector('#g-agb').checked||!g.querySelector('#g-art9').checked){msg('Bitte beide Häkchen setzen, sonst kann Fluselo nicht arbeiten.');return}
     msg('Einen Moment …');try{localStorage.setItem('fokus.consent',LEGAL_V)}catch{}
     const {data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:location.href.split('#')[0],data:{consent:LEGAL_V}}});
     if(error)msg('Das Konto konnte nicht angelegt werden: '+error.message);else if(!data.session)msg('Fast geschafft: Bestätige den Link in deiner E-Mail und melde dich dann hier an.')});
@@ -161,7 +161,7 @@ async function paywallUi(acc){
   if(acc&&acc.status==='pending'){const g=await shell(`<h1>Fast geschafft</h1><p>Dein Konto ist angelegt und wartet auf Freischaltung. Du bekommst Bescheid, sobald es losgehen kann. Schau dann einfach wieder rein.</p>${contact?'<p><small>Fragen? '+esc(contact)+'</small></p>':''}<button class="alt" id="g-re">Neu prüfen</button><button class="alt" id="g-out">Abmelden</button>${legal}`);
     g.querySelector('#g-re').addEventListener('click',()=>location.reload());g.querySelector('#g-out').addEventListener('click',()=>window.fokusAccount.signOut());return}
   const g=await shell(`<h1>Dein Zugang</h1><p>${acc&&acc.status==='trial'?'Deine Probezeit ist vorbei.':acc&&acc.status==='paused'?'Dein Zugang ist pausiert.':'Du hast gerade keinen aktiven Zugang.'} Wähl ein Paket, um weiterzumachen. Deine Daten bleiben gespeichert.</p>
-   ${acc&&acc.live===false?'<p><b>Wusel ist gerade im Testbetrieb.</b> Der Verkauf startet bald. Wenn du eingeladen wurdest, melde dich bei der Person, die dir Wusel gezeigt hat. So sehen die Pakete aus:</p>':''}${(plans||[]).filter(p=>p.price_cents>0).map(p=>`<div class="plan"><b>${esc(p.name)}</b><span class="price">${money(p.price_cents)} <small style="font-size:14px;font-weight:500">${BILL[p.billing]||''}</small></span><p>${esc(p.description)}</p>
+   ${acc&&acc.live===false?'<p><b>Fluselo ist gerade im Testbetrieb.</b> Der Verkauf startet bald. Wenn du eingeladen wurdest, melde dich bei der Person, die dir Fluselo gezeigt hat. So sehen die Pakete aus:</p>':''}${(plans||[]).filter(p=>p.price_cents>0).map(p=>`<div class="plan"><b>${esc(p.name)}</b><span class="price">${money(p.price_cents)} <small style="font-size:14px;font-weight:500">${BILL[p.billing]||''}</small></span><p>${esc(p.description)}</p>
      ${acc&&acc.live!==false&&/^https:\/\//.test(p.checkout_url)?`<a class="buy" href="${esc(p.checkout_url)}${p.checkout_url.includes('?')?'&':'?'}prefilled_email=${encodeURIComponent(user&&user.email||'')}&client_reference_id=${encodeURIComponent(uid+'__'+p.id)}" target="_blank" rel="noopener">Buchen</a>`:'<p><small>Buchung bald möglich.</small></p>'}</div>`).join('')}
    <p><small>Nach der Zahlung wird dein Zugang freigeschaltet. ${contact?'Fragen? '+esc(contact):''}</small></p>
    <button class="alt" id="g-re">Ich habe bezahlt, neu prüfen</button><button class="alt" id="g-out">Abmelden</button>${legal}`);
@@ -174,7 +174,7 @@ async function checkAccess(){
   catch(e){try{const c=JSON.parse(localStorage.getItem('fokus.acc')||'null');if(c&&c.ok&&(!c.valid_until||new Date(c.valid_until)>new Date())){ACC=c;return c}}catch{}return {ok:navigator.onLine===false,offline:true}}
 }
 async function gate(){
-  if(!sb){await shell('<h1>Wusel</h1><p>Die Verbindung zum Server ist nicht eingerichtet (config.js).</p>');return new Promise(()=>{})}
+  if(!sb){await shell('<h1>Fluselo</h1><p>Die Verbindung zum Server ist nicht eingerichtet (config.js).</p>');return new Promise(()=>{})}
   const {data:{session}}=await sb.auth.getSession();
   if(session&&session.user)uid=session.user.id;else await loginUi();
   try{const v=localStorage.getItem('fokus.consent');if(v)await sb.from('fokus_consents').upsert([{uid,kind:'agb_datenschutz',version:v},{uid,kind:'art9',version:v}]);localStorage.removeItem('fokus.consent')}catch{}
@@ -238,7 +238,7 @@ window.fokusPush={
   async disable(){try{const r=await navigator.serviceWorker.ready;const s=await r.pushManager.getSubscription();if(s){await sb.from('fokus_push_subs').delete().eq('endpoint',s.endpoint);await s.unsubscribe()}}catch{}
     await sb.from('fokus_reminders').delete().eq('uid',uid).is('sent_at',null);lastSync=''},
   async test(){const at=new Date(Date.now()+60e3).toISOString();
-    const {error}=await sb.from('fokus_reminders').upsert({uid,key:'test',at,title:'Wusel',body:'So sehen deine Erinnerungen aus. 👋',sent_at:null});if(error)throw error},
+    const {error}=await sb.from('fokus_reminders').upsert({uid,key:'test',at,title:'Fluselo',body:'So sehen deine Erinnerungen aus. 👋',sent_at:null});if(error)throw error},
   // list: [{key, at (ms), title, body}] – ersetzt alle noch offenen Erinnerungen
   async sync(list){
     if(!uid)return;const sig=JSON.stringify(list);if(sig===lastSync)return;

@@ -24,7 +24,7 @@ function wuselPuppe(cv, D, start) {
     herz(c, w, h, b) { const x = CX * S, y = 432 * S, r = 34; c.beginPath(); c.moveTo(x, y + r); c.bezierCurveTo(x - r * 2, y - r * .3, x - r, y - r * 1.4, x, y - r * .45); c.bezierCurveTo(x + r, y - r * 1.4, x + r * 2, y - r * .3, x, y + r); c.fill(); },
     blitz(c) { const x = CX * S, y = 432 * S; c.beginPath();[[8, -48], [-30, 8], [-4, 8], [-12, 48], [30, -12], [4, -12]].forEach(p => c.lineTo(x + p[0], y + p[1])); c.fill(); },
     mond(c) { const x = CX * S, y = 432 * S; c.beginPath(); c.arc(x, y, 38, .5, 5.2); c.arc(x + 19, y - 8, 30, 4.8, .9, true); c.fill(); star(c, x + 26, y - 14, 12); },
-    wusel(c) { c.font = '800 46px "Baloo 2",system-ui,sans-serif'; c.textAlign = 'center'; c.fillText('wusel', CX * S, 446 * S); }
+    wusel(c) { c.font = '800 40px "Baloo 2",system-ui,sans-serif'; c.textAlign = 'center'; c.fillText('fluselo', CX * S, 446 * S); }
   };
   function star(c, x, y, r) { c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * .45 : r; c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } c.fill(); }
 

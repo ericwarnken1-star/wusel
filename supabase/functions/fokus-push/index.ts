@@ -1,4 +1,4 @@
-// Wusel: verschickt fällige Erinnerungen als Push-Benachrichtigung.
+// Fluselo: verschickt fällige Erinnerungen als Push-Benachrichtigung.
 // Wird jede Minute von der Datenbank (pg_cron → fokus_push_tick) aufgerufen, geschützt durch x-hook-secret.
 import webpush from "npm:web-push@3.6.7";
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -42,7 +42,7 @@ Deno.serve(async (req: Request) => {
   const gone: number[] = [];
   let ok = 0;
   await Promise.all(rems.flatMap((r) => ((subs || []) as Sub[]).filter((s) => s.uid === r.uid).map(async (s) => {
-    const payload = JSON.stringify({ title: String(r.title || "Wusel").slice(0, 120), body: String(r.body || "").slice(0, 300), url: "./", tag: r.key });
+    const payload = JSON.stringify({ title: String(r.title || "Fluselo").slice(0, 120), body: String(r.body || "").slice(0, 300), url: "./", tag: r.key });
     try { await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 1800, urgency: "high" }); ok++; }
     catch (e) {
       const code = (e as { statusCode?: number }).statusCode;

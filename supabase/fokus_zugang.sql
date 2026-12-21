@@ -237,7 +237,7 @@ create table if not exists public.fokus_intern (k text primary key, v text not n
 alter table public.fokus_intern enable row level security;
 revoke all on public.fokus_intern from anon, authenticated;
 insert into public.fokus_intern values
- ('vapid_subject','https://wusel.netlify.app'),('hook_secret',replace(gen_random_uuid()::text||gen_random_uuid()::text,'-',''))
+ ('vapid_subject','https://fluselo.netlify.app'),('hook_secret',replace(gen_random_uuid()::text||gen_random_uuid()::text,'-',''))
 on conflict (k) do nothing;
 
 create table if not exists public.fokus_push_subs (

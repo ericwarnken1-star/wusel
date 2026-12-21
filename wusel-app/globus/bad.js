@@ -1,4 +1,4 @@
-/* Wusel-Globus: Schwimmbad. Vorbild ist der Parque Aquático Júlio Delamare neben dem Maracanã, das Becken innen ist frei gestaltet. */
+/* Fluselo-Globus: Schwimmbad. Vorbild ist der Parque Aquático Júlio Delamare neben dem Maracanã, das Becken innen ist frei gestaltet. */
 import {THREE,mat,mesh} from './modelle.js';
 const {PI,sin,cos,min,random}=Math;
 const box=(w,h,d,c,x,y,z,o)=>mesh(new THREE.BoxGeometry(w,h,d),c,x,y,z,o);

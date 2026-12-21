@@ -1,4 +1,4 @@
-/* Wusel: gemalte Figuren (Mia, Ben, Robin) in der App.
+/* Fluselo: gemalte Figuren (Mia, Ben, Robin) in der App.
    Hier liegt alles, was zwischen index.html und der Zeichen-Maschine puppe/puppe.js steht:
    Aussehen zusammenstellen, Standbilder, eine lebendige Bühne, der Editor, das Zuhause, Wesenszüge und die Kamera-Mimik.
    puppe.js und die Bilder werden erst geladen, wenn eine gemalte Figur wirklich gebraucht wird. */
@@ -26,7 +26,7 @@ const START={f:{top:'tee',over:'bomber',bot:'cargo',shoes:'sneaker'},m:{top:'hoo
 const HAAR={mia:[['pony','Hoher Zopf'],['lang','Lang'],['bob','Bob'],['dutt','Dutt'],['buns','Zwei Dutts'],['pixie','Pixie'],['locken','Locken']],
  ben:[['halb','Halb hoch'],['kurz','Kurz'],['offen','Offen'],['locken','Locken']],
  robin:[['kurz','Kurz'],['bob','Bob'],['dutt','Dutt'],['locken','Locken']]};
-const MUSTER=[['streifen','Streifen',0],['karo','Karo',0],['punkte','Punkte',0],['laengs','Längsstreifen',25],['block','Blockstreifen',25],['verlauf','Farbverlauf',30],['wellen','Wellen',30],['zickzack','Zickzack',30],['sterne','Sterne',30],['blueten','Blüten',35],['batik','Batik',40],['tarn','Tarnmuster',40],['herz','Herz',25],['blitz','Blitz',25],['mond','Mond',25],['wusel','Wusel',20]];
+const MUSTER=[['streifen','Streifen',0],['karo','Karo',0],['punkte','Punkte',0],['laengs','Längsstreifen',25],['block','Blockstreifen',25],['verlauf','Farbverlauf',30],['wellen','Wellen',30],['zickzack','Zickzack',30],['sterne','Sterne',30],['blueten','Blüten',35],['batik','Batik',40],['tarn','Tarnmuster',40],['herz','Herz',25],['blitz','Blitz',25],['mond','Mond',25],['wusel','Fluselo',20]];
 const MNAME=Object.fromEntries(MUSTER.map(m=>[m[0],m[1]]));
 const BAU=[['groesse','Größe',.88,1.1,'Ganzer Körper'],['kopf','Kopf',.88,1.16],['hals','Hals',.6,1.5],['schultern','Schultern',.88,1.18],['brust','Brustkorb',.88,1.16],['taille','Taille',.84,1.28],['huefte','Hüfte',.86,1.24],
  ['armlang','Armlänge',.86,1.12,'Arme und Hände'],['armdick','Armumfang',.8,1.4],['hand','Hände',.75,1.35],

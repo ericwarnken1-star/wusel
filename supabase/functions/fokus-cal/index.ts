@@ -1,4 +1,4 @@
-// Wusel: liefert den privaten Kalender zum Abonnieren (Apple, Google, Outlook).
+// Fluselo: liefert den privaten Kalender zum Abonnieren (Apple, Google, Outlook).
 // Kalender-Apps können sich nicht anmelden, deshalb ohne JWT: Der zufällige Schlüssel im Link ist die Berechtigung.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { events, ics, type Task } from "./feed.ts";
@@ -25,5 +25,5 @@ Deno.serve(async (req: Request) => {
   const rows = (items.data || []) as { id: string; data: Task & { dayStart?: number } }[];
   const dayStart = Number(rows.find((r) => r.id === "profile")?.data?.dayStart) || 0, now = Date.now();
   const body = ics(events(rows, now, cal.tz, dayStart), now, cal.tz, cal.neutral);
-  return new Response(req.method === "HEAD" ? null : body, { headers: { "Content-Type": "text/calendar; charset=utf-8", "Content-Disposition": 'inline; filename="wusel.ics"', "Cache-Control": "private, max-age=300", "X-Robots-Tag": "noindex" } });
+  return new Response(req.method === "HEAD" ? null : body, { headers: { "Content-Type": "text/calendar; charset=utf-8", "Content-Disposition": 'inline; filename="fluselo.ics"', "Cache-Control": "private, max-age=300", "X-Robots-Tag": "noindex" } });
 });

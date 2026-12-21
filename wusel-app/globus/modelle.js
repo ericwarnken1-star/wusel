@@ -1,4 +1,4 @@
-/* Wusel-Globus: 3D-Modelle. Echte Gebäude kommen aus den Stadtdateien, hier stehen Wahrzeichen, Möbel und die einfache Figur. */
+/* Fluselo-Globus: 3D-Modelle. Echte Gebäude kommen aus den Stadtdateien, hier stehen Wahrzeichen, Möbel und die einfache Figur. */
 import * as THREE from '../vendor/three.module.min.js';
 export {THREE};
 const V=(x,y,z)=>new THREE.Vector3(x,y,z);

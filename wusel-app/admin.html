@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Wusel Verwaltung</title><meta name="robots" content="noindex"><link rel="icon" href="icon-192.png">
+<title>Fluselo Verwaltung</title><meta name="robots" content="noindex"><link rel="icon" href="icon-192.png">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f6f5fa,#121219);--card:light-dark(#fff,#1c1c26);--ink:light-dark(#17171f,#f2f2f6);--mute:light-dark(#62627a,#a2a2b8);--line:light-dark(#e3e3ec,#30303e);--acc:#e84a4a;--ok:light-dark(#178a52,#4cd08a);--warn:light-dark(#a86200,#f5b935)}
 *{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
@@ -20,9 +20,9 @@ label{display:grid;gap:4px;font-size:13px;color:var(--mute)}input,select,textare
 .msg{min-height:20px;font-size:14px}#login{max-width:380px;margin:12vh auto;padding:0 16px}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 </style><script src="config.js"></script><script src="supabase.js"></script></head><body>
-<div id="login" hidden><div class="card"><h2>Wusel Verwaltung</h2><p>Nur für Admins.</p><form id="lf" style="display:grid;gap:10px"><label>E-Mail<input id="lm" type="email" autocomplete="email" required></label><label>Passwort<input id="lp" type="password" autocomplete="current-password" required></label><button class="pri">Anmelden</button></form><div class="msg" id="lmsg" role="status"></div></div></div>
+<div id="login" hidden><div class="card"><h2>Fluselo Verwaltung</h2><p>Nur für Admins.</p><form id="lf" style="display:grid;gap:10px"><label>E-Mail<input id="lm" type="email" autocomplete="email" required></label><label>Passwort<input id="lp" type="password" autocomplete="current-password" required></label><button class="pri">Anmelden</button></form><div class="msg" id="lmsg" role="status"></div></div></div>
 <div id="app" hidden>
-<header><h1>Wusel Verwaltung</h1><nav id="tabs"></nav><a class="btn" href="./" style="text-decoration:none">Zur App</a><button id="out">Abmelden</button></header>
+<header><h1>Fluselo Verwaltung</h1><nav id="tabs"></nav><a class="btn" href="./" style="text-decoration:none">Zur App</a><button id="out">Abmelden</button></header>
 <main id="view"></main></div>
 <script>
 {
@@ -57,7 +57,7 @@ function vStart(){
    <code style="overflow-wrap:anywhere">${esc(FOKUS_CFG.url)}/functions/v1/fokus-stripe</code><p>Ereignisse: checkout.session.completed, invoice.paid, customer.subscription.deleted. 3. Das Signing Secret in Supabase als Secret WUSEL_STRIPE_WEBHOOK_SECRET speichern.</p></section>`;
 }
 function vUsers(){
-  return `<section class="card"><h2>Zugang vergeben</h2><p>Die Person muss sich vorher in Wusel registriert haben.</p><form id="grant" class="grid">
+  return `<section class="card"><h2>Zugang vergeben</h2><p>Die Person muss sich vorher in Fluselo registriert haben.</p><form id="grant" class="grid">
    <label>E-Mail<input name="email" type="email" required></label><label>Paket<select name="plan">${plans.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select></label>
    <label>Status<select name="status">${Object.entries(STAT).map(([k,l])=>`<option value="${k}" ${k==='active'?'selected':''}>${l}</option>`).join('')}</select></label>
    <label>Gültig bis (leer = unbegrenzt)<input name="until" type="date"></label><label>Notiz<input name="note"></label><button class="pri" style="align-self:end">Speichern</button></form><div class="msg" id="vmsg" role="status"></div></section>

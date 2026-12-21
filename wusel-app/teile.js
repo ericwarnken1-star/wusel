@@ -1,4 +1,4 @@
-/* Zuschaltbare Teile von Wusel. Alles hier ist aus, bis man es im Profil unter „Was Wusel zeigt“ einschaltet.
+/* Zuschaltbare Teile von Fluselo. Alles hier ist aus, bis man es im Profil unter „Was Fluselo zeigt“ einschaltet.
    Neues Extra anmelden:  wuselTeile.add({id:'welt',name:'Globus',text:'Kurz, was es ist'})   helfer:true = nur mit KI-Helfer
    Abfragen: wuselTeile.an('welt')   Umschalten: wuselTeile.setze('welt',true)   Mithören: wuselTeile.bei(()=>…)
    Gespeichert wird im Profil (index.html verbindet das mit bind). */
