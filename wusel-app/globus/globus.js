@@ -2,6 +2,7 @@
    index.html ruft open(api) auf. Alles, was in der App etwas auslöst, läuft über data-act-Knöpfe und damit über den Klick-Verteiler in index.html.
    Gebäude, Straßen und Flächen: © OpenStreetMap-Mitwirkende, Overture Maps Foundation (ODbL). Erdbild: NASA Blue Marble. */
 import {THREE,mat,mesh,LM,PROP,einfacheFigur} from './modelle.js';
+import {becken,runde} from './bad.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),{PI,sin,cos,min,max,abs,hypot,random}=Math;
 const clamp=(v,a,b)=>min(b,max(a,v)),mix=(a,b,t)=>a+(b-a)*t,step=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)};
 const damp=(a,b,k,dt)=>mix(a,b,1-Math.exp(-k*dt));
@@ -22,8 +23,9 @@ const CITY={
   a:{n:'Empire State Building',t:'Aufgaben-Büro',wall:'#e2e4ea',floor:'#6f7687',st:A=>[...A.tasks().slice(0,2).map(t=>['schreibtisch',kurz(t.title),'focus',{id:t.id}]),['tafel','Alle Aufgaben','tab',{id:'tasks'}],['sofa','Neue Aufgabe','capture']]},
   b:{n:'Macy’s',t:'Laden',wall:'#f7e6d2',floor:'#c49a6c',st:()=>[['kleidung','Kleidung','glshop',{c:'look'}],['moebel','Möbel','glshop',{c:'moebel'}],['technik','Technik','glshop',{c:'technik'}],['spielzeug','Spielzeug','glshop',{c:'spiel'}]]},
   c:{n:'Public Library',t:'Wissen',wall:'#e9dcc3',floor:'#7a5236',st:()=>[['buecher','Was die Forschung sagt','know'],['sessel','15 Minuten in Ruhe lesen','glfocus',{m:15}]]}}},
- rio:{n:'Rio',t:'Belohnungen',ll:[-22.912,-43.23],lm:'maracana',s:.0052,side:1,play:1,doors:{
-  a:{n:'Maracanã',t:'Belohnungen',wall:'#cfe9d6',floor:'#4e9c4a',st:A=>[['podest','Deine Belohnungen','tab',{id:'rewards'}],['geschenk','Neue Belohnung ausdenken','addreward'],...(A.ai()?[['tafel','Wochenrückblick','review']]:[])]}}},
+ rio:{n:'Rio',t:'Freizeit',ll:[-22.912,-43.23],lm:'maracana',s:.0052,side:1,doors:{
+  a:{n:'Maracanã',play:1,t:'Belohnungen',wall:'#cfe9d6',floor:'#4e9c4a',st:A=>[['podest','Deine Belohnungen','tab',{id:'rewards'}],['geschenk','Neue Belohnung ausdenken','addreward'],...(A.ai()?[['tafel','Wochenrückblick','review']]:[])]},
+  b:{n:'Parque Júlio Delamare',t:'Schwimmbad',wall:'#d3eef2',bad:1,st:A=>[...(A.bud()?[['sprungbrett','Reinspringen','',{gl:'sprung'}]]:[]),['liege','10 Minuten Pause','glfocus',{m:10}],...(A.bud()?[['schwimmring','Bahnen schwimmen','',{gl:'bahnen'}]]:[])]}}},
  kairo:{n:'Kairo',t:'Routinen',ll:[29.979,31.134],lm:'pyramiden',s:.0036,side:1,doors:{
   a:{n:'Cheops-Pyramide',t:'Routinen',wall:'#e8cf9f',floor:'#c9a469',st:A=>[['steine','Routine anlegen','routine'],...(A.ai()&&A.tasks().length?[['tafel','Tag planen','aiplan']]:[]),['laterne','Später-Fach ansehen','filter',{id:'later'}]]}}},
  tokio:{n:'Tokio',t:'Fokus',ll:[35.6586,139.745],lm:'tokyotower',s:.0074,side:-1,doors:{
@@ -102,7 +104,7 @@ function mount(){
   cam=new THREE.PerspectiveCamera(42,1,.1,1000);
   cv.addEventListener('webglcontextlost',e=>{e.preventDefault();A.toast('Die 3D-Ansicht macht kurz schlapp. Ich zeige dir die normale Ansicht.');A.exit()});
   root.addEventListener('click',e=>{const b=e.target.closest('[data-gl]');if(!b)return;const k=b.dataset.gl;touch();
-    if(k==='back')back();else if(k==='in')zoom(.62);else if(k==='out')zoom(1.6);else if(k==='city')enterCity(b.dataset.c);else if(k==='door')enterDoor(b.dataset.d);else if(k==='body')focusBody(b.dataset.b);else if(k==='game')startGame(b.dataset.i);else if(k==='msgx')say('')});
+    if(k==='back')back();else if(k==='in')zoom(.62);else if(k==='out')zoom(1.6);else if(k==='city')enterCity(b.dataset.c);else if(k==='door')enterDoor(b.dataset.d);else if(k==='body')focusBody(b.dataset.b);else if(k==='sprung'||k==='bahnen')badAktion(k);else if(k==='game')startGame(b.dataset.i);else if(k==='msgx')say('')});
   cv.addEventListener('pointerdown',down);cv.addEventListener('pointermove',move);['pointerup','pointercancel'].forEach(n=>cv.addEventListener(n,up));
   root.addEventListener('wheel',e=>{e.preventDefault();touch();zoom(Math.exp(clamp(e.deltaY,-120,120)*.0032))},{passive:false});
   cv.addEventListener('keydown',e=>{const k=e.key,s=.16;if(!/^(Arrow|\+|-|=)/.test(k))return;e.preventDefault();touch();
@@ -149,7 +151,7 @@ function turn(x,y){dirty=true;
 function zoom(f){
   if(busy)return;dirty=true;const now=performance.now();
   if(mode==='space'){const r=BODY[S.foc].r,lo=r*1.32;
-    if(f<1&&S.gD<=lo*1.01&&S.foc==='earth'&&now>cool){const v=at(S.lat,S.lon);let b=null,bd=.98;for(const k in CITY){if(!cityOn(k))continue;const q=at(...CITY[k].ll).dot(v);if(q>bd){bd=q;b=k}}if(b)return enterCity(b)}
+    if(f<1&&S.gD<=lo*1.01&&S.foc==='earth'&&now>cool){const v=at(S.lat,S.lon);let b=null,bd=.98;for(const k in CITY){const q=at(...CITY[k].ll).dot(v);if(q>bd){bd=q;b=k}}if(b)return enterCity(b)}
     const n=S.gD*f;if(n>4.2e5&&f>1&&S.d>3e5&&now>cool){cool=now+2500;return rundreise()}S.gD=clamp(n,lo,4.2e5)}
   else if(mode==='city'){if(f>1&&C.gD>=C.max*.99&&now>cool)return back();C.gD=clamp(C.gD*f,9,C.max)}
   else if(f>1&&now>cool)back();
@@ -163,14 +165,14 @@ function tap(x,y){
   if(mode==='space'){
     if(quiz)return quizTap(q);
     let b=null,bd=1/0;for(const k in BODY){const o=BODY[k];if(S.d>900&&k!=='sun')continue;const s=new THREE.Sphere(o.p,max(o.r,cam.position.distanceTo(o.p)*.018)),h=q.intersectSphere(s,tmp);if(h){const d=h.distanceTo(cam.position);if(d<bd){bd=d;b=k}}}
-    if(b==='earth'&&S.foc==='earth'&&S.d<9){const h=q.intersectSphere(new THREE.Sphere(V(),1),tmp);if(!h)return;h.normalize();let c=null,cd=.9945;for(const k in CITY){if(!cityOn(k))continue;const v=at(...CITY[k].ll).dot(h);if(v>cd){cd=v;c=k}}
+    if(b==='earth'&&S.foc==='earth'&&S.d<9){const h=q.intersectSphere(new THREE.Sphere(V(),1),tmp);if(!h)return;h.normalize();let c=null,cd=.9945;for(const k in CITY){const v=at(...CITY[k].ll).dot(h);if(v>cd){cd=v;c=k}}
       if(c)return enterCity(c);if(fig.o)walkGlobe(h.clone());return}
     if(b)focusBody(b);
   }else if(mode==='city'){
-    let c=null,cd=1/0;for(const k in C.box){const h=q.intersectBox(C.box[k],tmp);if(h){const d=h.distanceTo(cam.position);if(d<cd){cd=d;c=k}}}
+    let c=null,cd=1/0;for(const k in C.box){if(!doorOn(C.id,k))continue;const h=q.intersectBox(C.box[k],tmp);if(h){const d=h.distanceTo(cam.position);if(d<cd){cd=d;c=k}}}
     const g=q.intersectPlane(new THREE.Plane(V(0,1,0),0),tmp2);if(c)return enterDoor(c);
     if(g&&hypot(g.x,g.z)<C.R){C.gT.set(g.x,0,g.z);if(fig.o)walkCity(g.x,g.z)}
-  }else{const g=q.intersectPlane(new THREE.Plane(V(0,1,0),0),tmp2);if(g&&fig.o)walkRoom(clamp(g.x,-Z.w/2+.5,Z.w/2-.5),clamp(g.z,-2.4,2.6))}
+  }else{const g=q.intersectPlane(new THREE.Plane(V(0,1,0),0),tmp2);if(g&&fig.o)walkRoom(clamp(g.x,-Z.w/2+.4,Z.w/2-.4),clamp(g.z,-2.4,Z.bad?3.4:2.6))}
 }
 
 /* ---------- Weltall ---------- */
@@ -205,7 +207,7 @@ function buildSpace(){
   const atm=new THREE.Mesh(new THREE.SphereGeometry(1.09,64,48),new THREE.ShaderMaterial({transparent:true,side:THREE.BackSide,depthWrite:false,blending:THREE.AdditiveBlending,vertexShader:'varying vec3 n;varying vec3 p;void main(){n=normalize(normalMatrix*normal);vec4 q=modelViewMatrix*vec4(position,1.);p=normalize(q.xyz);gl_Position=projectionMatrix*q;}',fragmentShader:'varying vec3 n;varying vec3 p;void main(){float a=pow(clamp(dot(n,p),0.,1.),2.6)*2.4;gl_FragColor=vec4(.36,.62,1.,1.)*a;}'}));s.add(atm);
   for(const k in CITY){const c=CITY[k],m=LM[c.lm]();m.traverse(o=>{o.castShadow=o.receiveShadow=false});const h=new THREE.Group(),p=at(...c.ll);h.position.copy(p);h.quaternion.setFromUnitVectors(V(0,1,0),p);m.scale.multiplyScalar(c.s);h.add(m);
     const pl=mesh(new THREE.CylinderGeometry(.042,.046,.005,28),'#f5b300',0,.001,0);pl.castShadow=false;h.add(pl);s.add(h);c.g=h;
-    addLabel(S.labels,'',`${esc(c.n)}<small>${esc(c.t)}</small>`,at(...c.ll,1.03),{side:c.side,data:{gl:'city',c:k},aria:`${c.n}: ${c.t}. Reingehen`,show:()=>S.foc==='earth'&&S.d<7&&cityOn(k)&&!quiz&&front(c.ll,.3)})}
+    addLabel(S.labels,'',`${esc(c.n)}<small>${esc(c.t)}</small>`,at(...c.ll,1.03),{side:c.side,data:{gl:'city',c:k},aria:`${c.n}: ${c.t}. Reingehen`,show:()=>S.foc==='earth'&&S.d<7&&!quiz&&front(c.ll,.3)})}
   /* Sonnensystem */
   sSol=new THREE.Group();s.add(sSol);
   const ph=k=>new THREE.MeshLambertMaterial({map:planetTex(k)});
@@ -239,7 +241,7 @@ function buildSpace(){
   const far=(n,p,a,b)=>addLabel(S.labels,'pl',n,p,{div:1,show:()=>S.d>a&&S.d<b});
   far('Unser Sonnensystem',sunP,1500,26000);far('Milchstraße',V(galC.x,900,galC.z),7000,1.6e5);far('Andromeda',S.androm,30000,3e5);
 }
-const cityOn=k=>!(CITY[k].play&&A.playOff());
+const doorOn=(c,d)=>!(CITY[c].doors[d].play&&A.playOff());
 const front=(ll,m)=>{const p=at(...ll);tmp2.copy(cam.position).sub(S.tgt).normalize();return p.dot(tmp2)>max(m,1/max(1.05,S.d))};
 const behind=p=>{ // liegt hinter der Erde
   if(S.d>60||p.lengthSq()<.5)return false;const q=tmp.copy(p).sub(cam.position),l=q.length();q.normalize();const t=-cam.position.dot(q);return t>0&&t<l&&tmp2.copy(cam.position).addScaledVector(q,t).length()<1};
@@ -267,13 +269,14 @@ function stepSpace(dt,q){
   const u=step(14000,60000,S.d);sUni.visible=u>0;S.uniM.forEach(m=>{m.opacity=u*.9});
   const z=S.foc!=='earth'&&S.d<45?S.foc:S.d<3.2?'erde':S.d<14?'nah':S.d<1300?'sol':S.d<30000?'gal':'uni';
   if(z!==zone){zone=z;const T={erde:['Dein Globus','Tipp auf eine Stadt'],nah:['Erde und Mond','Weiter raus geht immer'],sol:['Sonnensystem','Tipp auf einen Planeten'],gal:['Milchstraße','Irgendwo da drin sind wir'],uni:['Das Universum','Ganz schön viel Platz']}[z]||[z==='sun'?'Sonne':z==='moon'?'Mond':PL[z][4],''];title(T[0],T[1],z==='erde'?'Normale Ansicht':'Zur Erde');if(z!=='erde'&&z!=='nah'&&S.foc==='earth')say('')}
-  if(CITY.berlin.g)for(const k in CITY)CITY[k].g.visible=cityOn(k)&&S.d<20;
+  if(CITY.berlin.g)for(const k in CITY)CITY[k].g.visible=S.d<20;
   if(fig.o)figGlobe(dt);games(dt);
 }
 
 /* ---------- Begleiter ---------- */
 async function loadFig(){
-  const b=A.bud(),sig=b?JSON.stringify([b.look,b.wear,b.cols,b.who]):'';if(sig===fig.sig)return;fig.sig=sig;
+  let b=A.bud();if(b&&mode==='room'&&Z.bad){const w=b.wear||{},t=/^bade(?!mantel)/;b={...b,wear:{...w,top:t.test(w.top)?w.top:'badeshirt',bot:t.test(w.bot)?w.bot:'badeshorts',shoes:'',head:'',neck:''},cols:{...b.cols,...(t.test(w.bot)?{}:{bot:'#f5b935'})}}}
+  const sig=b?JSON.stringify([b.look,b.wear,b.cols,b.who]):'';if(sig===fig.sig)return;fig.sig=sig;
   if(fig.o)fig.o.object.removeFromParent();fig.o=null;if(!b)return;
   let o=null;
   try{if(!window.wuselFigur3D&&window.wuselFigurLaden)await window.wuselFigurLaden();if(window.wuselFigur3D)o=await window.wuselFigur3D(THREE,b)}catch{o=null}
@@ -282,7 +285,7 @@ async function loadFig(){
 }
 const figL=[];
 function putFig(){
-  if(!fig.o)return;fig.bub='';fig.path=null;fig.state='idle';const o=fig.o.object;
+  if(!fig.o)return;fig.bub='';fig.path=null;fig.ziel='';fig.spr=null;fig.y=0;fig.state='idle';const o=fig.o.object;
   if(!figL.length){addLabel(figL,'nm','',()=>fig.head,{div:1,free:1,up:4,show:()=>figVis()&&!fig.bub&&mode!=='space'});addLabel(figL,'bb','',()=>fig.head,{data:{act:'buddy'},up:6,keep:1,show:()=>figVis()&&!!fig.bub})}
   figL[0].e.textContent=A.bud().name;figL[0].w=0;
   if(mode==='space'){if(!fig.shell){fig.shell=new THREE.Group()}S.scene.add(fig.shell);fig.shell.add(o);o.position.set(0,0,0);o.rotation.set(0,0,0);o.scale.setScalar(1);if(!fig.g)fig.g=at(46,20)}
@@ -297,7 +300,7 @@ function walkGlobe(p){fig.path=p.normalize();fig.wait=0}
 function figGlobe(dt){
   const o=fig.o.object,g=fig.g;
   if(!fig.path){fig.wait-=dt;if(fig.wait<=0&&!still()&&!quiz){ // bummelt zur nächsten Stadt in der Nähe
-    const ks=Object.keys(CITY).filter(k=>cityOn(k)&&at(...CITY[k].ll).dot(g)<.985);const c=tmp.copy(cam.position).normalize();ks.sort((a,b)=>at(...CITY[b].ll).dot(c)-at(...CITY[a].ll).dot(c));
+    const ks=Object.keys(CITY).filter(k=>at(...CITY[k].ll).dot(g)<.985);const c=tmp.copy(cam.position).normalize();ks.sort((a,b)=>at(...CITY[b].ll).dot(c)-at(...CITY[a].ll).dot(c));
     const k=ks[random()*min(3,ks.length)|0],q=at(...CITY[k].ll),e=V(0,1,0).cross(q).normalize();fig.path=q.addScaledVector(e,.07*(random()<.5?-1:1)).normalize()}}
   let walking=false;
   if(fig.path){const an=g.angleTo(fig.path);if(an<.004){fig.path=null;fig.wait=5+random()*7;fig.wave=2}
@@ -313,20 +316,37 @@ function figGlobe(dt){
   fig.state=fig.wave>0?'wave':walking&&!wasser?'walk':'idle';
 }
 function walkCity(x,z,fast){const p=route(C.graph,fig.pos.x,fig.pos.z,x,z);if(p){fig.path=p;fig.fast=!!fast;fig.wait=0}}
-function walkRoom(x,z){fig.path=[[x,z]];fig.fast=false}
+function walkRoom(x,z){if(fig.spr)return;fig.path=[[x,z]];fig.fast=false;fig.ziel=''}
+/* Schwimmbad: vom Brett springen und Bahnen ziehen */
+function badAktion(a){
+  const B=Z.bad;if(!B||!fig.o||fig.spr)return;say('');fig.wave=0;
+  if(a==='bahnen'){if(still()){fig.pos.set(0,0,.6);B.platsch(0,.6,.6);return say('Ein paar ruhige Bahnen, ganz ohne Eile.',3500)}fig.path=runde(B,2);fig.ziel='bahnen'}
+  else if(still()){fig.pos.set(Z.brett[0],0,.6);say('Platsch!',2500)}
+  else{fig.path=[...(B.drin(fig.pos.x,fig.pos.z)?[[Z.brett[0]+.75,B.z0+.4]]:[]),[Z.brett[0]+.75,Z.brett[1]-.2],[Z.brett[0],Z.brett[1]-.62]];fig.ziel='sprung'}
+}
+function sprung(dt){ // Leiter hoch, nach vorn, Bogen ins Wasser
+  const q=fig.spr,[x,z]=Z.brett,B=Z.bad,h=1.13*Z.bs;q.t+=dt;const t=q.t;fig.yaw=0;
+  if(t<.8){fig.pos.set(x,0,z-.62*Z.bs);fig.y=h*t/.8;return 'walk'}
+  if(t<1.5){fig.y=h;fig.pos.z=mix(z-.62*Z.bs,z+1.05*Z.bs,(t-.8)/.7);return 'walk'}
+  if(t<1.9){fig.y=h;return 'wave'}
+  const f=min(1,(t-1.9)/.75),e=B.y-.62*fig.sc;fig.pos.z=mix(z+1.05*Z.bs,z+2.6*Z.bs,f);fig.y=mix(h,e,f)+sin(f*PI)*.75;
+  if(f===1){fig.spr=null;B.platsch(fig.pos.x,fig.pos.z,1.5);fig.wait=5;fig.wave=1.6;say(['Platsch!','Das war schön.','Noch mal?'][random()*3|0],2500)}return 'cheer'}
 function figFloor(dt){
-  const o=fig.o.object,room=mode==='room';let walking=false;
+  const o=fig.o.object,room=mode==='room',B=room?Z.bad:null;let walking=false,nass=!!B&&B.drin(fig.pos.x,fig.pos.z);
+  if(B&&!still()&&nass&&!fig.path&&!fig.spr){fig.wait-=dt;if(fig.wait<=0){const p=runde(B,1),i=random()*p.length|0;fig.path=p.slice(i,i+10);fig.wait=5+random()*6}}
   if(!fig.path&&!room&&!still()){fig.wait-=dt;if(fig.wait<=0){const n=C.graph.n;let b=null;for(let i=0;i<12;i++){const c=n[random()*n.length|0],d=hypot(c[0]-fig.pos.x,c[1]-fig.pos.z);if(d>4&&d<16){b=c;break}}if(b)walkCity(b[0],b[1]);fig.wait=3+random()*5}}
   if(fig.path&&fig.path.length){
     if(still()){const e=fig.path[fig.path.length-1];fig.pos.set(e[0],0,e[1]);fig.path=null}
-    else{walking=true;let s=dt*(room?2.4:fig.fast?14:clamp(fig.sc*1.5,1.3,3.4));
+    else{walking=true;let s=dt*(nass?1.5:room?2.4:fig.fast?14:clamp(fig.sc*1.5,1.3,3.4));
       while(s>0&&fig.path.length){const [x,z]=fig.path[0],dx=x-fig.pos.x,dz=z-fig.pos.z,l=hypot(dx,dz);if(l<=s){fig.pos.set(x,0,z);fig.path.shift();s-=l}else{fig.pos.x+=dx/l*s;fig.pos.z+=dz/l*s;s=0;fig.yaw=Math.atan2(dx,dz)}}
-      if(!fig.path.length){fig.path=null;fig.wait=4+random()*6}}}
-  if(!walking)fig.yaw=Math.atan2(cam.position.x-fig.pos.x,cam.position.z-fig.pos.z);
+      if(!fig.path.length){fig.path=null;fig.wait=4+random()*6;if(fig.ziel==='sprung')fig.spr={t:0};else if(fig.ziel==='bahnen'){fig.wave=2;say('Zwei Runden geschwommen. Tut gut, oder?',3500)}fig.ziel=''}}}
+  const sz=fig.spr?sprung(dt):'';if(!walking&&!sz)fig.yaw=Math.atan2(cam.position.x-fig.pos.x,cam.position.z-fig.pos.z);
   fig.sc=room?(Z.hoch?1.4:1.6):clamp(cam.position.distanceTo(fig.pos)*.036,.55,3.2);
   let d=((fig.yaw||0)-o.rotation.y)%(PI*2);if(d>PI)d-=PI*2;if(d<-PI)d+=PI*2;o.rotation.y+=still()?d:d*min(1,dt*9);
-  o.position.copy(fig.pos);o.scale.setScalar(fig.sc);fig.head.copy(fig.pos).setY(fig.sc*1.06);
-  fig.state=fig.wave>0?'wave':walking?'walk':'idle';
+  if(B&&!sz){const n=B.drin(fig.pos.x,fig.pos.z);if(n!==nass)B.platsch(fig.pos.x,fig.pos.z,.8);else if(n&&walking&&(fig.spur=(fig.spur||0)-dt)<0){fig.spur=.45;B.platsch(fig.pos.x,fig.pos.z,.35)}nass=n;
+    const y=nass?B.y+B.welle(fig.pos.x,fig.pos.z)-(walking?.2:.6)*fig.sc:0;fig.y=still()?y:damp(fig.y,y,9,dt)}else if(!B)fig.y=0;
+  o.position.copy(fig.pos).setY(fig.y);o.scale.setScalar(fig.sc);fig.head.copy(o.position);fig.head.y+=fig.sc*(nass&&walking?.55:1.06);
+  fig.state=sz||(nass&&walking?'swim':fig.wave>0?'wave':walking?'walk':'idle');
 }
 
 /* ---------- Stadt ---------- */
@@ -408,14 +428,14 @@ async function getCity(id){
 const free=s=>s.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.isMesh&&o.material&&![...o.material.map?[o.material.map]:[]].length&&o.material.vertexColors)o.material.dispose();if(o.isDirectionalLight&&o.shadow.map)o.shadow.map.dispose()});
 async function enterCity(id,door){
   if(busy)return;busy=true;endQuiz();say('');fig.bub='';const c=CITY[id];
-  if(mode==='room')leaveRoomNow();
+  if(mode==='room'){leaveRoomNow();await loadFig()}
   if(mode==='space'){S.foc='earth';let l=c.ll[1];while(l-S.gLon>180)l-=360;while(l-S.gLon<-180)l+=360;S.gLon=l;S.gLat=clamp(c.ll[0]-4,-80,80);S.gD=1.4}
   const load=getCity(id).catch(()=>null);await wait(still()?0:620);fade(true);const [o]=await Promise.all([load,wait(still()?40:300)]);
   if(!on){busy=false;return}
   if(!o){busy=false;fade(false);S.gD=2.6;A.toast('Die Stadt lädt gerade nicht. Mit Internet klappt es gleich wieder.');return}
   clearLabels(C.labels);S.labels.forEach(l=>{l.e.hidden=true});gameL.forEach(l=>{l.e.hidden=true});
   mode='city';C.id=id;C.scene=o.s;C.data=o.D;C.graph=o.s.userData.graph;C.box=o.s.userData.box;C.R=o.D.r/10;C.max=C.R*(W<H?3.1:2.3);R.shadowMap.needsUpdate=true;
-  const ds=o.s.userData.doors;let mx=0,mz=0;ds.forEach(d=>{mx+=d[1]/ds.length;mz+=d[2]/ds.length});C.gT.set(mx*.7,2,mz*.7);C.tgt.copy(C.gT);
+  const ds=o.s.userData.doors.filter(q=>doorOn(id,q[0]));let mx=0,mz=0;ds.forEach(d=>{mx+=d[1]/ds.length;mz+=d[2]/ds.length});C.gT.set(mx*.7,2,mz*.7);C.tgt.copy(C.gT);
   C.az=-.5;C.gAz=.45;C.el=1.2;C.gEl=.52;C.d=C.max;C.gD=C.R*(W<H?1.75:1.35);if(still()){C.az=C.gAz;C.el=C.gEl;C.d=C.gD}
   ds.forEach(([k,x,z,h])=>{const q=c.doors[k];addLabel(C.labels,'',`${esc(q.n)}<small>${esc(q.t)}</small>`,V(x,min(h+1.2,h>20?13:99),z),{keep:1,up:6,data:{gl:'door',d:k},aria:`${q.n}: ${q.t}. Reingehen`})});
   title(c.n,'Tipp auf ein Gebäude','Zum Globus');
@@ -433,42 +453,43 @@ function stepCity(dt,q){
 
 /* ---------- Räume ---------- */
 async function enterDoor(k){
-  if(busy||mode!=='city')return;busy=true;const d=CITY[C.id].doors[k],b=C.box[k],cx=(b.min.x+b.max.x)/2,cz=(b.min.z+b.max.z)/2,h=b.max.y,back0=[C.gD,C.gEl];
+  if(busy||mode!=='city'||!doorOn(C.id,k))return;busy=true;const d=CITY[C.id].doors[k],b=C.box[k],cx=(b.min.x+b.max.x)/2,cz=(b.min.z+b.max.z)/2,h=b.max.y,back0=[C.gD,C.gEl];
   C.gT.set(cx,min(h*.35,6),cz);C.gD=max(7,(b.max.x-b.min.x)*1.1,min(h*.9,16));C.gEl=.3;if(fig.o){const p=route(C.graph,cx,cz,cx,cz);if(p){fig.pos.set(p[0][0]+1.5,0,p[0][1]+1.5);fig.wave=1.2;fig.path=null}}
   await wait(still()?0:780);fade(true);await wait(still()?40:290);if(!on||mode!=='city'){busy=false;return}
-  C.back=back0;C.labels.forEach(l=>{l.e.hidden=true});mode='room';Z.door=k;buildRoom(d,cx,cz,h);
+  C.back=back0;C.labels.forEach(l=>{l.e.hidden=true});mode='room';Z.door=k;buildRoom(d,cx,cz,h);if(d.bad)await loadFig();
   title(d.n,d.t,'Raus nach '+CITY[C.id].n);cool=performance.now()+1200;fade(false);busy=false;touch();
-  if(fig.o){fig.pos.set(Z.w*.1,0,2.3);putFig();fig.o.object.rotation.y=PI;walkRoom(Z.hoch?0:Z.n%2?1.35:0,Z.hoch?1.9:1.4);const L=A.roomLine(C.id+k);if(L)setTimeout(()=>{if(mode==='room'&&Z.door===k){fig.wave=2.2;say(`${esc(A.bud().name)}: ${esc(L)}`,5000)}},1000)}
+  if(fig.o){fig.pos.set(Z.w*.1,0,Z.bad?3.5:2.3);putFig();fig.o.object.rotation.y=PI;if(Z.bad)walkRoom(0,1);else walkRoom(Z.hoch?0:Z.n%2?1.35:0,Z.hoch?1.9:1.4);const L=A.roomLine(C.id+k);if(L)setTimeout(()=>{if(mode==='room'&&Z.door===k){fig.wave=2.2;say(`${esc(A.bud().name)}: ${esc(L)}`,5000)}},1000)}
 }
 function outlook(cx,cz,h){ // Blick aus dem Fenster: echtes Bild der Stadt draußen
   const c=new THREE.PerspectiveCamera(58,2.6,.2,C.R*5),t=new THREE.WebGLRenderTarget(832,320,{samples:4,colorSpace:THREE.SRGBColorSpace}),y=C.id==='rio'?9:clamp(h*.62,1.6,21),v=V(-cx,0,-cz);if(v.length()<4)v.set(1,0,.35);v.normalize();const w=(C.box[Z.door].max.x-C.box[Z.door].min.x)*.75;
   c.position.set(cx+v.x*w,y,cz+v.z*w);c.lookAt(cx+v.x*40,y*.45,cz+v.z*40);const f=fig.o&&fig.o.object;if(f)f.visible=false;R.setRenderTarget(t);R.render(C.scene,c);R.setRenderTarget(null);if(f)f.visible=true;return t}
 function buildRoom(d,cx,cz,h){
-  clearLabels(Z.labels);if(Z.scene)free(Z.scene);if(Z.rt)Z.rt.dispose();
+  clearLabels(Z.labels);if(Z.scene)free(Z.scene);if(Z.rt)Z.rt.dispose();if(Z.bad)Z.bad.weg();Z.bad=null;
   const s=Z.scene=new THREE.Scene(),hoch=W<H*.95,w=Z.w=hoch?5:9.4,st=d.st(A).slice(0,4);s.background=new THREE.Color(night()?'#1b2036':'#cfe0ee');Z.az=.18;Z.gAz=0;Z.hoch=hoch;Z.n=st.length;
   s.add(new THREE.HemisphereLight('#ffffff','#a89a88',2));const L=new THREE.DirectionalLight('#fff0d8',1.7);L.position.set(-4,7,6);L.castShadow=true;L.shadow.mapSize.set(1024,1024);Object.assign(L.shadow.camera,{left:-7,right:7,top:7,bottom:-7,near:1,far:22});L.shadow.bias=-.0008;L.shadow.normalBias=.03;s.add(L);
   const nb=(m)=>{m.castShadow=false;s.add(m);return m},H0=7.5,zb=-3;
-  nb(mesh(new THREE.BoxGeometry(w,.2,16),d.floor,0,-.1,5));for(let i=1;i<18;i++)nb(mesh(new THREE.BoxGeometry(w,.004,.02),new THREE.Color(d.floor).multiplyScalar(.82).getStyle(),0,.002,-3+i*.82));
+  if(d.bad)Z.bad=becken(s,w,hoch);else{nb(mesh(new THREE.BoxGeometry(w,.2,16),d.floor,0,-.1,5));for(let i=1;i<18;i++)nb(mesh(new THREE.BoxGeometry(w,.004,.02),new THREE.Color(d.floor).multiplyScalar(.82).getStyle(),0,.002,-3+i*.82))}
   nb(mesh(new THREE.BoxGeometry(w,H0,.15),d.wall,0,H0/2,zb-.07));[-1,1].forEach(q=>nb(mesh(new THREE.BoxGeometry(.15,H0,16),new THREE.Color(d.wall).multiplyScalar(.93).getStyle(),q*(w/2+.07),H0/2,5)));nb(mesh(new THREE.BoxGeometry(w,.16,.06),'#fff',0,.08,zb+.03));
   Z.rt=outlook(cx,cz,h);const ww=min(w-.8,6.4),wh=ww/2.6;nb(mesh(new THREE.BoxGeometry(ww+.2,wh+.2,.08),'#fff',0,3.28-wh/2,zb+.02));
   const wi=new THREE.Mesh(new THREE.PlaneGeometry(ww,wh),new THREE.MeshBasicMaterial({map:Z.rt.texture}));wi.position.set(0,3.28-wh/2,zb+.07);s.add(wi);[-1,0,1].forEach(q=>nb(mesh(new THREE.BoxGeometry(.05,wh,.04),'#fff',q*ww/4,3.28-wh/2,zb+.09)));
-  const rug=mesh(new THREE.CylinderGeometry(1.5,1.5,.02,48),'#ffffff',0,.012,1.1,{transparent:true,opacity:.35});rug.scale.x=hoch?1.1:1.8;rug.castShadow=false;s.add(rug);
+  const rug=mesh(new THREE.CylinderGeometry(1.5,1.5,.02,48),'#ffffff',0,.012,1.1,{transparent:true,opacity:.35});rug.scale.x=hoch?1.1:1.8;rug.castShadow=false;if(!d.bad)s.add(rug);
   const n=st.length,P=hoch?(n===1?[[0,-1.6]]:n===2?[[-1.15,-1.9],[1.15,-1.9]]:n===3?[[-1.2,-2.1],[1.2,-2.1],[-1.2,.35]]:[[-1.2,-2.1],[1.2,-2.1],[-1.2,.45],[1.25,.45]]):st.map((_,i)=>[(i-(n-1)/2)*(n>3?2.25:2.7),-1.75+abs(i-(n-1)/2)*.35]);
-  st.forEach(([p,t,act,data,arg],i)=>{const o=PROP[p](arg);o.position.set(P[i][0],0,P[i][1]);o.rotation.y=-P[i][0]*.09;const k=hoch?.86:1;o.scale.multiplyScalar(k);s.add(o);const y=new THREE.Box3().setFromObject(o).max.y;
-    addLabel(Z.labels,'st',esc(t),V(P[i][0],hoch?min(y,1.7):min(y,2.1),P[i][1]),{keep:1,up:4,data:{act,...data}})});
-  if(!hoch)[[-w/2+.6,-2.4],[w/2-.6,-2.4]].forEach(([x,z])=>{const q=PROP.pflanze();q.scale.setScalar(1.25);q.position.set(x,0,z);s.add(q)});
+  if(d.bad){const x=hoch?1.45:3.1;Z.bs=hoch?.86:1;Z.brett=[-x,-2.2];P.length=0;st.forEach(q=>P.push(q[0]==='sprungbrett'?Z.brett:q[0]==='liege'?[x,-2.3]:[x*.75,hoch?.2:1.2]))}
+  st.forEach(([p,t,act,data,arg],i)=>{const o=PROP[p](arg);o.position.set(P[i][0],0,P[i][1]);o.rotation.y=-P[i][0]*.09;const k=hoch?.86:1;o.scale.multiplyScalar(k);s.add(o);if(p==='schwimmring')Z.bad.treib.push([o,P[i][0],P[i][1]]);if(p==='sprungbrett')o.rotation.y=0;const y=new THREE.Box3().setFromObject(o).max.y;
+    addLabel(Z.labels,'st',esc(t),V(P[i][0],hoch?min(y,1.7):min(y,2.1),P[i][1]),{keep:1,up:4,show:()=>!fig.spr,data:act?{act,...data}:data})});
+  if(!hoch&&!d.bad)[[-w/2+.6,-2.4],[w/2-.6,-2.4]].forEach(([x,z])=>{const q=PROP.pflanze();q.scale.setScalar(1.25);q.position.set(x,0,z);s.add(q)});
   R.shadowMap.needsUpdate=true;
 }
 function stepRoom(dt,q){
   Z.az=q?Z.gAz:damp(Z.az,Z.gAz,5,dt);const d=Z.hoch?clamp(7.4/Math.sqrt(W/H/.5),6.6,9.4)+1.2:clamp(9.2*1.75/(W/H),8.2,12.5),t=V(0,Z.hoch?1.35:1.25,-.5);
-  cam.up.set(0,1,0);cam.position.set(sin(Z.az)*d,Z.hoch?3.6:2.7,cos(Z.az)*d-.3);cam.near=.1;cam.far=60;cam.fov=Z.hoch?46:36;cam.updateProjectionMatrix();cam.lookAt(t);if(fig.o)figFloor(dt)}
+  cam.up.set(0,1,0);cam.position.set(sin(Z.az)*d,Z.hoch?3.6:2.7,cos(Z.az)*d-.3);cam.near=.1;cam.far=60;cam.fov=Z.hoch?46:36;cam.updateProjectionMatrix();cam.lookAt(t);if(fig.o)figFloor(dt);if(Z.bad)Z.bad.schritt(q?0:dt)}
 function leaveRoomNow(){clearLabels(Z.labels);mode='city'}
 async function back(){
   if(busy)return;say('');
   if(quiz)return endQuiz(true);
   if(mode==='space'){if(S.foc!=='earth'||S.d>3.3||S.gD>3.3){S.foc='earth';S.gD=2.9;return}return A.exit()}
   busy=true;fade(true);await wait(still()?40:290);
-  if(mode==='room'){leaveRoomNow();[C.gD,C.gEl]=C.back;const c=CITY[C.id];C.d=10;R.shadowMap.needsUpdate=true;title(c.n,'Tipp auf ein Gebäude','Zum Globus');
+  if(mode==='room'){leaveRoomNow();[C.gD,C.gEl]=C.back;const c=CITY[C.id];C.d=10;R.shadowMap.needsUpdate=true;title(c.n,'Tipp auf ein Gebäude','Zum Globus');await loadFig();
     if(fig.o){const b=C.box[Z.door],p=route(C.graph,b.max.x,b.max.z,b.max.x,b.max.z)[0];fig.pos.set(p[0],0,p[1]);putFig()}}
   else{clearLabels(C.labels);mode='space';const c=CITY[C.id];S.lon=S.gLon=c.ll[1];S.lat=S.gLat=c.ll[0]-4;S.d=1.45;S.gD=2.7;S.foc='earth';zone='';fig.g=at(c.ll[0]-4,c.ll[1]+4);putFig()}
   cool=performance.now()+1100;fade(false);busy=false;touch();
@@ -523,7 +544,7 @@ export function close(){on=false;cancelAnimationFrame(raf);endQuiz();say('');if(
 export function refresh(){if(!on)return;loadFig();dirty=true;touch();if(mode==='room'){const d=CITY[C.id].doors[Z.door],sig=JSON.stringify(d.st(A));if(Z.sig&&Z.sig!==sig){const b=C.box[Z.door];buildRoom(d,(b.min.x+b.max.x)/2,(b.min.z+b.max.z)/2,b.max.y);if(fig.o)Z.scene.add(fig.o.object)}Z.sig=sig}else Z.sig=''}
 export const go=(c,d)=>{if(mode==='space'){S.foc='earth'}if(mode==='city'&&C.id===c&&d)return enterDoor(d);enterCity(c,d)};
 export const goBack=()=>back();
-export const places=()=>Object.entries(CITY).filter(([k])=>cityOn(k)).map(([k,c])=>({k,n:c.n,t:c.t,doors:Object.entries(c.doors).map(([d,x])=>({d,n:x.n,t:x.t}))}));
+export const places=()=>Object.entries(CITY).map(([k,c])=>({k,n:c.n,t:c.t,doors:Object.entries(c.doors).filter(([d])=>doorOn(k,d)).map(([d,x])=>({d,n:x.n,t:x.t}))}));
 export {startQuiz,bubble};
 /* nur zum Testen */
 export const _t={S,C,Z,fig,frame,get mode(){return mode},get busy(){return busy},stop(){cancelAnimationFrame(raf)},get gList(){return gList},R,cam};
