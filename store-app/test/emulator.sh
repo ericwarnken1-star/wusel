@@ -12,6 +12,8 @@ while [ $n -lt 12 ]; do
   n=$((n+1)); sleep 10
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb shell cat /sdcard/ui.xml > fotos/ui.xml
   grep -q "Anmelden" fotos/ui.xml 2>/dev/null && { da=1; break; }
+  # Hing der Startbildschirm schon vor der Einstellung oben, steht sein Hinweis noch da: Startbildschirm beenden, das Fenster geht mit weg.
+  grep -q "Pixel Launcher" fotos/ui.xml 2>/dev/null && { echo "Startbildschirm hängt, wird beendet"; adb shell am force-stop com.google.android.apps.nexuslauncher; adb shell am start -n de.fluselo.app/.MainActivity; }
 done
 adb exec-out screencap -p > fotos/start.png
 adb logcat -d > fotos/protokoll.txt
