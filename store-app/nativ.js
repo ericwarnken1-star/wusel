@@ -1,0 +1,126 @@
+/* Fluselo als Handy-App (Capacitor): ersetzt das, was im eingebauten Browser fehlt.
+   Wird nur in die App gepackt (siehe bauen.mjs), nicht in die Webseite.
+   shim.js und index.html fragen window.FLUSELO_NATIV ab. */
+(function(){
+const Cap=window.Capacitor;if(!Cap||!Cap.isNativePlatform())return;
+const P=n=>Cap.registerPlugin(n);
+const Notif=P('LocalNotifications'),Share=P('Share'),Files=P('Filesystem'),Web=P('Browser'),App=P('App'),Cal=P('CapacitorCalendar'),Sr=P('SpeechRecognition'),Tts=P('TextToSpeech'),Hap=P('Haptics');
+const ios=Cap.getPlatform()==='ios',WEB='https://fluselo.netlify.app/';
+
+/* ---- Erinnerungen: liegen nur auf dem Gerät, kein Push-Server ---- */
+const ON='fluselo.nativ.push',KANAL='erinnerungen';
+const on=()=>{try{return localStorage.getItem(ON)==='1'}catch{return false}};
+const setOn=v=>{try{v?localStorage.setItem(ON,'1'):localStorage.removeItem(ON)}catch{}};
+// Feste Zahl je Erinnerung, damit dieselbe Aufgabe dieselbe Meldung überschreibt
+const nid=s=>{let h=7;for(const c of s)h=(h*31+c.charCodeAt(0))|0;return Math.abs(h%2000000000)+1};
+const TEST=2000000002;
+let last='',chain=Promise.resolve();
+const seq=f=>chain=chain.then(f,f);
+async function leeren(alles){const {notifications:n}=await Notif.getPending();const weg=n.filter(x=>alles||x.id!==TEST).map(x=>({id:x.id}));if(weg.length)await Notif.cancel({notifications:weg})}
+const note=(id,x)=>({id,title:x.title,body:x.body,channelId:KANAL,schedule:{at:new Date(x.at),allowWhileIdle:true}});
+const push={
+  support:()=>'ok',
+  async state(){const {display}=await Notif.checkPermissions();return display==='denied'?'denied':display==='granted'&&on()?'on':'off'},
+  async enable(){const {display}=await Notif.requestPermissions();if(display!=='granted')throw {code:'denied'};
+    if(!ios)await Notif.createChannel({id:KANAL,name:'Erinnerungen',description:'Kurz vor Aufgaben mit Uhrzeit',importance:4,visibility:0});
+    last='';setOn(true);return true},
+  disable(){setOn(false);last='';return seq(()=>leeren(true))},
+  test(){return Notif.schedule({notifications:[note(TEST,{title:'Fluselo',body:'So sehen deine Erinnerungen aus. 👋',at:Date.now()+60e3})]})},
+  // iPhones merken sich höchstens 64 Meldungen, die nächsten zuerst
+  sync(list){return seq(async()=>{if(!on())return;const sig=JSON.stringify(list);if(sig===last)return;
+    const n=list.filter(x=>x.at>Date.now()).sort((a,b)=>a.at-b.at).slice(0,60).map(x=>note(nid(x.key),x));
+    await leeren(false);if(n.length)await Notif.schedule({notifications:n});last=sig})}
+};
+
+/* ---- Einsprechen ---- */
+function dict(){
+  let state='idle',text='',ab=null;const L={final:new Set(),partial:new Set(),state:new Set()};
+  const emit=(k,v)=>L[k].forEach(f=>{try{f(v)}catch{}}),on2=k=>f=>{L[k].add(f);return ()=>L[k].delete(f)};
+  const ende=reason=>{if(state==='idle')return;state='idle';clearTimeout(ab);if(text.trim())emit('final',{text:text.trim()});text='';emit('state',{state:'idle',reason})};
+  Sr.addListener('partialResults',d=>{const t=d&&d.matches&&d.matches[0];if(state==='idle'||!t)return;text=t;emit('partial',{text:t})});
+  Sr.addListener('listeningState',d=>{if(d.status==='stopped')setTimeout(()=>ende('stopped'),300)});
+  return {
+    async start(){
+      const p=await Sr.requestPermissions();if(p.speechRecognition!=='granted')throw {code:'not_granted'};
+      if(!(await Sr.available()).available)throw {code:'error'};
+      text='';state='listening';emit('state',{state});ab=setTimeout(()=>this.stop(),55e3);
+      Sr.start({language:'de-DE',partialResults:true,popup:false,maxResults:1}).catch(()=>ende('error'))},
+    async stop(){try{await Sr.stop()}catch{}ende('stopped')},
+    active:()=>state!=='idle',onFinal:on2('final'),onPartial:on2('partial'),onState:on2('state')
+  };
+}
+
+/* ---- Vorlesen ---- */
+function tts(){
+  const L=new Set(),emit=v=>L.forEach(f=>{try{f(v)}catch{}}),W={buttery:0,airy:1,glassy:2,rounded:3};let stimmen=null;
+  const waehl=async v=>{if(!stimmen)try{stimmen=(await Tts.getSupportedVoices()).voices.map((x,i)=>({i,l:x.lang})).filter(x=>/^de/i.test(x.l))}catch{stimmen=[]}
+    return stimmen.length?stimmen[(W[v]??0)%stimmen.length].i:undefined};
+  return {
+    async speak(t,o={}){const voice=await waehl(o.voice);try{await Tts.stop()}catch{}emit({state:'speaking'});
+      try{await Tts.speak({text:String(t).slice(0,2000),lang:'de-DE',rate:o.rate||1,category:'playback',...(voice===undefined?{}:{voice})});emit({state:'idle',reason:'completed'})}
+      catch(e){emit({state:'idle',reason:'error'});throw {code:'error'}}},
+    stop(){Tts.stop().catch(()=>{});emit({state:'idle',reason:'viewer_stopped'})},onState:f=>{L.add(f);return ()=>L.delete(f)}
+  };
+}
+
+/* ---- Teilen, Vibrieren, Links ---- */
+const b64=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(f)});
+async function teilen(o){
+  try{
+    if(o.files&&o.files.length){const files=[];for(const f of o.files)files.push((await Files.writeFile({path:f.name,data:await b64(f),directory:'CACHE'})).uri);
+      return void await Share.share({title:o.title,files})}
+    await Share.share({title:o.title,text:o.text,url:o.url,dialogTitle:o.title})}
+  catch(e){if(/cancel/i.test(e&&e.message||''))throw Object.assign(new Error('abgebrochen'),{name:'AbortError'});throw e}
+}
+const setz=(k,v)=>{try{Object.defineProperty(navigator,k,{value:v,configurable:true})}catch{}};
+setz('share',teilen);setz('canShare',()=>true);
+if(ios)setz('vibrate',()=>{Hap.notification({type:'SUCCESS'}).catch(()=>{});return true});
+const oeffne=u=>{const s=String(u);if(/^https?:/.test(s))Web.open({url:s}).catch(()=>{});else location.href=s};
+window.open=u=>{oeffne(u);return null};
+
+/* Rechtstexte liegen in der App und öffnen sich darüber */
+const RECHT={'impressum.html':'Impressum','datenschutz.html':'Datenschutz','agb.html':'AGB'};
+let zurueck=null;
+function recht(f){
+  if(zurueck)return;const vor=document.activeElement,d=document.createElement('div');d.id='nativ-recht';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label',RECHT[f]);
+  d.style.cssText='position:fixed;inset:0;z-index:2000;display:flex;flex-direction:column;background:light-dark(#fff,#14141c);color:light-dark(#17171f,#f2f2f6);color-scheme:light dark;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)';
+  d.innerHTML=`<div style="display:flex;justify-content:flex-end;padding:8px 12px"><button type="button" style="font:600 16px system-ui;min-height:44px;padding:0 16px;border:0;border-radius:12px;background:#e84a4a;color:#fff">Fertig</button></div><iframe title="${RECHT[f]}" src="${f}" style="flex:1;border:0;width:100%"></iframe>`;
+  zurueck=()=>{d.remove();zurueck=null;if(vor&&vor.isConnected)vor.focus()};
+  d.querySelector('button').addEventListener('click',()=>zurueck());document.body.append(d);d.querySelector('button').focus();
+}
+document.addEventListener('click',e=>{
+  const a=e.target.closest&&e.target.closest('a[href]');if(!a)return;const h=a.getAttribute('href'),f=h.split('/').pop().split('#')[0];
+  if(RECHT[f]&&!/^https?:/.test(h)){e.preventDefault();recht(f)}
+  else if(/^https?:/.test(h)){e.preventDefault();oeffne(h)}
+  // webcal:, tel: und mailto: übernimmt das Handy selbst
+},true);
+
+/* Zurück-Taste (Android): erst Offenes schließen, dann zur Startseite, dann raus */
+if(!ios)App.addListener('backButton',()=>{
+  if(zurueck)return zurueck();
+  if(document.getElementById('gate'))return App.minimizeApp();
+  const auf=()=>document.querySelector('#layer')&&document.querySelector('#layer').firstChild;
+  if(window.fluseloZurueck&&window.fluseloZurueck())return;
+  if(auf())return document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+  App.minimizeApp();
+});
+
+window.FLUSELO_NATIV={
+  ios,web:WEB,push,dict:dict(),tts:tts(),
+  // ev: {title,start,mins,rule,alarm} wie in index.html. Das Handy zeigt sein eigenes Kalender-Fenster.
+  async kalender(ev){
+    const TAG={MO:1,TU:2,WE:3,TH:4,FR:5,SA:6,SU:7},by=/BYDAY=([A-Z,]+)/.exec(ev.rule||'');
+    const recurrence=ev.rule?{frequency:/DAILY/.test(ev.rule)?'daily':'weekly',interval:1,...(by?{byWeekDay:by[1].split(',').map(d=>TAG[d])}:{})}:undefined;
+    const r=await Cal.createEventWithPrompt({title:ev.title,startDate:ev.start,endDate:ev.start+ev.mins*6e4,...(ev.alarm!=null?{alerts:[-ev.alarm]}:{}),...(recurrence?{recurrence}:{})});
+    return ios?!!(r&&r.id):true},
+  // beim Abmelden: keine Aufgabentitel mehr auf dem Sperrbildschirm
+  abmelden:()=>push.disable().catch(()=>{}),
+  // Android kommt nicht aus einem Store, deshalb schaut die App selbst nach einer neuen Version
+  async neueVersion(){
+    if(ios)return null;
+    try{const {version}=await App.getInfo();const r=await fetch('https://api.github.com/repos/ericwarnken1-star/wusel/releases/latest');if(!r.ok)return null;
+      const v=(await r.json()).tag_name.replace(/^v/,''),z=s=>s.split('.').map(Number),a=z(v),b=z(version);
+      for(let i=0;i<3;i++)if((a[i]||0)!==(b[i]||0))return (a[i]||0)>(b[i]||0)?v:null;return null}catch{return null}},
+  apk:'https://github.com/ericwarnken1-star/wusel/releases/latest/download/Fluselo.apk'
+};
+})();

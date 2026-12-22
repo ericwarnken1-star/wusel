@@ -30,10 +30,11 @@ const sb=window.supabase.createClient(FOKUS_CFG.url,FOKUS_CFG.key);
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=c=>(c/100).toLocaleString('de-DE',{style:'currency',currency:'EUR'}),day=d=>d?new Date(d).toLocaleDateString('de-DE'):'–';
 const TABS=[['start','Start'],['users','Nutzer'],['plans','Pakete'],['company','Gewerbe']],STAT={pending:'Wartet',trial:'Probezeit',active:'Aktiv',paused:'Pausiert',ended:'Beendet'};
-let tab='start',S={},plans=[],users=[];
+let tab='start',S={},plans=[],users=[],meld=[];
+const GRUND={verletzend:'Verletzend',gefaehrlich:'Gefährlicher Rat',sexuell:'Sexuell oder unpassend',falsch:'Falsch',anderes:'Etwas anderes'};
 const msg=(t,el='#vmsg')=>{const m=$(el);if(m)m.textContent=t};const alert2=t=>msg(t);
 async function load(){
-  const [s,p,u]=await Promise.all([sb.from('fokus_settings').select('*'),sb.from('fokus_plans').select('*').order('sort'),sb.rpc('fokus_admin_users')]);
+  const [s,p,u,m]=await Promise.all([sb.from('fokus_settings').select('*'),sb.from('fokus_plans').select('*').order('sort'),sb.rpc('fokus_admin_users'),sb.from('fokus_reports').select('id,grund,text,created_at').eq('erledigt',false).order('created_at',{ascending:false}).limit(50)]);meld=m.data||[];
   S=Object.fromEntries((s.data||[]).map(r=>[r.key,r.value]));plans=p.data||[];users=u.data||[];
 }
 function tabs(){$('#tabs').innerHTML=TABS.map(([k,l])=>`<button data-tab="${k}" aria-pressed="${k===tab}">${l}</button>`).join('')}
@@ -47,7 +48,7 @@ function vStart(){
   const mrr=users.filter(u=>u.status==='active').reduce((a,u)=>{const p=plans.find(x=>x.id===u.plan_id);return a+(p?(p.billing==='jahr'?p.price_cents/12:p.billing==='monat'?p.price_cents:0):0)},0);
   const cl=checklist(),ready=cl.every(x=>x[1]),live=S.sales_live===true;
   const pend=users.filter(u=>u.status==='pending');
-  return (pend.length?`<section class="card" style="border-color:var(--acc)"><h2>Warten auf Freischaltung (${pend.length})</h2>${pend.map(u=>`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1">${esc(u.email)} <small style="color:var(--mute)">seit ${day(u.created_at)}</small></span><button class="pri" data-approve="${esc(u.uid)}">Freischalten</button></div>`).join('')}</section>`:'')+`<section class="card"><h2>Überblick</h2><div class="stats"><div class="stat"><b>${users.length}</b>Konten</div><div class="stat"><b>${act}</b>zahlend aktiv</div><div class="stat"><b>${tri}</b>in Probezeit</div><div class="stat"><b>${money(Math.round(mrr))}</b>pro Monat (geschätzt)</div></div></section>
+  return (meld.length?`<section class="card" style="border-color:var(--acc)"><h2>Gemeldete KI-Antworten (${meld.length})</h2>${meld.map(r=>`<div style="display:grid;gap:6px"><span><b>${esc(GRUND[r.grund]||r.grund)}</b> <small style="color:var(--mute)">${day(r.created_at)}</small></span><span style="overflow-wrap:anywhere">${esc(r.text)}</span><button data-meld="${esc(r.id)}" style="justify-self:start">Erledigt</button></div>`).join('')}</section>`:'')+(pend.length?`<section class="card" style="border-color:var(--acc)"><h2>Warten auf Freischaltung (${pend.length})</h2>${pend.map(u=>`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1">${esc(u.email)} <small style="color:var(--mute)">seit ${day(u.created_at)}</small></span><button class="pri" data-approve="${esc(u.uid)}">Freischalten</button></div>`).join('')}</section>`:'')+`<section class="card"><h2>Überblick</h2><div class="stats"><div class="stat"><b>${users.length}</b>Konten</div><div class="stat"><b>${act}</b>zahlend aktiv</div><div class="stat"><b>${tri}</b>in Probezeit</div><div class="stat"><b>${money(Math.round(mrr))}</b>pro Monat (geschätzt)</div></div></section>
   <section class="card"><h2>Verkauf starten</h2><p>${S.require_approval!==false?'<b>Freischaltung ist an:</b> Neue Konten warten, bis du sie oben freischaltest (abschaltbar unter „Gewerbe“). ':''}${live?'Der Verkauf läuft: Neue Konten bekommen eine Probezeit, danach erscheinen die Buchen-Knöpfe.':'Testbetrieb: Nur Admins und Leute, die du unter „Nutzer“ freischaltest, kommen rein.'}</p>
    ${cl.map(([t,ok])=>`<div class="check"><i class="${ok?'okk':'no'}">${ok?'✓':'✗'}</i><span>${t}</span></div>`).join('')}
    <label class="check" style="color:var(--ink);font-size:15px"><input type="checkbox" id="legalok" ${S.legal_ok?'checked':''}> Ich habe Impressum, Datenschutzerklärung und AGB geprüft bzw. prüfen lassen.</label>
@@ -85,6 +86,7 @@ function vCompany(){const c=C();const f=(k,l,t='text')=>`<label>${l}<input name=
 async function render(){tabs();$('#view').innerHTML={start:vStart,users:vUsers,plans:vPlans,company:vCompany}[tab]()}
 const setS=(key,value)=>sb.from('fokus_settings').upsert({key,value});
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-tab]');if(t){tab=t.dataset.tab;render();return}
+  const me=e.target.closest('[data-meld]');if(me){me.disabled=true;const {error}=await sb.from('fokus_reports').update({erledigt:true}).eq('id',me.dataset.meld);if(error){alert2(error.message);me.disabled=false;return}await load();render();return}
   const ap=e.target.closest('[data-approve]');if(ap){ap.disabled=true;const {error}=await sb.rpc('fokus_admin_approve',{p_uid:ap.dataset.approve});if(error){alert2(error.message);ap.disabled=false;return}await load();render();return}
   const ed=e.target.closest('[data-edit]');if(ed){const u=users.find(x=>x.email===ed.dataset.edit),f=$('#grant');f.email.value=u.email;if(u.plan_id)f.plan.value=u.plan_id;f.status.value=u.status;f.until.value=u.valid_until?u.valid_until.slice(0,10):'';f.note.value=u.note||'';f.scrollIntoView({behavior:'smooth'});f.email.focus()}});
 document.addEventListener('input',e=>{if(e.target.id==='q'){const q=e.target.value.toLowerCase();$('#ut').innerHTML=rows(users.filter(u=>(u.email||'').toLowerCase().includes(q)))}});

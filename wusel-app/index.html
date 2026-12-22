@@ -1079,7 +1079,8 @@ G.inv=null;let invPending='';
 try{invPending=localStorage.getItem(INV_LS)||'';const m=/[#&]partner=([A-Za-z0-9-]{8,9})/.exec(location.hash);if(m){invPending=m[1];localStorage.setItem(INV_LS,invPending);history.replaceState(null,'',location.pathname+location.search)}}catch{}
 const invDrop=()=>{invPending='';try{localStorage.removeItem(INV_LS)}catch{}};
 const invFmt=c=>c.slice(0,4)+'-'+c.slice(4);
-const invLink=c=>location.origin+location.pathname.replace(/index\.html$/,'')+'#partner='+c;
+const NAT=window.FLUSELO_NATIV||null; // nur in der Handy-App gesetzt
+const invLink=c=>(NAT?NAT.web:location.origin+location.pathname.replace(/index\.html$/,''))+'#partner='+c;
 function inviteCard(){
   const v=G.inv&&new Date(G.inv.expires_at)>new Date()?G.inv:null;
   return `<section class="card stack"><h2 style="font-size:21px">Partner einladen</h2>
@@ -1454,7 +1455,7 @@ function pushOffer(){
   try{if(localStorage.getItem(PUSH_LS)==='1'||localStorage.getItem(PUSH_ASK))return ''}catch{return ''}
   if(!tasksAll().some(t=>!t.done&&(toMin(t.slot)!=null||toMin(t.dueSlot)!=null)))return '';
   const sup=P.support(),inst=sup==='needs-install';
-  if(!inst&&(sup!=='ok'||Notification.permission==='denied'))return '';
+  if(!inst&&(sup!=='ok'||(window.Notification||{}).permission==='denied'))return '';
   return `<section class="card" id="push-offer" aria-label="Erinnerungen"><h2 style="font-size:18px">Soll ich dich erinnern?</h2>
     <p style="color:var(--mute);font-size:14px;margin:6px 0 12px">${inst?'Dafür muss Fluselo auf deinem Home-Bildschirm liegen. Das dauert eine Minute.':'Fluselo stupst dich kurz vor Aufgaben mit Uhrzeit an, auch wenn die App zu ist.'}</p>
     <div class="row" style="flex-wrap:wrap">${inst?'<a class="btn sm pri" href="installieren.html" style="text-decoration:none">So geht’s</a>':'<button class="btn sm pri" data-act="pushon">Ja, gern</button>'}<button class="btn sm ghost" data-act="pushno">Nein danke</button></div></section>`;
@@ -1548,6 +1549,7 @@ function calRead(){
 async function calGo(kind){
   const ev=calRead();if(!ev)return;
   if(kind==='google'){window.open(gcalUrl(ev),'_blank','noopener');closeSheet();toast('Google Kalender öffnet sich. Dort noch auf „Speichern“ tippen.');return}
+  if(NAT){try{if(await NAT.kalender(ev)){closeSheet();toast('Schau kurz in deinen Kalender, ob alles passt.')}}catch{toast('Der Kalender ließ sich nicht öffnen. Google Kalender klappt aber.')}return}
   const ics=icsOf(ev);
   if(isIosDev&&navigator.serviceWorker&&navigator.serviceWorker.controller){
     // Das iPhone öffnet Termine nur von einer echten Adresse: Der Service Worker liefert die Datei, sie verlässt das Gerät nicht.
@@ -1993,7 +1995,7 @@ function glHub(teil,t){
 }
 function dfSheet(){
   const t=dfTok()&&!(dfSum&&dfSum.dead);
-  sheet(`<h2>DigiFit</h2>${dfBlock()}<p style="color:var(--mute);font-size:14px;margin-top:14px">DigiFit ist deine Fitness-App für iPhone und Android. Verbinden geht in der Handy-App unter „Mit Wusel verbinden“.</p><div class="row" style="margin-top:16px"><button class="btn" data-act="close">Schließen</button><a class="btn ${t?'pri':''} grow" style="text-decoration:none" href="${DF_WEB}" target="_blank" rel="noopener">DigiFit laden</a></div>`);
+  sheet(`<h2>DigiFit</h2>${dfBlock()}<p style="color:var(--mute);font-size:14px;margin-top:14px">DigiFit ist deine Fitness-App für iPhone und Android. Verbinden geht in der Handy-App unter „Mit Wusel verbinden“.</p><div class="row" style="margin-top:16px"><button class="btn" data-act="close">Schließen</button>${NAT?'':`<a class="btn ${t?'pri':''} grow" style="text-decoration:none" href="${DF_WEB}" target="_blank" rel="noopener">DigiFit laden</a>`}</div>`);
 }
 const DF_WEB='https://ericwarnken1-star.github.io/zeus-ios/download.html';
 /* ---------- Stil: jeder Mensch mit ADHS ist anders ---------- */
@@ -2997,7 +2999,7 @@ const accLine=()=>{const A=window.fokusAccount&&window.fokusAccount.access;if(!A
 function accountBlock(){
   const F=window.fokusAccount;if(!F||!F.signedIn)return '';
   return `<span class="lbl">Mein Zugang</span><p style="font-size:14px;margin:0 0 8px">${accLine()}</p>
-   <div class="chips"><a class="btn sm" href="installieren.html" style="text-decoration:none">Aufs Handy holen</a>${F.isAdmin?'<a class="btn sm" href="admin.html">Adminbereich</a>':''}<button class="btn sm" data-act="cancelsheet">Verträge hier kündigen</button><button class="btn sm ghost" data-act="signout">Abmelden</button><button class="btn sm ghost" data-act="delsheet">Fluselo-Daten löschen</button></div>
+   <div class="chips">${NAT?'':'<a class="btn sm" href="installieren.html" style="text-decoration:none">Aufs Handy holen</a>'}${F.isAdmin&&!NAT?'<a class="btn sm" href="admin.html">Adminbereich</a>':''}${NAT&&(F.access||{}).status!=='active'?'':'<button class="btn sm" data-act="cancelsheet">Verträge hier kündigen</button>'}<button class="btn sm ghost" data-act="signout">Abmelden</button><button class="btn sm ghost" data-act="delsheet">Konto löschen</button></div>
    <p style="font-size:13px;margin-top:8px"><a href="impressum.html" target="_blank">Impressum</a> · <a href="datenschutz.html" target="_blank">Datenschutz</a> · <a href="agb.html" target="_blank">AGB</a></p>`;
 }
 async function cancelSheet(){
@@ -3015,13 +3017,15 @@ async function cancelGo(){
   catch(e){if(st)st.textContent='Das hat gerade nicht geklappt. Bitte versuch es noch mal oder kündige per E-Mail an die Adresse im Impressum.';if(b)b.disabled=false}
 }
 function delSheet(){
-  sheet(`<h2>Fluselo-Daten löschen</h2><p>Dein Fluselo-Zugang und alle Inhalte werden sofort und endgültig gelöscht: Aufgaben, Buddy, Wohnung, Verlauf. Dein Login und deine DigiFit-Daten bleiben, weil beide Apps dasselbe Konto nutzen. Ein laufendes Abo kündige bitte vorher über „Verträge hier kündigen“.</p><p style="color:var(--mute)">Tipp: Vorher unter Daten „Sichern“ eine Kopie machen.</p>
+  sheet(`<h2>Konto löschen</h2><p>Alles in Fluselo wird sofort und endgültig gelöscht: Aufgaben, Buddy, Wohnung, Verlauf. Dein Login nutzt du auch für DigiFit. Was soll weg?</p>
+   <label class="row" style="margin-top:12px;cursor:pointer;align-items:flex-start"><input type="radio" name="del-w" value="alles" checked style="width:20px;height:20px;flex:none"><span><b>Das ganze Konto.</b> Auch Login und alle DigiFit-Daten. Ein laufendes Abo endet damit.</span></label>
+   <label class="row" style="margin-top:10px;cursor:pointer;align-items:flex-start"><input type="radio" name="del-w" value="fluselo" style="width:20px;height:20px;flex:none"><span><b>Nur Fluselo.</b> Login und DigiFit bleiben. Ein laufendes Abo kündige bitte vorher über „Verträge hier kündigen“.</span></label><p style="color:var(--mute)">Tipp: Vorher unter Daten „Sichern“ eine Kopie machen.</p>
    <label class="lbl" for="del-in">Zum Bestätigen LÖSCHEN eintippen</label><input class="inp" id="del-in" autocomplete="off">
    <div class="row" style="margin-top:18px"><button class="btn" data-act="close">Abbrechen</button><button class="btn pri grow" data-act="delgo">Endgültig löschen</button></div><p id="del-st" class="f-hint" aria-live="polite"></p>`);
 }
 async function delGo(){
   const v=($('#del-in')||{}).value||'';if(v.trim().toUpperCase()!=='LÖSCHEN'){$('#del-st').textContent='Bitte LÖSCHEN eintippen.';return}
-  $('#del-st').textContent='Wird gelöscht …';try{await window.fokusAccount.deleteMe()}catch{ $('#del-st').textContent='Das Löschen hat nicht geklappt. Bitte versuch es noch mal.'}
+  $('#del-st').textContent='Wird gelöscht …';try{await window.fokusAccount[(document.querySelector('[name=del-w]:checked')||{}).value==='fluselo'?'deleteMe':'deleteAll']()}catch{ $('#del-st').textContent='Das Löschen hat nicht geklappt. Bitte versuch es noch mal.'}
 }
 
 /* Sätze pro Charakter. {n} = „, Name“, {name} = Buddy, {t} = nächste Aufgabe */
@@ -3283,8 +3287,23 @@ const chatHtml=()=>{
   const b=buddyOn()?bud():null,T=G.coach.turns,last=T[T.length-1];
   const hi=b&&!T.length?`<div class="bm">${bAv(b,36)}<div class="bub">${esc(b.greet?bFill(b.greet,null,b):bLine('chat'))}</div></div>`:'';
   return hi+T.map((m,i)=>m.role==='tasks'?bxHtml(m,i):bmsg(m,b)).join('')+
-    (last&&(last.role==='assistant'||last.role==='tasks')&&!last.err&&!C_busy()?`<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm pri" data-act="coachfocus">${ico('timer','s')}Fokus starten</button>${G.tts?`<button class="btn sm" data-act="speak">${ico('vol','s')}Vorlesen</button>`:''}${b&&last.role==='assistant'&&!T.some((m,i)=>m.role==='tasks'&&i>=T.length-3)?`<button class="btn sm" data-act="bxmake">${ico('list','s')}Daraus Aufgaben machen</button>`:''}</div>`:'');
+    (last&&(last.role==='assistant'||last.role==='tasks')&&!last.err&&!C_busy()?`<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm pri" data-act="coachfocus">${ico('timer','s')}Fokus starten</button>${G.tts?`<button class="btn sm" data-act="speak">${ico('vol','s')}Vorlesen</button>`:''}${b&&last.role==='assistant'&&!T.some((m,i)=>m.role==='tasks'&&i>=T.length-3)?`<button class="btn sm" data-act="bxmake">${ico('list','s')}Daraus Aufgaben machen</button>`:''}${last.role==='assistant'&&window.fokusMelden?'<button class="btn sm ghost" data-act="aimeld">Antwort melden</button>':''}</div>`:'');
 };
+/* KI-Antwort melden: landet in der Verwaltung */
+const MELD=[['verletzend','Verletzend oder abwertend'],['gefaehrlich','Gefährlicher Rat'],['sexuell','Sexuell oder unpassend'],['falsch','Einfach falsch'],['anderes','Etwas anderes']];
+function meldSheet(){
+  const T=G.coach.turns.filter(m=>m.role==='assistant'&&!m.err),t=T.length?T[T.length-1].content:'';if(!t)return;G.meld=t;
+  sheet(`<h2>Antwort melden</h2><p>Danke, dass du Bescheid gibst. Was war los?</p><blockquote style="margin:0 0 12px;padding:10px 14px;border-left:3px solid var(--mute);color:var(--mute);max-height:140px;overflow:auto">${esc(t)}</blockquote>
+   <div class="chips">${MELD.map(([k,l])=>`<button class="btn sm" data-act="aimeldgo" data-id="${k}">${l}</button>`).join('')}</div>
+   <p style="color:var(--mute);font-size:13px;margin-top:12px">Gesendet wird nur diese eine Antwort, nicht euer ganzer Chat.</p>
+   <div class="row" style="margin-top:16px"><button class="btn grow" data-act="coach">Zurück zum Chat</button></div>`);
+}
+async function meldGo(k){
+  if(!G.meld)return;const t=G.meld;G.meld=null;
+  try{await window.fokusMelden(k,t);closeSheet();toast('Danke, die Meldung ist angekommen.')}catch{G.meld=t;toast('Das Melden hat gerade nicht geklappt. Versuch es gleich noch mal.')}
+}
+window.fluseloZurueck=()=>{ // Zurück-Taste der Handy-App
+  if(G.tour){tourEnd();return true}if($('#layer').firstChild||G.focus||G.globe||G.tab==='today')return false;G.tab='today';render();return true};
 function openCoach(){
   const b=buddyOn()?bud():null,online=navigator.onLine!==false;
   const Q=(buddyOn()?['Ich erzähl dir, was ansteht']:[]).concat(['Ich komme nicht in Gang','Alles ist zu viel','Ich bin abgelenkt','Womit fange ich an?','Ich mache mir Vorwürfe']);
@@ -3589,6 +3608,8 @@ document.addEventListener('click',e=>{
     case 'delsheet':delSheet();break;
     case 'delgo':delGo();break;
     case 'bxmake':bxMake();break;
+    case 'aimeld':meldSheet();break;
+    case 'aimeldgo':meldGo(id);break;
     case 'bxno':bxNo(+el.dataset.i);break;
     case 'badult':badult();break;
     case 'bvoice':bvoice();break;
@@ -3653,7 +3674,7 @@ function maybeOnboard(){
   if(G.mode==='db'&&G.definitive){const l=altItems();if(l.length){G.onb=true;moveSheet(l);return}}
   if(G.mode==='local'||G.definitive||G.timedOut){G.onb=true;einstieg(true)}
 }
-function markReady(){setTimeout(pushCheck,3000);const ab=document.getElementById('admin-btn');if(ab)ab.hidden=!(window.fokusAccount&&window.fokusAccount.isAdmin);const erst=!G.ready;G.ready=true;render();glBtn();if(erst&&glAn()&&viewGet().globe==='start'&&G.items.has('profile'))setTimeout(()=>{if(!$('#layer').firstChild&&!G.focus)glOpen()},300);maybeOnboard();syncShared();setTimeout(checkDay,50);setTimeout(maybeMeet,900);helferStart();dfLoad();setTimeout(dfMaybeConsent,1200)}
+function markReady(){setTimeout(pushCheck,3000);const ab=document.getElementById('admin-btn');if(ab)ab.hidden=!(window.fokusAccount&&window.fokusAccount.isAdmin)||!!NAT;const erst=!G.ready;G.ready=true;render();glBtn();if(erst&&glAn()&&viewGet().globe==='start'&&G.items.has('profile'))setTimeout(()=>{if(!$('#layer').firstChild&&!G.focus)glOpen()},300);maybeOnboard();syncShared();setTimeout(checkDay,50);setTimeout(maybeMeet,900);helferStart();dfLoad();setTimeout(dfMaybeConsent,1200)}
 async function boot(){
   srvCheck();draw();netSync();
   const c=window.claude;
