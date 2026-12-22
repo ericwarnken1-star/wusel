@@ -33,7 +33,7 @@ Beide Apps packen `wusel-app/` fest ein. Eine neue Version braucht also einen ne
 
 **iPhone:** GitHub baut auf einem Mac in der Cloud (`.github/workflows/iphone.yml`). Einmalig unter GitHub → Settings → Secrets and variables → Actions anlegen: `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` (Inhalt der .p8-Datei) und `APPLE_TEAM_ID`. Der Schlüssel kommt aus App Store Connect → Benutzer und Zugriff → Integrationen, Rolle „Admin“. Danach: Actions → „iPhone-App“ → „Run workflow“ auf `main`. Die App landet bei TestFlight.
 
-**Android:** `store-app/android-bauen.sh` aufrufen und `Fluselo.apk` als GitHub-Release mit dem Tag `v<Version>` hochladen. Der Signatur-Schlüssel liegt nicht auf GitHub, sondern in den Projektdateien unter `wusel/store/geheim`. Geht er verloren, lassen sich installierte Apps nicht mehr aktualisieren.
+**Android:** Einmalig zwei Secrets anlegen: `ANDROID_KEYSTORE_B64` und `ANDROID_KEYSTORE_PASS`. Danach reicht eine höhere Version in `store-app/package.json` auf `main`, GitHub baut und veröffentlicht sie von selbst. Von Hand geht es mit `store-app/android-bauen.sh`. Der Signatur-Schlüssel liegt nicht auf GitHub, sondern in den Projektdateien unter `wusel/store/geheim`. Geht er verloren, lassen sich installierte Apps nicht mehr aktualisieren.
 
 **Regeln:** In den Handy-Apps stehen keine Preise und keine Links zu Stripe. Wer im App Store digitale Pakete verkauft, muss Apples In-App-Kauf anbieten.
 

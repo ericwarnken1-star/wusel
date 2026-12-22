@@ -1,4 +1,6 @@
 # Probe-Bau der Android-App, gestartet in einem Handy-Emulator, mit Fotos.
+# Auf main zusätzlich: Steht in store-app/package.json eine neue Version, wird sie signiert und als Release veröffentlicht.
+# Der feste Link zeigt immer auf die neueste: https://github.com/ericwarnken1-star/wusel/releases/latest/download/Fluselo.apk
 name: Android-App
 on:
   push:
@@ -36,3 +38,39 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: android-fotos, path: 'store-app/fotos/', if-no-files-found: ignore }
+
+  veroeffentlichen:
+    if: github.ref == 'refs/heads/main'
+    needs: probe
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    defaults: { run: { working-directory: store-app } }
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        env: { GH_TOKEN: '${{ github.token }}', SCHLUESSEL: '${{ secrets.ANDROID_KEYSTORE_B64 }}' }
+        run: |
+          V=$(node -p "require('./package.json').version"); echo "v=$V" >> "$GITHUB_OUTPUT"
+          if [ -z "$SCHLUESSEL" ]; then echo "::warning::Geheimnis ANDROID_KEYSTORE_B64 fehlt, es wird nichts veröffentlicht"
+          elif gh release view "v$V" >/dev/null 2>&1; then echo "Version $V gibt es schon"
+          else echo "neu=1" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-node@v4
+        if: steps.v.outputs.neu
+        with: { node-version: 24 }
+      - uses: actions/setup-java@v4
+        if: steps.v.outputs.neu
+        with: { distribution: temurin, java-version: 21 }
+      - if: steps.v.outputs.neu
+        run: npm ci --ignore-scripts
+      - if: steps.v.outputs.neu
+        env: { SCHLUESSEL: '${{ secrets.ANDROID_KEYSTORE_B64 }}', PASS: '${{ secrets.ANDROID_KEYSTORE_PASS }}' }
+        run: |
+          umask 077; mkdir "$RUNNER_TEMP/s"
+          printf '%s' "$SCHLUESSEL" | base64 -d > "$RUNNER_TEMP/s/fluselo-android.keystore"
+          printf '%s' "$PASS" > "$RUNNER_TEMP/s/fluselo-android-passwort.txt"
+          ./android-bauen.sh "$RUNNER_TEMP/s"; rm -rf "$RUNNER_TEMP/s"
+      - if: steps.v.outputs.neu
+        env: { GH_TOKEN: '${{ github.token }}', V: '${{ steps.v.outputs.v }}' }
+        run: gh release create "v$V" Fluselo.apk --target "$GITHUB_SHA" --title "Fluselo $V" --notes "Fluselo für Android (ab Android 8). Fluselo.apk laden, öffnen und auf „Installieren“ tippen."
