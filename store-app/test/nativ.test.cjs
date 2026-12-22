@@ -1,5 +1,5 @@
 /* Startet www/ mit nachgestellter Handy-Brücke und nachgestelltem Server: node test/nativ.test.cjs [Ordner für Fotos] */
-const {chromium,webkit}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path'),assert=require('assert');
+const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path'),assert=require('assert');
 const W=path.join(__dirname,'../www'),FOTO=process.argv[2];
 const MIME={html:'text/html',js:'text/javascript',mjs:'text/javascript',css:'text/css',json:'application/json',png:'image/png',webp:'image/webp',woff2:'font/woff2',wasm:'application/wasm'};
 const srv=http.createServer((q,r)=>{const f=path.join(W,decodeURIComponent(q.url.split('?')[0].replace(/\/$/,'/index.html')));
@@ -18,8 +18,8 @@ function bruecke({PL,plat}){
 }
 const UID='11111111-1111-4111-8111-111111111111',b=o=>Buffer.from(JSON.stringify(o)).toString('base64url');
 const JWT=b({alg:'HS256',typ:'JWT'})+'.'+b({sub:UID,exp:Math.floor(Date.now()/1000)+3600,role:'authenticated'})+'.x',USER={id:UID,email:'test@example.org',aud:'authenticated',role:'authenticated'};
-async function seite(br,{plat,acc,login=true,items=[],neu='v1.0.0'}){
-  const c=await br.newContext({viewport:{width:393,height:852},deviceScaleFactor:FOTO?2:1,isMobile:true,hasTouch:true,locale:'de-DE',timezoneId:'Europe/Berlin'}),p=await c.newPage(),netz=[],fehler=[];
+async function seite(br,{plat,acc,login=true,items=[],neu='v1.0.0',gross=false}){
+  const c=await br.newContext({viewport:gross?{width:440,height:956}:{width:393,height:852},deviceScaleFactor:gross?3:FOTO?2:1,isMobile:true,hasTouch:true,locale:'de-DE',timezoneId:'Europe/Berlin'}),p=await c.newPage(),netz=[],fehler=[];
   p.on('pageerror',e=>fehler.push(e.message));
   await c.route(/supabase\.co/,async r=>{const q=r.request(),u=new URL(q.url()),k=u.pathname.split('/').pop();const h={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'};
     if(q.method()==='OPTIONS')return r.fulfill({status:200,headers:h});if(/realtime/.test(u.pathname))return r.abort();
@@ -37,8 +37,10 @@ async function seite(br,{plat,acc,login=true,items=[],neu='v1.0.0'}){
 }
 const OK={ok:true,status:'active',plan_name:'Basis',ai_per_day:60,ai_today:1,admin:false,valid_until:null,live:false};
 let n=0;const t=async(name,f)=>{await f();n++;console.log('✓',name)};
-(async()=>{
-  await new Promise(r=>srv.listen(0,r));const br=await chromium.launch();
+const start=async()=>{await new Promise(r=>srv.listen(0,r));return chromium.launch()},ende=async br=>{await br.close();srv.close()};
+module.exports={seite,start,ende,OK};
+if(require.main===module)(async()=>{
+  const br=await start();
   for(const plat of ['ios','android']){
     await t(plat+': Anmeldung ohne Preise, Rechtstext öffnet sich in der App',async()=>{
       const s=await seite(br,{plat,login:false});await s.p.waitForSelector('#g-f');await s.foto('anmelden');
@@ -81,5 +83,5 @@ let n=0;const t=async(name,f)=>{await f();n++;console.log('✓',name)};
     const m=s.netz.find(q=>q[1]==='fokus_reports');assert.deepEqual(JSON.parse(m[2]),{uid:UID,grund:'falsch',text:'Fang mit einem kleinen Schritt an.'});
     await klick('delsheet');await s.foto('loeschen');await s.p.check('[name=del-w][value=fluselo]');await s.p.fill('#del-in','LÖSCHEN');await s.p.click('[data-act=delgo]');await s.p.waitForTimeout(500);
     assert(s.netz.some(q=>q[1]==='fokus_delete_me')&&!s.netz.some(q=>q[1]==='delete_account'));assert.deepEqual(s.fehler,[]);await s.c.close()});
-  await br.close();srv.close();console.log(n+' Prüfungen bestanden');
+  await ende(br);console.log(n+' Prüfungen bestanden');
 })().catch(e=>{console.error('✗',e);process.exit(1)});
