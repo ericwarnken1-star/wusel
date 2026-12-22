@@ -1,0 +1,38 @@
+# Probe-Bau der Android-App, gestartet in einem Handy-Emulator, mit Fotos.
+name: Android-App
+on:
+  push:
+    branches: [main, 'claude/**']
+    paths: ['store-app/**', 'wusel-app/**', '.github/workflows/android.yml']
+permissions:
+  contents: read
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults: { run: { working-directory: store-app } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: store-app/package-lock.json }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci && node bauen.mjs && npx cap sync android
+      - run: |
+          keytool -genkeypair -keystore "$RUNNER_TEMP/probe.keystore" -storetype PKCS12 -storepass probeprobe -alias fluselo -keyalg RSA -validity 30 -dname CN=Probe
+          cd android && FLUSELO_KEYSTORE="$RUNNER_TEMP/probe.keystore" FLUSELO_KEYSTORE_PASS=probeprobe ./gradlew assembleRelease --console=plain -q
+      - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_7
+          working-directory: store-app
+          script: sh test/emulator.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: android-fotos, path: 'store-app/fotos/', if-no-files-found: ignore }
