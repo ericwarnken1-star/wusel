@@ -12,7 +12,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: iphone-${{ github.ref }}
+  group: iphone-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 jobs:
   probe:
@@ -46,7 +46,24 @@ jobs:
         if: always()
         with: { name: iphone-fotos, path: 'store-app/fotos/', if-no-files-found: ignore }
 
+  # Dauert Sekunden und sagt genau, welcher Apple-Wert nicht stimmt. Fragt bei Apple nur ab, ändert nichts.
+  schluessel:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: node store-app/apple-schluessel.mjs
+        env:
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+          P8: ${{ secrets.ASC_KEY_P8 }}
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+
   testflight:
+    needs: schluessel
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: macos-26-intel
     timeout-minutes: 60
@@ -69,8 +86,8 @@ jobs:
           P8: ${{ secrets.ASC_KEY_P8 }}
           TEAM: ${{ secrets.APPLE_TEAM_ID }}
         run: |
-          for v in KEY_ID ISSUER P8 TEAM; do [ -n "${!v}" ] || { echo "::error::Geheimnis $v fehlt in GitHub"; exit 1; }; done
-          umask 077; printf '%s' "$P8" > "$RUNNER_TEMP/key.p8"
+          umask 077; node apple-schluessel.mjs "$RUNNER_TEMP/key.p8"
+          KEY_ID=$(echo $KEY_ID); ISSUER=$(echo $ISSUER); TEAM=$(echo $TEAM)
           cat > "$RUNNER_TEMP/export.plist" <<P
           <?xml version="1.0" encoding="UTF-8"?>
           <plist version="1.0"><dict><key>method</key><string>app-store-connect</string><key>destination</key><string>upload</string>
