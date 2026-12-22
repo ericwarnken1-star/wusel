@@ -1,5 +1,6 @@
 # Baut die iPhone-App auf einem Mac von GitHub, ein eigener Mac ist nicht nötig.
 # Capacitor 9 empfiehlt Xcode 27, bei GitHub gibt es dafür noch keine freien Macs. Xcode 26 nimmt Apple weiter an.
+# Intel, weil die ARM-Macs bei GitHub knapp sind und Aufträge dort verfallen.
 # Bei jeder Änderung: Probe-Bau und Fotos aus dem iPhone-Simulator.
 # Von Hand gestartet („Run workflow“): signiert und zu TestFlight geschickt.
 name: iPhone-App
@@ -16,7 +17,7 @@ concurrency:
 jobs:
   probe:
     if: github.event_name == 'push'
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 40
     defaults: { run: { working-directory: store-app } }
     steps:
@@ -47,7 +48,7 @@ jobs:
 
   testflight:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 60
     defaults: { run: { working-directory: store-app } }
     steps:
