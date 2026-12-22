@@ -2,6 +2,7 @@
 // Aufruf: node apple-schluessel.mjs [Zieldatei]. Gibt nie einen der Werte aus.
 import { createPrivateKey, sign } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
+import { connect } from 'node:http2';
 import { pathToFileURL } from 'node:url';
 
 export const APP = 'de.fluselo.app';
@@ -25,10 +26,34 @@ export function pruefeForm({ KEY_ID = '', ISSUER = '', P8 = '', TEAM = '' }) {
 }
 
 // Ohne Issuer-ID entsteht ein Token für einen persönlichen Schlüssel.
-export function token(pem, keyId, issuer, jetzt = Math.floor(Date.now() / 1000)) {
-  const b = o => Buffer.from(JSON.stringify(o)).toString('base64url');
-  const kopf = `${b({ alg: 'ES256', kid: keyId, typ: 'JWT' })}.${b({ ...(issuer ? { iss: issuer } : { sub: 'user' }), iat: jetzt, exp: jetzt + 600, aud: 'appstoreconnect-v1' })}`;
+export function token(pem, keyId, issuer, mehr = {}) {
+  const b = o => Buffer.from(JSON.stringify(o)).toString('base64url'), jetzt = Math.floor(Date.now() / 1000);
+  const kopf = `${b({ alg: 'ES256', kid: keyId, typ: 'JWT' })}.${b({ ...(issuer ? { iss: issuer } : { sub: 'user' }), iat: jetzt, exp: jetzt + 600, aud: 'appstoreconnect-v1', ...mehr })}`;
   return `${kopf}.${sign('sha256', Buffer.from(kopf), { key: pem, dsaEncoding: 'ieee-p1363' }).toString('base64url')}`;
+}
+
+// Fragt den Push-Dienst mit einer erfundenen Geräte-Nummer. Es kommt nirgends etwas an, die Antwort verrät nur, ob der Schlüssel dort gilt.
+const push = t => new Promise(ok => {
+  const c = connect('https://api.push.apple.com'), ende = g => { c.destroy(); ok(g); };
+  c.on('error', () => ende('')); setTimeout(() => ende(''), 8000).unref();
+  const r = c.request({ ':method': 'POST', ':path': `/3/device/${'0'.repeat(64)}`, authorization: `bearer ${t}`, 'apns-topic': APP, 'apns-push-type': 'alert' });
+  let text = ''; r.setEncoding('utf8'); r.on('data', d => text += d); r.on('error', () => ende('')); r.on('end', () => ende(text)); r.end('{"aps":{}}');
+});
+
+// Apple sagt nur „401“. Deshalb die üblichen Verwechslungen der Reihe nach durchprobieren.
+async function warum(frag, pem, KEY, ISS, TEAM) {
+  const gilt = async t => (await frag('apps?limit=1', t)).status !== 401;
+  if (await gilt(token(pem, TEAM, ISS))) return 'ASC_KEY_ID und APPLE_TEAM_ID sind vertauscht';
+  if (await gilt(token(pem, KEY))) return 'Das ist ein persönlicher Schlüssel, gebraucht wird ein Team-Schlüssel mit der Rolle Admin';
+  for (const [k, t] of [[KEY, TEAM], [TEAM, KEY]]) {
+    const a = await push(token(pem, k, t, { aud: undefined, exp: undefined }));
+    console.log(`Push-Dienst: ${(a.match(/"reason":"(\w+)"/) || [])[1] || 'keine Antwort'}`);
+    if (/BadDeviceToken|TopicDisallowed|DeviceTokenNotForTopic/.test(a)) return 'Das ist ein Schlüssel von developer.apple.com (für Push). Gebraucht wird einer aus App Store Connect';
+  }
+  const kauf = await fetch('https://api.storekit-sandbox.itunes.apple.com/inApps/v1/subscriptions/1', { headers: { authorization: `Bearer ${token(pem, KEY, ISS, { bid: APP })}` } });
+  console.log(`Kauf-Dienst: ${kauf.status}`);
+  if (kauf.status !== 401 && kauf.status < 500) return 'Das ist ein Schlüssel für In-App-Käufe. Gebraucht wird ein Team-Schlüssel für die App Store Connect API';
+  return 'Apple lehnt den Schlüssel ab. ASC_KEY_ID, ASC_ISSUER_ID und ASC_KEY_P8 gehören nicht zusammen';
 }
 
 async function los() {
@@ -40,11 +65,7 @@ async function los() {
     return { status: r.status, daten: (await r.json().catch(() => ({}))).data || [] };
   };
   const app = await frag(`apps?filter[bundleId]=${APP}`);
-  if (app.status === 401) {
-    const person = await frag('apps?limit=1', token(pem, process.env.KEY_ID.trim()));
-    if (person.status !== 401) stopp(['Das ist ein persönlicher Schlüssel (Individual Key). Gebraucht wird ein Team-Schlüssel mit der Rolle Admin']);
-    stopp(['Apple lehnt den Schlüssel ab. ASC_KEY_ID, ASC_ISSUER_ID und ASC_KEY_P8 müssen zum selben Team-Schlüssel gehören']);
-  }
+  if (app.status === 401) stopp([await warum(frag, pem, process.env.KEY_ID.trim(), process.env.ISSUER.trim(), process.env.TEAM.trim())]);
   if (app.status !== 200) stopp([`Apple antwortet bei der App mit ${app.status}`]);
   const ids = await frag(`bundleIds?filter[identifier]=${APP}`), zert = await frag('certificates?limit=1'), f = [];
   if (!app.daten.some(a => a.attributes.bundleId === APP)) f.push(`In App Store Connect gibt es noch keine App mit der ID ${APP}`);
