@@ -1,4 +1,4 @@
-/* Macht die Bilder für den App Store (6,9 Zoll, 1320 x 2868) aus www/ mit Beispieldaten: node bilder/store-fotos.cjs <Ordner> */
+/* Macht die Bilder für den App Store (6,3 Zoll, 1206 x 2622) aus www/ mit Beispieldaten: node bilder/store-fotos.cjs <Ordner> */
 const {seite,start,ende,OK}=require('../test/nativ.test.cjs'),path=require('path');
 (async()=>{
   const aus=process.argv[2],heute=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'}),jetzt=Date.now();
