@@ -12,6 +12,13 @@ while [ $n -lt 12 ]; do
   n=$((n+1)); sleep 10
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb shell cat /sdcard/ui.xml > fotos/ui.xml
   grep -q "Anmelden" fotos/ui.xml 2>/dev/null && { da=1; break; }
+  # Hängt nur der Startbildschirm, sein Fenster mit „Close app“ wegtippen und Fluselo wieder nach vorn holen.
+  if grep -q "Pixel Launcher isn't responding" fotos/ui.xml 2>/dev/null; then
+    echo "Startbildschirm des Emulators hängt, Hinweis wird geschlossen"
+    p=$(tr '>' '\n' < fotos/ui.xml | grep 'text="Close app"' | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/')
+    set -- $p; [ $# -eq 4 ] && adb shell input tap $((($1+$3)/2)) $((($2+$4)/2))
+    sleep 2; adb shell am start -n de.fluselo.app/.MainActivity
+  fi
 done
 adb exec-out screencap -p > fotos/start.png
 adb logcat -d > fotos/protokoll.txt
