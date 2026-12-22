@@ -9,11 +9,11 @@ Ordner:
 - `store-app/` macht aus derselben Web-App die Handy-App für iPhone und Android (siehe „Handy-Apps“).
 - `supabase/` enthält die Datenbank-Einrichtung (SQL) und den Quelltext der Server-Funktionen (`fokus-ai`, `fokus-stripe`, `fokus-cancel`, `fokus-push`).
 
-Fluselo läuft im selben Supabase-Projekt wie DigiFit (Projektname in Supabase: „Zeus“). Alle Fluselo-Tabellen beginnen mit `fokus_`, die DigiFit-Tabellen werden nicht angefasst. Beide Apps teilen sich die Konten: Wer ein DigiFit-Konto hat, meldet sich in Fluselo damit an und wartet dort auf Freischaltung. Wird ein Konto in der DigiFit-Verwaltung gelöscht, sind auch seine Fluselo-Daten weg.
+Fluselo läuft im selben Supabase-Projekt wie DigiFit (Projektname in Supabase: „Zeus“). Alle Fluselo-Tabellen beginnen mit `fokus_`, die DigiFit-Tabellen werden nicht angefasst. Beide Apps teilen sich die Konten: Wer ein DigiFit-Konto hat, meldet sich in Fluselo damit an. Wird ein Konto in der DigiFit-Verwaltung gelöscht, sind auch seine Fluselo-Daten weg.
 
 ## Einmalig einrichten (im Projekt „Zeus“ schon erledigt: Schritt 1 und 6)
 
-1. **Datenbank anlegen:** SQL Editor → Inhalt von `supabase/fokus.sql` einfügen → Run. Danach dasselbe mit `supabase/fokus_zugang.sql` `supabase/fokus_gemeinsam.sql` (Aufgaben zu zweit) `supabase/fokus_einladung.sql` (Partner per Code) und `supabase/fokus_meldungen.sql` (gemeldete KI-Antworten), in dieser Reihenfolge. In einem anderen Projekt vorher die Adresse in `fokus_push_tick` anpassen. Stripe-Links trägst du in der Verwaltung bei den Paketen ein.
+1. **Datenbank anlegen:** SQL Editor → Inhalt von `supabase/fokus.sql` einfügen → Run. Danach dasselbe mit `supabase/fokus_zugang.sql` `supabase/fokus_gemeinsam.sql` (Aufgaben zu zweit) `supabase/fokus_einladung.sql` (Partner per Code) `supabase/fokus_meldungen.sql` (gemeldete KI-Antworten) und `supabase/fokus_kostenlos.sql` (kostenlos ohne KI), in dieser Reihenfolge. In einem anderen Projekt vorher die Adresse in `fokus_push_tick` anpassen. Stripe-Links trägst du in der Verwaltung bei den Paketen ein.
 2. **KI-Schlüssel:** console.anthropic.com → API Keys → neuen Schlüssel anlegen. Dort am besten auch ein monatliches Ausgabelimit setzen. Dann in Supabase: Edge Functions → Secrets → `ANTHROPIC_API_KEY` = dein Schlüssel.
 3. **Hochladen:** app.netlify.com/drop öffnen und den Ordner `wusel-app` hineinziehen. Du bekommst eine Adresse wie `https://fluselo.netlify.app`. Unter „Site configuration“ kannst du den Namen ändern oder später eine eigene Domain verbinden.
 4. **Adresse bei Supabase eintragen:** Authentication → URL Configuration → unter Redirect URLs deine Netlify-Adresse mit `/**` hinzufügen. Die Site URL gehört DigiFit und bleibt, wie sie ist. Ohne den Eintrag landen Bestätigungs-Mails aus Fluselo bei DigiFit.
@@ -22,7 +22,7 @@ Fluselo läuft im selben Supabase-Projekt wie DigiFit (Projektname in Supabase: 
    `insert into public.fokus_admins(uid) select id from auth.users where lower(email)=lower('DEINE@EMAIL.DE');`
 - **Automatischer Kalender:** `supabase/fokus_kalender.sql` im SQL Editor ausführen und die Funktion `fokus-cal` ohne JWT-Prüfung installieren (bei DigiFit schon erledigt).
 - **Anleitung fürs Handy:** `https://deine-adresse/installieren.html`.
-- **Preisseite:** `https://deine-adresse/preise.html` zeigt die aktiven Pakete aus der Verwaltung, auch ohne Anmeldung.
+- **Preisseite:** `https://deine-adresse/preise.html` zeigt „Fluselo ist kostenlos“, nach dem Verkaufsstart die aktiven Pakete.
 7. **Verwaltung:** `https://deine-adresse/admin.html`. Dort schaltest du neue Konten frei, vergibst Zugänge und bearbeitest Pakete.
 
 Aufs Handy: Adresse im Handy-Browser öffnen → Teilen → „Zum Home-Bildschirm“.
@@ -37,7 +37,17 @@ Beide Apps packen `wusel-app/` fest ein. Eine neue Version braucht also einen ne
 
 **Regeln:** In den Handy-Apps stehen keine Preise und keine Links zu Stripe. Wer im App Store digitale Pakete verkauft, muss Apples In-App-Kauf anbieten.
 
+## Kostenlos ohne KI (Stand jetzt)
+
+Solange „Verkauf starten“ aus ist, nutzen alle Fluselo kostenlos und ohne KI, ohne Preise und ohne Kauf-Knöpfe.
+- **KI** haben nur Admins und Konten, denen du unter Verwaltung → Nutzer → „Zugang vergeben“ ein Paket mit KI gibst (z. B. Basis oder Plus). Der Server prüft das bei jeder Anfrage. Die Person stimmt vorher in der App zu, dass Eingaben an Anthropic gehen.
+- **Läuft ein Paket ab**, geht es kostenlos und ohne KI weiter. „Pausiert“ sperrt ein Konto ganz.
+- **Neue Konten** kommen direkt rein. Unter Verwaltung → Gewerbe kannst du die Freischaltung wieder einschalten. Für die Apple-Prüfung muss sie aus sein.
+
 ## Später: Verkauf starten
+
+Wer sich in der kostenlosen Zeit angemeldet hat, behält das Paket „Kostenlos“ ohne KI. Neue Konten bekommen dann die Probezeit.
+
 
 1. Gewerbe anmelden.
 2. In der Verwaltung unter „Gewerbe“ deine Daten eintragen. Impressum, Datenschutz und AGB füllen sich damit automatisch. Lass die Texte trotzdem prüfen (Anwalt oder Dienst wie eRecht24), vor allem wegen Gesundheitsdaten und Widerrufsrecht. In der Datenschutzerklärung den Hosting-Anbieter (z. B. Netlify) eintragen: Datei `wusel-app/datenschutz.html`, Platzhalter in eckigen Klammern.

@@ -1,4 +1,4 @@
-// Fokus KI-Proxy: hält den Anthropic-Schlüssel geheim. Nur angemeldete Nutzer mit gültigem Zugang, mit Tageslimit je Paket.
+// Fokus KI-Proxy: hält den Anthropic-Schlüssel geheim. Nur Admins und Konten mit einem gültigen Paket, das KI enthält (fokus_ki_ok), mit Tageslimit je Paket.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 const MODELS: Record<string, string> = { quick: "claude-haiku-5-5", default: "claude-sonnet-5-5", complex: "claude-sonnet-5-5" };
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
@@ -15,9 +15,10 @@ Deno.serve(async (req) => {
   const uid = u?.user?.id;
   if (!uid) return j({ code: "not_granted", message: "Bitte anmelden." }, 401);
   const { data: isAdmin } = await admin.from("fokus_admins").select("uid").eq("uid", uid).maybeSingle();
-  const { data: acc } = await admin.from("fokus_access").select("status,valid_until,plan_id,fokus_plans(ai_per_day)").eq("uid", uid).maybeSingle();
-  const okAcc = !!isAdmin || (!!acc && ["trial", "active"].includes(acc.status) && (!acc.valid_until || new Date(acc.valid_until) > new Date()));
-  if (!okAcc) return j({ code: "no_access", message: "Dein Zugang ist abgelaufen." }, 402);
+  const { data: acc } = await admin.from("fokus_access").select("fokus_plans(ai_per_day)").eq("uid", uid).maybeSingle();
+  const { data: kiOk, error: kiErr } = await admin.rpc("fokus_ki_ok", { p_uid: uid });
+  if (kiErr) { console.error("fokus-ai zugang", kiErr.message); return j({ code: "error", message: "Fehler" }, 500); }
+  if (kiOk !== true) return j({ code: "not_granted", message: "KI ist für dieses Konto nicht freigeschaltet." }, 403);
   const day = new Date().toISOString().slice(0, 10);
   const { data: use } = await admin.from("fokus_usage").select("ai_calls").eq("uid", uid).eq("day", day).maybeSingle();
   const lim = (acc as any)?.fokus_plans?.ai_per_day;

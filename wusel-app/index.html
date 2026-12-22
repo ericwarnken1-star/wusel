@@ -596,7 +596,7 @@ const dfDrop=()=>{dfPending='';try{localStorage.removeItem(DFP)}catch{}};
 function dfConsent(tok){
   dfPending=tok;
   sheet(`<h2>Mit DigiFit verbinden?</h2><p>Fluselo liest dann aus deiner Fitness-App DigiFit nur eine Tageszusammenfassung: wie lange du letzte Nacht geschlafen hast, deinen Ruhepuls, deine Schritte und Trainingsminuten.</p>
-   <p style="color:var(--mute);font-size:14px">Damit schlägt Fluselo morgens deinen Akku vor, und Claude plant deinen Tag passend dazu. Das sind Gesundheitsdaten. Sie bleiben auf diesem Gerät und gehen nur an Claude, wenn du eine KI-Funktion nutzt. Trennen kannst du jederzeit im Profil oder in DigiFit.</p>
+   <p style="color:var(--mute);font-size:14px">Damit schlägt Fluselo morgens deinen Akku vor${G.sample?', und Claude plant deinen Tag passend dazu':''}. Das sind Gesundheitsdaten. Sie bleiben auf diesem Gerät${G.sample?' und gehen nur an Claude, wenn du eine KI-Funktion nutzt':''}. Trennen kannst du jederzeit im Profil oder in DigiFit.</p>
    <div class="row" style="margin-top:20px"><button class="btn" data-act="close">Nein danke</button><button class="btn pri grow" data-act="dfok">Ja, verbinden</button></div>`);
 }
 let dfTries=0;
@@ -2570,8 +2570,8 @@ function itemPrev(b,it){
 /* ---------- Buddy: Reden, Zuhause, Laden, Aussehen ---------- */
 function hubHead(a){
   const b=bud(),fl=bFl(b);
-  return `<div class="b-head">${bAv(b,48)}<div class="grow"><h2>${esc(b.name)}</h2><small>${esc(vibesOf(b).map(vibeName).join(' & '))}${fl?' · Flirt: '+FLIRT[fl][1]:''} · KI-Begleitung</small></div></div>
-  <div class="seg hub">${[['chat','Reden'],['home','Zuhause'],['shop','Laden'],['look','Aussehen']].filter(([k])=>hubAn(k)).map(([k,l])=>`<button data-act="hub" data-t="${k}" aria-pressed="${a===k}">${l}</button>`).join('')}</div>`;
+  return `<div class="b-head">${bAv(b,48)}<div class="grow"><h2>${esc(b.name)}</h2><small>${esc(vibesOf(b).map(vibeName).join(' & '))}${fl?' · Flirt: '+FLIRT[fl][1]:''} ${G.sample?' · KI-Begleitung':''}</small></div></div>
+  <div class="seg hub">${[['chat',G.sample?'Reden':'Hilfe'],['home','Zuhause'],['shop','Laden'],['look','Aussehen']].filter(([k])=>hubAn(k)).map(([k,l])=>`<button data-act="hub" data-t="${k}" aria-pressed="${a===k}">${l}</button>`).join('')}</div>`;
 }
 function openHub(t){
   if(!buddyOn())return buddySetup(true);
@@ -2673,14 +2673,14 @@ function buddySetup(first,o){
      ${GM?GM.wesenHtml(f):''}
      <span class="lbl">Flirt-Stärke</span>${bOpts('flirt',FLIRT)}<span class="lbl">Flirt-Arten (beliebig viele)</span>${bOpts('fsty',FSTY)}
      <div class="b-adult" id="b-adult" hidden><span><b>Flirten ist nur für Erwachsene.</b> Dein Buddy neckt dich, macht Komplimente und lockt dich mit Augenzwinkern zum Anfangen. Es bleibt jugendfrei: keine Erotik, keine sexuellen Inhalte.</span><button class="btn sm" data-act="badult">Ich bin 18 oder älter</button></div>
-     <div class="row" style="margin-top:12px;flex-wrap:wrap;gap:8px"><button class="btn sm" data-act="bimp">Charakter importieren (Llama, Karte, Text)</button>${f.persona?'<span class="chip" aria-pressed="true">Persönlichkeit importiert</span>':''}</div>
-     <label class="lbl" for="b-note">Was soll ${esc(f.name)} über dich wissen? (freiwillig)</label><textarea class="inp" id="b-note" rows="2" maxlength="200" placeholder="Zum Beispiel: Ich mag kurze Sätze. Morgens bin ich langsam. Ich liebe Katzen.">${esc(f.note||'')}</textarea>`;
+     ${G.sample?`<div class="row" style="margin-top:12px;flex-wrap:wrap;gap:8px"><button class="btn sm" data-act="bimp">Charakter importieren (Llama, Karte, Text)</button>${f.persona?'<span class="chip" aria-pressed="true">Persönlichkeit importiert</span>':''}</div>
+     <label class="lbl" for="b-note">Was soll ${esc(f.name)} über dich wissen? (freiwillig)</label><textarea class="inp" id="b-note" rows="2" maxlength="200" placeholder="Zum Beispiel: Ich mag kurze Sätze. Morgens bin ich langsam. Ich liebe Katzen.">${esc(f.note||'')}</textarea>`:''}`;
   const verhalten=`${G.tts?`<span class="lbl">Stimme zum Vorlesen</span>${bOpts('voice',VOICE_N)}<div class="chips" style="margin-top:8px"><button class="btn sm" data-act="bvoice">${ico('vol','s')}Probe hören</button></div>`:''}
-     ${G.tts?`<span class="lbl">Antworten automatisch vorlesen</span>${bOpts('talk',[['0','Aus'],['1','An']])}`:''}
-     <span class="lbl">Aufgaben aus dem Gespräch</span>${bOpts('auto',[['0','Erst fragen'],['1','Direkt eintragen']])}
+     ${G.tts&&G.sample?`<span class="lbl">Antworten automatisch vorlesen</span>${bOpts('talk',[['0','Aus'],['1','An']])}`:''}
+     ${G.sample?`<span class="lbl">Aufgaben aus dem Gespräch</span>${bOpts('auto',[['0','Erst fragen'],['1','Direkt eintragen']])}`:''}
      ${HF?`<span class="lbl">Läuft durchs Bild</span>${bOpts('walk',HF.FREQ)}`:''}<span class="lbl">Knopf unten rechts</span>${bOpts('fab',[['1','An'],['0','Aus']])}`;
   const kopf=cur&&cur.on!==false&&!first?hubHead('look'):`<h2>${first?'Lern deinen Buddy kennen':'Buddy anpassen'}</h2>`;
-  const fuss=`<p style="color:var(--mute);font-size:13px;margin-top:14px">Dein Buddy ist eine KI. Sie ersetzt keine Freunde, keine Therapie und keine ärztliche Hilfe.</p>
+  const fuss=`<p style="color:var(--mute);font-size:13px;margin-top:14px">${G.sample?'Dein Buddy ist eine KI. Sie':'Dein Buddy ist eine Figur aus der App. Er'} ersetzt keine Freunde, keine Therapie und keine ärztliche Hilfe.</p>
    <div class="row${mal?' gm-fuss':''}" style="margin-top:16px;flex-wrap:wrap">${first?'<button class="btn" data-act="bno">Ohne Buddy</button>':'<button class="btn" data-act="close">Abbrechen</button>'}<button class="btn pri grow" data-act="bsave">${first?'Kennenlernen':'Speichern'}</button></div>
    ${first?'':`<div class="row" style="margin-top:10px"><button class="btn ghost sm" data-act="bno">Buddy ausschalten</button></div>`}`;
   if(mal){sheet(kopf+GM.editorHtml(f,{wesen:wer,verhalten},{tab:o.tab||(first?'wesen':'')})+fuss);GM.editorAn();return}
@@ -2746,7 +2746,7 @@ function bvoice(){
 function bsave(){
   const f=G.bf;if(!f)return;
   f.name=(($('#b-n').value||'').trim().slice(0,16))||BNAME[f.who];
-  f.note=(($('#b-note')||{}).value||'').replace(/[<>]/g,'').trim().slice(0,200);
+  if($('#b-note'))f.note=$('#b-note').value.replace(/[<>]/g,'').trim().slice(0,200);
   const zur=isReal(f)?GM.fertig(f,bud()):0,first=G.bfFirst,c=cleanBuddy(f);
   mutProf(p=>{const old=p.buddy||{};p.buddy={...c,on:true,met:true,rv:true,own:old.own||c.own,room:old.room||c.room,tourDone:!!old.tourDone}});if(HF)HF.plan();
   closeSheet();render();
@@ -3000,13 +3000,18 @@ const gripHtml=t=>t.done?'':`<button class="grip" data-tid="${t.id}" aria-label=
 
 /* ---------- Konto, Zugang, Kündigung (nur in der eigenständigen Version) ---------- */
 const accLine=()=>{const A=window.fokusAccount&&window.fokusAccount.access;if(!A)return '';
-  if(A.admin)return 'Admin-Zugang';const until=A.valid_until?new Date(A.valid_until).toLocaleDateString('de-DE'):'';
+  if(A.admin)return 'Admin-Zugang';if(!A.live&&!A.ki)return NAT?'':'Fluselo ist für dich kostenlos.';const until=A.valid_until?new Date(A.valid_until).toLocaleDateString('de-DE'):'';
   return `${esc(A.plan_name||'Kein Paket')} · ${A.status==='trial'?'Probezeit':A.status==='active'?'aktiv':A.status==='paused'?'pausiert':'beendet'}${until?' bis '+until:''}${A.ai_per_day!=null?` · KI heute ${A.ai_today|0} von ${A.ai_per_day}`:''}`};
 function accountBlock(){
   const F=window.fokusAccount;if(!F||!F.signedIn)return '';
-  return `<span class="lbl">Mein Zugang</span><p style="font-size:14px;margin:0 0 8px">${accLine()}</p>
-   <div class="chips">${NAT?'':'<a class="btn sm" href="installieren.html" style="text-decoration:none">Aufs Handy holen</a>'}${F.isAdmin&&!NAT?'<a class="btn sm" href="admin.html">Adminbereich</a>':''}${NAT&&(F.access||{}).status!=='active'?'':'<button class="btn sm" data-act="cancelsheet">Verträge hier kündigen</button>'}<button class="btn sm ghost" data-act="signout">Abmelden</button><button class="btn sm ghost" data-act="delsheet">Konto löschen</button></div>
+  return `<span class="lbl">Mein Zugang</span>${accLine()?`<p style="font-size:14px;margin:0 0 8px">${accLine()}</p>`:''}
+   <div class="chips">${NAT?'':'<a class="btn sm" href="installieren.html" style="text-decoration:none">Aufs Handy holen</a>'}${F.isAdmin&&!NAT?'<a class="btn sm" href="admin.html">Adminbereich</a>':''}${F.kiWahl?`<button class="btn sm" data-act="kiwahl">KI ${F.kiWahl.an?'ausschalten':'einschalten'}</button>`:''}${!(F.access||{}).abo&&(NAT||!(F.access||{}).live)?'':'<button class="btn sm" data-act="cancelsheet">Verträge hier kündigen</button>'}<button class="btn sm ghost" data-act="signout">Abmelden</button><button class="btn sm ghost" data-act="delsheet">Konto löschen</button></div>
    <p style="font-size:13px;margin-top:8px"><a href="impressum.html" target="_blank">Impressum</a> · <a href="datenschutz.html" target="_blank">Datenschutz</a> · <a href="agb.html" target="_blank">AGB</a></p>`;
+}
+function kiWahlSheet(){
+  const an=window.fokusAccount.kiWahl.an;
+  sheet(`<h2>KI ${an?'ausschalten':'einschalten'}</h2><p>${an?'Ab dann geht nichts mehr an Claude. Alles andere bleibt, wie es ist, und du kannst die KI jederzeit wieder einschalten.':'Deine Eingaben und der nötige Zusammenhang (zum Beispiel Aufgaben und Akku-Stand) gehen dann an den KI-Anbieter Anthropic in den USA. Darin können Angaben zu deiner Gesundheit stecken. Du kannst das jederzeit wieder ausschalten.'}</p>
+   <div class="row" style="margin-top:18px"><button class="btn" data-act="close">Abbrechen</button><button class="btn pri grow" data-act="kiwahlgo">${an?'KI ausschalten':'Zustimmen und einschalten'}</button></div>`);
 }
 async function cancelSheet(){
   const mail=await window.fokusAccount.email();
@@ -3023,9 +3028,10 @@ async function cancelGo(){
   catch(e){if(st)st.textContent='Das hat gerade nicht geklappt. Bitte versuch es noch mal oder kündige per E-Mail an die Adresse im Impressum.';if(b)b.disabled=false}
 }
 function delSheet(){
+  const ab=!!(window.fokusAccount.access||{}).abo;
   sheet(`<h2>Konto löschen</h2><p>Alles in Fluselo wird sofort und endgültig gelöscht: Aufgaben, Buddy, Wohnung, Verlauf. Dein Login nutzt du auch für DigiFit. Was soll weg?</p>
-   <label class="row" style="margin-top:12px;cursor:pointer;align-items:flex-start"><input type="radio" name="del-w" value="alles" checked style="width:20px;height:20px;flex:none"><span><b>Das ganze Konto.</b> Auch Login und alle DigiFit-Daten. Ein laufendes Abo endet damit.</span></label>
-   <label class="row" style="margin-top:10px;cursor:pointer;align-items:flex-start"><input type="radio" name="del-w" value="fluselo" style="width:20px;height:20px;flex:none"><span><b>Nur Fluselo.</b> Login und DigiFit bleiben. Ein laufendes Abo kündige bitte vorher über „Verträge hier kündigen“.</span></label><p style="color:var(--mute)">Tipp: Vorher unter Daten „Sichern“ eine Kopie machen.</p>
+   <label class="row" style="margin-top:12px;cursor:pointer;align-items:flex-start"><input type="radio" name="del-w" value="alles" checked style="width:20px;height:20px;flex:none"><span><b>Das ganze Konto.</b> Auch Login und alle DigiFit-Daten. ${ab?'Ein laufendes Abo endet damit.':''}</span></label>
+   <label class="row" style="margin-top:10px;cursor:pointer;align-items:flex-start"><input type="radio" name="del-w" value="fluselo" style="width:20px;height:20px;flex:none"><span><b>Nur Fluselo.</b> Login und DigiFit bleiben. ${ab?'Ein laufendes Abo kündige bitte vorher über „Verträge hier kündigen“.':''}</span></label><p style="color:var(--mute)">Tipp: Vorher unter Daten „Sichern“ eine Kopie machen.</p>
    <label class="lbl" for="del-in">Zum Bestätigen LÖSCHEN eintippen</label><input class="inp" id="del-in" autocomplete="off">
    <div class="row" style="margin-top:18px"><button class="btn" data-act="close">Abbrechen</button><button class="btn pri grow" data-act="delgo">Endgültig löschen</button></div><p id="del-st" class="f-hint" aria-live="polite"></p>`);
 }
@@ -3134,7 +3140,9 @@ BL.focus={warm:['Schöne Fokuszeit{n}. Trink was, streck dich, dann sehen wir we
 
 function bFill(s,vars,b){const p=prof();b=b||bud()||{};return s.replace(/\{n\}/g,p.name?', '+p.name:'').replace(/\{name\}/g,b.name||'').replace(/\{t\}/g,(vars&&vars.t)||'')}
 function bLine(cat,vars,b){
-  b=b||bud()||{};const v=bSet(b),arr=(BL[cat]||{})[v]||(BL[cat]||{}).warm||[''];
+  b=b||bud()||{};const v=bSet(b);let arr=(BL[cat]||{})[v]||(BL[cat]||{}).warm||[''];
+  // Ohne KI kann der Buddy nicht zuhören, also bittet er auch nicht darum
+  if(!G.sample){const ok=a=>a.filter(x=>!/erzähl|sag mir|flüster|zuhör|ganz Ohr|ich sortiere/i.test(x)),e=ok(arr);arr=e.length?e:ok((BL[cat]||{}).calm||[]);if(!arr.length)arr=['Ich bin da{n}. Eins nach dem anderen.']}
   const key=dayKey()+cat+((vars&&vars.t)||'');let h=0;for(let i=0;i<key.length;i++)h=(h*31+key.charCodeAt(i))>>>0;
   return bFill(arr[h%arr.length],vars,b);
 }
@@ -3149,14 +3157,14 @@ function bCat(){
 }
 function buddyCard(){
   const b=bud(),nx=pickNext(),line=bLine(bCat(),{t:nx?nx.title:''}),calm=!!prof().calm;
-  const chips=calm?'':`<div class="chips"><button class="chip" data-act="buddy">${ico('spark','s')}Reden</button>${TE.an('zuhause')?'<button class="chip" data-act="hub" data-t="home">Zuhause</button>':''}
+  const chips=calm?'':`<div class="chips"><button class="chip" data-act="buddy">${G.sample?ico('spark','s')+'Reden':'Hilf mir'}</button>${TE.an('zuhause')?'<button class="chip" data-act="hub" data-t="home">Zuhause</button>':''}
     ${G.sample&&nx?`<button class="chip" data-act="bq" data-text="Ich komme nicht in Gang">Komm in Gang</button>`:''}
     ${G.sample&&todayTasks().some(t=>!t.done)?`<button class="chip" data-act="aiplan">Plan mit mir</button>`:''}
     <button class="chip" data-act="tour">Rundgang</button></div>`;
-  return `<section class="card buddy" aria-label="${esc(b.name)}"><div class="b-row"><button class="avbtn" data-act="buddy" aria-label="Mit ${esc(b.name)} reden">${bAv(b,56,G.bEv&&G.bEv.k==='yay'&&Date.now()-G.bEv.at<4000?4:null,play()==='full'&&G.bEv&&G.bEv.k==='yay'&&Date.now()-G.bEv.at<4000?'cheer':'')}</button><div class="bub">${esc(line)}</div></div>${chips}</section>`;
+  return `<section class="card buddy" aria-label="${esc(b.name)}"><div class="b-row"><button class="avbtn" data-act="buddy" aria-label="${G.sample?`Mit ${esc(b.name)} reden`:`${esc(b.name)} um Hilfe bitten`}">${bAv(b,56,G.bEv&&G.bEv.k==='yay'&&Date.now()-G.bEv.at<4000?4:null,play()==='full'&&G.bEv&&G.bEv.k==='yay'&&Date.now()-G.bEv.at<4000?'cheer':'')}</button><div class="bub">${esc(line)}</div></div>${chips}</section>`;
 }
 function meetCard(){
-  return `<section class="card buddy meet"><div class="b-row">${bAv(newBuddy('f'),56)}<div class="grow"><b>Neu: dein Buddy</b><div style="color:var(--mute);font-size:14px">Eine Freundin oder ein Freund, der dir die App zeigt, mit dir redet und dich anschubst. Charakter und Aussehen bestimmst du.</div></div></div>
+  return `<section class="card buddy meet"><div class="b-row">${bAv(newBuddy('f'),56)}<div class="grow"><b>Neu: dein Buddy</b><div style="color:var(--mute);font-size:14px">Eine Freundin oder ein Freund, der dir die App zeigt${G.sample?', mit dir redet':', dir Mut macht'} und dich anschubst. Charakter und Aussehen bestimmst du.</div></div></div>
    <div class="chips"><button class="btn pri sm" data-act="bset" data-first="1">Kennenlernen</button><button class="btn ghost sm" data-act="bno">Nein danke</button></div></section>`;
 }
 function buddyHome(){
@@ -3170,7 +3178,7 @@ function buddyFab(){
   const el=$('#bfab');if(!el)return;const b=bud();
   if(!(G.ready&&buddyOn()&&b.fab!==false)||G.tab==='today'){el.hidden=true;fabSig='';return}
   const sig=isReal(b)?GM.schl(b,'k'):JSON.stringify([b.look,b.name]);el.hidden=false;
-  if(sig!==fabSig){fabSig=sig;el.innerHTML=bAv(b,58);el.setAttribute('aria-label','Mit '+b.name+' reden')}
+  if(sig!==fabSig){fabSig=sig;el.innerHTML=bAv(b,58);el.setAttribute('aria-label',G.sample?'Mit '+b.name+' reden':b.name+' um Hilfe bitten')}
 }
 /* ---------- Helfer läuft durchs Bild (helfer.js) ---------- */
 function helferStart(){
@@ -3178,7 +3186,7 @@ function helferStart(){
   HF.init({bud,full:bFull,isReal,cat:bCat,set:bSet,fill:s=>bFill(s),
     line:c=>{const nx=pickNext();if((c==='yay'||c==='go')&&!nx)return bLine('done');return bLine(c,{t:nx?nx.title:''})},
     on:()=>G.ready&&buddyOn(),calm:()=>!!prof().calm,today:()=>G.tab==='today',day:dayKey,busy:()=>!!(G.focus||G.tour),
-    talk:openCoach,toast,shown:v=>{const f=$('#bfab');if(f)f.style.visibility=v?'hidden':''},
+    talk:openCoach,ki:()=>!!G.sample,toast,shown:v=>{const f=$('#bfab');if(f)f.style.visibility=v?'hidden':''},
     spruch:()=>GM?GM.spruch(bud()):'',gm:GM,
     /* Wer schon einen gezeichneten Buddy hat, wird einmal gefragt statt umgestellt. Neues Outfit: einmal zeigen. */
     offer:()=>{const b=bud();if(!b||!GM||!GM.ok())return null;
@@ -3217,7 +3225,7 @@ function tourSteps(){
   S.push({tab:'tasks',sel:'[data-act=routine]',t:'Für Dinge, die immer wiederkommen, legst du eine Routine an, zum Beispiel Morgenroutine oder Abendroutine.'});
   if(p.play!=='off')S.push({tab:'rewards',sel:'#view > :nth-child(2)',t:'Für Erledigtes gibt es Punkte. Davon holst du dir Belohnungen, die du dir selbst ausdenkst. Magst du das nicht? Dann schalte es in den Einstellungen ganz aus.'});
   S.push({tab:'partner',sel:'#view > :nth-child(2)',t:'Hier kannst du mit einer Person zusammenarbeiten: Fortschritt teilen, Aufmunterungen schicken, gemeinsam fokussieren. Nur wenn du magst.'});
-  S.push({tab:'today',sel:'.card.buddy .avbtn',t:'Das bin ich. Tipp mich an, dann reden wir. '+(TE.an('zuhause')?'Unter „Zuhause“ siehst du meine Wohnung. ':'')+'Unter „Aussehen“ gestaltest du mich von Kopf bis Fuß.'});
+  S.push({tab:'today',sel:'.card.buddy .avbtn',t:'Das bin ich. '+(G.sample?'Tipp mich an, dann reden wir. ':'Tipp mich an, wenn du nicht weiterkommst. ')+(TE.an('zuhause')?'Unter „Zuhause“ siehst du meine Wohnung. ':'')+'Unter „Aussehen“ gestaltest du mich von Kopf bis Fuß.'});
   S.push({tab:'today',sel:'.avatar[data-act=profile]',t:'Hier stellst du alles ein: Töne, Ruhe-Modus, Spielelemente, Tagesbeginn. ADHS ist bei jedem anders, also mach es so, wie es für dich passt. Auch mich kannst du hier anpassen.'});
   S.push({tab:'today',sel:null,k:'outro'});
   return S;
@@ -3236,7 +3244,7 @@ function tourShow(){
     if(el&&!el.closest('.nav')&&el.id!=='bfab')el.scrollIntoView({block:'center'});
   }
   const base=s.k==='intro'?bLine('hello')+' Ich zeige dir in einer Minute, wie alles hier funktioniert. Du kannst jederzeit abbrechen.'
-    :s.k==='outro'?(s.sel?'Und ich bin immer hier unten. Tipp mich an, wenn du reden willst, nicht weiterkommst oder den Rundgang noch einmal sehen möchtest.':'Mich findest du auf der Startseite und auf den anderen Seiten unten rechts. Tipp mich an, wenn du reden willst oder nicht weiterkommst.'):s.t;
+    :s.k==='outro'?(s.sel?'Und ich bin immer hier unten. Tipp mich an, wenn du '+(G.sample?'reden willst, ':'')+'nicht weiterkommst oder den Rundgang noch einmal sehen möchtest.':'Mich findest du auf der Startseite und auf den anderen Seiten unten rechts. Tipp mich an, wenn du '+(G.sample?'reden willst oder ':'')+'nicht weiterkommst.'):s.t;
   const q=s.k==='intro'?'':TQ[bSet(b)][T.i%4];
   T.text=base+(q?' '+q:'');
   const r=el?el.getBoundingClientRect():null,root=$('#tour');
@@ -3310,16 +3318,25 @@ async function meldGo(k){
 }
 window.fluseloZurueck=()=>{ // Zurück-Taste der Handy-App
   if(G.tour){tourEnd();return true}if($('#layer').firstChild||G.focus||G.globe||G.tab==='today')return false;G.tab='today';render();return true};
+/* Ohne KI: ein Satz vom Buddy und Wege, die auch so weiterhelfen */
+function openHilfe(){
+  const b=buddyOn()?bud():null,nx=pickNext();
+  sheet(`${b?hubHead('chat'):'<h2>Nicht in Gang gekommen?</h2>'}
+   ${b?`<div class="bm" style="margin-top:12px">${bAv(b,36,null,'talk')}<div class="bub">${esc(bLine(bCat(),{t:nx?nx.title:''}))}</div></div>`:''}
+   <div class="stack" style="gap:8px;margin-top:14px"><button class="btn pri" data-act="tm" data-v="step">Der kleinste nächste Schritt</button>${nx?`<button class="btn" data-act="stuckgo" data-a="five" data-id="${nx.id}">Fünf Minuten anfangen</button>`:'<button class="btn" data-act="capture">Kopf ausleeren</button>'}<button class="btn" data-act="toomuch">Alles ist zu viel</button>${b?'<button class="btn" data-act="tour">Rundgang durch die App</button>':''}</div>
+   <p style="color:var(--mute);font-size:13px;margin-top:14px">Fluselo ersetzt keine ärztliche oder therapeutische Hilfe. Wenn es dir sehr schlecht geht: Telefonseelsorge 0800 111 0 111 (kostenlos, rund um die Uhr) oder Notruf 112.</p>`);
+}
 function openCoach(){
+  if(!G.sample)return openHilfe();
   const b=buddyOn()?bud():null,online=navigator.onLine!==false;
   const Q=(buddyOn()?['Ich erzähl dir, was ansteht']:[]).concat(['Ich komme nicht in Gang','Alles ist zu viel','Ich bin abgelenkt','Womit fange ich an?','Ich mache mir Vorwürfe']);
   const head=b?hubHead('chat'):'<h2>Fokus-Coach</h2>';
   const note=b?`${esc(b.name)} ist eine KI (Claude) und sieht deine heutigen Aufgaben und deinen Akku-Stand. Das ersetzt weder Freunde noch ärztliche oder therapeutische Hilfe. Wenn es dir sehr schlecht geht: Telefonseelsorge 0800 111 0 111 (kostenlos, rund um die Uhr) oder Notruf 112.`:'Claude sieht deine heutigen Aufgaben und deinen Akku-Stand. Das ersetzt keine ärztliche oder therapeutische Hilfe.';
-  const form=G.sample&&online?`<form data-form="coach" class="row" style="margin-top:12px"><input class="inp" id="coach-in" name="m" placeholder="${b?'Schreib '+esc(b.name)+' …':'Was ist gerade los?'}" autocomplete="off" maxlength="600" aria-label="Nachricht"><button class="btn" type="button" id="bmic" data-act="bmic" aria-label="Einsprechen" aria-pressed="false" ${G.dict?'':'hidden'}>${ico('mic','s')}</button><button class="btn pri" type="submit" aria-label="Senden">${ico('play','s')}</button></form>`
-    :`<p class="offl" style="margin-top:12px">${G.sample?'Du bist gerade offline. Zum Reden braucht '+(b?esc(b.name):'der Coach')+' Internet. Die Knöpfe unten gehen trotzdem.':'Zum Reden braucht '+(b?esc(b.name):'der Coach')+' Claude. Das ist hier gerade nicht verfügbar.'}</p>`;
+  const form=online?`<form data-form="coach" class="row" style="margin-top:12px"><input class="inp" id="coach-in" name="m" placeholder="${b?'Schreib '+esc(b.name)+' …':'Was ist gerade los?'}" autocomplete="off" maxlength="600" aria-label="Nachricht"><button class="btn" type="button" id="bmic" data-act="bmic" aria-label="Einsprechen" aria-pressed="false" ${G.dict?'':'hidden'}>${ico('mic','s')}</button><button class="btn pri" type="submit" aria-label="Senden">${ico('play','s')}</button></form>`
+    :`<p class="offl" style="margin-top:12px">Du bist gerade offline. Zum Reden braucht ${b?esc(b.name):'der Coach'} Internet. Die Knöpfe unten gehen trotzdem.</p>`;
   sheet(`${head}<p style="color:var(--mute);font-size:13px">${note}</p>
     <div class="chat" id="chat" aria-live="polite">${chatHtml()}</div>
-    ${G.coach.turns.length||!G.sample||!online?'':`<div class="chips" id="coach-q">${Q.map(q=>`<button class="chip" data-act="coachq" data-text="${esc(q)}">${esc(q)}</button>`).join('')}</div>`}
+    ${G.coach.turns.length||!online?'':`<div class="chips" id="coach-q">${Q.map(q=>`<button class="chip" data-act="coachq" data-text="${esc(q)}">${esc(q)}</button>`).join('')}</div>`}
     ${form}
     ${b?`<div class="chips" style="margin-top:12px"><button class="chip" data-act="tour">Rundgang</button><button class="chip" data-act="toomuch">Zu viel?</button>${G.tts?`<button class="chip" data-act="btalk" aria-pressed="${!!b.talk}">Antworten vorlesen</button>`:''}</div>`:''}`);
   const c=$('#chat');if(c)c.scrollTop=c.scrollHeight;
@@ -3362,7 +3379,7 @@ const C_busy=()=>!!(G.coach&&G.coach.busy);
 /* ---------- Offline ---------- */
 function netSync(){
   const n=$('#net');if(!n)return;
-  n.innerHTML=navigator.onLine===false?'<div class="offl" role="status">Du bist offline. Alles bleibt auf diesem Gerät und wird abgeglichen, sobald du wieder Netz hast. Claude, das Reden mit dem Buddy und die Partner-Funktionen warten solange.</div>':'';
+  n.innerHTML=navigator.onLine===false?'<div class="offl" role="status">Du bist offline. Alles bleibt auf diesem Gerät und wird abgeglichen, sobald du wieder Netz hast. '+(G.sample?'Claude, das Reden mit dem Buddy und die':'Die')+' Partner-Funktionen warten solange.</div>':'';
 }
 function wrapSample(s){
   if(!s)return s;const off=()=>navigator.onLine===false;
@@ -3387,9 +3404,11 @@ TE.add({id:'zuhause',name:'Zuhause vom Helfer',text:'Eine kleine Wohnung zum Ein
 TE.add({id:'mimik',name:'Kamera-Mimik',text:'Dein Helfer reagiert auf dein Gesicht. Nur auf diesem Gerät, fragt jedes Mal',helfer:true});
 TE.add({id:'laden',name:'Laden',text:'Kleidung und Möbel für Punkte',helfer:true});
 const hubAn=k=>k==='home'?TE.an('zuhause'):k==='shop'?TE.an('laden'):true;
+/* Ohne KI heißt der KI-Helfer nur Helfer */
+const kiN=s=>G.sample?s:s.replace(/KI-Helfer/g,'Helfer');
 function teileHtml(){
   const on=buddyOn(),row=(id,n,t,c,d,h)=>`<label class="tz"><span class="grow"><b>${esc(n)}</b><small>${esc(t)}</small></span><input type="checkbox" role="switch" data-teil="${id}"${h?' data-h="1"':''}${c?' checked':''}${d?' disabled':''}></label>`;
-  return `<span class="lbl">Was Fluselo zeigt</span>${row('helfer','KI-Helfer','Redet mit dir und hilft beim Anfangen',on)}${TE.alle().map(t=>row(t.id,t.name,t.text,TE.gewaehlt(t.id),t.helfer&&!on,t.helfer)).join('')}
+  return `<span class="lbl">Was Fluselo zeigt</span>${row('helfer',kiN('KI-Helfer'),G.sample?'Redet mit dir und hilft beim Anfangen':'Macht dir Mut und hilft beim Anfangen',on)}${TE.alle().map(t=>row(t.id,t.name,t.text,TE.gewaehlt(t.id),t.helfer&&!on,t.helfer)).join('')}
    <small style="color:var(--mute);display:block;margin:8px 0">Nichts geht verloren, wenn du etwas ausschaltest.</small><button class="btn sm" data-act="ein">Startfragen noch mal durchgehen</button>`;
 }
 /* Gibt true zurück, wenn der Helfer zum ersten Mal eingeschaltet wurde */
@@ -3413,7 +3432,7 @@ const EIN=[
   v:a=>['infj','both'].includes(a.tick)?'still':'schlicht'},
  {k:'antrieb',f:'Was bringt dich in Gang?',
   o:()=>[['full','Punkte und kleine Feiern','Mit Konfetti, Stufen und Belohnungen'],['quiet','Punkte, aber leise','Sammeln ohne Trubel'],['sinn','Sinn und Ruhe','Ein klares Wofür statt Punkte, auch beim KI-Helfer'],['off','Einfach abhaken','Ganz ohne Punkte']],v:a=>['infj','both'].includes(a.tick)?'sinn':a.bild==='still'?'quiet':'full'},
- {k:'helfer',f:'Magst du einen KI-Helfer?',s:'Er redet mit dir, wenn du feststeckst, und hilft beim ersten Schritt.',
+ {k:'helfer',f:'Magst du einen KI-Helfer?',s:'Er redet mit dir, wenn du feststeckst, und hilft beim ersten Schritt.',so:'Eine Figur, die dir die App zeigt, dir Mut macht und beim ersten Schritt hilft.',
   o:()=>{const b=bud();return (bHat(b)?[['da','Ja, '+b.name,'',b]]:[['f','Mia','',newBuddy('f')],['m','Ben','',newBuddy('m')],['x','Robin','',newBuddy('x')]]).concat([['ohne','Ohne Helfer','Geht genauso gut']])},v:()=>'',egal:'Später entscheiden'}];
 const viewStill=()=>{const v=viewGet();return v.color==='soft'&&v.motion==='still'};
 function einstieg(first){
@@ -3433,11 +3452,11 @@ function einGo(i){
     <label class="lbl" for="ein-n">Wie sollen wir dich nennen? (freiwillig)</label><input class="inp" id="ein-n" value="${esc(a.name)}" maxlength="24" placeholder="Dein Name" autocomplete="given-name">
     <div class="row" style="margin-top:20px"><button class="btn" data-act="${E.first?'einskip':'close'}">${E.first?'Überspringen':'Abbrechen'}</button><button class="btn pri grow" data-act="eingo" data-i="0">Weiter</button></div>`;
   else if(i<n){const q=EIN[i],vor=einVor(q);
-    h=`${bar}<h2>${q.f}</h2>${q.s?`<p style="color:var(--mute);font-size:14px;margin-bottom:12px">${q.s}</p>`:''}
-    <div class="stack" style="gap:8px">${q.o().map(([v,t,s,b])=>`<button class="ein-o" data-act="einw" data-k="${q.k}" data-v="${v}" aria-pressed="${a[q.k]===v}">${b?bAv(b,42):''}<span class="grow"><b>${esc(t)}</b>${s?`<small>${esc(s)}</small>`:''}</span>${v===vor?'<span class="ein-v">Vorschlag</span>':''}</button>`).join('')}</div>
-    <div class="row" style="margin-top:16px"><button class="btn" data-act="eingo" data-i="${i-1}">Zurück</button><button class="btn ghost grow" data-act="einw" data-k="${q.k}" data-v="">${q.k==='helfer'&&!E.first?'So lassen':q.egal||'Vorschlag nehmen'}</button></div>`}
+    {const qs=kiN((!G.sample&&q.so)||q.s||'');h=`${bar}<h2>${kiN(q.f)}</h2>${qs?`<p style="color:var(--mute);font-size:14px;margin-bottom:12px">${qs}</p>`:''}
+    <div class="stack" style="gap:8px">${q.o().map(([v,t,s,b])=>`<button class="ein-o" data-act="einw" data-k="${q.k}" data-v="${v}" aria-pressed="${a[q.k]===v}">${b?bAv(b,42):''}<span class="grow"><b>${esc(t)}</b>${s?`<small>${esc(kiN(s))}</small>`:''}</span>${v===vor?'<span class="ein-v">Vorschlag</span>':''}</button>`).join('')}</div>
+    <div class="row" style="margin-top:16px"><button class="btn" data-act="eingo" data-i="${i-1}">Zurück</button><button class="btn ghost grow" data-act="einw" data-k="${q.k}" data-v="">${q.k==='helfer'&&!E.first?'So lassen':q.egal||'Vorschlag nehmen'}</button></div>`}}
   else{const nm=q=>{const x=q.o().find(o=>o[0]===einWert(q));return x?x[1]:''},aus=TE.alle().filter(t=>E.first||!TE.gewaehlt(t.id)).map(t=>t.name);
-    h=`${bar}<h2>So startet Fluselo für dich</h2><div class="stack" style="gap:2px">${[['Bildschirm',nm(EIN[1]),1],['Antrieb',nm(EIN[2]),2],['KI-Helfer',nm(EIN[3])||'Entscheidest du später',3]].map(([l,t,j])=>`<div class="tz" style="cursor:default"><span class="grow"><small>${l}</small><b>${esc(t)}</b></span><button class="btn sm" data-act="eingo" data-i="${j}" aria-label="${l} ändern">Ändern</button></div>`).join('')}</div>
+    h=`${bar}<h2>So startet Fluselo für dich</h2><div class="stack" style="gap:2px">${[['Bildschirm',nm(EIN[1]),1],['Antrieb',nm(EIN[2]),2],[kiN('KI-Helfer'),nm(EIN[3])||'Entscheidest du später',3]].map(([l,t,j])=>`<div class="tz" style="cursor:default"><span class="grow"><small>${l}</small><b>${esc(t)}</b></span><button class="btn sm" data-act="eingo" data-i="${j}" aria-label="${l} ändern">Ändern</button></div>`).join('')}</div>
     ${aus.length?`<p style="color:var(--mute);font-size:14px;margin-top:14px">Noch aus, damit es ruhig bleibt: ${esc(aus.join(', '))}. Einschalten kannst du das im Profil, oben rechts.</p>`:''}
     <div class="row" style="margin-top:20px"><button class="btn" data-act="eingo" data-i="${n-1}">Zurück</button><button class="btn pri grow" data-act="einok">Los geht’s</button></div>`}
   E.i=i;G.swap=!!$('#layer .sheet');sheet(h);G.swap=false;
@@ -3608,6 +3627,8 @@ document.addEventListener('click',e=>{
     case 'calgo':calGo(id);break;
     case 'calshare':calShare();break;
     case 'pushon':case 'pushoff':case 'pushlead':case 'pushtest':pushAct(a,id);break;
+    case 'kiwahl':kiWahlSheet();break;
+    case 'kiwahlgo':window.fokusAccount.kiSetzen(!window.fokusAccount.kiWahl.an).catch(()=>toast('Das hat gerade nicht geklappt. Versuch es gleich noch mal.'));break;
     case 'signout':if(window.fokusAccount)window.fokusAccount.signOut();break;
     case 'cancelsheet':cancelSheet();break;
     case 'cancelgo':cancelGo();break;
@@ -3688,7 +3709,7 @@ async function boot(){
   if(!c||typeof c.use!=='function'){G.mode='local';lsLoad();markReady();return}
   const lim=(ms,v)=>new Promise(r=>setTimeout(()=>r(v),ms));
   const get=n=>Promise.race([c.use(n).catch(()=>null),lim(9000,null)]);
-  c.use('sample').then(s=>{G.sample=wrapSample(s);render();if(s&&s.limits)s.limits().then(l=>{G.imgOK=!!(l&&l.images)}).catch(()=>{})}).catch(()=>{});
+  c.use('sample').then(s=>{G.sample=wrapSample(s);netSync();render();if(s&&s.limits)s.limits().then(l=>{G.imgOK=!!(l&&l.images)}).catch(()=>{})}).catch(()=>{});
   c.use('dictation').then(d=>{G.dict=d}).catch(()=>{});
   c.use('tts').then(t=>{G.tts=t;render()}).catch(()=>{});
   const [db,user]=await Promise.all([get('db'),get('user')]);
