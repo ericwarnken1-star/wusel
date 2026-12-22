@@ -4,11 +4,18 @@ mkdir -p fotos
 adb install -r android/app/build/outputs/apk/release/app-release.apk || exit 1
 adb logcat -c
 adb shell am start -W -n de.fluselo.app/.MainActivity
-sleep 25
+# Bis zu zwei Minuten warten: Der Emulator ist unterschiedlich schnell, und die Webansicht meldet ihre Texte oft erst beim zweiten Nachsehen.
+da=; n=0
+while [ $n -lt 12 ]; do
+  n=$((n+1)); sleep 10
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb shell cat /sdcard/ui.xml > fotos/ui.xml
+  grep -q "Anmelden" fotos/ui.xml 2>/dev/null && { da=1; break; }
+done
 adb exec-out screencap -p > fotos/start.png
 adb logcat -d > fotos/protokoll.txt
-grep -E "Capacitor|chromium|AndroidRuntime" fotos/protokoll.txt | tail -40
-adb shell pidof de.fluselo.app || { echo "App läuft nicht mehr"; exit 1; }
-adb shell uiautomator dump /sdcard/ui.xml >/dev/null && adb shell cat /sdcard/ui.xml > fotos/ui.xml
-grep -q "Anmelden" fotos/ui.xml && echo "Anmeldeseite ist zu sehen" || { echo "Anmeldeseite fehlt"; exit 1; }
+grep -E "Capacitor|chromium|AndroidRuntime|ANR in" fotos/protokoll.txt | tail -40
 convert fotos/start.png -resize 50% -quality 50 klein.jpg 2>/dev/null && { echo "FOTO-ANFANG"; base64 -w 200 klein.jpg; echo "FOTO-ENDE"; }
+adb shell pidof de.fluselo.app || { echo "App läuft nicht mehr"; exit 1; }
+[ -n "$da" ] && { echo "Anmeldeseite ist zu sehen (Versuch $n)"; exit 0; }
+echo "Anmeldeseite fehlt. Zu sehen ist:"; grep -oE '(text|package)="[^"]+"' fotos/ui.xml | sort -u | head -40
+exit 1
