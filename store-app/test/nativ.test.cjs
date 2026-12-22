@@ -18,7 +18,7 @@ function bruecke({PL,plat}){
 }
 const UID='11111111-1111-4111-8111-111111111111',b=o=>Buffer.from(JSON.stringify(o)).toString('base64url');
 const JWT=b({alg:'HS256',typ:'JWT'})+'.'+b({sub:UID,exp:Math.floor(Date.now()/1000)+3600,role:'authenticated'})+'.x',USER={id:UID,email:'test@example.org',aud:'authenticated',role:'authenticated'};
-async function seite(br,{plat,acc,login=true,items=[],neu='v1.0.0',gross=false}){
+async function seite(br,{plat,acc,login=true,ja=false,items=[],neu='v1.0.0',gross=false}){
   const c=await br.newContext({viewport:gross?{width:440,height:956}:{width:393,height:852},deviceScaleFactor:gross?3:FOTO?2:1,isMobile:true,hasTouch:true,locale:'de-DE',timezoneId:'Europe/Berlin'}),p=await c.newPage(),netz=[],fehler=[];
   p.on('pageerror',e=>fehler.push(e.message));
   await c.route(/supabase\.co/,async r=>{const q=r.request(),u=new URL(q.url()),k=u.pathname.split('/').pop();const h={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'};
@@ -28,6 +28,7 @@ async function seite(br,{plat,acc,login=true,items=[],neu='v1.0.0',gross=false})
     if(k==='fokus_my_access')return j(acc);if(k==='fokus-ai')return j({text:'Fang mit einem kleinen Schritt an.'});
     if(k==='fokus_items'&&q.method()==='GET')return j(items.map(x=>({owner:UID,id:x.id,data:x})));
     if(k==='fokus_settings')return j(/object/.test(q.headers().accept)?{key:'contact',value:''}:[]);
+    if(k==='fokus_consents'&&q.method()==='GET')return j(ja?[{kind:'ki'}]:[]);
     if(k==='fokus_my_partner')return j(null);return j([])});
   await c.route(/api\.github\.com/,r=>r.fulfill({json:{tag_name:neu}}));
   await p.addInitScript(bruecke,{PL,plat});
@@ -35,10 +36,13 @@ async function seite(br,{plat,acc,login=true,items=[],neu='v1.0.0',gross=false})
   await p.goto('http://localhost:'+srv.address().port+'/');
   return {p,c,netz,fehler,log:()=>p.evaluate(()=>window.__log),foto:n=>FOTO&&p.screenshot({path:path.join(FOTO,plat+'-'+n+'.png')})};
 }
-const OK={ok:true,status:'active',plan_name:'Basis',ai_per_day:60,ai_today:1,admin:false,valid_until:null,live:false};
-let n=0;const t=async(name,f)=>{await f();n++;console.log('✓',name)};
+// Normales Konto (kostenlos, ohne KI) und eins, dem die Verwaltung ein Paket mit KI gegeben hat
+const OK={ok:true,ki:false,abo:false,status:'active',plan:'gratis',plan_name:'Kostenlos',ai_per_day:null,ai_today:0,admin:false,valid_until:null,live:false};
+const MIT_KI={...OK,ki:true,plan:'basis',plan_name:'Basis',ai_per_day:40};
+const KI_WORT=/\bKI\b|KI-|Claude|Anthropic|Paket|€|Probezeit|kündigen|Abo\b/;
+let n=0;const nur=process.env.NUR;const t=async(name,f)=>{if(nur&&!name.includes(nur))return;await f();n++;console.log('✓',name)};
 const start=async()=>{await new Promise(r=>srv.listen(0,r));return chromium.launch()},ende=async br=>{await br.close();srv.close()};
-module.exports={seite,start,ende,OK};
+module.exports={seite,start,ende,OK,MIT_KI};
 if(require.main===module)(async()=>{
   const br=await start();
   for(const plat of ['ios','android']){
@@ -74,11 +78,32 @@ if(require.main===module)(async()=>{
       assert.equal(von('Browser.open')[0].url,'https://example.org');assert.equal(von('TextToSpeech.speak')[0].voice,1);assert.deepEqual(von('Share.share')[0].files,['file:///a.ics']);
       assert.deepEqual(s.fehler,[]);await s.c.close()});
   }
+  const heute=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'});
+  const alles=[{id:'t_1',kind:'task',title:'Bericht schreiben',mins:25,prio:'high',slot:'11:00',plan:'today',day:heute,steps:[],created:1},{id:'t_2',kind:'task',title:'Wäsche',mins:15,prio:'mid',plan:'today',day:heute,steps:[{t:'Korb holen',d:false}],done:true,doneAt:Date.now(),created:2},
+    {id:'profile',kind:'profile',name:'Test',lastOpen:heute,goal:100,xp:50,stats:{done:1,focusMin:0,parked:0,cheers:0,early:0},rewards:[],einst:true,teile:{zuhause:true,laden:true},buddy:{on:true,met:true,tourDone:true,name:'Mia',who:'f',vibe:'warm'}}];
+  const drueck=p=>(a,o={})=>p.evaluate(([a,o])=>{const b=document.createElement('button');b.dataset.act=a;Object.assign(b.dataset,o);document.body.append(b);b.click();b.remove()},[a,o]);
+  await t('Normales Konto: nirgends KI, Pakete oder Preise, keine KI-Anfrage',async()=>{
+    const s=await seite(br,{plat:'ios',acc:OK,items:alles}),k=drueck(s.p);await s.p.waitForFunction(()=>!document.querySelector('#gate')&&document.querySelector('#nav'));await s.p.waitForTimeout(2500);
+    const pruef=async(n,w)=>{const x=await s.p.evaluate(()=>document.body.innerText+[...document.querySelectorAll('body [aria-label],body [placeholder]')].map(e=>'\n'+(e.getAttribute('aria-label')||'')+' '+(e.placeholder||'')).join(''));assert(!KI_WORT.test(x),n+': '+(x.match(new RegExp('.{0,60}(?:'+KI_WORT.source+').{0,60}'))||[])[0]);if(w)assert(x.includes(w),n+' ohne „'+w+'“');await s.foto('frei-'+n)};
+    for(const tab of ['today','tasks','rewards','partner']){await k('tab',{id:tab});await s.p.waitForTimeout(300);await pruef(tab)}
+    await k('tab',{id:'today'});
+    for(const [n,a,o,w] of [['buddy','buddy',{},'kleinste nächste Schritt'],['aussehen','hub',{t:'look'}],['zuhause','hub',{t:'home'}],['laden','hub',{t:'shop'}],['neu','capture'],['aufgabe','edit',{id:'t_1'}],['zuviel','toomuch'],['gefuehl','tm',{v:'feel',f:'überfordert'}],['abend','evening'],['profil','profile',{},'Abmelden'],['einstieg','ein'],['loeschen','delsheet',{},'Endgültig']]){await k(a,o);await s.p.waitForTimeout(350);await pruef(n,w);await k('close');await s.p.waitForTimeout(150)}
+    await k('ein');for(let i=0;i<5;i++){await k('eingo',{i:String(i)});await s.p.waitForTimeout(200);await pruef('einstieg'+i)}await k('close');
+    await k('tour');let schritte=0;for(let i=0;i<16;i++){await s.p.waitForTimeout(80);if(!await s.p.locator('#tour .t-card').count())break;schritte++;await pruef('tour'+i);await k('tnext')}
+    assert(schritte>8,'Rundgang');
+    await k('focus',{id:'t_1'});await s.p.waitForTimeout(500);await pruef('fokus');
+    assert(!s.netz.some(q=>q[1]==='fokus-ai'));assert.deepEqual(s.fehler,[]);await s.c.close()});
+  await t('Freigeschaltet: erst nach Zustimmung KI, im Profil wieder abschaltbar',async()=>{
+    const s=await seite(br,{plat:'ios',acc:MIT_KI,items:alles}),k=drueck(s.p);await s.p.waitForSelector('#g-kia');await s.foto('ki-zustimmung');assert(!s.netz.some(q=>q[1]==='fokus-ai'));
+    await s.p.click('#g-kia');await s.p.waitForFunction(()=>!document.querySelector('#gate'));assert(s.netz.some(q=>q[0]==='POST'&&q[1]==='fokus_consents'&&/"kind":"ki"/.test(q[2])));
+    await s.p.waitForTimeout(1500);await k('coach');await s.p.waitForSelector('#coach-in');await k('close');
+    await k('kiwahl');await s.p.click('[data-act=kiwahlgo]');await s.p.waitForTimeout(3000);assert(s.netz.some(q=>q[0]==='DELETE'&&q[1]==='fokus_consents'));
+    assert.equal(await s.p.locator('#g-kia').count(),0);await k('coach');await s.p.waitForTimeout(300);assert.equal(await s.p.locator('#coach-in').count(),0);assert.deepEqual(s.fehler,[]);await s.c.close()});
   await t('Neue Android-Version wird einmal angeboten',async()=>{
-    const s=await seite(br,{plat:'android',acc:OK,items:[{id:'profile',kind:'profile',name:'Test',goal:3}],neu:'v1.0.1'});await s.p.getByText('Fluselo 1.0.1 ist da').waitFor();await s.foto('neu');
-    await s.p.click('[data-act=neuno]');await s.p.getByText('Fluselo 1.0.1 ist da').waitFor({state:'detached',timeout:5000});assert.deepEqual(s.fehler,[]);await s.c.close()});
+    const s=await seite(br,{plat:'android',acc:MIT_KI,ja:true,items:[{id:'profile',kind:'profile',name:'Test',goal:3}],neu:'v9.0.1'});await s.p.getByText('Fluselo 9.0.1 ist da').waitFor();await s.foto('neu');
+    await s.p.click('[data-act=neuno]');await s.p.getByText('Fluselo 9.0.1 ist da').waitFor({state:'detached',timeout:5000});assert.deepEqual(s.fehler,[]);await s.c.close()});
   await t('Chat: KI-Antwort melden, dann Konto löschen',async()=>{
-    const s=await seite(br,{plat:'ios',acc:OK,items:[{id:'profile',kind:'profile',name:'Test',goal:3}]});await s.p.waitForSelector('#nav');await s.p.waitForTimeout(1500);const klick=a=>s.p.evaluate(a=>{const b=document.createElement('button');b.dataset.act=a;document.body.append(b);b.click();b.remove()},a);
+    const s=await seite(br,{plat:'ios',acc:MIT_KI,ja:true,items:[{id:'profile',kind:'profile',name:'Test',goal:3}]});await s.p.waitForSelector('#nav');await s.p.waitForTimeout(1500);const klick=a=>s.p.evaluate(a=>{const b=document.createElement('button');b.dataset.act=a;document.body.append(b);b.click();b.remove()},a);
     await klick('coach');await s.p.fill('#coach-in','Hallo');await s.p.press('#coach-in','Enter');await s.p.click('[data-act=aimeld]');await s.foto('melden');await s.p.click('[data-act=aimeldgo][data-id=falsch]');await s.p.waitForTimeout(300);
     const m=s.netz.find(q=>q[1]==='fokus_reports');assert.deepEqual(JSON.parse(m[2]),{uid:UID,grund:'falsch',text:'Fang mit einem kleinen Schritt an.'});
     await klick('delsheet');await s.foto('loeschen');await s.p.check('[name=del-w][value=fluselo]');await s.p.fill('#del-in','LÖSCHEN');await s.p.click('[data-act=delgo]');await s.p.waitForTimeout(500);

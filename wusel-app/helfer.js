@@ -112,7 +112,7 @@ function bubble(o){
   const p=document.createElement('p');p.textContent=H.fill(o.t);e.append(p);
   const x=document.createElement('button');x.className='hf-x';x.setAttribute('aria-label','Schließen');x.textContent='✕';x.onclick=()=>leave();e.append(x);
   const g=document.createElement('div');g.className='hf-go';
-  (o.btn||[['Reden',()=>{gone();H.talk()}],['Heute Ruhe',()=>{try{localStorage.setItem(QUIET,H.day())}catch{}leave();H.toast('Alles klar, heute komme ich nicht mehr von allein vorbei.')}]]).forEach(([l,fn],i)=>{
+  (o.btn||[[H.ki()?'Reden':'Hilf mir',()=>{gone();H.talk()}],['Heute Ruhe',()=>{try{localStorage.setItem(QUIET,H.day())}catch{}leave();H.toast('Alles klar, heute komme ich nicht mehr von allein vorbei.')}]]).forEach(([l,fn],i)=>{
     const k=document.createElement('button');k.className='btn sm'+(i||!o.btn?'':' pri');k.textContent=l;k.onclick=fn;g.append(k)});
   e.append(g);root.append(e);
   const w=e.offsetWidth,l=Math.max(12,Math.min(innerWidth-w-15,cur.x-w*.5));

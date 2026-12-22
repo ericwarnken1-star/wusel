@@ -16,6 +16,6 @@ const {seite,start,ende,OK}=require('../test/nativ.test.cjs'),path=require('path
   await foto('1-heute');await tippe('tab','tasks');await p.waitForTimeout(700);await foto('2-aufgaben');
   await tippe('focus','t_2');await p.waitForTimeout(1500);await foto('3-fokus');await p.keyboard.press('Escape');
   await p.reload();await p.waitForTimeout(2500);await tippe('tab','rewards');await p.waitForTimeout(700);await foto('4-belohnung');
-  await tippe('coach');await p.waitForSelector('#coach-in');await p.fill('#coach-in','Ich komme heute nicht in Gang');await p.press('#coach-in','Enter');await p.waitForSelector('[data-act=aimeld]');await p.waitForTimeout(600);await foto('5-buddy');
+  await tippe('buddy');await p.waitForTimeout(700);await foto('5-buddy');
   await ende(br);if(s.fehler.length)console.log(s.fehler);
 })();
