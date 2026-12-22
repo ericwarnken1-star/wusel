@@ -1,7 +1,7 @@
 // Prüft die vier Apple-Werte, bevor der lange Bau losgeht, und schreibt den Schlüssel sauber in eine Datei.
 // Aufruf: node apple-schluessel.mjs [Zieldatei]. Gibt nie einen der Werte aus.
 import { createPrivateKey, sign } from 'node:crypto';
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { connect } from 'node:http2';
 import { pathToFileURL } from 'node:url';
 
@@ -43,6 +43,14 @@ const push = t => new Promise(ok => {
 // Apple sagt nur „401“. Deshalb die üblichen Verwechslungen der Reihe nach durchprobieren.
 async function warum(frag, pem, KEY, ISS, TEAM) {
   const gilt = async t => (await frag('apps?limit=1', t)).status !== 401;
+  // Beim Start von Hand lassen sich „Issuer-ID,Schlüssel-ID,Schlüssel-ID …“ mitgeben. Ins Protokoll kommt nur die Nummer in der Liste.
+  const ereignis = process.env.GITHUB_EVENT_PATH ? JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8')) : {};
+  const [iss, ...ids] = (ereignis.inputs?.vergleich || '').split(',').map(x => x.trim()).filter(Boolean);
+  if (ids.length) {
+    console.log(`Issuer-ID ${iss === ISS ? 'stimmt' : 'ist falsch'}, Schlüssel-ID ist ${ids.includes(KEY) ? `Nummer ${ids.indexOf(KEY) + 1}` : 'nicht in der Liste'}`);
+    for (const [n, id] of ids.entries()) if (await gilt(token(pem, id, iss))) return `Die Schlüssel-Datei gehört zu Nummer ${n + 1} der Liste, ASC_KEY_ID oder ASC_ISSUER_ID anpassen`;
+    return 'Die Schlüssel-Datei in ASC_KEY_P8 gehört zu keinem Schlüssel der Liste';
+  }
   if (await gilt(token(pem, TEAM, ISS))) return 'ASC_KEY_ID und APPLE_TEAM_ID sind vertauscht';
   if (await gilt(token(pem, KEY))) return 'Das ist ein persönlicher Schlüssel, gebraucht wird ein Team-Schlüssel mit der Rolle Admin';
   for (const [k, t] of [[KEY, TEAM], [TEAM, KEY]]) {

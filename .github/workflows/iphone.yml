@@ -9,6 +9,10 @@ on:
     branches: [main, 'claude/**']
     paths: ['store-app/**', 'wusel-app/**', '.github/workflows/iphone.yml']
   workflow_dispatch:
+    inputs:
+      vergleich:
+        description: 'Nur zur Fehlersuche: Issuer-ID und Schlüssel-IDs, mit Komma getrennt'
+        required: false
 permissions:
   contents: read
 concurrency:
