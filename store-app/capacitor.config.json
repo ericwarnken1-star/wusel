@@ -1,0 +1,10 @@
+{
+  "appId": "de.fluselo.app",
+  "appName": "Fluselo",
+  "webDir": "www",
+  "backgroundColor": "#14141c",
+  "android": { "allowMixedContent": false, "webContentsDebuggingEnabled": false },
+  "plugins": {
+    "LocalNotifications": { "smallIcon": "ic_stat_fluselo", "iconColor": "#E84A4A" }
+  }
+}

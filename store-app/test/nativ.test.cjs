@@ -1,0 +1,87 @@
+/* Startet www/ mit nachgestellter Handy-Brücke und nachgestelltem Server: node test/nativ.test.cjs [Ordner für Fotos] */
+const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path'),assert=require('assert');
+const W=path.join(__dirname,'../www'),FOTO=process.argv[2];
+const MIME={html:'text/html',js:'text/javascript',mjs:'text/javascript',css:'text/css',json:'application/json',png:'image/png',webp:'image/webp',woff2:'font/woff2',wasm:'application/wasm'};
+const srv=http.createServer((q,r)=>{const f=path.join(W,decodeURIComponent(q.url.split('?')[0].replace(/\/$/,'/index.html')));
+  fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':MIME[f.split('.').pop()]||'application/octet-stream'});r.end(d)})});
+const PL={LocalNotifications:['checkPermissions','requestPermissions','createChannel','schedule','getPending','cancel'],Share:['share'],Filesystem:['writeFile'],Browser:['open'],App:['getInfo','minimizeApp'],CapacitorCalendar:['createEventWithPrompt'],SpeechRecognition:['requestPermissions','available','start','stop'],TextToSpeech:['speak','stop','getSupportedVoices'],Haptics:['notification']};
+function bruecke({PL,plat}){
+  const log=window.__log=[],pend=new Map(),hoerer=window.__hoerer={};let ok='prompt';
+  if(plat==='ios')window.webkit={messageHandlers:{bridge:{postMessage(){}}}};else window.androidBridge={};
+  const antwort={checkPermissions:()=>({display:ok}),requestPermissions:p=>p==='SpeechRecognition'?{speechRecognition:'granted'}:(ok='granted',{display:ok}),
+    schedule:(p,o)=>{o.notifications.forEach(n=>pend.set(n.id,n));return {}},getPending:()=>({notifications:[...pend.values()]}),cancel:(p,o)=>{o.notifications.forEach(n=>pend.delete(n.id));return {}},
+    createEventWithPrompt:()=>({id:'1'}),available:()=>({available:true}),getSupportedVoices:()=>({voices:[{lang:'en-US'},{lang:'de-DE'}]}),getInfo:()=>({version:'1.0.0'}),writeFile:(p,o)=>({uri:'file:///'+o.path})};
+  window.__pend=pend;
+  window.Capacitor={PluginHeaders:Object.entries(PL).map(([name,m])=>({name,methods:m.map(n=>({name:n,rtype:'promise'})).concat([{name:'addListener',rtype:'callback'},{name:'removeListener'}])})),
+    nativePromise:async(p,m,o)=>{o=o&&JSON.parse(JSON.stringify(o));log.push([p+'.'+m,o]);return (antwort[m]||(()=>({})))(p,o)},
+    nativeCallback:(p,m,o,cb)=>{(hoerer[p+'.'+o.eventName]??=[]).push(cb);return Promise.resolve('1')}};
+}
+const UID='11111111-1111-4111-8111-111111111111',b=o=>Buffer.from(JSON.stringify(o)).toString('base64url');
+const JWT=b({alg:'HS256',typ:'JWT'})+'.'+b({sub:UID,exp:Math.floor(Date.now()/1000)+3600,role:'authenticated'})+'.x',USER={id:UID,email:'test@example.org',aud:'authenticated',role:'authenticated'};
+async function seite(br,{plat,acc,login=true,items=[],neu='v1.0.0',gross=false}){
+  const c=await br.newContext({viewport:gross?{width:440,height:956}:{width:393,height:852},deviceScaleFactor:gross?3:FOTO?2:1,isMobile:true,hasTouch:true,locale:'de-DE',timezoneId:'Europe/Berlin'}),p=await c.newPage(),netz=[],fehler=[];
+  p.on('pageerror',e=>fehler.push(e.message));
+  await c.route(/supabase\.co/,async r=>{const q=r.request(),u=new URL(q.url()),k=u.pathname.split('/').pop();const h={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'};
+    if(q.method()==='OPTIONS')return r.fulfill({status:200,headers:h});if(/realtime/.test(u.pathname))return r.abort();
+    netz.push([q.method(),k,q.postData()]);const j=o=>r.fulfill({status:200,headers:h,json:o});
+    if(k==='token')return j({access_token:JWT,refresh_token:'r',expires_in:3600,token_type:'bearer',user:USER});if(k==='user')return j(USER);
+    if(k==='fokus_my_access')return j(acc);if(k==='fokus-ai')return j({text:'Fang mit einem kleinen Schritt an.'});
+    if(k==='fokus_items'&&q.method()==='GET')return j(items.map(x=>({owner:UID,id:x.id,data:x})));
+    if(k==='fokus_settings')return j(/object/.test(q.headers().accept)?{key:'contact',value:''}:[]);
+    if(k==='fokus_my_partner')return j(null);return j([])});
+  await c.route(/api\.github\.com/,r=>r.fulfill({json:{tag_name:neu}}));
+  await p.addInitScript(bruecke,{PL,plat});
+  if(login)await p.addInitScript(([s])=>{if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('sb-lysvcbekyxsykoyhclse-auth-token',s)}},[JSON.stringify({access_token:JWT,refresh_token:'r',expires_at:Math.floor(Date.now()/1000)+3600,expires_in:3600,token_type:'bearer',user:USER})]);
+  await p.goto('http://localhost:'+srv.address().port+'/');
+  return {p,c,netz,fehler,log:()=>p.evaluate(()=>window.__log),foto:n=>FOTO&&p.screenshot({path:path.join(FOTO,plat+'-'+n+'.png')})};
+}
+const OK={ok:true,status:'active',plan_name:'Basis',ai_per_day:60,ai_today:1,admin:false,valid_until:null,live:false};
+let n=0;const t=async(name,f)=>{await f();n++;console.log('✓',name)};
+const start=async()=>{await new Promise(r=>srv.listen(0,r));return chromium.launch()},ende=async br=>{await br.close();srv.close()};
+module.exports={seite,start,ende,OK};
+if(require.main===module)(async()=>{
+  const br=await start();
+  for(const plat of ['ios','android']){
+    await t(plat+': Anmeldung ohne Preise, Rechtstext öffnet sich in der App',async()=>{
+      const s=await seite(br,{plat,login:false});await s.p.waitForSelector('#g-f');await s.foto('anmelden');
+      assert.equal(await s.p.locator('#gate a[href*=preise],#gate a[href*=installieren]').count(),0);
+      await s.p.locator('#gate .legal a[href="datenschutz.html"]').click();await s.p.frameLocator('#nativ-recht iframe').locator('h1').waitFor();
+      assert.equal(await s.p.frameLocator('#nativ-recht iframe').locator('nav').count(),0);await s.foto('datenschutz');
+      await s.p.locator('#nativ-recht button').click();assert.equal(await s.p.locator('#nativ-recht').count(),0);
+      await s.p.fill('#g-mail','neu@example.org');await s.p.fill('#g-pw','geheim123');await s.p.check('#g-agb');await s.p.check('#g-art9');await s.p.click('#g-up');await s.p.waitForTimeout(400);
+      assert.deepEqual(s.fehler,[]);await s.c.close()});
+    await t(plat+': ohne Zugang keine Preise und kein Kauf-Knopf, Konto löschbar',async()=>{
+      const s=await seite(br,{plat,acc:{ok:false,status:'ended',live:true}});await s.p.waitForSelector('#g-del');const x=await s.p.innerText('#gate');
+      assert(!/€|Paket|Buchen|bezahlt/i.test(x),x);await s.p.click('#g-del');await s.p.fill('#g-dw','löschen');await s.p.click('#g-dgo');await s.p.waitForTimeout(500);
+      assert(s.netz.some(q=>q[1]==='delete_account'));assert.deepEqual(s.fehler,[]);await s.c.close()});
+    await t(plat+': Erinnerungen, Kalender, Melden, Teilen, Löschen',async()=>{
+      const mor=new Date(Date.now()+864e5).toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'});
+      const items=[{id:'t_1',kind:'task',title:'Zahnarzt anrufen',mins:10,prio:'mid',plan:'later',due:mor,dueSlot:'10:00',steps:[],at:Date.now()},
+        {id:'profile',kind:'profile',name:'Test',lastOpen:mor,goal:3,seen:1}];
+      const s=await seite(br,{plat,acc:OK,items});await s.p.waitForFunction(()=>!document.querySelector('#gate')&&document.querySelector('#nav'));await s.p.waitForTimeout(2500);await s.foto('start');
+      globalThis.S=s;
+      const r=await s.p.evaluate(async mor=>{const P=window.fokusPush,o={};o.vorher=await P.state();await P.enable();o.nachher=await P.state();
+        const at=Date.now()+36e5;await P.sync(Array.from({length:80},(_,i)=>({key:'k'+i,at:at+i*6e4,title:'T'+i,body:'b'})));o.viele=window.__pend.size;
+        await P.sync([{key:'k3',at,title:'Neu',body:'b'}]);o.eine=[...window.__pend.values()].map(x=>x.title);
+        o.kal=await FLUSELO_NATIV.kalender({title:'Test',start:at,mins:15,rule:'FREQ=WEEKLY;BYDAY=MO,TU',alarm:5});
+        await navigator.share({title:'x',files:[new File(['abc'],'a.ics',{type:'text/calendar'})]});
+        window.open('https://example.org','_blank');
+        const D=FLUSELO_NATIV.dict,txt=[];D.onFinal(e=>txt.push(e.text));await D.start();window.__hoerer['SpeechRecognition.partialResults'].forEach(f=>f({matches:['Hallo Welt']}));await D.stop();o.txt=txt;
+        await FLUSELO_NATIV.tts.speak('Hallo');await P.disable();o.leer=window.__pend.size;return o},mor);
+      assert.deepEqual([r.vorher,r.nachher,r.viele,r.eine,r.kal,r.txt,r.leer],['off','on',60,['Neu'],true,['Hallo Welt'],0]);
+      const log=await s.log(),von=k=>log.filter(x=>x[0]===k).map(x=>x[1]);
+      assert.deepEqual(von('CapacitorCalendar.createEventWithPrompt')[0].recurrence,{frequency:'weekly',interval:1,byWeekDay:[1,2]});assert.deepEqual(von('CapacitorCalendar.createEventWithPrompt')[0].alerts,[-5]);
+      assert.equal(von('Browser.open')[0].url,'https://example.org');assert.equal(von('TextToSpeech.speak')[0].voice,1);assert.deepEqual(von('Share.share')[0].files,['file:///a.ics']);
+      assert.deepEqual(s.fehler,[]);await s.c.close()});
+  }
+  await t('Neue Android-Version wird einmal angeboten',async()=>{
+    const s=await seite(br,{plat:'android',acc:OK,items:[{id:'profile',kind:'profile',name:'Test',goal:3}],neu:'v1.0.1'});await s.p.getByText('Fluselo 1.0.1 ist da').waitFor();await s.foto('neu');
+    await s.p.click('[data-act=neuno]');await s.p.getByText('Fluselo 1.0.1 ist da').waitFor({state:'detached',timeout:5000});assert.deepEqual(s.fehler,[]);await s.c.close()});
+  await t('Chat: KI-Antwort melden, dann Konto löschen',async()=>{
+    const s=await seite(br,{plat:'ios',acc:OK,items:[{id:'profile',kind:'profile',name:'Test',goal:3}]});await s.p.waitForSelector('#nav');await s.p.waitForTimeout(1500);const klick=a=>s.p.evaluate(a=>{const b=document.createElement('button');b.dataset.act=a;document.body.append(b);b.click();b.remove()},a);
+    await klick('coach');await s.p.fill('#coach-in','Hallo');await s.p.press('#coach-in','Enter');await s.p.click('[data-act=aimeld]');await s.foto('melden');await s.p.click('[data-act=aimeldgo][data-id=falsch]');await s.p.waitForTimeout(300);
+    const m=s.netz.find(q=>q[1]==='fokus_reports');assert.deepEqual(JSON.parse(m[2]),{uid:UID,grund:'falsch',text:'Fang mit einem kleinen Schritt an.'});
+    await klick('delsheet');await s.foto('loeschen');await s.p.check('[name=del-w][value=fluselo]');await s.p.fill('#del-in','LÖSCHEN');await s.p.click('[data-act=delgo]');await s.p.waitForTimeout(500);
+    assert(s.netz.some(q=>q[1]==='fokus_delete_me')&&!s.netz.some(q=>q[1]==='delete_account'));assert.deepEqual(s.fehler,[]);await s.c.close()});
+  await ende(br);console.log(n+' Prüfungen bestanden');
+})().catch(e=>{console.error('✗',e);process.exit(1)});
