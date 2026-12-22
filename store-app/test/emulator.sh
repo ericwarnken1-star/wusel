@@ -2,6 +2,8 @@
 # Läuft im Emulator bei GitHub: App starten, Foto machen, Abstürze und JavaScript-Fehler melden.
 mkdir -p fotos
 adb install -r android/app/build/outputs/apk/release/app-release.apk || exit 1
+# Der Startbildschirm des Emulators hängt manchmal, sein Hinweisfenster verdeckt dann die App. Hänger von Fluselo selbst fallen unten auf.
+adb shell settings put global hide_error_dialogs 1
 adb logcat -c
 adb shell am start -W -n de.fluselo.app/.MainActivity
 # Bis zu zwei Minuten warten: Der Emulator ist unterschiedlich schnell, und die Webansicht meldet ihre Texte oft erst beim zweiten Nachsehen.
@@ -16,6 +18,7 @@ adb logcat -d > fotos/protokoll.txt
 grep -E "Capacitor|chromium|AndroidRuntime|ANR in" fotos/protokoll.txt | tail -40
 convert fotos/start.png -resize 50% -quality 50 klein.jpg 2>/dev/null && { echo "FOTO-ANFANG"; base64 -w 200 klein.jpg; echo "FOTO-ENDE"; }
 adb shell pidof de.fluselo.app || { echo "App läuft nicht mehr"; exit 1; }
+grep -E "ANR in de\.fluselo|FATAL EXCEPTION" fotos/protokoll.txt && { echo "Fluselo hängt oder ist abgestürzt"; exit 1; }
 [ -n "$da" ] && { echo "Anmeldeseite ist zu sehen (Versuch $n)"; exit 0; }
 echo "Anmeldeseite fehlt. Zu sehen ist:"; grep -oE '(text|package)="[^"]+"' fotos/ui.xml | sort -u | head -40
 exit 1
