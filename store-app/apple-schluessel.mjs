@@ -32,6 +32,9 @@ export function token(pem, keyId, issuer, mehr = {}) {
   return `${kopf}.${sign('sha256', Buffer.from(kopf), { key: pem, dsaEncoding: 'ieee-p1363' }).toString('base64url')}`;
 }
 
+// Was beim Start von Hand mitgegeben wurde. Steht so nicht im öffentlichen Protokoll, anders als über env.
+export const eingabe = name => (process.env.GITHUB_EVENT_PATH ? JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8')).inputs?.[name] || '' : '').trim();
+
 // Fragt den Push-Dienst mit einer erfundenen Geräte-Nummer. Es kommt nirgends etwas an, die Antwort verrät nur, ob der Schlüssel dort gilt.
 const push = t => new Promise(ok => {
   const c = connect('https://api.push.apple.com'), ende = g => { c.destroy(); ok(g); };
@@ -44,8 +47,7 @@ const push = t => new Promise(ok => {
 async function warum(frag, pem, KEY, ISS, TEAM) {
   const gilt = async t => (await frag('apps?limit=1', t)).status !== 401;
   // Beim Start von Hand lassen sich „Issuer-ID,Schlüssel-ID,Schlüssel-ID …“ mitgeben. Ins Protokoll kommt nur die Nummer in der Liste.
-  const ereignis = process.env.GITHUB_EVENT_PATH ? JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8')) : {};
-  const [iss, ...ids] = (ereignis.inputs?.vergleich || '').split(',').map(x => x.trim()).filter(Boolean);
+  const [iss, ...ids] = eingabe('vergleich').split(',').map(x => x.trim()).filter(Boolean);
   if (ids.length) {
     console.log(`Issuer-ID ${iss === ISS ? 'stimmt' : 'ist falsch'}, Schlüssel-ID ist ${ids.includes(KEY) ? `Nummer ${ids.indexOf(KEY) + 1}` : 'nicht in der Liste'}`);
     for (const [n, id] of ids.entries()) if (await gilt(token(pem, id, iss))) return `Die Schlüssel-Datei gehört zu Nummer ${n + 1} der Liste, ASC_KEY_ID oder ASC_ISSUER_ID anpassen`;
@@ -66,6 +68,7 @@ async function warum(frag, pem, KEY, ISS, TEAM) {
 
 async function los() {
   const stopp = l => { l.forEach(t => console.log(`::error::${t}`)); process.exit(1); };
+  const eigene = eingabe('schluessel_id'); if (eigene) { console.log(`::add-mask::${eigene}`); process.env.KEY_ID = eigene; }
   const form = pruefeForm(process.env); if (form.length) stopp(form);
   const pem = sauber(process.env.P8), t = token(pem, process.env.KEY_ID.trim(), process.env.ISSUER.trim());
   const frag = async (pfad, tk = t) => {
@@ -82,7 +85,7 @@ async function los() {
   if (!id) f.push(`Die App-ID ${APP} ist bei Apple nicht angelegt`);
   else if (id.attributes.seedId && id.attributes.seedId !== process.env.TEAM.trim()) f.push('APPLE_TEAM_ID passt nicht zu dem Konto, in dem die App-ID liegt');
   if (f.length) stopp(f);
-  if (process.argv[2]) writeFileSync(process.argv[2], pem, { mode: 0o600 });
+  if (process.argv[2]) { writeFileSync(process.argv[2], pem, { mode: 0o600 }); writeFileSync(`${process.argv[2]}.id`, process.env.KEY_ID.trim()); }
   console.log('Apple-Werte passen: Schlüssel gültig, App und App-ID gefunden.');
 }
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) await los();

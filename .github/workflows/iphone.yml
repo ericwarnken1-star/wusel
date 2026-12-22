@@ -10,6 +10,9 @@ on:
     paths: ['store-app/**', 'wusel-app/**', '.github/workflows/iphone.yml']
   workflow_dispatch:
     inputs:
+      schluessel_id:
+        description: 'Schlüssel-ID, falls sie von ASC_KEY_ID abweicht'
+        required: false
       vergleich:
         description: 'Nur zur Fehlersuche: Issuer-ID und Schlüssel-IDs, mit Komma getrennt'
         required: false
@@ -91,7 +94,7 @@ jobs:
           TEAM: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           umask 077; node apple-schluessel.mjs "$RUNNER_TEMP/key.p8"
-          KEY_ID=$(echo $KEY_ID); ISSUER=$(echo $ISSUER); TEAM=$(echo $TEAM)
+          KEY_ID=$(cat "$RUNNER_TEMP/key.p8.id"); ISSUER=$(echo $ISSUER); TEAM=$(echo $TEAM)
           cat > "$RUNNER_TEMP/export.plist" <<P
           <?xml version="1.0" encoding="UTF-8"?>
           <plist version="1.0"><dict><key>method</key><string>app-store-connect</string><key>destination</key><string>upload</string>
