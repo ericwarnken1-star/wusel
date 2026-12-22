@@ -1,4 +1,5 @@
 # Baut die iPhone-App auf einem Mac von GitHub, ein eigener Mac ist nicht nötig.
+# Capacitor 9 empfiehlt Xcode 27, bei GitHub gibt es dafür noch keine freien Macs. Xcode 26 nimmt Apple weiter an.
 # Bei jeder Änderung: Probe-Bau und Fotos aus dem iPhone-Simulator.
 # Von Hand gestartet („Run workflow“): signiert und zu TestFlight geschickt.
 name: iPhone-App
@@ -15,7 +16,7 @@ concurrency:
 jobs:
   probe:
     if: github.event_name == 'push'
-    runs-on: xcode-27
+    runs-on: macos-26
     timeout-minutes: 40
     defaults: { run: { working-directory: store-app } }
     steps:
@@ -38,13 +39,15 @@ jobs:
           sleep 45; mkdir -p fotos; xcrun simctl io "$ID" screenshot fotos/start.png
           xcrun simctl spawn "$ID" launchctl list | grep de.fluselo.app
           tail -40 konsole.txt
+          # Kleine Fassung ins Protokoll, damit man das Bild auch ohne Download sieht
+          sips -Z 1000 -s format jpeg -s formatOptions 50 fotos/start.png --out klein.jpg >/dev/null; echo "FOTO-ANFANG"; base64 -i klein.jpg -b 200; echo "FOTO-ENDE"
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: iphone-fotos, path: 'store-app/fotos/', if-no-files-found: ignore }
 
   testflight:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
-    runs-on: xcode-27
+    runs-on: macos-26
     timeout-minutes: 60
     defaults: { run: { working-directory: store-app } }
     steps:
