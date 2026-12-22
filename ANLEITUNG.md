@@ -1,18 +1,19 @@
 ## Neue Versionen online stellen (GitHub)
 
-Der Code liegt im privaten GitHub-Speicher `ericwarnken1-star/wusel`. Ist Netlify mit diesem Speicher verbunden, geht jede Änderung automatisch online. Die Datei `netlify.toml` sagt Netlify, dass der Ordner `wusel-app` veröffentlicht wird, ein Build ist nicht nötig.
+Der Code liegt im öffentlichen GitHub-Speicher `ericwarnken1-star/wusel`. Ist Netlify mit diesem Speicher verbunden, geht jede Änderung automatisch online. Die Datei `netlify.toml` sagt Netlify, dass der Ordner `wusel-app` veröffentlicht wird, ein Build ist nicht nötig.
 
 # Fluselo betreiben
 
 Ordner:
 - `wusel-app/` ist die fertige Web-App (App, Verwaltung, Rechtstexte). Diesen Ordner lädst du hoch.
+- `store-app/` macht aus derselben Web-App die Handy-App für iPhone und Android (siehe „Handy-Apps“).
 - `supabase/` enthält die Datenbank-Einrichtung (SQL) und den Quelltext der Server-Funktionen (`fokus-ai`, `fokus-stripe`, `fokus-cancel`, `fokus-push`).
 
 Fluselo läuft im selben Supabase-Projekt wie DigiFit (Projektname in Supabase: „Zeus“). Alle Fluselo-Tabellen beginnen mit `fokus_`, die DigiFit-Tabellen werden nicht angefasst. Beide Apps teilen sich die Konten: Wer ein DigiFit-Konto hat, meldet sich in Fluselo damit an und wartet dort auf Freischaltung. Wird ein Konto in der DigiFit-Verwaltung gelöscht, sind auch seine Fluselo-Daten weg.
 
 ## Einmalig einrichten (im Projekt „Zeus“ schon erledigt: Schritt 1 und 6)
 
-1. **Datenbank anlegen:** SQL Editor → Inhalt von `supabase/fokus.sql` einfügen → Run. Danach dasselbe mit `supabase/fokus_zugang.sql` `supabase/fokus_gemeinsam.sql` (Aufgaben zu zweit) und `supabase/fokus_einladung.sql` (Partner per Code), in dieser Reihenfolge. In einem anderen Projekt vorher die Adresse in `fokus_push_tick` anpassen. Stripe-Links trägst du in der Verwaltung bei den Paketen ein.
+1. **Datenbank anlegen:** SQL Editor → Inhalt von `supabase/fokus.sql` einfügen → Run. Danach dasselbe mit `supabase/fokus_zugang.sql` `supabase/fokus_gemeinsam.sql` (Aufgaben zu zweit) `supabase/fokus_einladung.sql` (Partner per Code) und `supabase/fokus_meldungen.sql` (gemeldete KI-Antworten), in dieser Reihenfolge. In einem anderen Projekt vorher die Adresse in `fokus_push_tick` anpassen. Stripe-Links trägst du in der Verwaltung bei den Paketen ein.
 2. **KI-Schlüssel:** console.anthropic.com → API Keys → neuen Schlüssel anlegen. Dort am besten auch ein monatliches Ausgabelimit setzen. Dann in Supabase: Edge Functions → Secrets → `ANTHROPIC_API_KEY` = dein Schlüssel.
 3. **Hochladen:** app.netlify.com/drop öffnen und den Ordner `wusel-app` hineinziehen. Du bekommst eine Adresse wie `https://fluselo.netlify.app`. Unter „Site configuration“ kannst du den Namen ändern oder später eine eigene Domain verbinden.
 4. **Adresse bei Supabase eintragen:** Authentication → URL Configuration → unter Redirect URLs deine Netlify-Adresse mit `/**` hinzufügen. Die Site URL gehört DigiFit und bleibt, wie sie ist. Ohne den Eintrag landen Bestätigungs-Mails aus Fluselo bei DigiFit.
@@ -25,6 +26,16 @@ Fluselo läuft im selben Supabase-Projekt wie DigiFit (Projektname in Supabase: 
 7. **Verwaltung:** `https://deine-adresse/admin.html`. Dort schaltest du neue Konten frei, vergibst Zugänge und bearbeitest Pakete.
 
 Aufs Handy: Adresse im Handy-Browser öffnen → Teilen → „Zum Home-Bildschirm“.
+
+## Handy-Apps (iPhone und Android)
+
+Beide Apps packen `wusel-app/` fest ein. Eine neue Version braucht also einen neuen Bau, kostet dafür keine Netlify-Credits. Die Versionsnummer steht nur in `store-app/package.json`.
+
+**iPhone:** GitHub baut auf einem Mac in der Cloud (`.github/workflows/iphone.yml`). Einmalig unter GitHub → Settings → Secrets and variables → Actions anlegen: `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` (Inhalt der .p8-Datei) und `APPLE_TEAM_ID`. Der Schlüssel kommt aus App Store Connect → Benutzer und Zugriff → Integrationen, Rolle „Admin“. Danach: Actions → „iPhone-App“ → „Run workflow“ auf `main`. Die App landet bei TestFlight.
+
+**Android:** `store-app/android-bauen.sh` aufrufen und `Fluselo.apk` als GitHub-Release mit dem Tag `v<Version>` hochladen. Der Signatur-Schlüssel liegt nicht auf GitHub, sondern in den Projektdateien unter `wusel/store/geheim`. Geht er verloren, lassen sich installierte Apps nicht mehr aktualisieren.
+
+**Regeln:** In den Handy-Apps stehen keine Preise und keine Links zu Stripe. Wer im App Store digitale Pakete verkauft, muss Apples In-App-Kauf anbieten.
 
 ## Später: Verkauf starten
 

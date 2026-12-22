@@ -18,7 +18,7 @@ function bruecke({PL,plat}){
 }
 const UID='11111111-1111-4111-8111-111111111111',b=o=>Buffer.from(JSON.stringify(o)).toString('base64url');
 const JWT=b({alg:'HS256',typ:'JWT'})+'.'+b({sub:UID,exp:Math.floor(Date.now()/1000)+3600,role:'authenticated'})+'.x',USER={id:UID,email:'test@example.org',aud:'authenticated',role:'authenticated'};
-async function seite(br,{plat,acc,login=true,items=[]}){
+async function seite(br,{plat,acc,login=true,items=[],neu='v1.0.0'}){
   const c=await br.newContext({viewport:{width:393,height:852},deviceScaleFactor:FOTO?2:1,isMobile:true,hasTouch:true,locale:'de-DE',timezoneId:'Europe/Berlin'}),p=await c.newPage(),netz=[],fehler=[];
   p.on('pageerror',e=>fehler.push(e.message));
   await c.route(/supabase\.co/,async r=>{const q=r.request(),u=new URL(q.url()),k=u.pathname.split('/').pop();const h={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'};
@@ -29,6 +29,7 @@ async function seite(br,{plat,acc,login=true,items=[]}){
     if(k==='fokus_items'&&q.method()==='GET')return j(items.map(x=>({owner:UID,id:x.id,data:x})));
     if(k==='fokus_settings')return j(/object/.test(q.headers().accept)?{key:'contact',value:''}:[]);
     if(k==='fokus_my_partner')return j(null);return j([])});
+  await c.route(/api\.github\.com/,r=>r.fulfill({json:{tag_name:neu}}));
   await p.addInitScript(bruecke,{PL,plat});
   if(login)await p.addInitScript(([s])=>{if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('sb-lysvcbekyxsykoyhclse-auth-token',s)}},[JSON.stringify({access_token:JWT,refresh_token:'r',expires_at:Math.floor(Date.now()/1000)+3600,expires_in:3600,token_type:'bearer',user:USER})]);
   await p.goto('http://localhost:'+srv.address().port+'/');
@@ -71,5 +72,14 @@ let n=0;const t=async(name,f)=>{await f();n++;console.log('✓',name)};
       assert.equal(von('Browser.open')[0].url,'https://example.org');assert.equal(von('TextToSpeech.speak')[0].voice,1);assert.deepEqual(von('Share.share')[0].files,['file:///a.ics']);
       assert.deepEqual(s.fehler,[]);await s.c.close()});
   }
+  await t('Neue Android-Version wird einmal angeboten',async()=>{
+    const s=await seite(br,{plat:'android',acc:OK,items:[{id:'profile',kind:'profile',name:'Test',goal:3}],neu:'v1.0.1'});await s.p.getByText('Fluselo 1.0.1 ist da').waitFor();await s.foto('neu');
+    await s.p.click('[data-act=neuno]');await s.p.getByText('Fluselo 1.0.1 ist da').waitFor({state:'detached',timeout:5000});assert.deepEqual(s.fehler,[]);await s.c.close()});
+  await t('Chat: KI-Antwort melden, dann Konto löschen',async()=>{
+    const s=await seite(br,{plat:'ios',acc:OK,items:[{id:'profile',kind:'profile',name:'Test',goal:3}]});await s.p.waitForSelector('#nav');await s.p.waitForTimeout(1500);const klick=a=>s.p.evaluate(a=>{const b=document.createElement('button');b.dataset.act=a;document.body.append(b);b.click();b.remove()},a);
+    await klick('coach');await s.p.fill('#coach-in','Hallo');await s.p.press('#coach-in','Enter');await s.p.click('[data-act=aimeld]');await s.foto('melden');await s.p.click('[data-act=aimeldgo][data-id=falsch]');await s.p.waitForTimeout(300);
+    const m=s.netz.find(q=>q[1]==='fokus_reports');assert.deepEqual(JSON.parse(m[2]),{uid:UID,grund:'falsch',text:'Fang mit einem kleinen Schritt an.'});
+    await klick('delsheet');await s.foto('loeschen');await s.p.check('[name=del-w][value=fluselo]');await s.p.fill('#del-in','LÖSCHEN');await s.p.click('[data-act=delgo]');await s.p.waitForTimeout(500);
+    assert(s.netz.some(q=>q[1]==='fokus_delete_me')&&!s.netz.some(q=>q[1]==='delete_account'));assert.deepEqual(s.fehler,[]);await s.c.close()});
   await br.close();srv.close();console.log(n+' Prüfungen bestanden');
 })().catch(e=>{console.error('✗',e);process.exit(1)});

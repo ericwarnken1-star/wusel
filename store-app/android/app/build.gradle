@@ -13,9 +13,11 @@ android {
     defaultConfig {
         applicationId "de.fluselo.app"
         minSdkVersion rootProject.ext.minSdkVersion
-        // Version steht nur in package.json, die Baunummer zählt der Bau-Dienst hoch
-        versionName new groovy.json.JsonSlurper().parse(file('../../package.json')).version
-        versionCode Integer.parseInt(System.getenv('BAUNUMMER') ?: '1')
+        // Version steht nur in package.json: 1.2.3 wird zu 10203, damit jede Version höher ist als die davor
+        def fluselo = new groovy.json.JsonSlurper().parse(file('../../package.json')).version
+        def teile = fluselo.tokenize('.')*.toInteger()
+        versionName fluselo
+        versionCode teile[0] * 10000 + teile[1] * 100 + teile[2]
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
