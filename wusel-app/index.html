@@ -3209,7 +3209,7 @@ function helferStart(){
     spruch:()=>GM?GM.spruch(bud()):'',gm:GM,
     /* Nach dem Umzug auf die gemalte Figur einmal kurz vorstellen. Neues Outfit: einmal zeigen. */
     offer:()=>{const b=bud();if(!b||!GM||!GM.ok())return null;
-      try{if(localStorage.getItem('wusel.tada')){localStorage.removeItem('wusel.tada');return {t:'Tada! So sehe ich jetzt aus. Unter „Aussehen“ kannst du alles ändern, auch zurück zur gezeichneten Figur.',k:'hi'}}}catch{}
+      try{if(localStorage.getItem('wusel.tada')){localStorage.removeItem('wusel.tada');return {t:'Tada! Ich bin jetzt gemalt. Ändern kannst du das unter „Aussehen“.',k:'hi'}}}catch{}
       if(isReal(b)){const e=GM.epoche(b);if(!GM.auto(b))return null;try{if(localStorage.getItem('wusel.outfit')===e)return null;localStorage.setItem('wusel.outfit',e)}catch{return null}
         const S=['Neues Outfit! Und, was sagst du?','Ich hab mich mal umgezogen.','Heute mal anders. Gefällt’s dir?'];
         return {t:S[Math.floor(Math.random()*S.length)],k:'hi',btn:[['Steht dir!',()=>{mutProf(p=>GM.festhalten(p.buddy));HF.freu('Danke! Das behalte ich an.')}],['Lieber wie vorher',()=>{mutProf(p=>{p.buddy.wAb=GM.epoche(p.buddy)});HF.hide();render()}]]}}
