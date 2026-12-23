@@ -8,7 +8,7 @@ const no = (status: number) => new Response(status === 404 ? "Diesen Kalender gi
 
 Deno.serve(async (req: Request) => {
   if (req.method !== "GET" && req.method !== "HEAD") return no(405);
-  const token = /\/([0-9a-f]{64})\.ics$/.exec(new URL(req.url).pathname)?.[1];
+  const url = new URL(req.url), token = /\/([0-9a-f]{64})\.ics$/.exec(url.pathname)?.[1];
   if (!token) return no(404);
   const { data: cal, error } = await sb.from("fokus_cal").select("uid,neutral,tz").eq("token", token).maybeSingle();
   if (error) { console.error("cal", error.message); return no(500); }
@@ -22,6 +22,7 @@ Deno.serve(async (req: Request) => {
   if (acc.data !== true) return no(404);
   const rows = (items.data || []) as { id: string; data: Task & { dayStart?: number } }[];
   const dayStart = Number(rows.find((r) => r.id === "profile")?.data?.dayStart) || 0, now = Date.now();
-  const body = ics(events(rows, now, cal.tz, dayStart), now, cal.tz, cal.neutral);
+  // ?ohnezeit=1 fragt nur die Zentrale. Abonnierte Kalender bleiben ohne ganztägige Einträge für heute.
+  const body = ics(events(rows, now, cal.tz, dayStart, url.searchParams.get("ohnezeit") === "1"), now, cal.tz, cal.neutral);
   return new Response(req.method === "HEAD" ? null : body, { headers: { "Content-Type": "text/calendar; charset=utf-8", "Content-Disposition": 'inline; filename="fluselo.ics"', "Cache-Control": "private, max-age=300", "X-Robots-Tag": "noindex" } });
 });
