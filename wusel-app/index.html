@@ -2278,9 +2278,9 @@ const isReal=b=>!!(GM&&b&&lookOf(b).art===2&&GM.ok());
 const artOpts=()=>ix(ARTS).filter(([i])=>i!==2||GM);
 const MOODS=['Lächeln','Zwinkern','Frech','Cool','Strahlen'],BEARDS=['Keiner','Stoppeln','Bart','Schnauzer'];
 const BUILDS=['Schmal','Normal','Kräftig','Sportlich','Rundlich'],HEIGHTS=['Sehr klein','Klein','Mittel','Groß','Sehr groß'],SIZES3=['Schmal','Normal','Breit'],GLASSES=['Keine','Rund','Eckig','Sonnenbrille'];
-const VOICES=['buttery','airy','glassy','rounded'],VOICE_N=[['','Standard'],['buttery','Weich'],['airy','Luftig'],['glassy','Klar'],['rounded','Rund']];
+const VOICES=['buttery','airy','glassy','rounded','lucy','hannah','pauli','jonas','lennart'],VOICE_N=[['','Standard'],['buttery','Weich'],['airy','Luftig'],['glassy','Klar'],['rounded','Rund']];
 /* Natürliche Stimmen: nur wo es fokusStimme gibt (Konto mit KI, siehe shim.js) */
-const NATUR=[['lucy','Lucy (frech)'],['hannah','Hannah (lebhaft)'],['pauli','Pauli (fröhlich)'],['jonas','Jonas (charmant)'],['lennart','Lennart (locker)']],isNatur=v=>NATUR.some(x=>x[0]===v),stimmeOk=v=>VOICES.includes(v)||isNatur(v);
+const NATUR=[['lucy','Lucy (frech)'],['hannah','Hannah (lebhaft)'],['pauli','Pauli (fröhlich)'],['jonas','Jonas (charmant)'],['lennart','Lennart (locker)']],isNatur=v=>NATUR.some(x=>x[0]===v);
 const BNAME={f:'Mia',m:'Ben',x:'Robin'};
 const isHex=v=>typeof v==='string'&&/^#[0-9a-fA-F]{6}$/.test(v);
 const BLOOK={
@@ -2737,7 +2737,7 @@ function bSetK(k,v){
   else if(k==='talk'||k==='auto')f[k]=v==='1';
   else if(k==='voice'){
     const F=window.fokusStimme,z=$('#b-natur'),frag=!!F&&isNatur(v)&&!F.erlaubt;if(z)z.hidden=!frag;if(frag){G.bfStimme=v;return}
-    f.voice=stimmeOk(v)?v:'';bvoice()}
+    f.voice=VOICES.includes(v)?v:'';bvoice()}
   bSync();bPrev();
 }
 const bpick=el=>bSetK(el.dataset.k,el.dataset.v);
@@ -2750,7 +2750,7 @@ async function bnatur(){
 }
 /* Vorlesen mit der gewählten Stimme. Springt die Gerätestimme ein, einmal kurz sagen warum. */
 function vorlesen(t,v){
-  const o={language:'de'};if(VOICES.includes(v)||isNatur(v)&&window.fokusStimme)o.voice=v;
+  const o={language:'de'};if(VOICES.includes(v)&&(!isNatur(v)||window.fokusStimme))o.voice=v;
   try{Promise.resolve(G.tts.speak(t,o)).then(r=>{if(r&&r.ersatz&&!G.ersatz){G.ersatz=true;toast(r.ersatz==='limit'?'Die natürliche Stimme macht bis morgen Pause. Solange liest die Gerätestimme.':'Die natürliche Stimme ist gerade nicht da. Solange liest die Gerätestimme.')}}).catch(()=>{})}catch{}
 }
 function bvoice(){
@@ -2783,7 +2783,7 @@ function cleanBuddy(b){
   return {on:b.on!==false,met:!!b.met,name:str(b.name,16).replace(/[<>]/g,'').trim()||BNAME[who],who,vibe:VIBES.some(v=>v[0]===b.vibe)?b.vibe:(b.vibe==='flirty'?'cheeky':'warm'),vibes:vibesOf(b),fsty:fstyOf(b),flirt,adult,
     look,wear,cols:{top:cols.top,bot:cols.bot,shoes:cols.shoes,pat:cols.pat},own,room,
     ...(GM?{mal:GM.cleanMal(b.mal,who),zug:GM.cleanZug(b.zug),macken:GM.cleanMacken(b.macken),staerke:[0,1,2].includes(b.staerke)?b.staerke:1,wechsel:GM.WECHSEL.some(x=>x[0]===b.wechsel)?b.wechsel:'ab',wAb:str(b.wAb,12)}:{}),
-    talk:!!b.talk,auto:!!b.auto,fab:b.fab!==false,walk:HF&&HF.FREQ.some(x=>x[0]===b.walk)?b.walk:'',rv:!!b.rv,voice:stimmeOk(b.voice)?b.voice:'',note:str(b.note,200).replace(/[<>]/g,''),persona:str(b.persona,1800).replace(/[<>]/g,''),greet:str(b.greet,400).replace(/[<>]/g,''),tourDone:!!b.tourDone};
+    talk:!!b.talk,auto:!!b.auto,fab:b.fab!==false,walk:HF&&HF.FREQ.some(x=>x[0]===b.walk)?b.walk:'',rv:!!b.rv,voice:VOICES.includes(b.voice)?b.voice:'',note:str(b.note,200).replace(/[<>]/g,''),persona:str(b.persona,1800).replace(/[<>]/g,''),greet:str(b.greet,400).replace(/[<>]/g,''),tourDone:!!b.tourDone};
 }
 
 /* Flirt-Stufen für Claude */
