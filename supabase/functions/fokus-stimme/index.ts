@@ -28,7 +28,11 @@ Deno.serve(async (req) => {
     headers: { "xi-api-key": key, "content-type": "application/json" },
     body: JSON.stringify({ text, model_id: "eleven_flash_v2_5", language_code: "de" }),
   });
-  // Nur den Status loggen, nie den Text
-  if (!r.ok) { await r.body?.cancel(); console.error("fokus-stimme elevenlabs", r.status); return j({ code: "upstream" }, 502); }
+  // Nur Status und Fehlerkennung loggen, nie den vorgelesenen Text
+  if (!r.ok) {
+    const d = (await r.json().catch(() => null))?.detail;
+    console.error("fokus-stimme elevenlabs", r.status, d?.status ?? d?.code ?? "", d?.status === "quota_exceeded" ? d.message : "");
+    return j({ code: "upstream" }, 502);
+  }
   return new Response(r.body, { headers: { ...CORS, "Content-Type": "audio/mpeg", "Cache-Control": "no-store" } });
 });
