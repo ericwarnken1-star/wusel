@@ -7,14 +7,14 @@ Der Code liegt im öffentlichen GitHub-Speicher `ericwarnken1-star/wusel`. Ist N
 Ordner:
 - `wusel-app/` ist die fertige Web-App (App, Verwaltung, Rechtstexte). Diesen Ordner lädst du hoch.
 - `store-app/` macht aus derselben Web-App die Handy-App für iPhone und Android (siehe „Handy-Apps“).
-- `supabase/` enthält die Datenbank-Einrichtung (SQL) und den Quelltext der Server-Funktionen (`fokus-ai`, `fokus-stripe`, `fokus-cancel`, `fokus-push`).
+- `supabase/` enthält die Datenbank-Einrichtung (SQL) und den Quelltext der Server-Funktionen (`fokus-ai`, `fokus-stripe`, `fokus-cancel`, `fokus-push`, `fokus-stimme`).
 
 Fluselo läuft im selben Supabase-Projekt wie DigiFit (Projektname in Supabase: „Zeus“). Alle Fluselo-Tabellen beginnen mit `fokus_`, die DigiFit-Tabellen werden nicht angefasst. Beide Apps teilen sich die Konten: Wer ein DigiFit-Konto hat, meldet sich in Fluselo damit an. Wird ein Konto in der DigiFit-Verwaltung gelöscht, sind auch seine Fluselo-Daten weg.
 
 ## Einmalig einrichten (im Projekt „Zeus“ schon erledigt: Schritt 1 und 6)
 
 1. **Datenbank anlegen:** SQL Editor → Inhalt von `supabase/fokus.sql` einfügen → Run. Danach dasselbe mit `supabase/fokus_zugang.sql` `supabase/fokus_gemeinsam.sql` (Aufgaben zu zweit) `supabase/fokus_einladung.sql` (Partner per Code) `supabase/fokus_meldungen.sql` (gemeldete KI-Antworten) und `supabase/fokus_kostenlos.sql` (kostenlos ohne KI), in dieser Reihenfolge. In einem anderen Projekt vorher die Adresse in `fokus_push_tick` anpassen. Stripe-Links trägst du in der Verwaltung bei den Paketen ein.
-2. **KI-Schlüssel:** console.anthropic.com → API Keys → neuen Schlüssel anlegen. Dort am besten auch ein monatliches Ausgabelimit setzen. Dann in Supabase: Edge Functions → Secrets → `ANTHROPIC_API_KEY` = dein Schlüssel.
+2. **KI-Schlüssel:** console.anthropic.com → API Keys → neuen Schlüssel anlegen. Dort am besten auch ein monatliches Ausgabelimit setzen. Dann in Supabase: Edge Functions → Secrets → `ANTHROPIC_API_KEY` = dein Schlüssel. Für die natürlichen Stimmen genauso `ELEVENLABS_API_KEY` (elevenlabs.io → Developers → API Keys, nur „Text to Speech“ erlauben und ein Limit setzen, die Zahl ohne Punkt, also 20000). Fehlt er, liest die Gerätestimme vor.
 3. **Hochladen:** app.netlify.com/drop öffnen und den Ordner `wusel-app` hineinziehen. Du bekommst eine Adresse wie `https://fluselo.netlify.app`. Unter „Site configuration“ kannst du den Namen ändern oder später eine eigene Domain verbinden.
 4. **Adresse bei Supabase eintragen:** Authentication → URL Configuration → unter Redirect URLs deine Netlify-Adresse mit `/**` hinzufügen. Die Site URL gehört DigiFit und bleibt, wie sie ist. Ohne den Eintrag landen Bestätigungs-Mails aus Fluselo bei DigiFit.
 5. **Konto anlegen:** Deine Adresse öffnen, registrieren, Mail bestätigen.

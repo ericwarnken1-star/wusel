@@ -2278,7 +2278,9 @@ const isReal=b=>!!(GM&&b&&lookOf(b).art===2&&GM.ok());
 const artOpts=()=>ix(ARTS).filter(([i])=>i!==2||GM);
 const MOODS=['Lächeln','Zwinkern','Frech','Cool','Strahlen'],BEARDS=['Keiner','Stoppeln','Bart','Schnauzer'];
 const BUILDS=['Schmal','Normal','Kräftig','Sportlich','Rundlich'],HEIGHTS=['Sehr klein','Klein','Mittel','Groß','Sehr groß'],SIZES3=['Schmal','Normal','Breit'],GLASSES=['Keine','Rund','Eckig','Sonnenbrille'];
-const VOICES=['buttery','airy','glassy','rounded'],VOICE_N=[['','Standard'],['buttery','Weich'],['airy','Luftig'],['glassy','Klar'],['rounded','Rund']];
+const VOICES=['buttery','airy','glassy','rounded','lucy','hannah','pauli','jonas','lennart'],VOICE_N=[['','Standard'],['buttery','Weich'],['airy','Luftig'],['glassy','Klar'],['rounded','Rund']];
+/* Natürliche Stimmen: nur wo es fokusStimme gibt (Konto mit KI, siehe shim.js) */
+const NATUR=[['lucy','Lucy (frech)'],['hannah','Hannah (lebhaft)'],['pauli','Pauli (fröhlich)'],['jonas','Jonas (charmant)'],['lennart','Lennart (locker)']],isNatur=v=>NATUR.some(x=>x[0]===v);
 const BNAME={f:'Mia',m:'Ben',x:'Robin'};
 const isHex=v=>typeof v==='string'&&/^#[0-9a-fA-F]{6}$/.test(v);
 const BLOOK={
@@ -2675,7 +2677,7 @@ function buddySetup(first,o){
      <div class="b-adult" id="b-adult" hidden><span><b>Flirten ist nur für Erwachsene.</b> Dein Buddy neckt dich, macht Komplimente und lockt dich mit Augenzwinkern zum Anfangen. Es bleibt jugendfrei: keine Erotik, keine sexuellen Inhalte.</span><button class="btn sm" data-act="badult">Ich bin 18 oder älter</button></div>
      ${G.sample?`<div class="row" style="margin-top:12px;flex-wrap:wrap;gap:8px"><button class="btn sm" data-act="bimp">Charakter importieren (Llama, Karte, Text)</button>${f.persona?'<span class="chip" aria-pressed="true">Persönlichkeit importiert</span>':''}</div>
      <label class="lbl" for="b-note">Was soll ${esc(f.name)} über dich wissen? (freiwillig)</label><textarea class="inp" id="b-note" rows="2" maxlength="200" placeholder="Zum Beispiel: Ich mag kurze Sätze. Morgens bin ich langsam. Ich liebe Katzen.">${esc(f.note||'')}</textarea>`:''}`;
-  const verhalten=`${G.tts?`<span class="lbl">Stimme zum Vorlesen</span>${bOpts('voice',VOICE_N)}<div class="chips" style="margin-top:8px"><button class="btn sm" data-act="bvoice">${ico('vol','s')}Probe hören</button></div>`:''}
+  const verhalten=`${G.tts?`<span class="lbl">Stimme zum Vorlesen</span>${bOpts('voice',VOICE_N)}${window.fokusStimme?`<span class="lbl">Natürliche Stimmen</span>${bOpts('voice',NATUR)}<div class="b-adult" id="b-natur" hidden><span><b>Kurz fragen:</b> Für diese Stimmen geht der vorgelesene Text an ElevenLabs in den USA und kann dort gespeichert werden. Darin können Angaben zu deiner Gesundheit stecken. Willst du das nicht mehr, wähl einfach wieder eine andere Stimme und speichere.</span><button class="btn sm" data-act="bnatur">Zustimmen und anhören</button></div>`:''}<div class="chips" style="margin-top:8px"><button class="btn sm" data-act="bvoice">${ico('vol','s')}Probe hören</button></div>`:''}
      ${G.tts&&G.sample?`<span class="lbl">Antworten automatisch vorlesen</span>${bOpts('talk',[['0','Aus'],['1','An']])}`:''}
      ${G.sample?`<span class="lbl">Aufgaben aus dem Gespräch</span>${bOpts('auto',[['0','Erst fragen'],['1','Direkt eintragen']])}`:''}
      ${HF?`<span class="lbl">Läuft durchs Bild</span>${bOpts('walk',HF.FREQ)}`:''}<span class="lbl">Knopf unten rechts</span>${bOpts('fab',[['1','An'],['0','Aus']])}`;
@@ -2733,15 +2735,27 @@ function bSetK(k,v){
   else if(k.startsWith('w_')){const s=k.slice(2);if(v===''?['head','neck'].includes(s):owns(f,v)&&SHOPI[v].slot===s){f.wear[s]=v;if(s==='top'&&!['kleid','ruesche'].includes(v)&&!f.wear.bot)f.wear.bot='jeans';if(s==='top')f.wear.over='';G.bfTouched=true}}
   else if(k==='fab')f.fab=v==='1';
   else if(k==='talk'||k==='auto')f[k]=v==='1';
-  else if(k==='voice')f.voice=VOICES.includes(v)?v:'';
+  else if(k==='voice'){
+    const F=window.fokusStimme,z=$('#b-natur'),frag=!!F&&isNatur(v)&&!F.erlaubt;if(z)z.hidden=!frag;if(frag){G.bfStimme=v;return}
+    f.voice=VOICES.includes(v)?v:'';bvoice()}
   bSync();bPrev();
 }
 const bpick=el=>bSetK(el.dataset.k,el.dataset.v);
 document.addEventListener('input',e=>{const k=e.target&&e.target.dataset&&e.target.dataset.ck;if(k&&G.bf)bSetK(k,e.target.value)});
 function badult(){const f=G.bf;if(!f)return;f.adult=true;f.flirt=G.bfPend||1;const a=$('#b-adult');if(a)a.hidden=true;bSync();bPrev()}
+async function bnatur(){
+  const F=window.fokusStimme;if(!F||!G.bf||!G.bfStimme)return;F.bereit();
+  try{await F.erlauben(true)}catch{toast('Das hat gerade nicht geklappt. Versuch es gleich noch mal.');return}
+  if(G.bf)bSetK('voice',G.bfStimme);
+}
+/* Vorlesen mit der gewählten Stimme. Springt die Gerätestimme ein, einmal kurz sagen warum. */
+function vorlesen(t,v){
+  const o={language:'de'};if(VOICES.includes(v)&&(!isNatur(v)||window.fokusStimme))o.voice=v;
+  try{Promise.resolve(G.tts.speak(t,o)).then(r=>{if(r&&r.ersatz&&!G.ersatz){G.ersatz=true;toast(r.ersatz==='limit'?'Die natürliche Stimme macht bis morgen Pause. Solange liest die Gerätestimme.':'Die natürliche Stimme ist gerade nicht da. Solange liest die Gerätestimme.')}}).catch(()=>{})}catch{}
+}
 function bvoice(){
-  const f=G.bf,t=G.tts;if(!t||!f)return;const o={language:'de'};if(f.voice)o.voice=f.voice;
-  try{t.speak(bFill(BL.hello[bSet(f)][0],null,f),o).catch(()=>{})}catch{}
+  const f=G.bf;if(!G.tts||!f)return;
+  vorlesen(bFill(BL.hello[bSet(f)][0],null,f),f.voice);
 }
 function bsave(){
   const f=G.bf;if(!f)return;
@@ -2749,6 +2763,7 @@ function bsave(){
   if($('#b-note'))f.note=$('#b-note').value.replace(/[<>]/g,'').trim().slice(0,200);
   const zur=isReal(f)?GM.fertig(f,bud()):0,first=G.bfFirst,c=cleanBuddy(f);
   mutProf(p=>{const old=p.buddy||{};p.buddy={...c,on:true,met:true,rv:true,own:old.own||c.own,room:old.room||c.room,tourDone:!!old.tourDone}});if(HF)HF.plan();
+  const F=window.fokusStimme;if(F&&F.erlaubt&&!isNatur(c.voice))F.erlauben(false).catch(()=>{});
   closeSheet();render();
   if(first)setTimeout(tourStart,250);else toast(c.name+' ist aktualisiert.'+(zur?' Anprobiertes hängt wieder im Laden.':''));
 }
@@ -3344,6 +3359,8 @@ function openCoach(){
 async function coachSend(text){
   const C=G.coach;text=String(text||'').trim().slice(0,600);if(!text||C.busy||!G.sample)return;
   if(navigator.onLine===false){toast('Du bist offline. Zum Reden brauche ich Internet.');return}
+  // Die Antwort kommt erst später, iOS will den Ton aber schon beim Tipp freigegeben haben
+  {const F=window.fokusStimme,pb=buddyOn()&&prof().buddy;if(F&&pb&&pb.talk&&isNatur(pb.voice)&&F.erlaubt)F.bereit()}
   C.turns.push({role:'user',content:text});if(C.turns.length>14)C.turns=C.turns.slice(-14);
   const b=buddyOn()?bud():null,chat=$('#chat');if(!chat)return;const q=$('#coach-q');if(q)q.remove();
   const live=b?`<div class="bm">${bAv(b,36,null,'talk')}<div class="bub" id="live"><span class="dots"><i></i><i></i><i></i></span></div></div>`:'<div class="msg ai" id="live">Claude denkt nach …</div>';
@@ -3371,8 +3388,7 @@ function bMic(){
   d.start().catch(e=>{if(e&&e.code!=='stopped'&&e.code!=='dismissed')toast('Einsprechen klappt hier nicht. Tipp es einfach ein.')});
 }
 function speak(t){
-  if(!G.tts)return;const o={language:'de'},v=prof().buddy&&prof().buddy.voice;if(v&&VOICES.includes(v))o.voice=v;
-  try{G.tts.speak(String(t).slice(0,1500),o).catch(()=>{})}catch{}
+  if(!G.tts)return;vorlesen(String(t).slice(0,1500),prof().buddy&&prof().buddy.voice);
 }
 
 const C_busy=()=>!!(G.coach&&G.coach.busy);
@@ -3641,6 +3657,7 @@ document.addEventListener('click',e=>{
     case 'bxno':bxNo(+el.dataset.i);break;
     case 'badult':badult();break;
     case 'bvoice':bvoice();break;
+    case 'bnatur':bnatur();break;
     case 'bsave':bsave();break;
     case 'bno':bno();break;
     case 'bmic':bMic();break;
