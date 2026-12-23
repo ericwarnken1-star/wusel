@@ -18,7 +18,9 @@ function bruecke({PL,plat}){
 }
 const UID='11111111-1111-4111-8111-111111111111',b=o=>Buffer.from(JSON.stringify(o)).toString('base64url');
 const JWT=b({alg:'HS256',typ:'JWT'})+'.'+b({sub:UID,exp:Math.floor(Date.now()/1000)+3600,role:'authenticated'})+'.x',USER={id:UID,email:'test@example.org',aud:'authenticated',role:'authenticated'};
-async function seite(br,{plat,acc,login=true,ja=false,items=[],neu='v1.0.0',gross=false}){
+// Kurze Stille als Ton-Antwort
+const WAV=(()=>{const n=800,w=Buffer.alloc(44+n);w.write('RIFF',0);w.writeUInt32LE(36+n,4);w.write('WAVEfmt ',8);w.writeUInt32LE(16,16);w.writeUInt16LE(1,20);w.writeUInt16LE(1,22);w.writeUInt32LE(8000,24);w.writeUInt32LE(8000,28);w.writeUInt16LE(1,32);w.writeUInt16LE(8,34);w.write('data',36);w.writeUInt32LE(n,40);w.fill(128,44);return w})();
+async function seite(br,{plat,acc,login=true,ja=false,items=[],neu='v1.0.0',gross=false,stimme=()=>200}){
   const c=await br.newContext({viewport:gross?{width:402,height:874}:{width:393,height:852},deviceScaleFactor:gross?3:FOTO?2:1,isMobile:true,hasTouch:true,locale:'de-DE',timezoneId:'Europe/Berlin'}),p=await c.newPage(),netz=[],fehler=[];
   p.on('pageerror',e=>fehler.push(e.message));
   await c.route(/supabase\.co/,async r=>{const q=r.request(),u=new URL(q.url()),k=u.pathname.split('/').pop();const h={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'};
@@ -29,6 +31,7 @@ async function seite(br,{plat,acc,login=true,ja=false,items=[],neu='v1.0.0',gros
     if(k==='fokus_items'&&q.method()==='GET')return j(items.map(x=>({owner:UID,id:x.id,data:x})));
     if(k==='fokus_settings')return j(/object/.test(q.headers().accept)?{key:'contact',value:''}:[]);
     if(k==='fokus_consents'&&q.method()==='GET')return j(ja?[{kind:'ki'}]:[]);
+    if(k==='fokus-stimme'){const w=stimme(JSON.parse(q.postData()));return w===200?r.fulfill({status:200,headers:{...h,'content-type':'audio/wav'},body:WAV}):r.fulfill({status:w,headers:h,json:{code:'limit'}})}
     if(k==='fokus_my_partner')return j(null);return j([])});
   await c.route(/api\.github\.com/,r=>r.fulfill({json:{tag_name:neu}}));
   await p.addInitScript(bruecke,{PL,plat});
@@ -99,6 +102,21 @@ if(require.main===module)(async()=>{
     await s.p.waitForTimeout(1500);await k('coach');await s.p.waitForSelector('#coach-in');await k('close');
     await k('kiwahl');await s.p.click('[data-act=kiwahlgo]');await s.p.waitForTimeout(3000);assert(s.netz.some(q=>q[0]==='DELETE'&&q[1]==='fokus_consents'));
     assert.equal(await s.p.locator('#g-kia').count(),0);await k('coach');await s.p.waitForTimeout(300);assert.equal(await s.p.locator('#coach-in').count(),0);assert.deepEqual(s.fehler,[]);await s.c.close()});
+  await t('Natürliche Stimme: erst nach Zustimmung, sonst Gerätestimme, Widerruf beim Wechsel',async()=>{
+    let code=200;const s=await seite(br,{plat:'ios',acc:MIT_KI,ja:true,items:alles,stimme:()=>code}),k=drueck(s.p),ruf=()=>s.netz.filter(q=>q[1]==='fokus-stimme').map(q=>JSON.parse(q[2])),geraet=async()=>(await s.log()).filter(x=>x[0]==='TextToSpeech.speak').length;
+    await s.p.waitForFunction(()=>!document.querySelector('#gate')&&document.querySelector('#nav'));await s.p.waitForTimeout(1500);
+    // Der Test-Server meldet jede Einwilligung als vorhanden, hier soll sie noch fehlen
+    await s.p.evaluate(()=>localStorage.removeItem('fluselo.stimme'));
+    const waehle=v=>s.p.evaluate(v=>document.querySelector(`[data-k=voice][data-v="${v}"]`).click(),v);
+    await k('hub',{t:'look'});await s.p.waitForTimeout(400);await waehle('jonas');await s.p.waitForTimeout(300);
+    assert.equal(ruf().length,0);assert.equal(await s.p.evaluate(()=>document.querySelector('#b-natur').hidden),false);
+    await s.p.evaluate(()=>{const d=document.querySelector('#b-natur').closest('details');if(d)d.open=true;document.querySelector('#b-natur').scrollIntoView({block:'center'})});await s.foto('stimmen');
+    await k('bnatur');await s.p.waitForTimeout(700);
+    assert(s.netz.some(q=>q[0]==='POST'&&q[1]==='fokus_consents'&&/"kind":"stimme"/.test(q[2])));assert.deepEqual(ruf().map(x=>x.voice),['jonas']);assert.equal(await geraet(),0);
+    await waehle('jonas');await s.p.waitForTimeout(300);assert.equal(ruf().length,1,'gleiche Probe kostet nicht doppelt');
+    code=429;await waehle('lucy');await s.p.waitForTimeout(500);assert.equal(ruf().length,2);assert.equal(await geraet(),1);await s.p.getByText('macht bis morgen Pause').waitFor();
+    await waehle('airy');await s.p.waitForTimeout(200);await k('bsave');await s.p.waitForTimeout(500);
+    assert.equal(ruf().length,2);assert(s.netz.some(q=>q[0]==='DELETE'&&q[1]==='fokus_consents'));assert.deepEqual(s.fehler,[]);await s.c.close()});
   await t('Neue Android-Version wird einmal angeboten',async()=>{
     const s=await seite(br,{plat:'android',acc:MIT_KI,ja:true,items:[{id:'profile',kind:'profile',name:'Test',goal:3}],neu:'v9.0.1'});await s.p.getByText('Fluselo 9.0.1 ist da').waitFor();await s.foto('neu');
     await s.p.click('[data-act=neuno]');await s.p.getByText('Fluselo 9.0.1 ist da').waitFor({state:'detached',timeout:5000});assert.deepEqual(s.fehler,[]);await s.c.close()});

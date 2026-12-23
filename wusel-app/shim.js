@@ -128,8 +128,43 @@ function makeTts(){
   };
 }
 
+/* ---- Natürliche Stimmen (Edge Function fokus-stimme), nur für Konten mit KI und nach eigener Zustimmung.
+   Klappt etwas nicht, liest die Gerätestimme vor. ---- */
+const STILLE='data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==',STIMME_M='fluselo.stimme';
+const NATUR=['lucy','hannah','pauli','jonas','lennart'];
+const stimmeMerk=v=>{try{if(v===undefined)return localStorage.getItem(STIMME_M)==='an';v?localStorage.setItem(STIMME_M,'an'):localStorage.removeItem(STIMME_M)}catch{}return !!v};
+function mitNatur(basis){
+  const A=new Audio(),L=new Set(),emit=v=>L.forEach(f=>{try{f(v)}catch{}}),da=new Map();let nr=0,ab=null,fertig=null;
+  const still=()=>{nr++;if(ab)ab.abort();ab=null;A.onended=A.onerror=null;A.pause();if(fertig)fertig();fertig=null};
+  async function holen(text,voice,signal){
+    const k=voice+'|'+text;if(da.has(k))return da.get(k);
+    const {data:{session}}=await sb.auth.getSession();
+    const r=await fetch(CFG.url+'/functions/v1/fokus-stimme',{method:'POST',signal,headers:{'Content-Type':'application/json',apikey:CFG.key,Authorization:'Bearer '+(session?session.access_token:CFG.key)},body:JSON.stringify({text,voice})});
+    if(!r.ok)throw {code:(await r.json().catch(()=>({}))).code||'error'};
+    const url=URL.createObjectURL(await r.blob());da.set(k,url);
+    if(da.size>8){const [a,u]=da.entries().next().value;da.delete(a);URL.revokeObjectURL(u)}
+    return url;
+  }
+  // iOS spielt Ton nur nach einem Tipp: im Tipp kurz Stille abspielen, danach darf dasselbe Element später sprechen
+  const bereit=()=>{if(!A.paused)return;A.src=STILLE;A.play().catch(()=>{})};
+  return {bereit,tts:{
+    async speak(text,o={}){
+      still();if(basis)basis.stop();
+      if(!NATUR.includes(o.voice)||!stimmeMerk()){if(basis)return basis.speak(text,o);throw {code:'error'}}
+      const ich=nr;bereit();ab=new AbortController();emit({state:'speaking'});
+      try{const url=await holen(String(text).trim().slice(0,1500),o.voice,ab.signal);if(ich!==nr)return;
+        await new Promise((res,rej)=>{fertig=res;A.onended=res;A.onerror=()=>rej({code:'ton'});A.src=url;A.play().catch(rej)});
+        if(ich===nr){fertig=null;emit({state:'idle',reason:'completed'})}}
+      catch(e){if(ich!==nr)return;fertig=null;emit({state:'idle',reason:'error'});if(e&&e.code==='zustimmung')stimmeMerk(false);
+        if(basis)basis.speak(text,{...o,voice:''}).catch(()=>{});return {ersatz:e&&e.code||'error'}}
+    },
+    stop(){still();if(basis)basis.stop();emit({state:'idle',reason:'viewer_stopped'})},
+    onState:f=>{L.add(f);const w=basis&&basis.onState(f);return ()=>{L.delete(f);if(w)w()}}
+  }};
+}
+
 /* ---- Anmeldung, Zugang, Bezahlung ---- */
-const LEGAL_V='2026-12b';
+const LEGAL_V='2026-12c';
 const css=`#gate{position:fixed;inset:0;z-index:999;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;display:flex;flex-direction:column;padding:calc(24px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(32px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));-webkit-text-size-adjust:100%;background:#f7f6fb;color:#16161f;font-family:system-ui,sans-serif}
 #gate .box{width:min(400px,100%);margin:auto;display:grid;gap:12px;flex:none}#gate *{box-sizing:border-box}#gate label{display:grid;gap:6px}#gate label.ck{display:flex}
 #gate input,#gate button{-webkit-appearance:none;appearance:none;margin:0}#gate input[type=checkbox]{-webkit-appearance:checkbox;appearance:auto}#gate h1{margin:0;font-size:32px}#gate h2{margin:6px 0 0;font-size:20px}#gate p{margin:0;color:#5c5c70;line-height:1.45}
@@ -201,7 +236,7 @@ let ACC=null;
 const KI_M='fluselo.ki';let kiAn=false;
 const kiMerk=v=>{try{if(v===undefined)return localStorage.getItem(KI_M);localStorage.setItem(KI_M,v)}catch{}return v};
 async function kiSetzen(an){
-  const {error}=an?await sb.from('fokus_consents').upsert({uid,kind:'ki',version:LEGAL_V}):await sb.from('fokus_consents').delete().eq('uid',uid).eq('kind','ki');
+  const {error}=an?await sb.from('fokus_consents').upsert({uid,kind:'ki',version:LEGAL_V}):await sb.from('fokus_consents').delete().eq('uid',uid).in('kind',['ki','stimme']);if(!an)stimmeMerk(false);
   if(error)throw error;kiMerk(an?'an':'aus');kiAn=an}
 async function kiPruefen(acc){
   if(!acc.ki||acc.admin){kiAn=!!acc.ki;return}
@@ -236,7 +271,7 @@ window.fokusAccount={
   get kiWahl(){return ACC&&ACC.ki&&!ACC.admin?{an:kiAn}:null},
   async kiSetzen(an){await kiSetzen(an);location.reload()},
   get isAdmin(){return !!(ACC&&ACC.admin)},
-  async signOut(){if(NAT)await NAT.abmelden();if(sb)await sb.auth.signOut();try{await caches.delete('wusel-ics')}catch{}try{localStorage.removeItem('fokus.acc');localStorage.removeItem(KI_M)}catch{}location.reload()},
+  async signOut(){if(NAT)await NAT.abmelden();if(sb)await sb.auth.signOut();try{await caches.delete('wusel-ics')}catch{}try{localStorage.removeItem('fokus.acc');localStorage.removeItem(KI_M);localStorage.removeItem(STIMME_M)}catch{}location.reload()},
   async cancel(){const {data:{session}}=await sb.auth.getSession();const r=await fetch(CFG.url+'/functions/v1/fokus-cancel',{method:'POST',headers:{'Content-Type':'application/json',apikey:CFG.key,Authorization:'Bearer '+(session&&session.access_token)},body:'{}'});const o=await r.json().catch(()=>({}));if(!r.ok)throw o;return o},
   async email(){const {data:{user}}=await sb.auth.getUser();return user&&user.email||''},
   async deleteMe(){return this.weg('fokus_delete_me')},
@@ -318,7 +353,14 @@ window.fokusCal={
 };
 const dict=NAT?NAT.dict:makeDictation(),tts=NAT?NAT.tts:makeTts();
 window.__fokusGate=gate().then(ok=>{
-  const caps={dictation:dict,tts,db,user,sample:kiAn?sample:null};
+  let vor=tts;
+  if(kiAn){
+    const N=mitNatur(tts);vor=N.tts;
+    window.fokusStimme={bereit:N.bereit,get erlaubt(){return stimmeMerk()},
+      async erlauben(an){const q=sb.from('fokus_consents');const {error}=an?await q.upsert({uid,kind:'stimme',version:LEGAL_V}):await q.delete().eq('uid',uid).eq('kind','stimme');if(error)throw error;stimmeMerk(an)}};
+    sb.from('fokus_consents').select('kind').eq('uid',uid).eq('kind','stimme').limit(1).then(({data,error})=>{if(!error)stimmeMerk(!!data.length)});
+  }
+  const caps={dictation:dict,tts:vor,db,user,sample:kiAn?sample:null};
   window.claude={use:async n=>caps[n]||null};
 });
 })();
