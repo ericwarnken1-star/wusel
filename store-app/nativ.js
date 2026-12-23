@@ -52,12 +52,13 @@ function dict(){
 
 /* ---- Vorlesen ---- */
 function tts(){
-  const L=new Set(),emit=v=>L.forEach(f=>{try{f(v)}catch{}}),W={buttery:0,airy:1,glassy:2,rounded:3};let stimmen=null;
-  const waehl=async v=>{if(!stimmen)try{stimmen=(await Tts.getSupportedVoices()).voices.map((x,i)=>({i,l:x.lang})).filter(x=>/^de/i.test(x.l))}catch{stimmen=[]}
-    return stimmen.length?stimmen[(W[v]??0)%stimmen.length].i:undefined};
+  const L=new Set(),emit=v=>L.forEach(f=>{try{f(v)}catch{}});let stimmen=null;
+  // Auswahl und Klang der Profile stehen in shim.js, das Plugin will die Stimme als Nummer
+  const waehl=async v=>{if(!stimmen)try{stimmen=(await Tts.getSupportedVoices()).voices.map((x,i)=>({i,lang:x.lang||'',name:x.name||String(i),voiceURI:x.voiceURI||''}))}catch{stimmen=[]}
+    return window.fluseloStimme(stimmen,v||'')};
   return {
-    async speak(t,o={}){const voice=await waehl(o.voice);try{await Tts.stop()}catch{}emit({state:'speaking'});
-      try{await Tts.speak({text:String(t).slice(0,2000),lang:'de-DE',rate:o.rate||1,category:'playback',...(voice===undefined?{}:{voice})});emit({state:'idle',reason:'completed'})}
+    async speak(t,o={}){const w=await waehl(o.voice);try{await Tts.stop()}catch{}emit({state:'speaking'});
+      try{await Tts.speak({text:String(t).slice(0,2000),lang:'de-DE',rate:w.rate*(o.rate||1),pitch:w.pitch,category:'playback',...(w.voice?{voice:w.voice.i}:{})});emit({state:'idle',reason:'completed'})}
       catch(e){emit({state:'idle',reason:'error'});throw {code:'error'}}},
     stop(){Tts.stop().catch(()=>{});emit({state:'idle',reason:'viewer_stopped'})},onState:f=>{L.add(f);return ()=>L.delete(f)}
   };

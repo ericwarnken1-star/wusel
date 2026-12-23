@@ -10,7 +10,7 @@ function bruecke({PL,plat}){
   if(plat==='ios')window.webkit={messageHandlers:{bridge:{postMessage(){}}}};else window.androidBridge={};
   const antwort={checkPermissions:()=>({display:ok}),requestPermissions:p=>p==='SpeechRecognition'?{speechRecognition:'granted'}:(ok='granted',{display:ok}),
     schedule:(p,o)=>{o.notifications.forEach(n=>pend.set(n.id,n));return {}},getPending:()=>({notifications:[...pend.values()]}),cancel:(p,o)=>{o.notifications.forEach(n=>pend.delete(n.id));return {}},
-    createEventWithPrompt:()=>({id:'1'}),available:()=>({available:true}),getSupportedVoices:()=>({voices:[{lang:'en-US'},{lang:'de-DE'}]}),getInfo:()=>({version:'1.0.0'}),writeFile:(p,o)=>({uri:'file:///'+o.path})};
+    createEventWithPrompt:()=>({id:'1'}),available:()=>({available:true}),getSupportedVoices:()=>({voices:[{lang:'en-US',name:'Samantha'},{lang:'de-DE',name:'Eddy (Deutsch (Deutschland))'},{lang:'de-DE',name:'Anna'}]}),getInfo:()=>({version:'1.0.0'}),writeFile:(p,o)=>({uri:'file:///'+o.path})};
   window.__pend=pend;
   window.Capacitor={PluginHeaders:Object.entries(PL).map(([name,m])=>({name,methods:m.map(n=>({name:n,rtype:'promise'})).concat([{name:'addListener',rtype:'callback'},{name:'removeListener'}])})),
     nativePromise:async(p,m,o)=>{o=o&&JSON.parse(JSON.stringify(o));log.push([p+'.'+m,o]);return (antwort[m]||(()=>({})))(p,o)},
@@ -71,11 +71,11 @@ if(require.main===module)(async()=>{
         await navigator.share({title:'x',files:[new File(['abc'],'a.ics',{type:'text/calendar'})]});
         window.open('https://example.org','_blank');
         const D=FLUSELO_NATIV.dict,txt=[];D.onFinal(e=>txt.push(e.text));await D.start();window.__hoerer['SpeechRecognition.partialResults'].forEach(f=>f({matches:['Hallo Welt']}));await D.stop();o.txt=txt;
-        await FLUSELO_NATIV.tts.speak('Hallo');await P.disable();o.leer=window.__pend.size;return o},mor);
+        await FLUSELO_NATIV.tts.speak('Hallo');await FLUSELO_NATIV.tts.speak('Hallo',{voice:'airy'});await P.disable();o.leer=window.__pend.size;return o},mor);
       assert.deepEqual([r.vorher,r.nachher,r.viele,r.eine,r.kal,r.txt,r.leer],['off','on',60,['Neu'],true,['Hallo Welt'],0]);
       const log=await s.log(),von=k=>log.filter(x=>x[0]===k).map(x=>x[1]);
       assert.deepEqual(von('CapacitorCalendar.createEventWithPrompt')[0].recurrence,{frequency:'weekly',interval:1,byWeekDay:[1,2]});assert.deepEqual(von('CapacitorCalendar.createEventWithPrompt')[0].alerts,[-5]);
-      assert.equal(von('Browser.open')[0].url,'https://example.org');assert.equal(von('TextToSpeech.speak')[0].voice,1);assert.deepEqual(von('Share.share')[0].files,['file:///a.ics']);
+      assert.equal(von('Browser.open')[0].url,'https://example.org');const st=von('TextToSpeech.speak');assert.deepEqual(st.map(x=>x.voice),[2,2]);assert.notEqual(st[0].pitch,st[1].pitch);assert.deepEqual(von('Share.share')[0].files,['file:///a.ics']);
       assert.deepEqual(s.fehler,[]);await s.c.close()});
   }
   const heute=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'});

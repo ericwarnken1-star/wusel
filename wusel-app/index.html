@@ -2733,7 +2733,7 @@ function bSetK(k,v){
   else if(k.startsWith('w_')){const s=k.slice(2);if(v===''?['head','neck'].includes(s):owns(f,v)&&SHOPI[v].slot===s){f.wear[s]=v;if(s==='top'&&!['kleid','ruesche'].includes(v)&&!f.wear.bot)f.wear.bot='jeans';if(s==='top')f.wear.over='';G.bfTouched=true}}
   else if(k==='fab')f.fab=v==='1';
   else if(k==='talk'||k==='auto')f[k]=v==='1';
-  else if(k==='voice')f.voice=VOICES.includes(v)?v:'';
+  else if(k==='voice'){f.voice=VOICES.includes(v)?v:'';bvoice()}
   bSync();bPrev();
 }
 const bpick=el=>bSetK(el.dataset.k,el.dataset.v);

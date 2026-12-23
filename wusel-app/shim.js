@@ -101,12 +101,29 @@ function makeDictation(){
   };
 }
 /* ---- Vorlesen (speechSynthesis) ---- */
+/* Stimmenwahl für Browser und Handy-App (nativ.js). Safari auf dem iPhone gibt Webseiten nur wenige eingebaute Stimmen,
+   oft nur eine brauchbare. Deshalb hat jedes Profil zusätzlich eigene Tonhöhe und eigenes Tempo. */
+const TON={'':[1,1],buttery:[.86,.9],airy:[1.3,1.02],glassy:[1.1,1.16],rounded:[.68,.96]};
+const ROBOTER=/\b(eddy|flo|grandma|grandpa|oma|opa|reed|rocko|sandy|shelley)\b|eloquence|espeak/i;
+const guete=v=>{const n=v.name+' '+(v.voiceURI||'');return ROBOTER.test(n)?0:/natural|neural|premium/i.test(n)?4:/enhanced|erweitert|google/i.test(n)?3:/siri|compact/i.test(n)?1:2};
+window.fluseloStimme=(stimmen,profil)=>{
+  const [pitch,rate]=TON[profil]||TON[''],da=new Set();
+  const de=[...stimmen].filter(v=>/^de/i.test(v.lang)&&!da.has(v.name)&&da.add(v.name)).sort((a,b)=>guete(b)-guete(a));
+  // Roboterstimmen nur, wenn es gar nichts anderes gibt
+  const gut=de.filter(v=>guete(v)>0),wahl=gut.length?gut:de;
+  return {voice:wahl.length?wahl[Math.max(0,Object.keys(TON).indexOf(profil))%wahl.length]:null,pitch,rate};
+};
 function makeTts(){
   const S=window.speechSynthesis;if(!S)return null;const L=new Set();const emit=v=>L.forEach(f=>{try{f(v)}catch{}});
-  const pick=v=>{const vs=S.getVoices().filter(x=>/^de/i.test(x.lang));if(!vs.length)return null;const i={buttery:0,airy:1,glassy:2,rounded:3}[v];return vs[(i??0)%vs.length]};
+  // Die Liste kommt oft erst nach dem ersten Abruf, deshalb gleich beim Start anstoßen
+  S.getVoices();let jetzt=null;
   return {
-    speak(text,o={}){return new Promise((res,rej)=>{S.cancel();const u=new SpeechSynthesisUtterance(String(text).slice(0,2000));u.lang='de-DE';const vo=pick(o.voice);if(vo)u.voice=vo;if(o.rate)u.rate=o.rate;
-      u.onstart=()=>emit({state:'speaking'});u.onend=()=>{emit({state:'idle',reason:'completed'});res()};u.onerror=e=>{emit({state:'idle',reason:'error'});e.error==='interrupted'||e.error==='canceled'?res():rej({code:'error'})};S.speak(u)})},
+    // Ohne Warten bis S.speak: iOS spricht nur direkt nach einem Tipp
+    speak(text,o={}){return new Promise((res,rej)=>{if(S.speaking||S.pending)S.cancel();
+      const u=jetzt=new SpeechSynthesisUtterance(String(text).slice(0,2000)),w=window.fluseloStimme(S.getVoices(),o.voice||'');
+      u.lang='de-DE';if(w.voice){u.voice=w.voice;u.lang=w.voice.lang.replace('_','-')}u.pitch=w.pitch;u.rate=w.rate*(o.rate||1);
+      const melde=v=>{if(jetzt===u)emit(v)};
+      u.onstart=()=>melde({state:'speaking'});u.onend=()=>{melde({state:'idle',reason:'completed'});res()};u.onerror=e=>{melde({state:'idle',reason:'error'});e.error==='interrupted'||e.error==='canceled'?res():rej({code:'error'})};S.speak(u)})},
     stop(){S.cancel();emit({state:'idle',reason:'viewer_stopped'})},onState:f=>{L.add(f);return ()=>L.delete(f)}
   };
 }
