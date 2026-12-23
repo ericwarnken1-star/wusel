@@ -2275,7 +2275,7 @@ const FACES=['Oval','Rund','Kantig'],EYES=['Rund','Mandel','Verschlafen','Wimper
 const HF=window.wuselHelfer,GM=window.wuselGemalt,ARTS=['Klassisch','Anime','Gemalt'];
 /* Gemalte Figur (gemalt.js). Fehlt WebGL oder das Netz beim ersten Laden, springt die gezeichnete ein. */
 const isReal=b=>!!(GM&&b&&lookOf(b).art===2&&GM.ok());
-const artOpts=()=>ix(ARTS).filter(([i])=>i!==2||GM);
+const artOpts=()=>ix(ARTS).filter(([i])=>i!==2||GM&&GM.ok());
 const MOODS=['Lächeln','Zwinkern','Frech','Cool','Strahlen'],BEARDS=['Keiner','Stoppeln','Bart','Schnauzer'];
 const BUILDS=['Schmal','Normal','Kräftig','Sportlich','Rundlich'],HEIGHTS=['Sehr klein','Klein','Mittel','Groß','Sehr groß'],SIZES3=['Schmal','Normal','Breit'],GLASSES=['Keine','Rund','Eckig','Sonnenbrille'];
 const VOICES=['buttery','airy','glassy','rounded'],VOICE_N=[['','Standard'],['buttery','Weich'],['airy','Luftig'],['glassy','Klar'],['rounded','Rund']];
@@ -2302,7 +2302,21 @@ function lookOf(b){
   if(typeof L.skin==='number')L.skin=SKINP[Math.min(6,L.skin)];
   if(typeof L.hair==='number')L.hair=HAIRP[Math.min(11,L.hair)];
   ['skin','hair','eyes'].forEach(k=>{if(!isHex(L[k]))L[k]=BLOOK[w][k]});
+  if(GM&&!(b&&b.gz))L.art=2; // gz: gezeichnet selbst gewählt
   return L;
+}
+/* Profile mit der früheren gezeichneten Figur ziehen einmalig auf die gemalte um. Farben und passende Kleidung kommen mit.
+   Gekauftes bleibt im Besitz, auch wenn es das gemalt nicht gibt. Wer danach selbst „gezeichnet“ wählt (gz), bleibt dabei. */
+function gemaltNeu(){
+  const roh=prof().buddy;if(!GM||!roh||typeof roh!=='object'||roh.gz||roh.look&&roh.look.art===2||!(G.mode==='local'||G.definitive))return;
+  mutProf(p=>{
+    const b=p.buddy,who=['f','m','x'].includes(b.who)?b.who:'x',L=lookOf(b),D=BLOOK[who],W=wearOf(b),C=colsOf(b),neu=GM.leer(who),S=GM.START[who],eigen=(v,d)=>v.toLowerCase()===d.toLowerCase()?'':v,def=['top','bot','shoes'].every(s=>W[s]===BWEAR[who][s]);
+    neu.haut=eigen(L.skin,D.skin);neu.haar.f=eigen(L.hair,D.hair);neu.auge=eigen(L.eyes,D.eyes);if(L.lips!==D.lips)neu.lippe=LIPSP[L.lips|0]||'';if(L.fr!==D.fr)neu.spr=L.fr?1:0;
+    ['top','bot','shoes'].forEach(s=>{neu.st[s].f=eigen(C[s],BCOL[who][s])});
+    const w={...W};['top','bot','shoes'].forEach(s=>{if(def||!GM.gibt({who},{slot:s,id:W[s]}))w[s]=S[s]});w.over=W.top==='jacke'&&who==='m'?'lederjacke':def?S.over:'';w.head=w.neck='';
+    p.buddy={...b,who,look:{...L,art:2},wear:w,mal:GM.cleanMal(neu,who),wechsel:b.wechsel||'ab',rv:true};p.buddy.wAb=GM.epoche(p.buddy)||'x';
+  });
+  try{localStorage.setItem('wusel.tada','1')}catch{}
 }
 const wearOf=b=>Object.assign({},BWEAR[(b&&b.who)||'x']||BWEAR.x,(b&&b.wear)||{});
 const colsOf=b=>{const c=Object.assign({},BCOL[(b&&b.who)||'x']||BCOL.x,(b&&b.cols)||{});c.pat=[0,1,2].includes(c.pat)?c.pat:0;['top','bot','shoes'].forEach(k=>{if(!isHex(c[k]))c[k]=BCOL.x[k]});return c};
@@ -2668,7 +2682,7 @@ function buddySetup(first,o){
   if(o.teil&&G.bf.wear){const it=SHOPI[o.teil];if(it)G.bf.wear[it.slot]=it.id}
   const f=G.bf,mal=isReal(f),wearOpts=s=>{const o=CLOTHES.filter(i=>i.slot===s&&(!i.g||f.wear[s]===i.id)&&owns(f,i.id)).map(i=>[i.id,i.n]);return ['head','neck'].includes(s)?[['','Nichts']].concat(o):o};
   const wer=`<label class="lbl" for="b-n">Name</label><input class="inp" id="b-n" value="${esc(f.name)}" maxlength="16" autocomplete="off">
-     <span class="lbl">Ich bin deine oder dein</span>${bOpts('who',WHO)}${mal?`<span class="lbl">Zeichenstil</span><span id="b-arts">${bOpts('art',artOpts(f))}</span>`:''}
+     <span class="lbl">Ich bin deine oder dein</span>${bOpts('who',WHO)}
      <span class="lbl">Grundstimmung (bis zu drei)</span>${bOpts('vibe',VIBES)}
      ${GM?GM.wesenHtml(f):''}
      <span class="lbl">Flirt-Stärke</span>${bOpts('flirt',FLIRT)}<span class="lbl">Flirt-Arten (beliebig viele)</span>${bOpts('fsty',FSTY)}
@@ -2683,11 +2697,12 @@ function buddySetup(first,o){
   const fuss=`<p style="color:var(--mute);font-size:13px;margin-top:14px">${G.sample?'Dein Buddy ist eine KI. Sie':'Dein Buddy ist eine Figur aus der App. Er'} ersetzt keine Freunde, keine Therapie und keine ärztliche Hilfe.</p>
    <div class="row${mal?' gm-fuss':''}" style="margin-top:16px;flex-wrap:wrap">${first?'<button class="btn" data-act="bno">Ohne Buddy</button>':'<button class="btn" data-act="close">Abbrechen</button>'}<button class="btn pri grow" data-act="bsave">${first?'Kennenlernen':'Speichern'}</button></div>
    ${first?'':`<div class="row" style="margin-top:10px"><button class="btn ghost sm" data-act="bno">Buddy ausschalten</button></div>`}`;
-  if(mal){sheet(kopf+GM.editorHtml(f,{wesen:wer,verhalten},{tab:o.tab||(first?'wesen':'')})+fuss);GM.editorAn();return}
-  sheet(`${kopf}
+  const stil=first?'':`<span class="lbl">Zeichenstil</span><span id="b-arts">${bOpts('art',artOpts())}</span>${GM&&!GM.ok()&&f.look.art===2?'<p style="color:var(--mute);font-size:13px;margin-top:8px">Die gemalte Figur lässt sich auf diesem Gerät gerade nicht zeigen, darum siehst du die gezeichnete.</p>':''}`;
+  if(mal){sheet(kopf+stil+GM.editorHtml(f,{wesen:wer,verhalten},{tab:o.tab||(first?'wesen':'')})+fuss);GM.editorAn();return}
+  sheet(`${kopf}${stil}
    <div class="b-prev" id="bprev">${bPrevHtml()}</div>
    ${sec('Wer und wie',wer,true)}
-   ${sec('Gesicht',`<span class="lbl">Zeichenstil</span>${`<span id="b-arts">${bOpts('art',artOpts(f))}</span>`}<span class="lbl">Hautton</span>${bCol('skin',SKINP,'Hautton')}<span class="lbl">Gesichtsform</span>${bOpts('face',ix(FACES))}
+   ${sec('Gesicht',`<span class="lbl">Hautton</span>${bCol('skin',SKINP,'Hautton')}<span class="lbl">Gesichtsform</span>${bOpts('face',ix(FACES))}
      <span class="lbl">Augen</span>${bOpts('es',ix(EYES))}<span class="lbl">Augenfarbe</span>${bCol('eyes',EYEP,'Augenfarbe')}
      <span class="lbl">Augenbrauen</span>${bOpts('brow',ix(BROWS))}<span class="lbl">Ausdruck</span>${bOpts('mood',ix(MOODS))}
      <span class="lbl">Lippen</span>${bOpts('lips',[[0,'Natur'],[1,'Rosé'],[2,'Rot'],[3,'Beere']])}<span class="lbl">Sommersprossen</span>${bOpts('fr',[[0,'Aus'],[1,'An']])}
@@ -2725,7 +2740,11 @@ function bSetK(k,v){
     if(f.look.art===2&&GM&&old!==v){f.wear={...f.wear,...GM.START[v]};f.mal={...GM.leer(v),fits:[]};bNeu('wesen');return}
   }
   else if(k==='walk'){if(HF&&HF.FREQ.some(x=>x[0]===v))f.walk=v}
-  else if(k==='art'){const n=num(+v,0,2,1);if(n===f.look.art)return;const war=isReal(f);f.look.art=n;if(n===2&&!f.wAb)f.wear={...f.wear,...GM.START[f.who]};if(war||isReal(f)){bNeu(isReal(f)?'wesen':'');return}}
+  else if(k==='art'){
+    const n=num(+v,0,2,1);if(n===f.look.art)return;const war=isReal(f);f.look.art=n;f.gz=n!==2;
+    if(n===2&&GM){const S=GM.START[f.who];['top','bot','shoes'].forEach(s=>{if(!GM.gibt(f,{slot:s,id:f.wear[s]}))f.wear[s]=S[s]})}
+    if(war||isReal(f)){bNeu('');return}
+  }
   else if(LNUM.includes(k)){f.look[k]=+v||0;G.bfTouched=true}
   else if(LHEX.includes(k)){if(isHex(v)){f.look[k]=v;G.bfTouched=true}}
   else if(k==='c_pat'){f.cols.pat=[0,1,2].includes(+v)?+v:0;G.bfTouched=true}
@@ -2754,7 +2773,7 @@ function bsave(){
 }
 function cleanBuddy(b){
   b=b&&typeof b==='object'?b:{};
-  const who=['f','m','x'].includes(b.who)?b.who:'x',L=lookOf({who,look:b.look&&typeof b.look==='object'?b.look:{}}),look={};
+  const who=['f','m','x'].includes(b.who)?b.who:'x',L=lookOf({who,gz:b.gz,look:b.look&&typeof b.look==='object'?b.look:{}}),look={};
   LHEX.forEach(k=>look[k]=L[k]);
   const mx={ear:1,art:2,sh:2,hip:2,hs:15,face:2,es:3,brow:2,mood:4,beard:3,fr:1,lips:3,build:4,height:4,glasses:3};
   LNUM.forEach(k=>look[k]=num(L[k],0,mx[k],BLOOK[who][k]));
@@ -2768,7 +2787,7 @@ function cleanBuddy(b){
   return {on:b.on!==false,met:!!b.met,name:str(b.name,16).replace(/[<>]/g,'').trim()||BNAME[who],who,vibe:VIBES.some(v=>v[0]===b.vibe)?b.vibe:(b.vibe==='flirty'?'cheeky':'warm'),vibes:vibesOf(b),fsty:fstyOf(b),flirt,adult,
     look,wear,cols:{top:cols.top,bot:cols.bot,shoes:cols.shoes,pat:cols.pat},own,room,
     ...(GM?{mal:GM.cleanMal(b.mal,who),zug:GM.cleanZug(b.zug),macken:GM.cleanMacken(b.macken),staerke:[0,1,2].includes(b.staerke)?b.staerke:1,wechsel:GM.WECHSEL.some(x=>x[0]===b.wechsel)?b.wechsel:'ab',wAb:str(b.wAb,12)}:{}),
-    talk:!!b.talk,auto:!!b.auto,fab:b.fab!==false,walk:HF&&HF.FREQ.some(x=>x[0]===b.walk)?b.walk:'',rv:!!b.rv,voice:VOICES.includes(b.voice)?b.voice:'',note:str(b.note,200).replace(/[<>]/g,''),persona:str(b.persona,1800).replace(/[<>]/g,''),greet:str(b.greet,400).replace(/[<>]/g,''),tourDone:!!b.tourDone};
+    talk:!!b.talk,auto:!!b.auto,fab:b.fab!==false,gz:!!b.gz&&look.art!==2,walk:HF&&HF.FREQ.some(x=>x[0]===b.walk)?b.walk:'',rv:!!b.rv,voice:VOICES.includes(b.voice)?b.voice:'',note:str(b.note,200).replace(/[<>]/g,''),persona:str(b.persona,1800).replace(/[<>]/g,''),greet:str(b.greet,400).replace(/[<>]/g,''),tourDone:!!b.tourDone};
 }
 
 /* Flirt-Stufen für Claude */
@@ -3188,14 +3207,13 @@ function helferStart(){
     on:()=>G.ready&&buddyOn(),calm:()=>!!prof().calm,today:()=>G.tab==='today',day:dayKey,busy:()=>!!(G.focus||G.tour),
     talk:openCoach,ki:()=>!!G.sample,toast,shown:v=>{const f=$('#bfab');if(f)f.style.visibility=v?'hidden':''},
     spruch:()=>GM?GM.spruch(bud()):'',gm:GM,
-    /* Wer schon einen gezeichneten Buddy hat, wird einmal gefragt statt umgestellt. Neues Outfit: einmal zeigen. */
+    /* Nach dem Umzug auf die gemalte Figur einmal kurz vorstellen. Neues Outfit: einmal zeigen. */
     offer:()=>{const b=bud();if(!b||!GM||!GM.ok())return null;
+      try{if(localStorage.getItem('wusel.tada')){localStorage.removeItem('wusel.tada');return {t:'Tada! Ich bin jetzt gemalt. Ändern kannst du das unter „Aussehen“.',k:'hi'}}}catch{}
       if(isReal(b)){const e=GM.epoche(b);if(!GM.auto(b))return null;try{if(localStorage.getItem('wusel.outfit')===e)return null;localStorage.setItem('wusel.outfit',e)}catch{return null}
         const S=['Neues Outfit! Und, was sagst du?','Ich hab mich mal umgezogen.','Heute mal anders. Gefällt’s dir?'];
         return {t:S[Math.floor(Math.random()*S.length)],k:'hi',btn:[['Steht dir!',()=>{mutProf(p=>GM.festhalten(p.buddy));HF.freu('Danke! Das behalte ich an.')}],['Lieber wie vorher',()=>{mutProf(p=>{p.buddy.wAb=GM.epoche(p.buddy)});HF.hide();render()}]]}}
-      if(b.rv||lookOf(b).art===2)return null;
-      const done=neu=>{mutProf(p=>{p.buddy.rv=true;if(neu){const q=p.buddy;q.look=lookOf(q);q.look.art=2;q.wear={...wearOf(q),...GM.START[q.who||'x']};q.mal=GM.leer(q.who);q.wAb=GM.epoche(q)||'x'}});HF.hide();render();if(neu)HF.come({t:'Tada! So sehe ich jetzt aus. Unter „Aussehen“ kannst du alles an mir ändern.',k:'hi'})};
-      return {t:'Mich gibt es jetzt neu gemalt. Willst du mal sehen?',k:'hi',btn:[['Zeig mal',()=>done(true)],['Bleib so',()=>done(false)]]}}});
+      return null;}});
 }
 if(GM)GM.init({esc,toast,owns,bal,bud,frei:()=>play()==='off',item:id=>SHOPI[id]||{n:id,p:0},form:()=>$('#layer .sheet')?G.bf:null,beruehrt:()=>{G.bfTouched=true},kaufen:gmKaufen,
   zimmer:roomOf,raumSvg:b=>roomSvg(b,{fig:false}),moebel:id=>RD[id]||'',kasten:RBOX,neu:()=>{fabSig='';if(G.ready)render();const s=$('#layer .gm-raum,#layer .gm-oben');if(s)s.classList.contains('gm-raum')?reSheet(openHome):bNeu('')}});
@@ -3702,7 +3720,7 @@ function maybeOnboard(){
   if(G.mode==='db'&&G.definitive){const l=altItems();if(l.length){G.onb=true;moveSheet(l);return}}
   if(G.mode==='local'||G.definitive||G.timedOut){G.onb=true;einstieg(true)}
 }
-function markReady(){setTimeout(pushCheck,3000);if(!G.ready)neuSuchen();const ab=document.getElementById('admin-btn');if(ab)ab.hidden=!(window.fokusAccount&&window.fokusAccount.isAdmin)||!!NAT;const erst=!G.ready;G.ready=true;render();glBtn();if(erst&&glAn()&&viewGet().globe==='start'&&G.items.has('profile'))setTimeout(()=>{if(!$('#layer').firstChild&&!G.focus)glOpen()},300);maybeOnboard();syncShared();setTimeout(checkDay,50);setTimeout(maybeMeet,900);helferStart();dfLoad();setTimeout(dfMaybeConsent,1200)}
+function markReady(){setTimeout(pushCheck,3000);if(!G.ready)neuSuchen();const ab=document.getElementById('admin-btn');if(ab)ab.hidden=!(window.fokusAccount&&window.fokusAccount.isAdmin)||!!NAT;const erst=!G.ready;G.ready=true;gemaltNeu();render();glBtn();if(erst&&glAn()&&viewGet().globe==='start'&&G.items.has('profile'))setTimeout(()=>{if(!$('#layer').firstChild&&!G.focus)glOpen()},300);maybeOnboard();syncShared();setTimeout(checkDay,50);setTimeout(maybeMeet,900);helferStart();dfLoad();setTimeout(dfMaybeConsent,1200)}
 async function boot(){
   srvCheck();draw();netSync();
   const c=window.claude;
