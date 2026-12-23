@@ -31,7 +31,7 @@ async function seite(br,{plat,acc,login=true,ja=false,items=[],neu='v1.0.0',gros
     if(k==='fokus_items'&&q.method()==='GET')return j(items.map(x=>({owner:UID,id:x.id,data:x})));
     if(k==='fokus_settings')return j(/object/.test(q.headers().accept)?{key:'contact',value:''}:[]);
     if(k==='fokus_consents'&&q.method()==='GET')return j(ja?[{kind:'ki'}]:[]);
-    if(k==='fokus-stimme'){const w=stimme(JSON.parse(q.postData()));return w===200?r.fulfill({status:200,headers:{...h,'content-type':'audio/wav'},body:WAV}):r.fulfill({status:w,headers:h,json:{code:'limit'}})}
+    if(k==='fokus-stimme'){const w=stimme(JSON.parse(q.postData()));return w===200?r.fulfill({status:200,headers:{...h,'content-type':'audio/wav'},body:WAV}):r.fulfill({status:w,headers:h,json:{code:w===429?'limit':'upstream'}})}
     if(k==='fokus_my_partner')return j(null);return j([])});
   await c.route(/api\.github\.com/,r=>r.fulfill({json:{tag_name:neu}}));
   await p.addInitScript(bruecke,{PL,plat});
@@ -115,8 +115,10 @@ if(require.main===module)(async()=>{
     assert(s.netz.some(q=>q[0]==='POST'&&q[1]==='fokus_consents'&&/"kind":"stimme"/.test(q[2])));assert.deepEqual(ruf().map(x=>x.voice),['jonas']);assert.equal(await geraet(),0);
     await waehle('jonas');await s.p.waitForTimeout(300);assert.equal(ruf().length,1,'gleiche Probe kostet nicht doppelt');
     code=429;await waehle('lucy');await s.p.waitForTimeout(500);assert.equal(ruf().length,2);assert.equal(await geraet(),1);await s.p.getByText('macht bis morgen Pause').waitFor();
+    // Schlüssel-Guthaben bei ElevenLabs leer: der Server meldet 502, auch dann liest die Gerätestimme
+    code=502;await waehle('hannah');await s.p.waitForTimeout(500);assert.equal(ruf().length,3);assert.equal(await geraet(),2);
     await waehle('airy');await s.p.waitForTimeout(200);await k('bsave');await s.p.waitForTimeout(500);
-    assert.equal(ruf().length,2);assert(s.netz.some(q=>q[0]==='DELETE'&&q[1]==='fokus_consents'));assert.deepEqual(s.fehler,[]);await s.c.close()});
+    assert.equal(ruf().length,3);assert(s.netz.some(q=>q[0]==='DELETE'&&q[1]==='fokus_consents'));assert.deepEqual(s.fehler,[]);await s.c.close()});
   await t('Neue Android-Version wird einmal angeboten',async()=>{
     const s=await seite(br,{plat:'android',acc:MIT_KI,ja:true,items:[{id:'profile',kind:'profile',name:'Test',goal:3}],neu:'v9.0.1'});await s.p.getByText('Fluselo 9.0.1 ist da').waitFor();await s.foto('neu');
     await s.p.click('[data-act=neuno]');await s.p.getByText('Fluselo 9.0.1 ist da').waitFor({state:'detached',timeout:5000});assert.deepEqual(s.fehler,[]);await s.c.close()});
