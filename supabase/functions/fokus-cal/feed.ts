@@ -25,8 +25,8 @@ const weekday = (k: string) => new Date(k + "T00:00:00Z").getUTCDay();
 const isDue = (t: Task, k: string) => { const w = weekday(k); return t.repeat === "daily" || (t.repeat === "weekdays" && w >= 1 && w <= 5) || (t.repeat === "weekly" && w === (t.repDay ?? 1)); };
 
 type Ev = { uid: string; title: string; day: string; min: number | null; mins: number };
-/** dayStart: Uhrzeit, ab der in Fluselo der neue Tag zählt */
-export function events(items: { id: string; data: Task }[], now: number, tz: string, dayStart = 0): Ev[] {
+/** dayStart: Uhrzeit, ab der in Fluselo der neue Tag zählt. ohneZeit: auch Aufgaben und Routinen ohne Uhrzeit, ganztägig */
+export function events(items: { id: string; data: Task }[], now: number, tz: string, dayStart = 0, ohneZeit = false): Ev[] {
   const today = keyOf(wall(now, tz) - dayStart * 36e5), out: Ev[] = [];
   for (const { id, data: t } of items) {
     if (!t || t.kind !== "task" || t.example || !t.title) continue;
@@ -34,11 +34,11 @@ export function events(items: { id: string; data: Task }[], now: number, tz: str
     const add = (day: string, min: number | null, done = false) => out.push({ uid: `${id}-${day}`, title: (done ? "✓ " : "") + t.title, day, min, mins });
     const slot = toMin(t.slot);
     if (t.repeat) {
-      if (slot === null) continue;
+      if (slot === null && !ohneZeit) continue;
       if (t.lastReset === today ? t.plan === "today" : isDue(t, today)) add(today, slot, t.lastReset === today && !!t.done);
       for (let i = 1; i <= DAYS; i++) { const k = addDays(today, i); if (isDue(t, k)) add(k, slot); }
     } else if (t.plan === "today") {
-      if (slot === null) continue;
+      if (slot === null && !ohneZeit) continue;
       if (!t.done) add(today, slot);
       else if (t.doneAt && keyOf(wall(t.doneAt, tz) - dayStart * 36e5) === today) add(today, slot, true);
     } else if (!t.done && /^\d{4}-\d{2}-\d{2}$/.test(t.due || "") && t.due! >= today) add(t.due!, toMin(t.dueSlot));
