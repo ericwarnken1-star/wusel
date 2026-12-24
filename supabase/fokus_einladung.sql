@@ -87,7 +87,7 @@ create policy "fokus cheers send" on public.fokus_cheers for insert to authentic
 revoke all on function public.fokus_is_paired(uuid), public.fokus_my_partner(), public.fokus_invite_new(boolean), public.fokus_invite_cancel(), public.fokus_invite_use(text,boolean), public.fokus_unpair() from public, anon;
 grant execute on function public.fokus_is_paired(uuid), public.fokus_my_partner(), public.fokus_invite_new(boolean), public.fokus_invite_cancel(), public.fokus_invite_use(text,boolean), public.fokus_unpair() to authenticated;
 
--- „Wusel-Daten löschen“ löst auch Verbindung und Einladung
+-- „Fluselo-Daten löschen“ löst auch Verbindung und Einladung
 create or replace function public.fokus_delete_me() returns void language plpgsql security definer set search_path='' as $$
 begin
   if auth.uid() is null then raise exception 'nicht angemeldet'; end if;
