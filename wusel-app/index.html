@@ -575,7 +575,7 @@ async function dfConnect(tok){
   dfSum=null;const res=await dfLoad(true);
   if(res==='ok'){dfDrop();toast('Mit DigiFit verbunden.');return}
   if(res==='dead'){dfDrop();try{if(prev&&prev!==tok)localStorage.setItem(DF.LS,prev);else localStorage.removeItem(DF.LS);localStorage.removeItem(DF.CACHE)}catch{}dfSum=prev&&prev!==tok?prevSum:null;render();
-    toast('Der Code gilt nicht mehr. Hol dir in DigiFit unter „Mit Wusel verbinden“ einen neuen.');return}
+    toast('Der Code gilt nicht mehr. Hol dir in DigiFit unter „Mit Fluselo verbinden“ einen neuen.');return}
   try{if(prev)localStorage.setItem(DF.LS,prev);else localStorage.removeItem(DF.LS)}catch{}dfSum=prevSum;render();
   toast('DigiFit ist gerade nicht erreichbar. Versuch es gleich noch mal.');
 }
@@ -604,7 +604,7 @@ function dfMaybeConsent(){if(!dfPending)return;const l=$('#layer');if(l&&l.inner
 function dfBlock(){
   const t=dfTok();
   if(t&&!(dfSum&&dfSum.dead))return `<p style="font-size:14px;margin:0 0 8px">Verbunden. ${esc(dfLine()||'Noch keine Werte für heute.')}</p><div class="chips"><button class="btn sm" data-act="dfoff">Trennen</button></div>`;
-  return `${t?'<p style="font-size:14px;margin:0 0 8px">Die Verbindung wurde in DigiFit getrennt.</p>':'<p style="font-size:14px;margin:0 0 8px">Fluselo kann deinen Schlaf, Ruhepuls und deine Bewegung aus DigiFit nutzen. Tippe dafür in DigiFit auf „Mit Wusel verbinden“ oder füge den Code hier ein.</p>'}
+  return `${t?'<p style="font-size:14px;margin:0 0 8px">Die Verbindung wurde in DigiFit getrennt.</p>':'<p style="font-size:14px;margin:0 0 8px">Fluselo kann deinen Schlaf, Ruhepuls und deine Bewegung aus DigiFit nutzen. Tippe dafür in DigiFit auf „Mit Fluselo verbinden“ oder füge den Code hier ein.</p>'}
    <div class="row" style="gap:8px"><input class="inp grow" id="df-c" placeholder="dfl_…" autocomplete="off" spellcheck="false"><button class="btn sm" data-act="dfcode">Verbinden</button></div>`;
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)dfLoad()});
@@ -2001,7 +2001,7 @@ function glHub(teil,t){
 }
 function dfSheet(){
   const t=dfTok()&&!(dfSum&&dfSum.dead);
-  sheet(`<h2>DigiFit</h2>${dfBlock()}<p style="color:var(--mute);font-size:14px;margin-top:14px">DigiFit ist deine Fitness-App für iPhone und Android. Verbinden geht in der Handy-App unter „Mit Wusel verbinden“.</p><div class="row" style="margin-top:16px"><button class="btn" data-act="close">Schließen</button>${NAT?'':`<a class="btn ${t?'pri':''} grow" style="text-decoration:none" href="${DF_WEB}" target="_blank" rel="noopener">DigiFit laden</a>`}</div>`);
+  sheet(`<h2>DigiFit</h2>${dfBlock()}<p style="color:var(--mute);font-size:14px;margin-top:14px">DigiFit ist deine Fitness-App für iPhone und Android. Verbinden geht in der Handy-App unter „Mit Fluselo verbinden“.</p><div class="row" style="margin-top:16px"><button class="btn" data-act="close">Schließen</button>${NAT?'':`<a class="btn ${t?'pri':''} grow" style="text-decoration:none" href="${DF_WEB}" target="_blank" rel="noopener">DigiFit laden</a>`}</div>`);
 }
 const DF_WEB='https://ericwarnken1-star.github.io/zeus-ios/download.html';
 /* ---------- Stil: jeder Mensch mit ADHS ist anders ---------- */
@@ -3525,7 +3525,7 @@ document.addEventListener('click',e=>{
     case 'capture':captureSheet();break;
     case 'close':if(dfPending)dfDrop();closeSheet();break;
     case 'dfok':if(dfValid(dfPending))dfConnect(dfPending);break;
-    case 'dfcode':{const v=(($('#df-c')||{}).value||'').trim();if(dfValid(v))dfConsent(v);else toast('Der Code passt nicht. Hol ihn dir in DigiFit unter „Mit Wusel verbinden“.');break}
+    case 'dfcode':{const v=(($('#df-c')||{}).value||'').trim();if(dfValid(v))dfConsent(v);else toast('Der Code passt nicht. Hol ihn dir in DigiFit unter „Mit Fluselo verbinden“.');break}
     case 'dfoff':try{localStorage.removeItem(DF.LS);localStorage.removeItem(DF.CACHE)}catch{}dfSum=null;closeSheet();render();toast('Getrennt. In DigiFit kannst du den Zugang auch ganz widerrufen.');break;
     case 'mic':micClick();break;
     case 'pick3':pick3(el);break;
