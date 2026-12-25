@@ -332,8 +332,9 @@ window.fokusPush={
   async sync(list){
     if(!uid)return;const sig=JSON.stringify(list);if(sig===lastSync)return;
     const {data:cur,error}=await sb.from('fokus_reminders').select('key,at,title,body').eq('uid',uid).is('sent_at',null);if(error)return;
+    let eigen='';try{eigen='fokus_'+localStorage.getItem('fokus.geraet')}catch{} // Timer anderer Geräte in Ruhe lassen
     const want=new Map(list.filter(x=>x.at>Date.now()).map(x=>[x.key,x]));
-    const del=(cur||[]).filter(r=>r.key!=='test'&&!want.has(r.key)).map(r=>r.key);
+    const del=(cur||[]).filter(r=>r.key!=='test'&&!want.has(r.key)&&!(r.key.startsWith('fokus_')&&r.key!==eigen)).map(r=>r.key);
     const up=[...want.values()].filter(x=>{const c=(cur||[]).find(r=>r.key===x.key);return !c||new Date(c.at).getTime()!==x.at||c.title!==x.title||c.body!==x.body})
       .map(x=>({uid,key:x.key,at:new Date(x.at).toISOString(),title:x.title,body:x.body,sent_at:null}));
     if(del.length)await sb.from('fokus_reminders').delete().eq('uid',uid).in('key',del);

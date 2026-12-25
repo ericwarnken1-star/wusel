@@ -9,7 +9,7 @@ const ACC={ok:true,ki:false,abo:false,status:'active',plan:'gratis',plan_name:'K
 const PROF={kind:'profile',name:'Test',xp:0,spent:0,goal:100,stats:{done:0,focusMin:0,early:0,parked:0,cheers:0},rewards:[],lastOpen:'2099-01-01',einst:1,teile:{}};
 const TASK=t=>({kind:'task',title:t,steps:[],prio:'mid',mins:15,slot:'',plan:'today',done:false,created:1});
 async function seite(br,items){
-  const S={off:false,db:new Map(Object.entries(items))},c=await br.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true,locale:'de-DE',timezoneId:'Europe/Berlin',serviceWorkers:'block'}),p=await c.newPage();
+  const S={off:false,rem:new Map(),db:new Map(Object.entries(items))},c=await br.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true,locale:'de-DE',timezoneId:'Europe/Berlin',serviceWorkers:'block'}),p=await c.newPage();
   p.setDefaultTimeout(8000);S.p=p;S.c=c;S.fehler=[];p.on('pageerror',e=>S.fehler.push(e.message));
   await c.route(/supabase\.co/,async r=>{const q=r.request(),u=new URL(q.url()),k=u.pathname.split('/').pop(),h={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'};
     if(S.off||/realtime/.test(u.pathname))return r.abort();if(q.method()==='OPTIONS')return r.fulfill({status:200,headers:h});
@@ -19,6 +19,10 @@ async function seite(br,items){
       if(q.method()==='GET')return j([...S.db].map(([id,data])=>({owner:UID,id,data})));
       if(q.method()==='POST'){for(const x of [JSON.parse(q.postData())].flat())S.db.set(x.id,x.data);return j([])}
       if(q.method()==='DELETE'){S.db.delete(u.searchParams.get('id').replace('eq.',''));return j([])}}
+    if(k==='fokus_reminders'){
+      if(q.method()==='GET')return j([...S.rem.values()].map(x=>({key:x.key,at:x.at,title:x.title,body:x.body})));
+      if(q.method()==='POST')for(const x of [JSON.parse(q.postData())].flat())S.rem.set(x.key,x);
+      if(q.method()==='DELETE')for(const x of (u.searchParams.get('key')||'').replace(/^in\.\(|\)$/g,'').split(','))S.rem.delete(x.replace(/"/g,''))}
     return j([])});
   await p.addInitScript(s=>localStorage.setItem('sb-lysvcbekyxsykoyhclse-auth-token',s),JSON.stringify({access_token:JWT,refresh_token:'r',expires_at:4102444800,expires_in:3600,token_type:'bearer',user:USER}));
   S.los=()=>p.goto('http://localhost:'+srv.address().port+'/');
@@ -49,6 +53,29 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     const S=await seite(br,{profile:{...PROF,xp:500}});await S.p.addInitScript(a=>localStorage.setItem('fokus.acc',a),JSON.stringify({...ACC,at:Date.now()}));S.off=true;await S.los();await S.p.waitForSelector('#banner .banner',{timeout:40000});
     assert.equal(await S.p.locator('#ein-n').count(),0);await S.neu('Neu notiert');await S.netz(true);await S.p.waitForTimeout(600);
     assert.equal(S.db.get('profile').xp,500);assert.deepEqual(S.titel(),['Neu notiert']);assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('Fokus-Timer läuft nach dem Neuladen weiter, zählt richtig und meldet sich',async()=>{
+    const S=await seite(br,{profile:PROF,t_a:TASK('Bericht')});await S.p.addInitScript(()=>localStorage.setItem('wusel.push','1'));
+    S.rem.set('fokus_anderes',{key:'fokus_anderes',at:'2099-01-01T00:00:00Z',title:'x',body:'y'});
+    const T0=Date.parse('2026-12-25T10:00:00Z');await S.p.clock.install({time:T0});await S.los();await S.p.waitForSelector('.now');
+    const vor=async ms=>{await S.p.clock.runFor(ms);await S.p.waitForTimeout(250)},mein=()=>[...S.rem.values()].find(x=>x.key!=='fokus_anderes'),zeit=()=>S.p.textContent('#ftime');
+    await vor(2000);await S.p.locator('.now [data-act=focus]').click();await S.p.locator('[data-act=fstart]').click();await vor(500);
+    assert.match(mein().title,/Fokuszeit ist um/);assert.match(mein().body,/^Bericht/);const ende=Date.parse(mein().at);assert(Math.abs(ende-T0-15*60e3)<15e3);
+    await vor(5*60e3);const a=await zeit();await S.los();await S.p.waitForSelector('#focus.on');await vor(500);assert.match(await zeit(),/^(0?9:[2-5]\d|10:0\d)$/,a);assert.equal(Date.parse(mein().at),ende);
+    await S.p.locator('[data-act=fpause]').click();await vor(500);assert.equal(mein(),undefined);assert(S.rem.has('fokus_anderes'));
+    const p1=await zeit();if(process.argv[2])await S.p.screenshot({path:process.argv[2]});await S.los();await S.p.waitForSelector('#focus.on');await vor(3000);assert.equal(await zeit(),p1);await S.p.locator('[data-act=fpause]').click();await vor(500);assert(mein());
+    // App zu, Timer läuft in der Zwischenzeit ab
+    await S.p.goto(new URL('impressum.html',S.p.url()).href);await S.p.clock.fastForward(40*60e3);await S.los();await S.p.waitForSelector('#focus.on');await vor(500);
+    assert.match(await S.p.innerText('#focus'),/Zeit um/);await S.p.locator('[data-act=fdone]').click();await vor(1500);
+    const m=S.db.get('profile').stats.focusMin;assert(m>=14&&m<=15,'Minuten '+m);assert.equal(S.db.get('t_a').spent,m);assert.equal(S.db.get('t_a').done,true);
+    await S.los();await S.p.waitForSelector('#nav');await vor(1500);assert.equal(await S.p.locator('#focus.on').count(),0);assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('Fokus-Timer: am nächsten Tag nur gutschreiben, in zwei Fenstern nur einmal zählen',async()=>{
+    const S=await seite(br,{profile:PROF,t_a:TASK('Bericht')});await S.los();await S.p.waitForSelector('.now');
+    const lege=x=>S.p.evaluate(x=>localStorage.setItem('fokus.v1.f.11111111-1111-4111-8111-111111111111',JSON.stringify({id:'t_a',phase:'work',total:900,left:900,running:true,setup:false,ended:false,focused:0,tip:0,sid:'s1',saved:true,...x})),x);
+    const n=Date.now();await lege({at:n-20*36e5,last:n-20*36e5,endAt:n-20*36e5+9e5});await S.los();await S.p.waitForSelector('.now');await S.p.waitForTimeout(900);
+    assert.equal(await S.p.locator('#focus.on').count(),0);assert.equal(S.db.get('profile').stats.focusMin,15);
+    await lege({at:n-6e5,last:n-6e5,endAt:n+3e5});await S.los();await S.p.waitForSelector('#focus.on');
+    const p2=await S.c.newPage();await p2.goto(S.p.url());await p2.waitForSelector('#focus.on');await p2.locator('[data-act=fclose]').click();await p2.waitForTimeout(600);await S.p.locator('[data-act=fclose]').click();await S.p.waitForTimeout(700);
+    assert.equal(S.db.get('profile').stats.focusMin,25);assert.deepEqual(S.fehler,[]);await S.c.close()});
   await t('Datum, Uhrzeit und Wiederholung erkennen',async()=>{
     // Freitag, 25.12.2026, 19 Uhr
     const S=await seite(br,{profile:PROF});await S.p.clock.setFixedTime(new Date('2026-12-25T18:00:00Z'));await S.los();await S.p.waitForSelector('[data-act=capture]');await S.p.waitForTimeout(500);await S.p.locator('[data-act=capture]').last().click();

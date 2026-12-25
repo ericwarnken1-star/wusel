@@ -1536,6 +1536,8 @@ function pushBoxHtml(st){
 async function fillPushBox(){const b=$('#push-box');if(!b||!window.fokusPush)return;const st=await window.fokusPush.state();const b2=$('#push-box');if(b2)b2.innerHTML=pushBoxHtml(st)}
 const atMs=(k,m)=>{const [y,mo,d]=k.split('-').map(Number);return new Date(y,mo-1,d,0,m).getTime()};
 const REM_DAYS=7; // Routinen so viele Tage im Voraus, damit sie auch ohne Öffnen der App erinnern
+/* Je Gerät ein eigener Schlüssel, sonst löscht ein zweites Gerät die Meldung (siehe sync in shim.js) */
+function focRemKey(){try{let g=localStorage.getItem('fokus.geraet');if(!g)localStorage.setItem('fokus.geraet',g=uid8());return 'fokus_'+g}catch{return 'fokus_x'}}
 function reminderList(){
   const L=pushLead(),dk=dayKey();
   const rem=(t,k,slot,step)=>({key:t.id+'_'+k,at:atMs(k,toMin(slot)-L),title:L?`In ${L} Minuten: ${t.title}`:`Jetzt: ${t.title}`,body:`${slot} Uhr · ${t.mins} Min.${step?' · Erster Schritt: '+step:''}`.slice(0,200)});
@@ -1544,6 +1546,9 @@ function reminderList(){
   tasksAll().filter(t=>!t.done&&!t.repeat&&t.plan!=='today'&&t.due&&toMin(t.dueSlot)!=null&&t.due>dk).slice(0,50).forEach(t=>out.push(rem(t,t.due,t.dueSlot,'')));
   tasksAll().filter(t=>t.repeat&&toMin(t.slot)!=null).slice(0,30).forEach(t=>{
     for(let i=1;i<=REM_DAYS;i++){const d=nowD();d.setDate(d.getDate()+i);if(isDue(t,d))out.push(rem(t,dayKey(d),t.slot,''))}});
+  // Ende vom Fokus-Timer. Fünf Sekunden Luft: Ist die App offen, klingelt sie selbst und nimmt die Meldung vorher zurück.
+  const f=G.focus;if(f&&(f.running||(f.ended&&document.hidden))){const t=f.id&&G.items.get(f.id),brk=f.phase==='break';
+    out.push({key:focRemKey(),at:Math.round(f.endAt)+5000,title:brk?'Pause vorbei':'Deine Fokuszeit ist um',body:(brk?'Weiter geht es, wenn du so weit bist.':(t?t.title+' · ':'')+'Kurz strecken, dann entscheidest du, wie es weitergeht.').slice(0,200)})}
   return out;
 }
 /* Handy-App ohne Store (Android): neue Version anbieten, höchstens einmal je Version */
@@ -1677,10 +1682,10 @@ async function pushCheck(){
   pushSync();
 }
 let pushT=0;
-function pushSync(){if(!window.fokusPush||localStorage.getItem(PUSH_LS)!=='1'||G.mode!=='db')return;clearTimeout(pushT);pushT=setTimeout(()=>window.fokusPush.sync(reminderList()).catch(()=>{}),1500)}
+function pushSync(gleich){if(!window.fokusPush||localStorage.getItem(PUSH_LS)!=='1'||G.mode!=='db')return;clearTimeout(pushT);pushT=setTimeout(()=>window.fokusPush.sync(reminderList()).catch(()=>{}),gleich?0:1500)}
 async function pushAct(a,id){const P=window.fokusPush;if(!P)return;
   try{
-    if(a==='pushon'){await P.enable();localStorage.setItem(PUSH_LS,'1');pushSync();toast('Erinnerungen sind an.');render()}
+    if(a==='pushon'){await P.enable();localStorage.setItem(PUSH_LS,'1');pushSync();toast('Erinnerungen sind an.');render();if(G.focus)drawFocus()}
     else if(a==='pushoff'){await P.disable();localStorage.removeItem(PUSH_LS);toast('Erinnerungen sind aus.')}
     else if(a==='pushlead'){localStorage.setItem(LEAD_LS,String(+id));pushSync()}
     else if(a==='pushtest'){await P.test();toast('Gleich kommt eine Test-Nachricht. Du kannst die App dafür schließen.')}
@@ -1735,28 +1740,55 @@ function openFocus(id,opts={}){
   if(opts.join||opts.auto)startFocus();else drawFocus();
   $('#focus').classList.add('on');document.body.style.overflow='hidden';
 }
+/* Der Timer liegt auf dem Gerät und überlebt Neuladen und Schließen. sid gibt es je Abrechnung einmal,
+   damit zwei offene Fenster dieselbe Fokuszeit nicht doppelt zählen. */
+const focKey=()=>LS+'.f.'+G.uid;
+const focRead=()=>{try{return JSON.parse(localStorage.getItem(focKey())||'null')}catch{return null}};
+function focSave(){
+  const f=G.focus;
+  try{if(f&&!f.setup){f.sid=f.sid||uid8();localStorage.setItem(focKey(),JSON.stringify({...f,at:Date.now()}));f.saved=true}else localStorage.removeItem(focKey())}catch{}
+  pushSync(true);
+}
+function wakeOn(){try{navigator.wakeLock?.request('screen').then(w=>{if(G.focus)wake=w;else w.release()}).catch(()=>{})}catch{}}
+const FOC_ALT=2*36e5; // so lange nach dem Ende wird die Ansicht noch geöffnet, danach nur gutgeschrieben
+function focRestore(){
+  const r=focRead();if(!r||G.focus||!Number.isFinite(r.left)||!Number.isFinite(r.endAt)||!Number.isFinite(r.focused))return;
+  if(r.id&&!G.items.has(r.id))r.id=null;
+  G.focus=r;
+  if(Date.now()-(r.running?r.endAt:r.at)>FOC_ALT){
+    if(r.running&&r.phase==='work')r.focused+=Math.max(0,r.endAt-r.last)/1000;
+    const m=Math.min(60,Math.floor(r.focused/60));closeFocus();if(m>0)toast(`Deine letzte Fokuszeit zählt: ${m} Min.`);return}
+  $('#focus').classList.add('on');document.body.style.overflow='hidden';
+  clearInterval(tick);tick=setInterval(onTick,250);
+  if(r.running){wakeOn();onTick()}
+  if(G.focus&&!G.focus.ended)drawFocus();else if(r.ended)drawFocus();
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&G.focus&&G.focus.running){wakeOn();onTick()}});
+const focAsk=()=>{const P=window.fokusPush;try{return !!P&&G.mode==='db'&&P.support()==='ok'&&localStorage.getItem(PUSH_LS)!=='1'&&(window.Notification||{}).permission!=='denied'}catch{return false}};
+const focAskHtml=()=>focAsk()?'<button class="btn sm" data-act="pushon">Am Ende Bescheid sagen</button>':'';
 function startFocus(){
   const f=G.focus;f.running=true;f.setup=false;f.ended=false;f.endAt=Date.now()+f.left*1000;f.last=Date.now();
   clearInterval(tick);tick=setInterval(onTick,250);
-  try{navigator.wakeLock?.request('screen').then(w=>{wake=w}).catch(()=>{})}catch{}
+  wakeOn();
   tone([523,784],.1,.06);syncShared();drawFocus();
 }
 function onTick(){
   const f=G.focus;if(!f||!f.running)return;
-  const now=Date.now();if(f.phase==='work')f.focused+=(now-f.last)/1000;f.last=now;
+  const now=Date.now(),bis=Math.min(now,f.endAt);if(f.phase==='work')f.focused+=Math.max(0,bis-f.last)/1000;f.last=now;
   if(f.endAt-now<=0){f.running=false;f.ended=true;f.left=0;bell();try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch{}syncShared();drawFocus();return}
   paintDial();
 }
 function focusPay(){
-  const f=G.focus;if(!f)return;const m=Math.min(60,Math.floor(f.focused/60));f.focused=0;
+  const f=G.focus;if(!f)return;const r=f.saved?focRead():null,weg=f.saved&&(!r||r.sid!==f.sid);
+  const m=weg?0:Math.min(60,Math.floor(f.focused/60));f.focused=0;f.sid=uid8();
   if(m>0){mutProf(p=>{p.stats.focusMin+=m});mutDay(d=>{d.focus=(d.focus||0)+m});award(m);G.bEv={k:'focus',at:Date.now()};if(f.id&&G.items.get(f.id))edit(f.id,o=>{o.spent=(o.spent||0)+m})}
 }
 function closeFocus(){
   focusPay();clearInterval(tick);tick=null;try{wake&&wake.release()}catch{}wake=null;
-  G.focus=null;noiseSync();$('#focus').classList.remove('on');document.body.style.overflow='';syncShared();render();if(G.globe&&GL)GL.refresh();
+  G.focus=null;focSave();noiseSync();$('#focus').classList.remove('on');document.body.style.overflow='';syncShared();render();if(G.globe&&GL)GL.refresh();
 }
 function drawFocus(){
-  const f=G.focus,el=$('#focus');if(!f)return;
+  const f=G.focus,el=$('#focus');if(!f)return;focSave();
   const t=f.id?G.items.get(f.id):null,ns=t&&(t.steps||[]).findIndex(s=>!s.d),brk=f.phase==='break';
   el.className='focus on '+(brk?'c2':'c'+((t?.color||0)%5));
   const title=brk?'Kurze Pause':t?esc(t.title):'Freier Fokus';
@@ -1764,7 +1796,7 @@ function drawFocus(){
   if(f.setup){
     mid=`<div class="dial">${dialSvg()}</div><div class="f-time" id="ftime">${mmss(f.left)}</div>
      <div class="dur" role="group" aria-label="Dauer">${[10,15,25,45,60].map(m=>`<button data-act="fdur" data-id="${m}" aria-pressed="${f.total===m*60}">${m}</button>`).join('')}</div>
-     <div class="f-opts"><button class="btn sm" data-act="fbd">${ico('users','s')}Begleiter: ${BDL[prof().bd||'quiet']}</button><button class="btn sm" data-act="fnoise">${ico((prof().noise||'off')==='off'?'mute':'vol','s')}Rauschen: ${NZL[prof().noise||'off']}</button></div>
+     <div class="f-opts"><button class="btn sm" data-act="fbd">${ico('users','s')}Begleiter: ${BDL[prof().bd||'quiet']}</button><button class="btn sm" data-act="fnoise">${ico((prof().noise||'off')==='off'?'mute':'vol','s')}Rauschen: ${NZL[prof().noise||'off']}</button>${focAskHtml()}</div>
      <button class="btn pri big" style="width:100%" data-act="fstart">${ico('play')}Start</button>`;
   }else if(f.ended){
     mid=`<div class="dial">${dialSvg()}</div><div class="f-time">Zeit um</div>${brk?'':'<p class="f-hint">Kurz zum Körper: trinken, aufs Klo, strecken? Dann entscheidest du, ob es weitergeht.</p>'}
@@ -2278,7 +2310,7 @@ function focusExtras(f,brk){
   if(brk)return `<p class="f-hint" id="ftip">${esc(MOVES[(f.tip||0)%MOVES.length])}</p>`;
   const b=bdLine(f),nz=prof().noise||'off';
   return `${b?`<div class="bd"><i></i><span id="bdl">${esc(b)}</span></div>`:''}<div class="f-next" id="fnext" hidden></div>
-   <div class="f-opts"><button class="btn sm" data-act="fnoise">${ico(nz==='off'?'mute':'vol','s')}Rauschen: ${NZL[nz]}</button></div>`;
+   <div class="f-opts"><button class="btn sm" data-act="fnoise">${ico(nz==='off'?'mute':'vol','s')}Rauschen: ${NZL[nz]}</button>${focAskHtml()}</div>`;
 }
 function paintExtras(f){
   const l=$('#bdl');if(l){const t=bdLine(f);if(t&&l.textContent!==t)l.textContent=t}
@@ -3817,7 +3849,7 @@ function maybeOnboard(){
   if(G.mode==='db'&&G.definitive){const l=altItems();if(l.length){G.onb=true;moveSheet(l);return}}
   if(G.mode==='local'||G.definitive){G.onb=true;einstieg(true)}
 }
-function markReady(){setTimeout(pushCheck,3000);if(!G.ready)neuSuchen();const ab=document.getElementById('admin-btn');if(ab)ab.hidden=!(window.fokusAccount&&window.fokusAccount.isAdmin)||!!NAT;const erst=!G.ready;G.ready=true;render();glBtn();if(erst&&glAn()&&viewGet().globe==='start'&&G.items.has('profile'))setTimeout(()=>{if(!$('#layer').firstChild&&!G.focus)glOpen()},300);maybeOnboard();syncShared();setTimeout(checkDay,50);setTimeout(maybeMeet,900);helferStart();dfLoad();setTimeout(dfMaybeConsent,1200)}
+function markReady(){setTimeout(pushCheck,3000);if(!G.ready)neuSuchen();const ab=document.getElementById('admin-btn');if(ab)ab.hidden=!(window.fokusAccount&&window.fokusAccount.isAdmin)||!!NAT;const erst=!G.ready;G.ready=true;render();if(erst)focRestore();glBtn();if(erst&&glAn()&&viewGet().globe==='start'&&G.items.has('profile'))setTimeout(()=>{if(!$('#layer').firstChild&&!G.focus)glOpen()},300);maybeOnboard();syncShared();setTimeout(checkDay,50);setTimeout(maybeMeet,900);helferStart();dfLoad();setTimeout(dfMaybeConsent,1200)}
 async function boot(){
   srvCheck();draw();netSync();
   const c=window.claude;
