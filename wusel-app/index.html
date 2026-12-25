@@ -539,12 +539,21 @@ const bal=()=>prof().xp-prof().spent;
 const LS='fokus.v1';
 function lsLoad(){try{const o=JSON.parse(localStorage.getItem(LS)||'{}');for(const k in o)G.items.set(k,o[k])}catch{}}
 function lsSave(){try{localStorage.setItem(LS,JSON.stringify(Object.fromEntries(G.items)))}catch{}}
+/* Kopie des letzten Stands für Starts ohne Netz. .mu merkt, zu welchem Konto sie gehört. */
 let mirT=0;
-function lsMirror(){clearTimeout(mirT);mirT=setTimeout(()=>{try{localStorage.setItem(LS+'.m',JSON.stringify(Object.fromEntries(G.items)))}catch{}},400)}
-function lsMirrorLoad(){try{const o=JSON.parse(localStorage.getItem(LS+'.m')||'{}');for(const k in o)if(!G.items.has(k))G.items.set(k,o[k])}catch{}}
-const wq=new Map();
-function put(id,obj){G.items.set(id,obj);persist(id,'set')}
-function del(id){G.items.delete(id);persist(id,'del')}
+function lsMirror(){clearTimeout(mirT);mirT=setTimeout(()=>{try{localStorage.setItem(LS+'.m',JSON.stringify(Object.fromEntries(G.items)));if(G.uid)localStorage.setItem(LS+'.mu',G.uid)}catch{}},400)}
+function lsMirrorLoad(){try{const u=localStorage.getItem(LS+'.mu');if(u&&u!==G.uid)return;const o=JSON.parse(localStorage.getItem(LS+'.m')||'{}');for(const k in o)if(!G.items.has(k))G.items.set(k,o[k])}catch{}}
+/* Ausgang: Änderungen, die der Server noch nicht hat. Liegt je Eintrag auf dem Gerät und überlebt Neuladen.
+   v = neuer Stand, null = gelöscht. blind = angelegt, bevor der Serverstand bekannt war: dann gewinnt der Server. */
+const pend=new Map(),pendBusy=new Set();
+let pendT=0,pendWait=0,pendWarn=false;
+const pendKey=id=>LS+'.q.'+G.uid+'.'+id;
+function pendLoad(){try{const pre=pendKey('');for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k.startsWith(pre))continue;try{const e=JSON.parse(localStorage.getItem(k));if(e&&'v' in e)pend.set(k.slice(pre.length),e)}catch{}}}catch{}}
+function pendDrop(id){pend.delete(id);try{localStorage.removeItem(pendKey(id))}catch{}}
+function pendApply(m){for(const [id,e] of [...pend]){if(e.blind&&G.definitive&&m.has(id)){pendDrop(id);continue}if(e.v===null)m.delete(id);else m.set(id,e.v)}return m}
+function pendFlush(){clearTimeout(pendT);pendT=0;for(const id of [...pend.keys()])flush(id)}
+function put(id,obj){const neu=!G.items.has(id);G.items.set(id,obj);persist(id,neu)}
+function del(id){G.items.delete(id);persist(id)}
 function edit(id,fn){const o=cl(G.items.get(id));fn(o);put(id,o)}
 function mutProf(fn){const o=cl(prof());fn(o);put('profile',o)}
 /* ---------- DigiFit: liest nur eine Tageszusammenfassung. Der Schlüssel bleibt auf diesem Gerät. ---------- */
@@ -609,23 +618,27 @@ function dfBlock(){
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)dfLoad()});
 function mutDay(fn,k=dayKey()){const o=cl(dayRec(k));o.kind='day';fn(o);put('d_'+k,o)}
-function persist(id,op){
+function persist(id,neu){
   if(G.mode==='local'){lsSave();return}
-  lsMirror();pushSync();
-  let q=wq.get(id);if(!q){q={busy:false,next:null};wq.set(id,q)}
-  q.next=op;if(!q.busy)flush(id,q);
+  const alt=pend.get(id),e={v:G.items.has(id)?G.items.get(id):null};
+  if(!G.definitive&&((neu&&!alt)||(alt&&alt.blind)))e.blind=1;
+  pend.set(id,e);try{localStorage.setItem(pendKey(id),JSON.stringify(e))}catch{}
+  lsMirror();pushSync();flush(id);
 }
-async function flush(id,q){
-  q.busy=true;
-  while(q.next){
-    const op=q.next;q.next=null;
-    try{
-      const ref=G.db.collection('data/users/'+G.uid).doc(id);
-      if(op==='del')await ref.delete();
-      else if(G.items.has(id))await ref.set(G.items.get(id));
-    }catch(e){lsSave();banner('Speichern klappt gerade nicht. Deine Änderungen bleiben auf diesem Gerät, bis die Verbindung wieder steht.')}
-  }
-  q.busy=false;
+async function flush(id){
+  if(pendBusy.has(id)||!G.definitive)return;
+  pendBusy.add(id);
+  try{
+    const ref=G.db.collection('data/users/'+G.uid).doc(id);
+    for(let e;e=pend.get(id);){
+      if(e.v===null)await ref.delete();else await ref.set(e.v);
+      pendWait=0;if(pend.get(id)===e)pendDrop(id);
+    }
+    if(!pend.size&&pendWarn){pendWarn=false;banner('')}
+  }catch{
+    pendWarn=true;banner('Speichern klappt gerade nicht. Deine Änderungen bleiben auf diesem Gerät und werden nachgetragen, sobald die Verbindung wieder steht.');
+    if(!pendT){pendWait=Math.min(3e5,pendWait*2||5000);pendT=setTimeout(pendFlush,pendWait)}
+  }finally{pendBusy.delete(id)}
 }
 function banner(t){const b=$('#banner');if(b)b.innerHTML=t?`<div class="banner">${esc(t)}</div>`:''}
 
@@ -750,10 +763,59 @@ function newTask(o){
   put(id,{kind:'task',title:'',steps:[],prio:'mid',mins:15,slot:'',plan:'today',done:false,color:Math.floor(Math.random()*5),created:Date.now(),...o});
   return id;
 }
-const DEFAULT_STEPS=['Alles bereitlegen','Zwei Minuten anfangen','Das erste Stück schaffen','Kurz prüfen und abhaken'];
+/* Mini-Schritte ohne KI: Die erste passende Vorlage gewinnt, Genaueres steht deshalb weiter oben.
+   [Suchwörter, allerkleinster Start, Schritte …] */
+const VORL=[
+ [/anruf|telefon|rückruf|zurückrufen|termin (?:aus|ver|ab)|termin\w* (?:machen|buchen|absagen|verschieben)/i,'Handy in die Hand nehmen','Nummer raussuchen','Den ersten Satz aufschreiben','Zettel und Stift hinlegen','Anrufen','Ergebnis kurz notieren'],
+ [/bewerb|lebenslauf/i,'Stellenanzeige öffnen','Drei Stichworte aus der Anzeige notieren','Lebenslauf öffnen und Datum anpassen','Zwei Sätze fürs Anschreiben tippen','Als PDF speichern','Abschicken'],
+ [/steuer(?:erkl|\b|unterlag|beleg|berat)|finanzamt|\belster\b/i,'Den Steuer-Ordner nur auf den Tisch legen','Alle Belege auf einen Haufen legen','Lohnsteuerbescheinigung raussuchen','Steuerprogramm öffnen und anmelden','Nur die erste Seite ausfüllen','Aufschreiben, was noch fehlt'],
+ [/überweis|rechnung|bezahl|\bmiete\b|mahnung/i,'Banking-App öffnen','Rechnung danebenlegen','Empfänger und Betrag eintragen','Überweisung freigeben','Rechnung abheften oder löschen'],
+ [/kündig/i,'Vertrag oder letzte Mail raussuchen','Kundennummer notieren','Kündigungsfrist nachsehen','Kurzen Kündigungstext schreiben','Abschicken und Bestätigung aufheben'],
+ [/antrag|formular|behörde|\bamt\b|krankenkasse|versicherung|\bbriefe?\b|papierkram|unterlagen|ablage/i,'Den Brief oder Zettel vor dich legen','Lesen, was genau gewollt ist','Frist groß draufschreiben','Fehlende Unterlagen raussuchen','Das erste Feld ausfüllen','Abschicken oder abheften'],
+ [/e-?mails?\b|\bmails?\b|postfach|nachricht|antworten/i,'Postfach öffnen','Eine Nachricht aussuchen','Antwort in zwei Sätzen tippen','Einmal lesen und abschicken'],
+ [/geschenk/i,'An die Person denken und ein Hobby notieren','Drei Ideen aufschreiben','Eine Idee aussuchen','Bestellen oder Laden raussuchen','Einpacken'],
+ [/einkauf|supermarkt|besorgen|\bkaufen/i,'Einen Blick in den Kühlschrank werfen','Liste mit dem Nötigsten schreiben','Taschen und Geld an die Tür legen','Schuhe anziehen und losgehen','Einkauf wegräumen, Kühles zuerst'],
+ [/wäsche|waschmaschine|trockner/i,'Den Wäschekorb holen','Eine Ladung zusammensuchen','Maschine füllen und starten','Handy-Wecker fürs Ende stellen','Wäsche aufhängen','Trockenes in den Schrank legen'],
+ [/geschirr|spülmaschine|abwasch|spülen/i,'Einen Teller in die Hand nehmen','Sauberes wegräumen','Teller und Gläser einräumen oder spülen','Töpfe einweichen','Spülbecken kurz auswischen'],
+ [/\bmüll|altpapier|altglas|pfand/i,'Eine Tüte holen','Müll in der Wohnung einsammeln','Tüte zubinden und an die Tür stellen','Rausbringen','Neue Tüte einlegen'],
+ [/\bbad\b|badezimmer|toilette|\bklo\b/i,'Putzmittel ins Bad stellen','Reiniger ins Klo geben','Waschbecken auswischen','Spiegel abwischen','Klo bürsten und spülen','Handtücher tauschen'],
+ [/staubsaug|\bsaugen|wischen/i,'Den Sauger in den Raum stellen','Sachen vom Boden aufheben','Einen Raum saugen','Kurz prüfen, ob noch Lust für einen Raum da ist','Sauger wegstellen'],
+ [/ausmisten|aussortier|kleiderschrank|keller/i,'Eine einzige Schublade öffnen','Drei Tüten hinstellen: bleibt, weg, unklar','Zehn Dinge einsortieren','Die Weg-Tüte an die Tür stellen','Den Rest zurücklegen'],
+ [/aufräum|putz|sauber|ordnung|haushalt/i,'Ein Teil aufheben und wegbringen','Müll einsammeln','Geschirr in die Küche bringen','Kleidung in den Wäschekorb werfen','Eine Fläche ganz frei räumen'],
+ [/koffer|\bpacken|umzug|\breise|urlaub/i,'Den Koffer oder die Tasche öffnen','Liste mit fünf wichtigen Dingen schreiben','Ausweis, Geld und Ladekabel hinlegen','Kleidung pro Tag stapeln','Einpacken und an die Tür stellen'],
+ [/paket|retoure|zurückschicken|\bpost\b/i,'Das Paket an die Tür legen','Label oder Abholschein raussuchen','Zukleben und beschriften','Öffnungszeiten nachsehen','Hingehen und Beleg aufheben'],
+ [/koch|\bessen\b|abendbrot|mittagessen/i,'Kühlschrank öffnen','Ein einfaches Gericht aussuchen','Zutaten rausstellen','Wasser oder Pfanne aufsetzen','Essen und Teller wegstellen'],
+ [/rezept|apotheke|medikament/i,'Name des Medikaments notieren','Praxis-Nummer oder App öffnen','Rezept bestellen','Versichertenkarte einstecken','In der Apotheke abholen'],
+ [/arzt|ärztin|praxis|therap/i,'Versichertenkarte einstecken','Uhrzeit und Adresse nachsehen','Drei Fragen aufschreiben','Losgehzeit ausrechnen','Jacke und Tasche an die Tür legen'],
+ [/präsentation|\breferat|\bvortrag|folien/i,'Leere Datei öffnen','Die eine Hauptaussage aufschreiben','Drei Folientitel tippen','Eine Folie füllen','Einmal laut durchsprechen'],
+ [/lernen|prüfung|klausur|hausaufgabe/i,'Buch oder Heft aufschlagen','Handy außer Reichweite legen','Ein kleines Thema aussuchen','Eine Seite lesen','Drei Stichworte aus dem Kopf aufschreiben'],
+ [/schreib|\btext\b|bericht|hausarbeit|protokoll/i,'Dokument öffnen','Drei Stichworte tippen','Einen schlechten ersten Satz schreiben','Zehn Minuten weiterschreiben','Einmal lesen und speichern'],
+ [/\bsport|joggen|laufen gehen|training|fitness|\byoga|spazier/i,'Sportschuhe hinstellen','Sachen anziehen','Trinkflasche füllen','Fünf Minuten locker anfangen','Weitermachen oder stolz aufhören'],
+ [/dusch|\bbaden\b|haare waschen/i,'Handtuch hinlegen','Musik anmachen','Wasser warm laufen lassen','Duschen','Frische Sachen anziehen'],
+ [/pflanze|blumen|garten|rasen/i,'Gießkanne füllen','Die durstigste Pflanze gießen','Die anderen gießen','Welke Blätter abzupfen'],
+ [/werkstatt|reifen|\btüv\b|\bauto\b|fahrrad|reparier/i,'Das Problem in einem Satz aufschreiben','Papiere oder Werkzeug bereitlegen','Werkstatt oder Anleitung raussuchen','Termin machen oder mit einer Schraube anfangen','Notieren, wie es weitergeht'],
+ [/\blesen\b|\bbuch\b/i,'Buch an deinen Lieblingsplatz legen','Handy weglegen','Eine Seite lesen','Lesezeichen reinlegen']];
+const VORL_X=['Aufstehen und hingehen','Hinlegen oder öffnen, was du dafür brauchst','Aufschreiben, wann es fertig genug ist','Zwei Minuten damit anfangen','Notieren, wie es weitergeht'];
+function vorlage(titel){const v=VORL.find(x=>x[0].test(titel));return v?{start:v[1],steps:v.slice(2),passt:true}:{start:VORL_X[0],steps:VORL_X.slice(1),passt:false}}
+/* Hängt nur an, was noch nicht dasteht */
+function vorlSteps(id){
+  const t=G.items.get(id),da=new Set((t.steps||[]).map(s=>s.t)),neu=vorlage(t.title).steps.filter(x=>!da.has(x));
+  if(!neu.length){toast('Die Mini-Schritte stehen schon da. Du kannst sie ändern oder eigene dazuschreiben.');return}
+  edit(id,o=>{o.steps=[...(o.steps||[]),...neu.map(x=>({t:x,d:false}))]});G.open.add(id);
+}
+/* Kleiner ohne KI: erst ein Handgriff davor, dann nur zwei Minuten vom Schritt */
+const ZWEI='Nur zwei Minuten: ';
+function vorlKlein(id){
+  if(!(G.items.get(id).steps||[]).some(s=>!s.d))vorlSteps(id);
+  const t=G.items.get(id),i=(t.steps||[]).findIndex(s=>!s.d),v=vorlage(t.title);if(i<0)return;
+  if(!t.steps.some(s=>s.t===v.start)){edit(id,o=>{o.steps.splice(i,0,{t:v.start,d:false})});toast('Kleiner gemacht. Jetzt reicht erst mal ein Handgriff.')}
+  else if(t.steps[i].t!==v.start&&!t.steps[i].t.startsWith(ZWEI)){edit(id,o=>{o.steps[i].t=(ZWEI+o.steps[i].t).slice(0,90)});toast('Kleiner gemacht. Zwei Minuten reichen.')}
+  else toast('Kleiner geht es kaum. Mach nur das, danach darfst du aufhören.');
+  G.open.add(id);
+}
 async function splitTask(id){
   const t=G.items.get(id);if(!t||G.busy.has(id))return;
-  if(!G.sample){edit(id,o=>{o.steps=[...o.steps,...DEFAULT_STEPS.map(s=>({t:s,d:false}))]});render();return}
+  if(!G.sample){vorlSteps(id);render();return}
   G.busy.add(id);render();
   try{
     const r=await G.sample.json('Zerlege die folgende Aufgabe für einen Menschen mit ADHS in 3 bis 6 winzige, konkrete Schritte auf Deutsch. Der erste Schritt dauert höchstens zwei Minuten. Jeder Schritt beginnt mit einem Verb und hat höchstens acht Wörter. Antworte nur mit einem JSON-Array aus Strings, zum Beispiel ["Wäschekorb zur Waschmaschine tragen","Weiße Wäsche aussortieren"].\n\nAufgabe: '+t.title,{modelTier:'quick'});
@@ -761,8 +823,8 @@ async function splitTask(id){
     if(!steps.length)throw {code:'invalid_json'};
     edit(id,o=>{o.steps=[...o.steps,...steps.map(s=>({t:s,d:false}))]});G.open.add(id);
   }catch(e){
-    toast(e&&e.code==='not_granted'?'Okay, dann ohne KI. Hier die Standard-Schritte.':'Das hat gerade nicht geklappt. Hier die Standard-Schritte.');
-    edit(id,o=>{o.steps=[...o.steps,...DEFAULT_STEPS.map(s=>({t:s,d:false}))]});
+    toast(e&&e.code==='not_granted'?'Okay, dann ohne KI. Hier ein paar Vorschläge.':'Das hat gerade nicht geklappt. Hier ein paar Vorschläge.');
+    vorlSteps(id);
   }finally{G.busy.delete(id);render()}
 }
 
@@ -818,8 +880,8 @@ function taskCard(t){
     ${steps.map((s,i)=>`<button class="s-row ${s.d?'d':''}" data-act="step" data-id="${t.id}" data-i="${i}"><span class="sb">${ico('check')}</span><span class="tx">${esc(s.t)}</span></button>`).join('')}
     <form data-form="addstep" data-id="${t.id}" class="row"><input class="inp" name="s" id="ns-${t.id}" placeholder="Nächster Mini-Schritt" aria-label="Neuer Schritt" autocomplete="off"><button class="btn sm" type="submit">Dazu</button></form>
     <div class="chips">
-      <button class="btn sm" data-act="split" data-id="${t.id}" ${busy?'disabled':''}>${ico('spark','s')}${busy?'Claude denkt nach …':G.sample?'In Mini-Schritte zerlegen':'Standard-Schritte'}</button>
-      ${G.sample&&steps.some(s=>!s.d)?`<button class="btn sm" data-act="shrink" data-id="${t.id}" ${busy?'disabled':''}>Noch kleiner</button>`:''}
+      <button class="btn sm" data-act="split" data-id="${t.id}" ${busy?'disabled':''}>${ico('spark','s')}${busy?'Claude denkt nach …':G.sample?'In Mini-Schritte zerlegen':'Mini-Schritte'}</button>
+      ${steps.some(s=>!s.d)?`<button class="btn sm" data-act="shrink" data-id="${t.id}" ${busy?'disabled':''}>Noch kleiner</button>`:''}
       ${t.done?'':`<button class="btn sm" data-act="stuck" data-id="${t.id}">Hängt es?</button>`}
       ${t.done?'':`<button class="btn sm pri" data-act="focus" data-id="${t.id}">${ico('timer','s')}Fokus</button>`}
       ${shCan()&&!t.done&&!t.repeat?`<button class="btn sm" data-act="shshare" data-id="${t.id}">${ico('users','s')}Zu zweit machen</button>`:''}
@@ -848,7 +910,7 @@ function todayView(){
     hero=`<section class="card now c${(nx.color||0)%5}" aria-label="Jetzt dran">
       <span class="eyebrow">Jetzt dran</span><h2>${esc(nx.title)}</h2>
       <div class="meta"><span class="pill">${ico('clock','s')}${nx.mins} Min.</span>${nx.prio==='high'?'<span class="pill hi">Wichtig</span>':''}<span class="pill xpp">+${xpFor(nx)} Punkte</span></div>
-      <div class="step">${ico('target')}<span>${ns?'Erster Schritt: '+esc(ns.t):'Fang einfach mit zwei Minuten an.'}</span></div>
+      <div class="step">${ico('target')}<span>${ns?'Erster Schritt: '+esc(ns.t):vorlage(nx.title).passt?'Zum Reinkommen: '+esc(vorlage(nx.title).start):'Fang einfach mit zwei Minuten an.'}</span></div>
       ${prof().drive==='sinn'?(nx.why?`<div class="step">${ico('star')}<span class="why-l">Wofür: ${esc(nx.why)}</span></div>`:`<button class="btn sm ghost" data-act="edit" data-id="${nx.id}" style="align-self:flex-start">${ico('star','s')}Wofür mache ich das?</button>`):''}
       ${nx.iff?`<div class="step">${ico('bolt')}<span>${esc(iffText(nx))}</span></div>`:''}
       <div class="row" style="flex-wrap:wrap"><button class="btn pri big" data-act="focus" data-id="${nx.id}">${ico('play')}Los geht’s</button>
@@ -1311,27 +1373,61 @@ function captureSheet(){
     </div>
     <div class="row" style="margin-top:20px"><button class="btn" data-act="close">Abbrechen</button><button class="btn pri grow" data-act="capsave">Festhalten</button></div>`);
 }
-/* Tag und Uhrzeit aus dem Text erkennen: „Mama anrufen morgen 18 Uhr“ */
-const WDN=['sonntag','montag','dienstag','mittwoch','donnerstag','freitag','samstag'];
+/* Tag, Uhrzeit und Wiederholung aus dem Text erkennen: „Mama anrufen morgen 18 Uhr“, „Zahnarzt 15.01.“, „Müll jeden Montag“ */
+const WDN=['sonntag','montag','dienstag','mittwoch','donnerstag','freitag','samstag'],WDR=WDN.join('|');
+const MON=['jan(?:uar)?|jän(?:ner)?','feb(?:ruar)?','märz|mrz','apr(?:il)?','mai','juni?','juli?','aug(?:ust)?','sept?(?:ember)?','okt(?:ober)?','nov(?:ember)?','dez(?:ember)?'];
+const ZW=['null','eins?|eine[mnr]?','zwei','drei','vier','fünf','sechs','sieben','acht','neun','zehn','elf','zwölf'],ZWR='\\d{1,3}|'+ZW.slice(1).join('|');
+const zahl=x=>/^\d/.test(x)?+x:ZW.findIndex(r=>new RegExp('^(?:'+r+')$','i').test(x));
+const reI=x=>new RegExp(x,'i');
+const DVOR='\\s(?:(?:am\\s+)?(?:'+WDR+'|mo|di|mi|do|fr|sa|so)\\.?,?\\s+)?((?:bis\\s+)?(?:zum|am|den|dem)\\s+|bis\\s+|ab\\s+)?';
+const RX={
+  kannNicht:reI('\\sjede[nrs]?\\s+(?:\\d|zweite|dritte|vierte|monat|jahr|quartal)|\\salle\\s+(?:'+ZWR+')\\s+(?:tage|wochen|monate|jahre)|\\s(?:monatlich|jährlich)\\b|\\s(?:'+WDR+')s?\\s*(?:,|und|\\+|&|/)\\s*(?:'+WDR+')'),
+  inMin:reI('\\s(?:in|nach)\\s+('+ZWR+'|einer\\s+halben|einer\\s+viertel)\\s*(min(?:uten?)?|std\\.?|stunden?|h)(?=[\\s,.!?])'),
+  inTag:reI('\\sin\\s+('+ZWR+')\\s+(tag(?:en)?|wochen?)(?=[\\s,.!?])'),
+  tagMon:reI(DVOR+'(\\d{1,2})\\.?\\s*('+MON.map(m=>'(?:'+m+')').join('|')+')(?:\\.|(?=[\\s,!?]))(?:\\s*(\\d{4}))?(?=[\\s,.!?])'),
+  tagPkt:reI(DVOR+'(\\d{1,2})\\.\\s?(\\d{1,2})(\\.)?(\\d{4}|\\d{2})?(?=[\\s,!?])(?!\\s*uhr)'),
+  amErsten:/\s(?:am|zum|bis\s+zum|ab\s+dem)\s+(\d{1,2})\.(?=\s*$|\s+(?:um|gegen|ab)\s|\s+\d{1,2}(?::\d{2})?\s*uhr)/i,
+  halb:reI('\\s(?:(?:um|gegen|ab)\\s+)?(halb|viertel\\s+nach|viertel\\s+vor|dreiviertel)\\s+('+ZWR+')(?:\\s*uhr)?(?=[\\s,.!?])')};
 function parseWhen(txt){
-  let t=' '+txt+' ',day=null,slot='';const now=nowD(),base=new Date(now.getFullYear(),now.getMonth(),now.getDate());
-  const cut=re=>{const m=re.exec(t);if(m){t=t.replace(m[0],' ');return m}return null};
+  let t=' '+txt+' ',day=null,slot='',repeat='',repDay=null;const now=nowD(),base=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  // Rhythmen, die Fluselo nicht kennt, bleiben lieber im Titel, als falsch im Kalender zu landen
+  if(RX.kannNicht.test(t))return {title:txt.trim(),day:null,slot:'',found:false};
+  const cut=(re,ok)=>{const m=re.exec(t);if(m&&(!ok||ok(m))){t=t.replace(m[0],' ');return m}return null};
+  const spaet=/\s(?:abends?|nachmittags?)\b/i.test(t),frueh=/\s(?:morgens|früh|vormittags?|nachts?)(?=[\s,.!?])/i.test(t);
+  // Ohne Jahr ist immer das nächste Mal gemeint. Unmögliche und vergangene Daten bleiben im Titel.
+  const datum=(d,mo,y)=>{if(y)y=y.length===2?2000+ +y:+y;let x=new Date(y||base.getFullYear(),mo-1,d);if(!y&&x<base)x=new Date(base.getFullYear()+1,mo-1,d);if(x.getMonth()!==mo-1||x.getDate()!==d||x<base)return false;day=x;return true};
+  const plus=n=>{day=new Date(base);day.setDate(day.getDate()+n)};
   let m;
-  if(m=cut(/\s(?:in|nach)\s+(\d{1,3})\s*(min(?:uten?)?|std\.?|stunden?|h)\b/i)){const n=+m[1],ms=/^m/i.test(m[2])?n*6e4:n*36e5,d=new Date(Date.now()+ms);d.setMinutes(Math.ceil(d.getMinutes()/5)*5,0,0);day=new Date(d.getFullYear(),d.getMonth(),d.getDate());slot=pad(d.getHours())+':'+pad(d.getMinutes())}
-  if(cut(/\sübermorgen\b/i)){day=new Date(base);day.setDate(day.getDate()+2)}
-  else if(cut(/\smorgen(?:\s+früh)?\b/i)){day=new Date(base);day.setDate(day.getDate()+1)}
-  else if(cut(/\sheute\b/i)){day=new Date(base)}
-  else if(m=cut(new RegExp('\\s(?:am\\s+|nächsten\\s+|kommenden\\s+)?('+WDN.join('|')+')\\b','i'))){const w=WDN.indexOf(m[1].toLowerCase());day=new Date(base);let dd=(w-day.getDay()+7)%7;if(dd===0)dd=7;day.setDate(day.getDate()+dd)}
-  if(!slot){
-    if(m=cut(/\s(?:um|gegen|ab)\s+(\d{1,2})(?:[:.](\d{2}))?(?:\s*uhr)?\b/i)||cut(/\s(\d{1,2})(?:[:.](\d{2}))?\s*uhr\b/i)||cut(/\s(\d{1,2})[:.](\d{2})\b/)){
-      let h=+m[1],mi=+(m[2]||0);if(h<24&&mi<60){if(/abends?|nachmittags?/i.test(t)&&h<12)h+=12;slot=pad(h)+':'+pad(mi)}}
+  if(m=cut(RX.inMin)){const n=/halben/i.test(m[1])?.5:/viertel/i.test(m[1])?.25:zahl(m[1]),d=new Date(Date.now()+(/^m/i.test(m[2])?n*6e4:n*36e5));d.setMinutes(Math.ceil(d.getMinutes()/5)*5,0,0);day=new Date(d.getFullYear(),d.getMonth(),d.getDate());slot=pad(d.getHours())+':'+pad(d.getMinutes())}
+  if(cut(/\s(?:jeden\s+(?:tag|morgen|abend|nachmittag|vormittag)|täglich)(?=[\s,.!?])/i))repeat='daily';
+  else if(cut(/\s(?:jeden\s+werktag|werktags)\b/i))repeat='weekdays';
+  else if(m=cut(reI('\\s(?:jeden\\s+('+WDR+')|('+WDR+')s)\\b'))){repeat='weekly';repDay=WDN.indexOf((m[1]||m[2]).toLowerCase())}
+  else if(cut(/\s(?:jede\s+woche|wöchentlich)\b/i)){repeat='weekly';m=cut(reI('\\s(?:am\\s+)?('+WDR+')\\b'));repDay=m?WDN.indexOf(m[1].toLowerCase()):base.getDay()}
+  if(!repeat&&!day){
+    if(cut(RX.tagMon,m=>datum(+m[2],MON.findIndex(r=>reI('^(?:'+r+')$').test(m[3]))+1,m[4]))){}
+    // „15.01“ ohne Punkt am Ende kann auch eine Uhrzeit sein: nur mit „am/bis“ oder wenn es als Uhrzeit nicht passt
+    else if(cut(RX.tagPkt,m=>(m[4]||(m[1]&&!/^ab/i.test(m[1]))||(m[3].length===2&&(+m[2]>23||+m[3]%5)))&&(m[4]||!m[5])&&datum(+m[2],+m[3],m[5]))){}
+    else if(cut(RX.amErsten,m=>{const d=+m[1];if(d<1||d>31)return false;let x;for(let i=0;i<3;i++){x=new Date(base.getFullYear(),base.getMonth()+i,d);if(x.getDate()===d&&x>=base){day=x;return true}}return false})){}
+    else if(m=cut(RX.inTag))plus(zahl(m[1])*(/^w/i.test(m[2])?7:1));
+    else if(cut(/\sübermorgen\b/i))plus(2);
+    else if(cut(/\smorgen(?:\s+früh)?(?=[\s,.!?])/i))plus(1);
+    else if(cut(/\sheute\b/i))plus(0);
+    else if(m=cut(reI('\\s(?:(?:am|bis|bis\\s+zum|nächsten|kommenden)\\s+)?('+WDR+')\\b')))plus((WDN.indexOf(m[1].toLowerCase())-base.getDay()+7)%7||7);
   }
-  t=t.replace(/\s(?:abends?|nachmittags?|morgens|vormittags?)\b/i,' ');
-  if(slot&&!day)day=new Date(base);
-  return {title:t.replace(/\s{2,}/g,' ').trim()||txt.trim(),day,slot,found:!!(day||slot)};
+  if(!slot){
+    if(m=cut(RX.halb,m=>{const n=zahl(m[2]);return n>0&&n<25})){
+      const n=zahl(m[2]);let x=n*60+(/^halb/i.test(m[1])?-30:/nach/i.test(m[1])?15:-15);
+      if(n<=12){x%=720;if(spaet||(x<360&&!frueh))x+=720}x%=1440;slot=pad(Math.floor(x/60))+':'+pad(x%60)}
+    else if(m=cut(/\s(?:um|gegen|ab)\s+(\d{1,2})(?:[:.](\d{2}))?(?:\s*uhr)?\b/i)||cut(/\s(\d{1,2})(?:[:.](\d{2}))?\s*uhr\b/i)||cut(/\s(\d{1,2})[:.](\d{2})(?=[\s,!?])/)){
+      let h=+m[1],mi=+(m[2]||0);if(h<24&&mi<60){if(spaet&&h<12)h+=12;slot=pad(h)+':'+pad(mi)}}
+  }
+  if(slot||day||repeat)t=t.replace(/\s(?:abends?|nachmittags?|morgens|vormittags?)\b/i,' ');
+  if(slot&&!day&&!repeat)day=new Date(base);
+  return {title:t.replace(/\s{2,}/g,' ').replace(/\s+([,.!?])/g,'$1').replace(/^[\s,.]+|[\s,]+$/g,'').trim()||txt.trim(),day,slot,repeat,repDay,found:!!(day||slot||repeat)};
 }
-function whenLabel(w){if(!w.found)return '';const k=dayKey(w.day),d0=dayKey(),t=new Date(nowD());t.setDate(t.getDate()+1);
-  const dl=k===d0?'heute':k===dayKey(t)?'morgen':w.day.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'numeric'});return dl+(w.slot?' um '+w.slot:'')}
+function whenLabel(w){if(!w.found)return '';const um=w.slot?' um '+w.slot:'';if(w.repeat)return (w.repeat==='weekly'?'jeden '+WD[w.repDay]:w.repeat==='daily'?'jeden Tag':'jeden Werktag')+um;
+  const k=dayKey(w.day),d0=dayKey(),t=new Date(nowD());t.setDate(t.getDate()+1);
+  const dl=k===d0?'heute':k===dayKey(t)?'morgen':w.day.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'numeric',...(w.day-nowD()>180*864e5&&w.day.getFullYear()!==nowD().getFullYear()?{year:'numeric'}:{})});return dl+um}
 document.addEventListener('input',e=>{if(e.target.id!=='cap-t')return;const el=$('#cap-when');if(!el)return;
   const ls=e.target.value.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,12).map(l=>[l,parseWhen(l)]).filter(x=>x[1].found);
   el.textContent=ls.length?'Erkannt: '+ls.slice(0,3).map(([l,w])=>`${w.title} → ${whenLabel(w)}`).join(' · ')+(ls.length>3?' …':''):'Tipp: „Mama anrufen morgen 18 Uhr“ – Fluselo erkennt Tag und Uhrzeit.'});
@@ -1346,6 +1442,7 @@ function capSave(){
   if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(slot))slot='';
   const today=dayKey();
   const ids=lines.map((t,i)=>{const w=parseWhen(t);
+    if(w.repeat)return addRoutine({title:w.title.slice(0,140),mins:f.mins,prio:f.prio,slot:w.slot,repeat:w.repeat,repDay:w.repDay});
     if(w.found){const k=dayKey(w.day);if(k<=today)return newTask({title:w.title.slice(0,140),plan:'today',mins:f.mins,prio:f.prio,slot:w.slot});
       return newTask({title:w.title.slice(0,140),plan:'later',mins:f.mins,prio:f.prio,slot:'',due:k,dueSlot:w.slot})}
     return newTask({title:t.slice(0,140),plan:f.plan,mins:f.mins,prio:f.prio,slot:i===0?slot:''})});
@@ -1677,7 +1774,7 @@ function drawFocus(){
      ${!brk&&t&&ns>=0?`<button class="f-step" style="text-align:left" data-act="fstep"><span class="s-row d" style="min-height:0;width:auto"><span class="sb" style="border-color:var(--ink);color:transparent;background:none"></span></span><span class="grow">${esc(t.steps[ns].t)}</span><span class="pill">Geschafft</span></button>`:''}
      <div class="f-row"><button class="btn ink big" data-act="fpause" style="min-width:150px">${ico(f.running?'pause':'play')}${f.running?'Pause':'Weiter'}</button><button class="btn" data-act="fplus" data-id="5">+5 Min.</button>
      ${brk?'<button class="btn" data-act="fwork">Pause beenden</button>':`${t&&!t.done?`<button class="btn" data-act="fdone">${ico('check','s')}Fertig</button>`:''}`}</div>
-     ${!brk&&G.sample?`<div class="f-row">${t&&ns>=0?`<button class="btn sm" data-act="fshrink">${ico('spark','s')}Schritt noch kleiner</button>`:''}<button class="btn sm" data-act="coach">${ico('spark','s')}Coach</button></div>`:''}
+     ${!brk&&(G.sample||(t&&ns>=0))?`<div class="f-row">${t&&ns>=0?`<button class="btn sm" data-act="fshrink">${ico('spark','s')}Schritt noch kleiner</button>`:''}${G.sample?`<button class="btn sm" data-act="coach">${ico('spark','s')}Coach</button>`:''}</div>`:''}
      ${brk?'':`<form class="park" data-form="park"><input class="inp" name="p" placeholder="Ablenkung? Hier parken" aria-label="Gedanken parken" autocomplete="off" maxlength="120"><button class="btn" type="submit" aria-label="Parken">${ico('park','s')}</button></form>`}`;
   }
   el.innerHTML=`<div class="focus-in"><div class="f-top"><button class="btn sm" data-act="fclose">${ico('x','s')}${f.setup?'Abbrechen':'Beenden'}</button><span class="eyebrow">${brk?'Pause':'Fokus'}</span>
@@ -1813,7 +1910,8 @@ async function aiReview(){
 
 /* 5. Schritt noch kleiner, Vorlesen */
 async function shrinkStep(id){
-  const t=G.items.get(id);if(!t||!G.sample||G.busy.has(id))return;
+  const t=G.items.get(id);if(!t||G.busy.has(id))return;
+  if(!G.sample){vorlKlein(id);render();if(G.focus)drawFocus();return}
   const i=(t.steps||[]).findIndex(s=>!s.d);if(i<0)return;
   G.busy.add(id);render();
   try{
@@ -1838,10 +1936,10 @@ const TPL=[
  {title:'Zehn Minuten aufräumen',mins:15,slot:'',repeat:'daily',steps:['Timer auf zehn Minuten stellen','Müll einsammeln','Geschirr in die Küche bringen','Eine Fläche ganz frei räumen']},
  {title:'Woche anschauen',mins:15,slot:'',repeat:'weekly',steps:['Kalender öffnen','Drei wichtige Dinge für die Woche aufschreiben']}];
 function addRoutine(o){
-  const t={title:o.title,mins:o.mins||15,prio:'mid',slot:o.slot||'',repeat:o.repeat,lastReset:dayKey(),
+  const t={title:o.title,mins:o.mins||15,prio:o.prio||'mid',slot:o.slot||'',repeat:o.repeat,lastReset:dayKey(),
     steps:(o.steps||[]).map(s=>({t:s,d:false}))};
   if(o.shuffle)t.shuffle=true;
-  if(o.repeat==='weekly')t.repDay=nowD().getDay();
+  if(o.repeat==='weekly')t.repDay=o.repDay??nowD().getDay();
   t.plan=isDue(t)?'today':'later';
   return newTask(t);
 }
@@ -2128,7 +2226,7 @@ function stuckPick(k,id){
 function stuckGo(a,id){
   const t=G.items.get(id);if(!t)return;
   if(a==='split'){closeSheet();G.open.add(id);splitTask(id)}
-  else if(a==='shrink'){closeSheet();G.open.add(id);(G.sample&&(t.steps||[]).some(s=>!s.d))?shrinkStep(id):splitTask(id)}
+  else if(a==='shrink'){closeSheet();G.open.add(id);(!G.sample||(t.steps||[]).some(s=>!s.d))?shrinkStep(id):splitTask(id)}
   else if(a==='ten'){closeSheet();openFocus(id,{mins:10,auto:true})}
   else if(a==='five'){closeSheet();openFocus(id,{mins:5,auto:true})}
   else if(a==='low'){closeSheet();mutProf(p=>{p.energy={day:dayKey(),lvl:1}});G.skip++;render();toast('Okay, dann etwas Leichteres. Auch Kleines zählt.')}
@@ -3405,7 +3503,7 @@ function wrapSample(s){
   return f;
 }
 addEventListener('offline',netSync);
-addEventListener('online',()=>{netSync();toast('Wieder online.');syncShared();render()});
+addEventListener('online',()=>{netSync();pendWait=0;pendFlush();toast('Wieder online.');syncShared();render()});
 
 /* ---------- Schlichter Standard: Extras sind aus, bis man sie einschaltet (teile.js) ---------- */
 const TE=window.wuselTeile;
@@ -3717,7 +3815,7 @@ function moveSheet(list){
 function maybeOnboard(){
   if(!G.ready||G.onb||G.items.has('profile'))return;
   if(G.mode==='db'&&G.definitive){const l=altItems();if(l.length){G.onb=true;moveSheet(l);return}}
-  if(G.mode==='local'||G.definitive||G.timedOut){G.onb=true;einstieg(true)}
+  if(G.mode==='local'||G.definitive){G.onb=true;einstieg(true)}
 }
 function markReady(){setTimeout(pushCheck,3000);if(!G.ready)neuSuchen();const ab=document.getElementById('admin-btn');if(ab)ab.hidden=!(window.fokusAccount&&window.fokusAccount.isAdmin)||!!NAT;const erst=!G.ready;G.ready=true;render();glBtn();if(erst&&glAn()&&viewGet().globe==='start'&&G.items.has('profile'))setTimeout(()=>{if(!$('#layer').firstChild&&!G.focus)glOpen()},300);maybeOnboard();syncShared();setTimeout(checkDay,50);setTimeout(maybeMeet,900);helferStart();dfLoad();setTimeout(dfMaybeConsent,1200)}
 async function boot(){
@@ -3732,16 +3830,20 @@ async function boot(){
   const [db,user]=await Promise.all([get('db'),get('user')]);
   const id=user?await Promise.race([user.id().catch(()=>null),lim(4000,null)]):null;
   if(!db||!id){G.mode='local';lsLoad();markReady();return}
-  G.db=db;G.uid=id;G.mode='db';
-  const tmo=setTimeout(()=>{G.timedOut=true;if(!G.items.size)lsMirrorLoad();banner('Der Speicher antwortet langsam. Du kannst trotzdem loslegen, alles wird nachgetragen.');markReady()},10000);
+  G.db=db;G.uid=id;G.mode='db';pendLoad();
+  // Ohne Serverstand mit der Kopie vom Gerät starten. Der Speicher versucht es im Hintergrund weiter.
+  const ohneNetz=t=>{if(G.timedOut||G.definitive)return;G.timedOut=true;if(!G.items.size)lsMirrorLoad();pendApply(G.items);banner(t);markReady()};
+  const tmo=setTimeout(()=>ohneNetz('Der Speicher antwortet langsam. Du kannst trotzdem loslegen, alles wird nachgetragen.'),10000);
   db.collection('data/users/'+id).onSnapshot(snap=>{
-    const m=new Map();snap.docs.forEach(d=>m.set(d.id,d.data()));G.items=m;if(!snap.metadata.fromCache)lsMirror();
-    if(!snap.metadata.fromCache){G.definitive=true;clearTimeout(tmo);if(G.timedOut){G.timedOut=false;banner('')}}
+    const m=new Map();snap.docs.forEach(d=>m.set(d.id,d.data()));
+    if(!snap.metadata.fromCache)G.definitive=true;
+    G.items=pendApply(m);if(!snap.metadata.fromCache)lsMirror();if(pend.size&&!pendT)pendFlush();
+    if(!snap.metadata.fromCache){clearTimeout(tmo);if(G.timedOut){G.timedOut=false;banner('')}}
     if(G.definitive||m.size)clearTimeout(tmo);
     if(G.definitive||m.size||G.timedOut)markReady();else render();
     if(G.definitive&&shSig==='')shSoon(300);
     if(G.focus&&G.tab)paintDial();
-  },()=>{clearTimeout(tmo);G.mode='local';G.db=null;lsLoad();banner('Der Cloud-Speicher ist gerade nicht erreichbar. Alles bleibt auf diesem Gerät.');markReady()});
+  },()=>{clearTimeout(tmo);ohneNetz('Der Speicher ist gerade nicht erreichbar. Du kannst trotzdem loslegen, alles wird nachgetragen.')});
   if(window.fokusShared)window.fokusShared.watch(shLoad);
   db.collection('people').onSnapshot(s=>{G.people=new Map(s.docs.map(d=>[d.id,d.data()]));if(G.tab==='partner')render()},()=>{});
   let first=true;
@@ -3751,7 +3853,7 @@ async function boot(){
     first=false;render();
   },()=>{});
 }
-if(location.protocol==='file:')Object.assign(window,{bal,bud,prof,SHOPI,tasksAll,cleanBuddy,owns,mutProf,render,bFull});
+if(location.protocol==='file:')Object.assign(window,{vorlage,bal,bud,prof,SHOPI,tasksAll,cleanBuddy,owns,mutProf,render,bFull});
 if(window.__fokusGate)window.__fokusGate.then(boot,boot);else boot();
 })();
 </script>

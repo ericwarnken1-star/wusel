@@ -5,7 +5,7 @@
   "description": "Fluselo als App für Google Play (und später den App Store). Verpackt wusel-app mit Capacitor.",
   "scripts": {
     "bauen": "node bauen.mjs && cap sync android",
-    "test": "node test/apple-schluessel.test.mjs && node test/nativ.test.cjs"
+    "test": "node test/apple-schluessel.test.mjs && node test/nativ.test.cjs && node test/web.test.cjs"
   },
   "dependencies": {
     "@capacitor-community/speech-recognition": "^9.0.0",
