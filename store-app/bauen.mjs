@@ -3,7 +3,7 @@ import {cpSync,rmSync,readFileSync,writeFileSync,copyFileSync} from 'node:fs';
 import {dirname,join} from 'node:path';import {fileURLToPath} from 'node:url';
 const hier=dirname(fileURLToPath(import.meta.url)),ein=join(hier,'../wusel-app'),aus=join(hier,'www');
 // Nicht in die App: Verwaltung, Preise (Store-Regeln), Anleitung fürs Installieren, Service Worker
-const WEG=['admin.html','preise.html','installieren.html','sw.js','manifest.webmanifest'];
+const WEG=['admin.html','preise.html','installieren.html','sw.js','404.html','manifest.webmanifest'];
 rmSync(aus,{recursive:true,force:true});
 cpSync(ein,aus,{recursive:true,filter:p=>!WEG.some(w=>p===join(ein,w))});
 copyFileSync(join(hier,'nativ.js'),join(aus,'nativ.js'));
