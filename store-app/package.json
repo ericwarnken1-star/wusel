@@ -1,6 +1,6 @@
 {
   "name": "fluselo-store",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "Fluselo als App für Google Play (und später den App Store). Verpackt wusel-app mit Capacitor.",
   "scripts": {

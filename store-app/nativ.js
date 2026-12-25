@@ -5,7 +5,7 @@
 const Cap=window.Capacitor;if(!Cap||!Cap.isNativePlatform())return;
 const P=n=>Cap.registerPlugin(n);
 const Notif=P('LocalNotifications'),Share=P('Share'),Files=P('Filesystem'),Web=P('Browser'),App=P('App'),Cal=P('CapacitorCalendar'),Sr=P('SpeechRecognition'),Tts=P('TextToSpeech'),Hap=P('Haptics');
-const ios=Cap.getPlatform()==='ios',WEB='https://fluselo.netlify.app/';
+const ios=Cap.getPlatform()==='ios',WEB='https://fluselo.pages.dev/';
 
 /* ---- Erinnerungen: liegen nur auf dem Gerät, kein Push-Server ---- */
 const ON='fluselo.nativ.push',KANAL='erinnerungen';

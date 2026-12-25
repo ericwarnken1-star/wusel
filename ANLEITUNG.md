@@ -1,6 +1,6 @@
 ## Neue Versionen online stellen (GitHub)
 
-Der Code liegt im öffentlichen GitHub-Speicher `ericwarnken1-star/wusel`. Ist Netlify mit diesem Speicher verbunden, geht jede Änderung automatisch online. Die Datei `netlify.toml` sagt Netlify, dass der Ordner `wusel-app` veröffentlicht wird, ein Build ist nicht nötig.
+Der Code liegt im öffentlichen GitHub-Speicher `ericwarnken1-star/wusel`. Ist Cloudflare Pages mit diesem Speicher verbunden, geht jede Änderung auf `main` automatisch online. Einstellungen dort: Branch `main`, Build-Befehl leer, Ausgabeordner `wusel-app`. Die Datei `netlify.toml` gilt nur noch für die alte Seite bei Netlify.
 
 # Fluselo betreiben
 
@@ -15,8 +15,8 @@ Fluselo läuft im selben Supabase-Projekt wie DigiFit (Projektname in Supabase: 
 
 1. **Datenbank anlegen:** SQL Editor → Inhalt von `supabase/fokus.sql` einfügen → Run. Danach dasselbe mit `supabase/fokus_zugang.sql` `supabase/fokus_gemeinsam.sql` (Aufgaben zu zweit) `supabase/fokus_einladung.sql` (Partner per Code) `supabase/fokus_meldungen.sql` (gemeldete KI-Antworten) und `supabase/fokus_kostenlos.sql` (kostenlos ohne KI), in dieser Reihenfolge. In einem anderen Projekt vorher die Adresse in `fokus_push_tick` anpassen. Stripe-Links trägst du in der Verwaltung bei den Paketen ein.
 2. **KI-Schlüssel:** console.anthropic.com → API Keys → neuen Schlüssel anlegen. Dort am besten auch ein monatliches Ausgabelimit setzen. Dann in Supabase: Edge Functions → Secrets → `ANTHROPIC_API_KEY` = dein Schlüssel. Für die natürlichen Stimmen genauso `ELEVENLABS_API_KEY` (elevenlabs.io → Developers → API Keys, nur „Text to Speech“ erlauben und ein Limit setzen, die Zahl ohne Punkt, also 20000). Fehlt er, liest die Gerätestimme vor.
-3. **Hochladen:** app.netlify.com/drop öffnen und den Ordner `wusel-app` hineinziehen. Du bekommst eine Adresse wie `https://fluselo.netlify.app`. Unter „Site configuration“ kannst du den Namen ändern oder später eine eigene Domain verbinden.
-4. **Adresse bei Supabase eintragen:** Authentication → URL Configuration → unter Redirect URLs deine Netlify-Adresse mit `/**` hinzufügen. Die Site URL gehört DigiFit und bleibt, wie sie ist. Ohne den Eintrag landen Bestätigungs-Mails aus Fluselo bei DigiFit.
+3. **Online stellen:** dash.cloudflare.com → Workers & Pages → Create application → Pages → „Import an existing Git repository“ → `wusel` wählen, Einstellungen wie oben. Der Projektname wird zur Adresse, z. B. `https://NAME.pages.dev`. Fluselo läuft unter `https://fluselo.pages.dev`. Bei einer neuen Adresse auch `WEB` in `store-app/nativ.js` ändern. Wichtig: nicht „Direct Upload“ nehmen, das lässt sich später nicht mit GitHub verbinden.
+4. **Adresse bei Supabase eintragen:** Authentication → URL Configuration → unter Redirect URLs deine Adresse mit `/**` hinzufügen. Die Site URL gehört DigiFit und bleibt, wie sie ist. Ohne den Eintrag landen Bestätigungs-Mails aus Fluselo bei DigiFit.
 5. **Konto anlegen:** Deine Adresse öffnen, registrieren, Mail bestätigen.
 6. **Admin werden:** Im SQL Editor ausführen (deine E-Mail einsetzen):
    `insert into public.fokus_admins(uid) select id from auth.users where lower(email)=lower('DEINE@EMAIL.DE');`
@@ -29,7 +29,7 @@ Aufs Handy: Adresse im Handy-Browser öffnen → Teilen → „Zum Home-Bildschi
 
 ## Handy-Apps (iPhone und Android)
 
-Beide Apps packen `wusel-app/` fest ein. Eine neue Version braucht also einen neuen Bau, kostet dafür keine Netlify-Credits. Die Versionsnummer steht nur in `store-app/package.json`.
+Beide Apps packen `wusel-app/` fest ein. Eine neue Version braucht also einen neuen Bau, die Webseite aktualisiert sie nicht mit. Die Versionsnummer steht nur in `store-app/package.json`.
 
 **iPhone:** GitHub baut auf einem Mac in der Cloud (`.github/workflows/iphone.yml`). Einmalig unter GitHub → Settings → Secrets and variables → Actions anlegen: `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` (Inhalt der .p8-Datei) und `APPLE_TEAM_ID`. Der Schlüssel kommt aus App Store Connect → Benutzer und Zugriff → Integrationen, Rolle „Admin“. Danach: Actions → „iPhone-App“ → „Run workflow“ auf `main`. Die App landet bei TestFlight.
 
@@ -50,7 +50,7 @@ Wer sich in der kostenlosen Zeit angemeldet hat, behält das Paket „Kostenlos�
 
 
 1. Gewerbe anmelden.
-2. In der Verwaltung unter „Gewerbe“ deine Daten eintragen. Impressum, Datenschutz und AGB füllen sich damit automatisch. Lass die Texte trotzdem prüfen (Anwalt oder Dienst wie eRecht24), vor allem wegen Gesundheitsdaten und Widerrufsrecht. In der Datenschutzerklärung den Hosting-Anbieter (z. B. Netlify) eintragen: Datei `wusel-app/datenschutz.html`, Platzhalter in eckigen Klammern.
+2. In der Verwaltung unter „Gewerbe“ deine Daten eintragen. Impressum, Datenschutz und AGB füllen sich damit automatisch. Lass die Texte trotzdem prüfen (Anwalt oder Dienst wie eRecht24), vor allem wegen Gesundheitsdaten und Widerrufsrecht. In der Datenschutzerklärung (`wusel-app/datenschutz.html`) steht Cloudflare als Hosting-Anbieter, bei einem Wechsel anpassen.
 3. Stripe-Konto anlegen (stripe.com). Pro Paket einen **Payment Link** mit wiederkehrender Zahlung erstellen, als Weiterleitung nach der Zahlung deine App-Adresse eintragen. Den Link in der Verwaltung beim Paket einfügen.
 4. In Stripe unter Entwickler → Webhooks den Endpunkt aus der Verwaltung (Seite „Start“) anlegen, Ereignisse: `checkout.session.completed`, `invoice.paid`, `customer.subscription.deleted`. Das Signing Secret in Supabase als Secret `WUSEL_STRIPE_WEBHOOK_SECRET` speichern, den geheimen Stripe-Schlüssel als `STRIPE_SECRET_KEY` (für den Kündigungsknopf).
 5. In der Verwaltung das Häkchen „Rechtstexte geprüft“ setzen und **Verkauf starten**.
