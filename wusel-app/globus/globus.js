@@ -2,8 +2,8 @@
    index.html ruft open(api) auf. Alles, was in der App etwas auslöst, läuft über data-act-Knöpfe und damit über den Klick-Verteiler in index.html.
    Gebäude, Straßen und Flächen: © OpenStreetMap-Mitwirkende, Overture Maps Foundation (ODbL). Erdbild: NASA Blue Marble. */
 import {THREE,mat,mesh,LM,PROP,einfacheFigur} from './modelle.js';
-import {becken,runde} from './bad.js';
-import {malFigur} from './mal.js';
+import {becken,fotoBecken} from './bad.js';
+import {malFigur,schatten} from './mal.js';
 import {fotoRaum} from './raum.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),{PI,sin,cos,min,max,abs,hypot,random}=Math;
 const clamp=(v,a,b)=>min(b,max(a,v)),mix=(a,b,t)=>a+(b-a)*t,step=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)};
@@ -101,7 +101,7 @@ function mount(){
    <div class="gl-zoom"><button class="gl-b" data-gl="in" aria-label="Näher ran">+</button><button class="gl-b" data-gl="out" aria-label="Weiter weg">−</button></div>
    <div class="gl-c" hidden></div><div class="gl-msg" role="status" hidden></div><div class="gl-f"></div>`;
   document.body.append(root);cv=root.querySelector('canvas');lab=root.querySelector('.gl-lab');
-  R=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'low-power'});
+  R=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'low-power'});R.localClippingEnabled=true;
   R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.shadowMap.autoUpdate=false;
   cam=new THREE.PerspectiveCamera(42,1,.1,1000);
   cv.addEventListener('webglcontextlost',e=>{e.preventDefault();A.toast('Die 3D-Ansicht macht kurz schlapp. Ich zeige dir die normale Ansicht.');A.exit()});
@@ -284,9 +284,14 @@ async function loadFig(){
   let o=null;
   if(mal){try{o=await malFigur(G,b)}catch{o=null}if(fig.sig!==sig){if(o)o.weg();return}}
   if(fig.sig!==sig)return;fig.o=o||einfacheFigur(A.parts(b));
-  fig.o.object.traverse(m=>{if(m.isMesh){m.castShadow=false}});if(Z.foto&&mode==='room'&&fig.o.licht)fig.o.licht(Z.foto.licht);putFig();dirty=true;
+  if(!fig.o.gemalt)fotoreif(fig.o);fig.o.object.traverse(m=>{if(m.isMesh){m.castShadow=false}});if(Z.foto&&mode==='room'&&fig.o.licht)fig.o.licht(Z.foto.licht);putFig();dirty=true;
 }
 const figL=[];
+/* Die einfache Figur bekommt im Foto einen Schattenfleck und wird im Wasser abgeschnitten, wie die gemalte von Haus aus */
+function fotoreif(o){
+  const e=new THREE.Plane(V(0,1,0),0),ms=[],sch=schatten();o.object.traverse(m=>{if(m.isMesh){m.material=m.material.clone();ms.push(m.material)}});sch.visible=false;o.object.add(sch);
+  o.nass=y=>{const an=y!==null;e.constant=an?-y:0;ms.forEach(m=>{if(an!==!!m.clippingPlanes){m.clippingPlanes=an?[e]:null;m.needsUpdate=true}});sch.visible=!an&&!!Z.foto&&mode==='room'};
+  const alt=o.weg;o.weg=()=>{ms.forEach(m=>m.dispose());if(alt)alt()}}
 function putFig(){
   if(!fig.o)return;fig.bub='';fig.path=null;fig.ziel='';fig.spr=null;fig.y=0;fig.state='idle';const o=fig.o.object;
   if(!figL.length){addLabel(figL,'nm','',()=>fig.head,{div:1,free:1,up:4,show:()=>figVis()&&!fig.bub&&mode!=='space'});addLabel(figL,'bb','',()=>fig.head,{data:{act:'buddy'},up:6,keep:1,show:()=>figVis()&&!!fig.bub})}
@@ -319,36 +324,37 @@ function figGlobe(dt){
   fig.state=fig.wave>0?'wave':walking&&!wasser?'walk':'idle';
 }
 function walkCity(x,z,fast){const p=route(C.graph,fig.pos.x,fig.pos.z,x,z);if(p){fig.path=p;fig.fast=!!fast;fig.wait=0}}
-function walkRoom(x,z){if(fig.spr)return;fig.path=[[x,z]];fig.fast=false;fig.ziel=''}
+function walkRoom(x,z){if(fig.spr)return;fig.path=[[x,z]];fig.fast=fig.eil=false;fig.ziel=''}
 /* Schwimmbad: vom Brett springen und Bahnen ziehen */
 function badAktion(a){
   const B=Z.bad;if(!B||!fig.o||fig.spr)return;say('');fig.wave=0;
-  if(a==='bahnen'){if(still()){fig.pos.set(0,0,.6);B.platsch(0,.6,.6);return say('Ein paar ruhige Bahnen, ganz ohne Eile.',3500)}fig.path=runde(B,2);fig.ziel='bahnen'}
-  else if(still()){fig.pos.set(Z.brett[0],0,.6);say('Platsch!',2500)}
+  if(a==='bahnen'){if(still()){fig.pos.set(B.mitte[0],0,B.mitte[1]);B.platsch(...B.mitte,.6);return say('Ein paar ruhige Bahnen, ganz ohne Eile.',3500)}fig.path=B.runde(2);fig.eil=false;fig.ziel='bahnen'}
+  else if(still()){fig.pos.set(B.mitte[0],0,B.mitte[1]);say('Platsch!',2500)}
+  else if(Z.foto){fig.path=[...B.hin(),B.bahn.p[0]];fig.ziel='sprung';fig.eil=true}
   else{fig.path=[...(B.drin(fig.pos.x,fig.pos.z)?[[Z.brett[0]+.75,B.z0+.4]]:[]),[Z.brett[0]+.75,Z.brett[1]-.2],[Z.brett[0],Z.brett[1]-.62]];fig.ziel='sprung'}
 }
 function sprung(dt){ // Leiter hoch, nach vorn, Bogen ins Wasser
-  const q=fig.spr,[x,z]=Z.brett,B=Z.bad,h=1.13*Z.bs;q.t+=dt;const t=q.t;fig.yaw=0;
-  if(t<.8){fig.pos.set(x,0,z-.62*Z.bs);fig.y=h*t/.8;return 'walk'}
-  if(t<1.5){fig.y=h;fig.pos.z=mix(z-.62*Z.bs,z+1.05*Z.bs,(t-.8)/.7);return 'walk'}
+  const q=fig.spr,B=Z.bad,[a,b,e]=B.bahn.p,h=B.bahn.h,von=(p,q,t)=>fig.pos.set(mix(p[0],q[0],t),0,mix(p[1],q[1],t));q.t+=dt;const t=q.t;fig.yaw=0;
+  if(t<.8){von(a,a,0);fig.y=h*t/.8;return 'walk'}
+  if(t<1.5){fig.y=h;von(a,b,(t-.8)/.7);return 'walk'}
   if(t<1.9){fig.y=h;return 'wave'}
-  const f=min(1,(t-1.9)/.75),e=B.y-.62*fig.sc;fig.pos.z=mix(z+1.05*Z.bs,z+2.6*Z.bs,f);fig.y=mix(h,e,f)+sin(f*PI)*.75;
+  const f=min(1,(t-1.9)/.75),tief=B.y-.62*fig.sc;von(b,e,f);fig.y=mix(h,tief,f)+sin(f*PI)*.75;
   if(f===1){fig.spr=null;B.platsch(fig.pos.x,fig.pos.z,1.5);fig.wait=5;fig.wave=1.6;say(['Platsch!','Das war schön.','Noch mal?'][random()*3|0],2500)}return 'cheer'}
 function figFloor(dt){
   const o=fig.o.object,room=mode==='room',B=room?Z.bad:null;let walking=false,nass=!!B&&B.drin(fig.pos.x,fig.pos.z);
-  if(B&&!still()&&nass&&!fig.path&&!fig.spr){fig.wait-=dt;if(fig.wait<=0){const p=runde(B,1),i=random()*p.length|0;fig.path=p.slice(i,i+10);fig.wait=5+random()*6}}
+  if(B&&!still()&&nass&&!fig.path&&!fig.spr){fig.wait-=dt;if(fig.wait<=0){const p=B.runde(1),i=random()*p.length|0;fig.path=p.slice(i,i+10);fig.wait=5+random()*6}}
   if(!fig.path&&!room&&!still()){fig.wait-=dt;if(fig.wait<=0){const n=C.graph.n;let b=null;for(let i=0;i<12;i++){const c=n[random()*n.length|0],d=hypot(c[0]-fig.pos.x,c[1]-fig.pos.z);if(d>4&&d<16){b=c;break}}if(b)walkCity(b[0],b[1]);fig.wait=3+random()*5}}
   if(fig.path&&fig.path.length){
     if(still()){const e=fig.path[fig.path.length-1];fig.pos.set(e[0],0,e[1]);fig.path=null}
-    else{walking=true;let s=dt*(nass?1.5:room?(Z.foto?1.15:2.4):fig.fast?14:clamp(fig.sc*1.5,1.3,3.4));
+    else{walking=true;let s=dt*(fig.eil?4.5:nass?(Z.foto?2.4:1.5):room?(Z.foto&&!B?1.15:2.4):fig.fast?14:clamp(fig.sc*1.5,1.3,3.4));
       while(s>0&&fig.path.length){const [x,z]=fig.path[0],dx=x-fig.pos.x,dz=z-fig.pos.z,l=hypot(dx,dz);if(l<=s){fig.pos.set(x,0,z);fig.path.shift();s-=l}else{fig.pos.x+=dx/l*s;fig.pos.z+=dz/l*s;s=0;fig.yaw=Math.atan2(dx,dz)}}
-      if(!fig.path.length){fig.path=null;fig.wait=4+random()*6;if(fig.ziel==='sprung')fig.spr={t:0};else if(fig.ziel==='bahnen'){fig.wave=2;say('Zwei Runden geschwommen. Tut gut, oder?',3500)}fig.ziel=''}}}
+      if(!fig.path.length){fig.path=null;fig.eil=false;fig.wait=4+random()*6;if(fig.ziel==='sprung')fig.spr={t:0};else if(fig.ziel==='bahnen'){fig.wave=2;say('Zwei Runden geschwommen. Tut gut, oder?',3500)}fig.ziel=''}}}
   const sz=fig.spr?sprung(dt):'';if(!walking&&!sz)fig.yaw=Math.atan2(cam.position.x-fig.pos.x,cam.position.z-fig.pos.z);
   fig.sc=room?(Z.foto?1.62:Z.hoch?1.4:1.6):clamp(cam.position.distanceTo(fig.pos)*.036,.55,3.2);
   let d=((fig.yaw||0)-o.rotation.y)%(PI*2);if(d>PI)d-=PI*2;if(d<-PI)d+=PI*2;o.rotation.y+=still()?d:d*min(1,dt*9);
   if(B&&!sz){const n=B.drin(fig.pos.x,fig.pos.z);if(n!==nass)B.platsch(fig.pos.x,fig.pos.z,.8);else if(n&&walking&&(fig.spur=(fig.spur||0)-dt)<0){fig.spur=.45;B.platsch(fig.pos.x,fig.pos.z,.35)}nass=n;
-    const y=nass?B.y+B.welle(fig.pos.x,fig.pos.z)-(walking?.2:.6)*fig.sc:0;fig.y=still()?y:damp(fig.y,y,9,dt)}else if(!B)fig.y=0;
-  o.position.copy(fig.pos).setY(fig.y);o.scale.setScalar(fig.sc);fig.head.copy(o.position);fig.head.y+=fig.sc*(nass&&walking?.55:1.06);
+    const y=nass?B.y+B.welle(fig.pos.x,fig.pos.z)-(fig.o.gemalt?.66:walking?.2:.6)*fig.sc:0;fig.y=still()?y:damp(fig.y,y,9,dt)}else if(!B)fig.y=0;
+  o.position.copy(fig.pos).setY(fig.y);o.scale.setScalar(fig.sc);fig.head.copy(o.position);fig.head.y+=fig.sc*(nass&&walking&&!fig.o.gemalt?.55:1.06);if(fig.o.nass)fig.o.nass(B&&(nass||sz==='cheer')&&(!sz||fig.spr&&fig.spr.t>2.1)?B.y:null);
   fig.state=sz||(nass&&walking?'swim':fig.wave>0?'wave':walking?'walk':'idle');
 }
 
@@ -470,7 +476,7 @@ function outlook(cx,cz,h){ // Blick aus dem Fenster: echtes Bild der Stadt drau�
 function buildRoom(d,cx,cz,h){
   clearLabels(Z.labels);if(Z.scene)free(Z.scene);if(Z.rt)Z.rt.dispose();if(Z.bad)Z.bad.weg();Z.bad=Z.rt=null;
   if(Z.foto){ // Foto als Raum: Möbel sind im Bild, davor hängen nur die Schilder
-    const f=Z.foto,mal={};Z.scene=f.scene;Z.hoch=W<H*.95;Z.az=still()?0:.12;Z.gAz=0;Z.nah=still()?0:.12;
+    const f=Z.foto,mal={};Z.scene=f.scene;Z.hoch=W<H*.95;Z.az=still()?0:.12;Z.gAz=0;Z.nah=still()?0:.12;if(f.bad)Z.bad=fotoBecken(f.scene,f.bad,f.auf,f.uv);
     d.st(A).slice(0,4).forEach(([p,t,act,data])=>{const n=mal[p]=(mal[p]||0)+1;addLabel(Z.labels,'st',esc(t),f.schild(n>1?p+n:p),{keep:1,up:4,show:()=>!fig.spr,data:act?{act,...data}:data})});return}
   const s=Z.scene=new THREE.Scene(),hoch=W<H*.95,w=Z.w=hoch?5:9.4,st=d.st(A).slice(0,4);s.background=new THREE.Color(night()?'#1b2036':'#cfe0ee');Z.az=.18;Z.gAz=0;Z.hoch=hoch;Z.n=st.length;
   s.add(new THREE.HemisphereLight('#ffffff','#a89a88',2));const L=new THREE.DirectionalLight('#fff0d8',1.7);L.position.set(-4,7,6);L.castShadow=true;L.shadow.mapSize.set(1024,1024);Object.assign(L.shadow.camera,{left:-7,right:7,top:7,bottom:-7,near:1,far:22});L.shadow.bias=-.0008;L.shadow.normalBias=.03;s.add(L);
@@ -481,19 +487,19 @@ function buildRoom(d,cx,cz,h){
   const wi=new THREE.Mesh(new THREE.PlaneGeometry(ww,wh),new THREE.MeshBasicMaterial({map:Z.rt.texture}));wi.position.set(0,3.28-wh/2,zb+.07);s.add(wi);[-1,0,1].forEach(q=>nb(mesh(new THREE.BoxGeometry(.05,wh,.04),'#fff',q*ww/4,3.28-wh/2,zb+.09)));
   const rug=mesh(new THREE.CylinderGeometry(1.5,1.5,.02,48),'#ffffff',0,.012,1.1,{transparent:true,opacity:.35});rug.scale.x=hoch?1.1:1.8;rug.castShadow=false;if(!d.bad)s.add(rug);
   const n=st.length,P=hoch?(n===1?[[0,-1.6]]:n===2?[[-1.15,-1.9],[1.15,-1.9]]:n===3?[[-1.2,-2.1],[1.2,-2.1],[-1.2,.35]]:[[-1.2,-2.1],[1.2,-2.1],[-1.2,.45],[1.25,.45]]):st.map((_,i)=>[(i-(n-1)/2)*(n>3?2.25:2.7),-1.75+abs(i-(n-1)/2)*.35]);
-  if(d.bad){const x=hoch?1.45:3.1;Z.bs=hoch?.86:1;Z.brett=[-x,-2.2];P.length=0;st.forEach(q=>P.push(q[0]==='sprungbrett'?Z.brett:q[0]==='liege'?[x,-2.3]:[x*.75,hoch?.2:1.2]))}
+  if(d.bad){const x=hoch?1.45:3.1;Z.bs=hoch?.86:1;Z.brett=[-x,-2.2];Z.bad.bahn={h:1.13*Z.bs,p:[-.62,1.05,2.6].map(q=>[-x,-2.2+q*Z.bs])};P.length=0;st.forEach(q=>P.push(q[0]==='sprungbrett'?Z.brett:q[0]==='liege'?[x,-2.3]:[x*.75,hoch?.2:1.2]))}
   st.forEach(([p,t,act,data,arg],i)=>{const o=PROP[p](arg);o.position.set(P[i][0],0,P[i][1]);o.rotation.y=-P[i][0]*.09;const k=hoch?.86:1;o.scale.multiplyScalar(k);s.add(o);if(p==='schwimmring')Z.bad.treib.push([o,P[i][0],P[i][1]]);if(p==='sprungbrett')o.rotation.y=0;const y=new THREE.Box3().setFromObject(o).max.y;
     addLabel(Z.labels,'st',esc(t),V(P[i][0],hoch?min(y,1.7):min(y,2.1),P[i][1]),{keep:1,up:4,show:()=>!fig.spr,data:act?{act,...data}:data})});
   if(!hoch&&!d.bad)[[-w/2+.6,-2.4],[w/2-.6,-2.4]].forEach(([x,z])=>{const q=PROP.pflanze();q.scale.setScalar(1.25);q.position.set(x,0,z);s.add(q)});
   R.shadowMap.needsUpdate=true;
 }
 function stepRoom(dt,q){
-  if(Z.foto){Z.az=q?Z.gAz:damp(Z.az,Z.gAz,4,dt);Z.nah=q?0:damp(Z.nah,0,2.2,dt);Z.foto.kamera(cam,W,H,Z.az,Z.nah,innerWidth<860?78:0);if(fig.o)figFloor(dt);return}
+  if(Z.foto){Z.az=q?Z.gAz:damp(Z.az,Z.gAz,4,dt);Z.nah=q?0:damp(Z.nah,0,2.2,dt);Z.foto.kamera(cam,W,H,Z.az,Z.nah,innerWidth<860?78:0);if(fig.o)figFloor(dt);if(Z.bad)Z.bad.schritt(q?0:dt);return}
   Z.az=q?Z.gAz:damp(Z.az,Z.gAz,5,dt);const d=Z.hoch?clamp(7.4/Math.sqrt(W/H/.5),6.6,9.4)+1.2:clamp(9.2*1.75/(W/H),8.2,12.5),t=V(0,Z.hoch?1.35:1.25,-.5);
   cam.up.set(0,1,0);cam.position.set(sin(Z.az)*d,Z.hoch?3.6:2.7,cos(Z.az)*d-.3);cam.near=.1;cam.far=60;cam.fov=Z.hoch?46:36;cam.updateProjectionMatrix();cam.lookAt(t);if(fig.o)figFloor(dt);if(Z.bad)Z.bad.schritt(q?0:dt)}
 function leaveRoomNow(){clearLabels(Z.labels);mode='city';if(Z.foto){Z.foto.weg();Z.foto=null;cam.clearViewOffset();cam.aspect=W/H;cam.updateProjectionMatrix()}if(fig.o&&fig.o.licht)fig.o.licht('#ffffff')}
 /* Raum neu aufbauen: andere Schilder oder Handy gedreht */
-async function raumNeu(){const k=Z.door,b=C.box[k];if(Z.foto){const f=await fotoRaum(C.id+k,W<H*.95,here);if(!f||mode!=='room'||Z.door!==k)return;const neu=f.F!==Z.foto.F;if(neu)Z.foto.weg();Z.foto=f;if(neu&&fig.o){fig.path=null;fig.pos.set(f.start[0],0,f.start[1])}}
+async function raumNeu(){const k=Z.door,b=C.box[k];if(Z.foto){const f=await fotoRaum(C.id+k,W<H*.95,here);if(!f||mode!=='room'||Z.door!==k)return;const neu=f.F.b!==Z.foto.F.b;if(neu)Z.foto.weg();Z.foto=f;if(neu&&fig.o){fig.path=null;fig.pos.set(f.start[0],0,f.start[1])}}
   buildRoom(CITY[C.id].doors[k],(b.min.x+b.max.x)/2,(b.min.z+b.max.z)/2,b.max.y);if(fig.o)Z.scene.add(fig.o.object);dirty=true}
 async function back(){
   if(busy)return;say('');

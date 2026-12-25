@@ -3,7 +3,7 @@
 import {THREE} from './modelle.js';
 const V=()=>new THREE.Vector3(),BW=600,BH=780,FIG=640,FUSS=26;
 let schattenBild=null;
-function schatten(){
+export function schatten(){
   if(!schattenBild){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),q=g.createRadialGradient(64,64,0,64,64,62);q.addColorStop(0,'rgba(20,14,10,.62)');q.addColorStop(.35,'rgba(20,14,10,.34)');q.addColorStop(1,'rgba(20,14,10,0)');g.fillStyle=q;g.fillRect(0,0,128,128);schattenBild=new THREE.CanvasTexture(c)}
   // ein weiter weicher Schatten und ein kleiner dunkler direkt unter den Schuhen
   const g=new THREE.Group();[[.56,.3,.7],[.3,.13,1]].forEach(([b,t,o])=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(b,t),new THREE.MeshBasicMaterial({map:schattenBild,transparent:true,opacity:o,depthWrite:false}));m.position.y=.004;m.rotation.x=-Math.PI/2;m.renderOrder=4;g.add(m)});return g;
@@ -17,8 +17,10 @@ export async function malFigur(gemalt,b){
   const mt=new THREE.MeshBasicMaterial({map:tx,transparent:true,premultipliedAlpha:true,alphaTest:.02,depthWrite:false,side:2});
   const pl=new THREE.Mesh(new THREE.PlaneGeometry(BW/FIG,BH/FIG),mt);pl.renderOrder=5;pl.position.y=BH/FIG/2-FUSS/FIG-.028; // Zehen stehen etwas vor der Mitte des Schattens
   const dreh=new THREE.Group(),neig=new THREE.Group(),sch=schatten(),o=new THREE.Group();neig.add(pl);dreh.add(neig,sch);o.add(dreh);
-  const alt=V(),wo=V(),rauf=V(),vor=V(),seit=V(),qe=new THREE.Quaternion(),qw=new THREE.Quaternion(),mx=new THREE.Matrix4();let war='',rest=0,neu=true,geh=0;
+  const alt=V(),wo=V(),rauf=V(),vor=V(),seit=V(),qe=new THREE.Quaternion(),qw=new THREE.Quaternion(),mx=new THREE.Matrix4();const ebene=new THREE.Plane(V().set(0,1,0),0);let war='',rest=0,neu=true,geh=0;
   return {object:o,gemalt:true,api,schatten:sch,licht:c=>mt.color.set(c),
+    /* y: Wasserlinie. Was darunter liegt, wird nicht gezeichnet. null: an Land */
+    nass(y){const an=y!==null;if(an)ebene.constant=-y;if(an!==!!mt.clippingPlanes){mt.clippingPlanes=an?[ebene]:null;mt.needsUpdate=true}sch.visible=!an},
     rede:s=>api.talk(s),
     weg(){api.weg();tx.dispose();mt.dispose();pl.geometry.dispose()},
     /* z: idle, walk, wave, cheer, swim. frei: ohne Neigung zur Kamera (Räume mit waagerechtem Blick) */
