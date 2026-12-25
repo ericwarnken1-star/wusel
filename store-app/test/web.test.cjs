@@ -1,0 +1,80 @@
+/* Webseite mit nachgestelltem Server: Offline-Änderungen und Datumserkennung. node test/web.test.cjs */
+const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path'),assert=require('assert');
+const W=path.join(__dirname,'../../wusel-app');
+const MIME={html:'text/html',js:'text/javascript',css:'text/css',json:'application/json',png:'image/png',webp:'image/webp',woff2:'font/woff2'};
+const srv=http.createServer((q,r)=>fs.readFile(path.join(W,decodeURIComponent(q.url.split('?')[0].replace(/\/$/,'/index.html'))),(e,d)=>{if(e){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':MIME[q.url.split('?')[0].split('.').pop()]||(q.url.startsWith('/?')||q.url==='/'?'text/html':'application/octet-stream')});r.end(d)}));
+const UID='11111111-1111-4111-8111-111111111111',b=o=>Buffer.from(JSON.stringify(o)).toString('base64url');
+const JWT=b({alg:'HS256',typ:'JWT'})+'.'+b({sub:UID,exp:4102444800,role:'authenticated'})+'.x',USER={id:UID,email:'test@example.org',aud:'authenticated',role:'authenticated'};
+const ACC={ok:true,ki:false,abo:false,status:'active',plan:'gratis',plan_name:'Kostenlos',admin:false,valid_until:null,live:false};
+const PROF={kind:'profile',name:'Test',xp:0,spent:0,goal:100,stats:{done:0,focusMin:0,early:0,parked:0,cheers:0},rewards:[],lastOpen:'2099-01-01',einst:1,teile:{}};
+const TASK=t=>({kind:'task',title:t,steps:[],prio:'mid',mins:15,slot:'',plan:'today',done:false,created:1});
+async function seite(br,items){
+  const S={off:false,db:new Map(Object.entries(items))},c=await br.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true,locale:'de-DE',timezoneId:'Europe/Berlin',serviceWorkers:'block'}),p=await c.newPage();
+  p.setDefaultTimeout(8000);S.p=p;S.c=c;S.fehler=[];p.on('pageerror',e=>S.fehler.push(e.message));
+  await c.route(/supabase\.co/,async r=>{const q=r.request(),u=new URL(q.url()),k=u.pathname.split('/').pop(),h={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'};
+    if(S.off||/realtime/.test(u.pathname))return r.abort();if(q.method()==='OPTIONS')return r.fulfill({status:200,headers:h});
+    const j=o=>r.fulfill({status:200,headers:h,json:o});
+    if(k==='fokus_my_access')return j(ACC);if(k==='fokus_my_partner')return j(null);
+    if(k==='fokus_items'){
+      if(q.method()==='GET')return j([...S.db].map(([id,data])=>({owner:UID,id,data})));
+      if(q.method()==='POST'){for(const x of [JSON.parse(q.postData())].flat())S.db.set(x.id,x.data);return j([])}
+      if(q.method()==='DELETE'){S.db.delete(u.searchParams.get('id').replace('eq.',''));return j([])}}
+    return j([])});
+  await p.addInitScript(s=>localStorage.setItem('sb-lysvcbekyxsykoyhclse-auth-token',s),JSON.stringify({access_token:JWT,refresh_token:'r',expires_at:4102444800,expires_in:3600,token_type:'bearer',user:USER}));
+  S.los=()=>p.goto('http://localhost:'+srv.address().port+'/');
+  S.neu=async t=>{await p.locator('[data-act=capture]').last().click();await p.fill('#cap-t',t);await p.locator('[data-act=capsave]').click();await p.waitForTimeout(150)};
+  S.da=async t=>{await p.waitForTimeout(700);return p.locator('.t-title').getByText(t,{exact:true}).count()};
+  S.titel=()=>[...S.db.values()].filter(x=>x.title).map(x=>x.title).sort();
+  S.netz=async an=>{S.off=!an;if(an)await p.evaluate(()=>{dispatchEvent(new Event('online'));document.dispatchEvent(new Event('visibilitychange'))});await p.waitForTimeout(900)};
+  S.rest=()=>p.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('fokus.v1.q.')).length);
+  return S}
+let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.NUR))return;await f();n++;console.log('✓',name)};
+(async()=>{
+  await new Promise(r=>srv.listen(0,r));const br=await chromium.launch();
+  await t('Offline notiert, abgehakt und gelöscht: kommt mit dem Netz auf den Server',async()=>{
+    const S=await seite(br,{profile:PROF,t_a:TASK('Abhaken'),t_b:TASK('Löschen')});await S.los();await S.p.waitForSelector('.now');
+    await S.netz(false);await S.neu('Offline notiert');
+    await S.p.locator('#nav [data-id=tasks]').click();await S.p.locator('[data-act=done][data-id=t_a]').click();
+    await S.p.locator('.open-btn[data-id=t_b]').click();await S.p.locator('[data-act=rm][data-id=t_b]').click();await S.p.locator('[data-act=rmok]').click();await S.p.waitForTimeout(300);
+    assert.deepEqual(S.titel(),['Abhaken','Löschen']);assert.match(await S.p.innerText('#banner'),/nachgetragen/);
+    await S.netz(true);assert.deepEqual(S.titel(),['Abhaken','Offline notiert']);assert.equal(S.db.get('t_a').done,true);assert(S.db.get('profile').xp>0);
+    assert.equal(await S.da('Offline notiert'),1);assert.equal(await S.rest(),0);assert.equal(await S.p.innerText('#banner'),'');assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('Offline neu geladen: letzter Stand ist da, alles wird nachgetragen',async()=>{
+    const S=await seite(br,{profile:PROF,t_a:TASK('Vorher da')});await S.los();await S.p.waitForSelector('.now');await S.p.waitForTimeout(600);
+    await S.netz(false);await S.neu('Vor dem Neuladen');await S.los();await S.p.waitForSelector('.now',{timeout:40000});
+    await S.p.locator('#nav [data-id=tasks]').click();assert.equal(await S.da('Vorher da'),1);assert.equal(await S.da('Vor dem Neuladen'),1);
+    await S.neu('Nach dem Neuladen');await S.netz(true);await S.p.waitForTimeout(600);
+    assert.deepEqual(S.titel(),['Nach dem Neuladen','Vor dem Neuladen','Vorher da']);assert.equal(S.db.get('profile').name,'Test');assert.equal(await S.rest(),0);assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('Neues Gerät startet ohne Netz: Profil auf dem Server bleibt',async()=>{
+    const S=await seite(br,{profile:{...PROF,xp:500}});await S.p.addInitScript(a=>localStorage.setItem('fokus.acc',a),JSON.stringify({...ACC,at:Date.now()}));S.off=true;await S.los();await S.p.waitForSelector('#banner .banner',{timeout:40000});
+    assert.equal(await S.p.locator('#ein-n').count(),0);await S.neu('Neu notiert');await S.netz(true);await S.p.waitForTimeout(600);
+    assert.equal(S.db.get('profile').xp,500);assert.deepEqual(S.titel(),['Neu notiert']);assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('Datum, Uhrzeit und Wiederholung erkennen',async()=>{
+    // Freitag, 25.12.2026, 19 Uhr
+    const S=await seite(br,{profile:PROF});await S.p.clock.setFixedTime(new Date('2026-12-25T18:00:00Z'));await S.los();await S.p.waitForSelector('[data-act=capture]');await S.p.waitForTimeout(500);await S.p.locator('[data-act=capture]').last().click();
+    const falsch=[];for(const [x,soll] of [
+      ['Zahnarzt 15.01.','Zahnarzt → Freitag, 15.1.'],['Zahnarzt am 15. Januar','Zahnarzt → Freitag, 15.1.'],['Arzt 15.01. 14 Uhr','Arzt → Freitag, 15.1. um 14:00'],['Arzt am 15.1 um 14:30','Arzt → Freitag, 15.1. um 14:30'],
+      ['Freitag, 15.01. Friseur','Friseur → Freitag, 15.1.'],['Steuer bis 31.1.','Steuer → Sonntag, 31.1.'],['Urlaub 3. März 2027','Urlaub → Mittwoch, 3.3.'],['Urlaub 3.3.27','Urlaub → Mittwoch, 3.3.'],
+      ['Miete überweisen am 1.','Miete überweisen → Freitag, 1.1.'],['Rezept holen in 3 Tagen','Rezept holen → Montag, 28.12.'],['Oma in einer Woche besuchen','Oma besuchen → Freitag, 1.1.'],
+      ['Termin Dienstag halb 9','Termin → Dienstag, 29.12. um 08:30'],['Kino morgen halb neun abends','Kino → morgen um 20:30'],['Kaffee morgen halb 3','Kaffee → morgen um 14:30'],['Bus morgen viertel nach 7','Bus → morgen um 07:15'],['Essen morgen viertel vor 12','Essen → morgen um 11:45'],
+      ['Müll rausbringen jeden Montag','Müll rausbringen → jeden Montag'],['Yoga montags 18 Uhr','Yoga → jeden Montag um 18:00'],['Tabletten täglich 8 Uhr','Tabletten → jeden Tag um 08:00'],['Lesen jeden Abend um 9','Lesen → jeden Tag um 21:00'],['Mails werktags 9:30','Mails → jeden Werktag um 09:30'],
+      ['Mama anrufen morgen 18 Uhr','Mama anrufen → morgen um 18:00'],['Paket 15.30 abholen','Paket abholen → heute um 15:30'],['Film 20:15','Film → heute um 20:15'],['Freitag 15 Uhr Friseur','Friseur → Freitag, 1.1. um 15:00'],['Geschenk 24.12','Geschenk → Freitag, 24.12.2027'],
+      ['Blumen jeden 2. Montag',''],['Sport Montag und Mittwoch',''],['Miete jeden Monat',''],['Raum 31.2. prüfen',''],['Kapitel 2.1.3 lesen',''],['3 Eier kaufen',''],['Am 3. Advent backen',''],['Morgenroutine planen','']]){
+      await S.p.fill('#cap-t',x);const r=(await S.p.textContent('#cap-when')).replace(/^Erkannt: |^Tipp.*/,'');if(r!==soll)falsch.push(`${x} => ${r} (soll: ${soll})`)}
+    assert.deepEqual(falsch,[]);
+    await S.p.locator('[data-act=close]').first().click();await S.neu('Müll jeden Montag 18 Uhr\nLesen täglich\nArzt 15.01. 14 Uhr');await S.p.waitForTimeout(500);
+    const v=x=>[...S.db.values()].find(t=>t.title===x);assert.equal(v('Müll').repeat,'weekly');assert.equal(v('Müll').repDay,1);assert.equal(v('Müll').slot,'18:00');assert.equal(v('Müll').plan,'later');
+    assert.equal(v('Lesen').plan,'today');assert.equal(v('Arzt').due,'2027-01-15');assert.equal(v('Arzt').dueSlot,'14:00');assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('Mini-Schritte ohne KI passen zur Aufgabe und verdoppeln sich nicht',async()=>{
+    const src=fs.readFileSync(path.join(W,'index.html'),'utf8'),teil=src.slice(src.indexOf('const VORL=['),src.indexOf('/* Hängt nur an')),vorlage=new Function(teil+'return vorlage')();
+    const falsch=[];for(const [x,soll] of [['Steuererklärung machen','Den Steuer-Ordner'],['Wäsche waschen','Den Wäschekorb'],['Mama anrufen','Handy'],['Zahnarzt anrufen','Handy'],['Zahnarzt','Versichertenkarte'],['Spülmittel kaufen','Einen Blick'],['Müll rausbringen','Eine Tüte'],['Küche putzen','Ein Teil'],['Bad putzen','Putzmittel'],['Miete überweisen','Banking'],['Rezept abholen','Name des'],['Bericht schreiben','Dokument'],['Brief vom Amt beantworten','Den Brief'],['Mail an Chef','Postfach'],['Auto in die Werkstatt','Das Problem'],['Abendessen kochen','Kühlschrank'],['Einkaufen','Einen Blick'],['Lampe aufhängen','Aufstehen'],['Autorenlesung','Aufstehen'],['Handyvertrag kündigen','Vertrag']]){const r=vorlage(x).start;if(!r.startsWith(soll))falsch.push(x+' => '+r)}
+    assert.deepEqual(falsch,[]);
+    const S=await seite(br,{profile:PROF,t_a:TASK('Wäsche waschen')});await S.los();await S.p.waitForSelector('.now');
+    const haengt=async k=>{await S.p.locator('.now [data-act=stuck]').click();await S.p.locator(`[data-act=stuckpick][data-k=${k}]`).click();await S.p.locator('[data-act=stuckgo]').first().click();await S.p.waitForTimeout(400);return S.db.get('t_a').steps.map(s=>s.t)};
+    let s=await haengt('unclear');assert.equal(s.length,5);assert.equal((await haengt('unclear')).length,5);
+    s=await haengt('big');assert.equal(s.length,6);assert.equal(s[0],'Den Wäschekorb holen');assert.equal((await haengt('big')).length,6);
+    if(process.argv[2])await S.p.screenshot({path:process.argv[2]});
+    await S.p.locator('.now [data-act=focus]').click();await S.p.locator('[data-act=fstart]').click();await S.p.locator('[data-act=fstep]').click();await S.p.locator('[data-act=fshrink]').click();await S.p.waitForTimeout(400);
+    assert.equal(S.db.get('t_a').steps[1].t,'Nur zwei Minuten: Eine Ladung zusammensuchen');assert.equal(await S.p.locator('[data-act=coach]').count(),0);assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await br.close();srv.close();console.log(n+' Tests ok')
+})().catch(e=>{console.error(e);process.exit(1)});
