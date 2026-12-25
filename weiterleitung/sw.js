@@ -1,5 +1,5 @@
 /* Räumt auf Geräten auf, die Wusel schon hatten: Zwischenspeicher leeren, abmelden, zur neuen Adresse schicken. */
-const NEU='https://fluselo.netlify.app/';
+const NEU='https://fluselo.pages.dev/';
 self.addEventListener('install',()=>self.skipWaiting());
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
   for(const k of await caches.keys())await caches.delete(k);
