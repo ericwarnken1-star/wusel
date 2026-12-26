@@ -1059,7 +1059,7 @@ function partnerView(){
     const status=partner.off?'<span class="live"><i></i>Fortschritt privat</span>':focusing?`<span class="live f"><i></i>Im Fokus, noch ${left} Min.</span>`:`<span class="live o"><i></i>${esc(ago(partner.at||0))}</span>`;
     main=`<section class="card stack c${(partner.hue||0)%5}">
       <div class="row"><span class="avatar">${esc((partner.name||'?').slice(0,1).toUpperCase())}</span><div class="grow"><h2 style="font-size:22px">${esc(partner.name||'Partner')}</h2><div class="eyebrow">Stufe ${partner.level||1} · Serie ${partner.streak||0}</div></div>${status}</div>
-      <div class="stats"><div class="ring" style="--p:${pt?Math.round(pd/pt*100):0}"><b class="mono">${pd}/${pt}</b></div><div><div class="eyebrow">Heute</div><div style="font-weight:700;font-size:17px"><span class="mono">${today?partner.xp:0}</span> Punkte</div><div style="color:var(--mute);font-size:13px">${today?'Aufgaben erledigt':partner.off?'Teilt gerade keinen Fortschritt':'Heute noch nicht gestartet'}</div></div></div>
+      <div class="stats"><div class="ring" style="--p:${pt?Math.round(pd/pt*100):0}"><b class="mono">${today?pd+'/'+pt:'–'}</b></div><div><div class="eyebrow">Heute</div><div style="font-weight:700;font-size:17px">${today?`<span class="mono">${partner.xp}</span> Punkte`:partner.off?'Privat':'Noch keine Neuigkeiten'}</div><div style="color:var(--mute);font-size:13px">${today?'Aufgaben erledigt':partner.off?'Teilt gerade keinen Fortschritt':'Ruhige Tage gehören dazu.'}</div></div></div>
       ${focusing?`<button class="btn pri big" data-act="join" data-id="${partner.focusUntil}">${ico('users')}Mitfokussieren, ${left} Min.</button>`:''}
     </section>
     <section class="card stack"><div class="eyebrow">Gemeinsam heute</div>
@@ -1626,10 +1626,11 @@ function pushBoxHtml(st){
       :isAndroid&&(NAT||appModus())
       ?soGehts('denied','So erlaubst du sie',['Geh auf deinen Startbildschirm und halte den Finger auf das <b>Fluselo-Symbol</b>.','Tippe auf <b>„App-Info“</b> oder auf das kleine <b>i</b>.','Tippe auf <b>„Benachrichtigungen“</b> und schalte sie ein.',ende],true)
       :soGehts('denied','So erlaubst du sie',[`${isAndroid?'Tippe':'Klicke'} oben auf das kleine <b>Symbol links neben der Adresse</b>.`,`${isAndroid?'Tippe auf <b>„Berechtigungen“</b> und dann auf':'Such dort'} <b>„Benachrichtigungen“</b>.`,'Stell sie auf <b>„Zulassen“</b> oder schalte sie ein.','Lade die Seite neu.',ende],true))}
-  if(st!=='on')return `<p style="font-size:14px;margin:0 0 8px">Fluselo stupst dich kurz vor Aufgaben mit Uhrzeit an, auch wenn die App zu ist.</p><div class="chips"><button class="btn sm pri" data-act="pushon">Erinnerungen einschalten</button></div><small style="color:var(--mute);display:block;margin-top:8px">Dein Gerät fragt dann, ob Fluselo dir Nachrichten schicken darf. Tippe auf „Erlauben“ oder „Zulassen“.</small>`;
+  if(st!=='on')return `<p style="font-size:14px;margin:0 0 8px">Fluselo stupst dich kurz vor Aufgaben mit Uhrzeit an, auch wenn die App zu ist. Nach einer längeren Pause meldet es sich höchstens zweimal.</p><div class="chips"><button class="btn sm pri" data-act="pushon">Erinnerungen einschalten</button></div><small style="color:var(--mute);display:block;margin-top:8px">Dein Gerät fragt dann, ob Fluselo dir Nachrichten schicken darf. Tippe auf „Erlauben“ oder „Zulassen“.</small>`;
   const L=pushLead();
   return `<p style="font-size:14px;margin:0 0 8px">An. Du bekommst eine Nachricht vor jeder Aufgabe mit Uhrzeit.</p>
    <div class="chips">${[0,5,10,15].map(m=>`<button class="btn sm${m===L?' ink':''}" data-act="pushlead" data-id="${m}">${m?m+' Min. vorher':'Pünktlich'}</button>`).join('')}</div>
+   ${mut('Nach einer Pause')}<div class="seg" style="margin-top:6px"><button data-act="pushwieder" data-id="1" aria-pressed="${wiederAn()}">Kurz melden</button><button data-act="pushwieder" data-id="0" aria-pressed="${!wiederAn()}">Nicht melden</button></div>${mut(`Warst du länger nicht hier, schreibt Fluselo nach ${PAUSE[0]} und ${PAUSE[1]} Tagen. Danach nicht mehr.`)}
    <div class="chips" style="margin-top:8px"><button class="btn sm" data-act="pushtest">Test in 1 Minute</button><button class="btn sm ghost" data-act="pushoff">Ausschalten</button></div>`;
 }
 async function fillPushBox(){const b=$('#push-box');if(!b||!window.fokusPush)return;const st=await window.fokusPush.state();const b2=$('#push-box');if(b2)b2.innerHTML=pushBoxHtml(st)}
@@ -1648,7 +1649,7 @@ function reminderList(){
   // Ende vom Fokus-Timer. Fünf Sekunden Luft: Ist die App offen, klingelt sie selbst und nimmt die Meldung vorher zurück.
   const f=G.focus;if(f&&(f.running||(f.ended&&document.hidden))){const t=f.id&&G.items.get(f.id),brk=f.phase==='break';
     out.push({key:focRemKey(),at:Math.round(f.endAt)+5000,title:brk?'Pause vorbei':'Deine Fokuszeit ist um',body:(brk?'Weiter geht es, wenn du so weit bist.':(t?t.title+' · ':'')+'Kurz strecken, dann entscheidest du, wie es weitergeht.').slice(0,200)})}
-  return out;
+  return out.concat(wiederList());
 }
 /* Handy-App ohne Store (Android): neue Version anbieten, höchstens einmal je Version */
 const NEU_LS='fluselo.neu.nein';let neuV=null;
@@ -1803,6 +1804,7 @@ async function pushAct(a,id){const P=window.fokusPush;if(!P)return;
     if(a==='pushon'){await P.enable();localStorage.setItem(PUSH_LS,'1');pushSync();toast('Erinnerungen sind an.');render();if(G.focus)drawFocus()}
     else if(a==='pushoff'){await P.disable();localStorage.removeItem(PUSH_LS);toast('Erinnerungen sind aus.')}
     else if(a==='pushlead'){localStorage.setItem(LEAD_LS,String(+id));pushSync()}
+    else if(a==='pushwieder'){localStorage.setItem(WIEDER_LS,id==='0'?'0':'1');pushSync()}
     else if(a==='pushtest'){await P.test();toast('Gleich kommt eine Test-Nachricht. Du kannst die App dafür schließen.')}
   }catch(e){const c=e&&e.code;toast(c==='denied'?'Ohne deine Erlaubnis kann Fluselo keine Erinnerungen schicken.':c==='needs-install'?'Leg Fluselo erst auf den Home-Bildschirm.':'Das hat gerade nicht geklappt. Versuch es gleich noch mal.')}
   fillPushBox();
@@ -2132,11 +2134,13 @@ function carryList(){
     .sort((a,b)=>(w[b.prio]||2)-(w[a.prio]||2)||(a.created||0)-(b.created||0));
 }
 function morningCheck(k){
-  const p=G.items.get('profile');if(!p||G.onb||G.focus||G.tour||$('#layer').firstChild)return;
+  // Ein vergessener Tab im Hintergrund zählt nicht als Öffnen
+  const p=G.items.get('profile');if(!p||document.hidden||G.onb||G.focus||G.tour||$('#layer').firstChild)return;
   if(p.lastOpen&&p.lastOpen>=k)return;
+  const weg=p.lastOpen?Math.round((Date.parse(k)-Date.parse(p.lastOpen))/864e5):0;
   mutProf(o=>{o.lastOpen=k});
   const left=carryList().slice(0,30);
-  if(left.length)carrySheet(left);
+  if(left.length)weg>=PAUSE[0]?wiederSheet(left):carrySheet(left);
 }
 function carrySheet(left){
   const keep=new Set(left.slice(0,3).map(t=>t.id));G.form={ids:left.map(t=>t.id),keep};
@@ -2158,6 +2162,39 @@ function carryOk(){
   f.ids.forEach(id=>{if(G.items.has(id)&&!f.keep.has(id)){edit(id,o=>{o.plan='later';o.slot=''});moved++}});
   const kept=f.ids.length-moved;closeSheet();syncShared();render();
   toast(moved?`${kept} für heute, ${moved} im Später-Fach. Nichts ist verloren.`:'Alles bleibt heute dran. In deinem Tempo.');
+}
+
+/* ---------- Zurück nach einer Pause: eine Sache aussuchen statt eine lange Liste sortieren ---------- */
+const PAUSE=[4,10],WIEDER_LS='fluselo.wieder'; // Tage ohne Fluselo bis zur ersten und zur letzten Nachricht
+const wiederAn=()=>{try{return localStorage.getItem(WIEDER_LS)!=='0'}catch{return true}};
+/* Zählt ab dem letzten Öffnen. Jedes Öffnen schiebt beide Nachrichten nach hinten. */
+function wiederList(){
+  if(!wiederAn())return [];
+  const heute=dayKey(),l=prof().lastOpen,ab=l&&l<heute?l:heute;
+  return [['Magst du neu anfangen?','Eine kleine Sache reicht. Du musst nichts nachholen.'],['Heute ist ein frischer Tag','Fluselo ist da, wenn du magst. Danach frage ich nicht mehr nach.']]
+    .map(([title,body],i)=>{const d=new Date(ab+'T12:00');d.setDate(d.getDate()+PAUSE[i]);return {key:'wieder_'+(i+1),at:atMs(dayKey(d),17*60),title,body}});
+}
+/* Höchstens drei Vorschläge: erst Fristen und Wichtiges, dann das Kürzeste und Neueste */
+function wiederWahl(left){
+  const vor=left.filter(t=>t.due||t.prio==='high').sort((a,b)=>(a.due||'9').localeCompare(b.due||'9')).slice(0,2);
+  return vor.concat(left.filter(t=>!vor.includes(t)).sort((a,b)=>a.mins-b.mins||(b.created||0)-(a.created||0))).slice(0,3);
+}
+function wiederSheet(left){
+  const w=wiederWahl(left),n=(prof().name||'').trim(),frist=left.some(t=>t.due);G.form={ids:left.map(t=>t.id)};
+  sheet(`<h2>Schön, dass du da bist${n?', '+esc(n):''}.</h2>
+   <p style="color:var(--mute);margin-bottom:12px">Du musst nichts nachholen. ${w.length>1?'Womit magst du anfangen?':'Magst du damit anfangen?'}</p>
+   <div class="stack" style="gap:8px">${w.map(t=>`<button class="ein-o" data-act="wiego" data-id="${t.id}"><span class="grow"><b>${esc(t.title)}</b><small>${t.mins} Min.${t.due?' · Frist '+esc(new Date(t.due+'T12:00').toLocaleDateString('de-DE',{day:'numeric',month:'numeric'})):t.prio==='high'?' · Wichtig':''}</small></span></button>`).join('')}</div>
+   ${left.length>1?`<p style="color:var(--mute);font-size:14px;margin-top:12px">Der Rest wartet dann unter „Später“.${frist?' Was eine Frist hat, bleibt auf „Heute“.':''}</p>`:''}
+   <div class="row" style="margin-top:16px"><button class="btn" data-act="close">Nur schauen</button>${left.length>1?'<button class="btn ghost grow" data-act="wiesel">Selbst aussuchen</button>':''}</div>`);
+}
+function wiederGo(id){
+  const f=G.form;if(!f||!f.ids||!G.items.has(id))return;
+  const alt=f.ids.filter(x=>G.items.has(x)).map(x=>[x,G.items.get(x).plan,G.items.get(x).slot||'']);
+  let weg=0;alt.forEach(([x])=>{const t=G.items.get(x);if(x===id){if(t.slot)edit(x,o=>{o.slot=''})}else if(!t.due){edit(x,o=>{o.plan='later';o.slot=''});weg++}});
+  // Die ausgesuchte Sache steht oben, auch wenn etwas anderes wichtiger wäre
+  const n=todayTasks().filter(t=>!t.done).length;for(G.skip=0;G.skip<n&&(pickNext()||{}).id!==id;)G.skip++;
+  G.tab='today';closeSheet();syncShared();render();
+  if(weg)toastUndo('Nur das zählt jetzt. Der Rest liegt unter „Später“.',()=>{alt.forEach(([x,plan,slot])=>{if(G.items.has(x)&&!G.items.get(x).done)edit(x,o=>{o.plan=plan;o.slot=slot})});G.skip=0;syncShared();render()});
 }
 
 /* Tagesabschluss */
@@ -3863,6 +3900,8 @@ document.addEventListener('click',e=>{
     case 'rtsave':rtSave();break;
     case 'ctoggle':carryToggle(el);break;
     case 'carryok':carryOk();break;
+    case 'wiego':wiederGo(id);break;
+    case 'wiesel':{const l=carryList().slice(0,30);if(l.length)carrySheet(l);else closeSheet();break}
     case 'evening':eveningSheet();break;
     case 'showrw':G.showRw=!G.showRw;render();break;
     case 'showtl':G.showTl=true;render();break;
@@ -3913,7 +3952,7 @@ document.addEventListener('click',e=>{
     case 'calauto':calAct(id);break;
     case 'calgo':calGo(id);break;
     case 'calshare':calShare();break;
-    case 'pushon':case 'pushoff':case 'pushlead':case 'pushtest':pushAct(a,id);break;
+    case 'pushon':case 'pushoff':case 'pushlead':case 'pushwieder':case 'pushtest':pushAct(a,id);break;
     case 'kiwahl':kiWahlSheet();break;
     case 'kiwahlgo':window.fokusAccount.kiSetzen(!window.fokusAccount.kiWahl.an).catch(()=>toast('Das hat gerade nicht geklappt. Versuch es gleich noch mal.'));break;
     case 'signout':if(window.fokusAccount)window.fokusAccount.signOut();break;

@@ -57,7 +57,7 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     const S=await seite(br,{profile:PROF,t_a:TASK('Bericht')});await S.p.addInitScript(()=>localStorage.setItem('wusel.push','1'));
     S.rem.set('fokus_anderes',{key:'fokus_anderes',at:'2099-01-01T00:00:00Z',title:'x',body:'y'});
     const T0=Date.parse('2026-12-25T10:00:00Z');await S.p.clock.install({time:T0});await S.los();await S.p.waitForSelector('.now');
-    const vor=async ms=>{await S.p.clock.runFor(ms);await S.p.waitForTimeout(250)},mein=()=>[...S.rem.values()].find(x=>x.key!=='fokus_anderes'),zeit=()=>S.p.textContent('#ftime');
+    const vor=async ms=>{await S.p.clock.runFor(ms);await S.p.waitForTimeout(250)},mein=()=>[...S.rem.values()].find(x=>/^fokus_/.test(x.key)&&x.key!=='fokus_anderes'),zeit=()=>S.p.textContent('#ftime');
     await vor(2000);await S.p.locator('.now [data-act=focus]').click();await S.p.locator('[data-act=fstart]').click();await vor(500);
     assert.match(mein().title,/Fokuszeit ist um/);assert.match(mein().body,/^Bericht/);const ende=Date.parse(mein().at);assert(Math.abs(ende-T0-15*60e3)<15e3);
     await vor(5*60e3);const a=await zeit();await S.los();await S.p.waitForSelector('#focus.on');await vor(500);assert.match(await zeit(),/^(0?9:[2-5]\d|10:0\d)$/,a);assert.equal(Date.parse(mein().at),ende);
@@ -178,5 +178,23 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     await p.click('#nav [data-id=tasks]');await p.waitForTimeout(200);assert.equal(await p.locator('#nav-partner:visible').count(),0);
     await p.click('#nav [data-id=today]');await p.click('.avatar[data-act=profile]');await p.click('.p-z[data-id=partner]');await p.click('[data-act=demo]');await p.click('#nav [data-id=tasks]');await p.waitForTimeout(200);assert.equal(await p.locator('#nav-partner:visible').count(),1);
     assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('Nach einer Pause: eine Sache aussuchen, Rest nach „Später“, höchstens zwei Nachrichten',async()=>{
+    const alt=Date.parse('2026-12-10T10:00:00Z'),it={profile:{...PROF,name:'Kim',calm:true,lastOpen:'2026-12-18'}};
+    ['Keller','Oma schreiben','Fotos','Lampe','Rad'].forEach((x,i)=>it['t_a'+i]={...TASK(x),mins:i===3?5:45,slot:i?'':'09:00',created:alt+i});
+    it.t_w={...TASK('Bericht'),prio:'high',created:alt};it.t_r={...TASK('Tabletten'),repeat:'daily',slot:'08:00',lastReset:'2026-12-18'};
+    const S=await seite(br,it),p=S.p,plan=()=>Object.fromEntries([...S.db].filter(([,v])=>v.kind==='task').map(([k,v])=>[k,v.plan])),foto=async n=>process.env.FOTO&&(await p.waitForTimeout(350),await p.screenshot({path:`${process.env.FOTO}/${n}.png`}));
+    await p.addInitScript(()=>localStorage.setItem('wusel.push','1'));await p.clock.setFixedTime(new Date('2026-12-28T08:30:00Z'));await S.los();await p.waitForSelector('[data-act=wiego]');await foto('pause-blatt');
+    assert.match(await p.innerText('.sheet h2'),/Schön, dass du da bist, Kim/);assert.deepEqual(await p.locator('[data-act=wiego] b').allInnerTexts(),['Bericht','Lampe','Rad']);
+    await p.click('[data-act=wiego][data-id=t_a3]');await p.waitForTimeout(900);assert.equal(await p.innerText('.now h2'),'Lampe');await foto('pause-danach');
+    assert.deepEqual(plan(),{t_a0:'later',t_a1:'later',t_a2:'later',t_a3:'today',t_a4:'later',t_w:'later',t_r:'today'});
+    await p.click('.toast .undo');await p.waitForTimeout(900);assert(Object.values(plan()).every(x=>x==='today'));assert.equal(S.db.get('t_a0').slot,'09:00');
+    await p.waitForTimeout(3500);const w=()=>[...S.rem.values()].filter(x=>/^wieder_/.test(x.key)).map(x=>new Date(x.at).toISOString()).sort();
+    assert.deepEqual(w(),['2027-01-01T16:00:00.000Z','2027-01-07T16:00:00.000Z']);assert(![...S.rem.values()].some(x=>/^wieder_/.test(x.key)&&/Bericht|Lampe/.test(x.title+x.body)));
+    await S.p.evaluate(()=>{const b=document.createElement('button');b.dataset.act='pushwieder';b.dataset.id='0';document.body.append(b);b.click();b.remove()});await p.waitForTimeout(2200);assert.deepEqual(w(),[]);
+    assert.deepEqual(S.fehler,[]);await S.c.close();
+    // Drei Tage weg ist keine Pause: das gewohnte Morgenblatt. Mit Frist: bleibt auf „Heute“
+    const T=await seite(br,{...it,profile:{...it.profile,lastOpen:'2026-12-25'}});await T.p.clock.setFixedTime(new Date('2026-12-28T08:30:00Z'));await T.los();await T.p.waitForSelector('[data-act=carryok]');assert.equal(await T.p.locator('[data-act=wiego]').count(),0);assert.deepEqual(T.fehler,[]);await T.c.close();
+    const U=await seite(br,{...it,t_f:{...TASK('Steuer'),due:'2026-12-31',created:alt}});await U.p.clock.setFixedTime(new Date('2026-12-28T08:30:00Z'));await U.los();await U.p.waitForSelector('[data-act=wiego]');
+    assert.equal(await U.p.locator('[data-act=wiego] b').first().innerText(),'Steuer');await U.p.click('[data-act=wiego][data-id=t_w]');await U.p.waitForTimeout(900);assert.equal(U.db.get('t_f').plan,'today');assert.equal(U.db.get('t_f').due,'2026-12-31');assert.equal(await U.p.innerText('.now h2'),'Bericht');assert.deepEqual(U.fehler,[]);await U.c.close()});
   await br.close();srv.close();console.log(n+' Tests ok')
 })().catch(e=>{console.error(e);process.exit(1)});
