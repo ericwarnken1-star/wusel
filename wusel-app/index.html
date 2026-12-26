@@ -79,6 +79,9 @@ claude-header{--claude-color:var(--ink);--claude-background:var(--surface);--cla
 .btn.big{min-height:58px;font-size:17px;border-radius:18px;padding:0 24px}
 .btn.ghost{background:transparent;color:var(--mute)}
 #admin-btn{text-decoration:none}#admin-btn[hidden]{display:none}
+.so{border:2px solid var(--line);border-radius:14px;padding:0 14px;margin-top:10px;font-size:14px;text-align:left}.so summary{cursor:pointer;font-weight:700;padding:11px 0}
+.so p{margin:0 0 12px;color:var(--mute)}.sch{list-style:none;margin:0;padding:2px 0 14px;display:grid;gap:12px;counter-reset:s;font-size:14px;line-height:1.5;text-align:left}
+.sch li{counter-increment:s;position:relative;padding-left:36px;min-height:26px}.sch li::before{content:counter(s);position:absolute;left:0;top:-1px;width:25px;height:25px;border-radius:50%;background:var(--ink);color:var(--surface);display:grid;place-items:center;font-size:13px;font-weight:700}
 .btn.sm{min-height:36px;padding:0 12px;font-size:13px;border-radius:11px}
 .btn[disabled]{opacity:.45;pointer-events:none}
 .chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 13px;border-radius:999px;background:var(--surface2);font-weight:600;font-size:13px;color:var(--ink);border:2px solid transparent}
@@ -556,6 +559,12 @@ function put(id,obj){const neu=!G.items.has(id);G.items.set(id,obj);persist(id,n
 function del(id){G.items.delete(id);persist(id)}
 function edit(id,fn){const o=cl(G.items.get(id));fn(o);put(id,o)}
 function mutProf(fn){const o=cl(prof());fn(o);put('profile',o)}
+/* ---------- Anleitungen: ein Schritt = eine Handlung, Knöpfe heißen genau wie auf dem Bildschirm ---------- */
+const schritte=l=>`<ol class="sch">${l.map(x=>`<li>${x}</li>`).join('')}</ol>`;
+// Aufklappbar. Was offen ist, bleibt auch nach dem Neuzeichnen offen.
+const soAuf={};
+const soGehts=(id,titel,l,auf,nach)=>`<details class="so" data-so="${id}"${(soAuf[id]??auf)?' open':''}><summary>${titel}</summary>${schritte(l)}${nach?`<p>${nach}</p>`:''}</details>`;
+document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.so&&d.isConnected)soAuf[d.dataset.so]=d.open},true);
 /* ---------- DigiFit: liest nur eine Tageszusammenfassung. Der Schlüssel bleibt auf diesem Gerät. ---------- */
 const DF={url:'https://lysvcbekyxsykoyhclse.supabase.co/rest/v1/rpc/link_day_summary',key:'sb_publishable_-tNJBQok5I9hst-mBbW3EQ_SLPAlgwG',LS:'wusel.digifit',CACHE:'wusel.digifit.sum'};
 const dfTok=()=>{try{return localStorage.getItem(DF.LS)||''}catch{return ''}};
@@ -584,7 +593,7 @@ async function dfConnect(tok){
   dfSum=null;const res=await dfLoad(true);
   if(res==='ok'){dfDrop();toast('Mit DigiFit verbunden.');return}
   if(res==='dead'){dfDrop();try{if(prev&&prev!==tok)localStorage.setItem(DF.LS,prev);else localStorage.removeItem(DF.LS);localStorage.removeItem(DF.CACHE)}catch{}dfSum=prev&&prev!==tok?prevSum:null;render();
-    toast('Der Code gilt nicht mehr. Hol dir in DigiFit unter „Mit Fluselo verbinden“ einen neuen.');return}
+    toast('Der Code gilt nicht mehr. Hol dir in DigiFit einen neuen: Mehr → Freunde → Fluselo → „Neuen Code erzeugen“.');return}
   try{if(prev)localStorage.setItem(DF.LS,prev);else localStorage.removeItem(DF.LS)}catch{}dfSum=prevSum;render();
   toast('DigiFit ist gerade nicht erreichbar. Versuch es gleich noch mal.');
 }
@@ -610,11 +619,19 @@ function dfConsent(tok){
 }
 let dfTries=0;
 function dfMaybeConsent(){if(!dfPending)return;const l=$('#layer');if(l&&l.innerHTML.trim()){if(++dfTries<30)setTimeout(dfMaybeConsent,2000);return}dfConsent(dfPending)}
-function dfBlock(){
+function dfBlock(auf){
   const t=dfTok();
   if(t&&!(dfSum&&dfSum.dead))return `<p style="font-size:14px;margin:0 0 8px">Verbunden. ${esc(dfLine()||'Noch keine Werte für heute.')}</p><div class="chips"><button class="btn sm" data-act="dfoff">Trennen</button></div>`;
-  return `${t?'<p style="font-size:14px;margin:0 0 8px">Die Verbindung wurde in DigiFit getrennt.</p>':'<p style="font-size:14px;margin:0 0 8px">Fluselo kann deinen Schlaf, Ruhepuls und deine Bewegung aus DigiFit nutzen. Tippe dafür in DigiFit auf „Mit Fluselo verbinden“ oder füge den Code hier ein.</p>'}
-   <div class="row" style="gap:8px"><input class="inp grow" id="df-c" placeholder="dfl_…" autocomplete="off" spellcheck="false"><button class="btn sm" data-act="dfcode">Verbinden</button></div>`;
+  return `<p style="font-size:14px;margin:0 0 8px">${t?'Die Verbindung wurde in DigiFit getrennt. Mit einem neuen Code geht es weiter.':'Fluselo kann deinen Schlaf, Ruhepuls und deine Bewegung aus DigiFit nutzen. Dafür holst du dir in DigiFit einen Code und fügst ihn hier ein.'}</p>
+   ${soGehts('df'+(auf?'2':''),'So geht’s, Schritt für Schritt',[
+    'Öffne die App <b>DigiFit</b> auf deinem iPhone. Du musst dort angemeldet sein.',
+    'Tippe unten auf <b>„Mehr“</b>, dann auf <b>„Freunde“</b>, dann auf <b>„Fluselo“</b>. In älteren Versionen steht dort noch „Wusel“, das ist dasselbe.',
+    'Schalte den Schalter bei <b>„Ich bin einverstanden …“</b> ein.',
+    'Tippe auf <b>„Mit Fluselo verbinden“</b>. Danach öffnet sich vielleicht der Browser. Den brauchst du nicht, geh einfach zurück zu DigiFit.',
+    'Tippe in DigiFit auf <b>„Code kopieren“</b>.',
+    'Komm hierher zurück. Halte den Finger auf das Feld unten und tippe auf <b>„Einsetzen“</b>. Der Code beginnt mit „dfl_“.',
+    'Tippe auf <b>„Verbinden“</b> und danach auf <b>„Ja, verbinden“</b>. Fertig.'],auf,'Kein Code zu sehen? Er wird nur einmal angezeigt. Tippe in DigiFit auf „Neuen Code erzeugen“.')}
+   <div class="row" style="gap:8px;margin-top:10px"><label class="sr" for="df-c">Code aus DigiFit</label><input class="inp grow" id="df-c" placeholder="Code: dfl_…" autocomplete="off" autocapitalize="none" spellcheck="false"><button class="btn sm" data-act="dfcode">Verbinden</button></div>`;
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)dfLoad()});
 function mutDay(fn,k=dayKey()){const o=cl(dayRec(k));o.kind='day';fn(o);put('d_'+k,o)}
@@ -1144,22 +1161,30 @@ const invDrop=()=>{invPending='';try{localStorage.removeItem(INV_LS)}catch{}};
 const invFmt=c=>c.slice(0,4)+'-'+c.slice(4);
 const NAT=window.FLUSELO_NATIV||null; // nur in der Handy-App gesetzt
 const invLink=c=>(NAT?NAT.web:location.origin+location.pathname.replace(/index\.html$/,''))+'#partner='+c;
+const adresse=()=>invLink('').replace(/^https?:\/\/|\/?#partner=$/g,'');
 function inviteCard(){
   const v=G.inv&&new Date(G.inv.expires_at)>new Date()?G.inv:null;
   return `<section class="card stack"><h2 style="font-size:21px">Partner einladen</h2>
-    ${v?`<p style="color:var(--mute)">Schick den Code der Person, mit der du dich verbinden willst. Er gilt für eine Person, bis ${esc(new Date(v.expires_at).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'}))}.</p>
+    ${v?`<p style="color:var(--mute)">Schick den Code der Person, mit der du dich verbinden willst. Er gilt für eine Person und bis ${esc(new Date(v.expires_at).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'}))}.</p>
       <div class="mono" id="inv-c" style="font-size:30px;font-weight:500;letter-spacing:.06em;text-align:center;padding:14px;border-radius:14px;background:var(--surface2);user-select:all">${esc(invFmt(v.code))}</div>
       <button class="btn pri" data-act="invsend">Einladung schicken</button>
       <div class="chips"><button class="btn sm" data-act="invnew" data-v="1">Neuer Code</button><button class="btn sm ghost" data-act="invcancel">Einladung zurückziehen</button></div>`
      :`<p style="color:var(--mute)">Dich sieht nur, wer deinen Code einlöst. Sonst niemand.</p><button class="btn pri" data-act="invnew">Code erstellen</button>`}
+    ${soGehts('inv','So geht’s, Schritt für Schritt',[
+      ...(v?[]:['Tippe auf <b>„Code erstellen“</b>.']),
+      'Tippe auf <b>„Einladung schicken“</b>.',
+      'Wähle aus, wie du sie schickst, zum Beispiel WhatsApp. Such deinen Partner aus und schick die Nachricht ab.',
+      'Dein Partner tippt in der Nachricht auf den <b>Link</b>, meldet sich an und tippt auf <b>„Verbinden“</b>.',
+      'Fertig. Hier siehst du dann den Namen deines Partners. Du musst nichts mehr tun.'],true)}
     </section><section class="card stack"><h2 style="font-size:21px">Ich habe einen Code</h2>
-    <form class="row" data-form="inv" style="gap:8px"><label class="sr" for="inv-in">Einladungscode</label><input class="inp grow mono" id="inv-in" name="c" maxlength="12" placeholder="ABCD-EFGH" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn pri" type="submit">Weiter</button></form></section>
-    <p style="color:var(--mute);font-size:13px">Dein Partner braucht ein eigenes Fluselo-Konto. Neue Konten werden erst freigeschaltet.</p>
+    <form class="row" data-form="inv" style="gap:8px"><label class="sr" for="inv-in">Einladungscode</label><input class="inp grow mono" id="inv-in" name="c" maxlength="12" placeholder="ABCD-EFGH" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn pri" type="submit">Weiter</button></form>
+    ${soGehts('code','So geht’s, Schritt für Schritt',['Tippe den Code oben ein. Er steht in der Nachricht von deinem Partner und hat 8 Zeichen.','Tippe auf <b>„Weiter“</b>.','Du siehst, wer dich einlädt. Passt der Name? Dann tippe auf <b>„Verbinden“</b>. Fertig.'])}</section>
+    <p style="color:var(--mute);font-size:13px">Dein Partner braucht ein eigenes, kostenloses Fluselo-Konto. Neue Konten werden erst von Hand freigeschaltet. Steht dort „Fast geschafft“, heißt es kurz warten. Der Code funktioniert danach auch noch, solange er gültig ist.</p>
     <button class="btn" data-act="demo">Demo mit Sarah ansehen</button>`;
 }
 async function invNew(fresh){try{G.inv=await window.fokusShared.inviteNew(!!fresh);render()}catch{toast('Das hat gerade nicht geklappt.');shLoad()}}
 async function invSend(){
-  const v=G.inv;if(!v)return;const text=`Magst du dich in Fluselo mit mir verbinden? Dein Code: ${invFmt(v.code)}`,url=invLink(v.code);
+  const v=G.inv;if(!v)return;const text=`Magst du dich in Fluselo mit mir verbinden?\n\n1. Tippe auf den Link.\n2. Melde dich an. Neu dort? Dann leg dir ein kostenloses Konto an.\n3. Tippe auf „Verbinden“.\n\nFragt Fluselo nach einem Code? Dann tippe unten auf „Partner“ und gib ihn ein: ${invFmt(v.code)}`,url=invLink(v.code);
   if(navigator.share){try{await navigator.share({title:'Fluselo',text,url});return}catch(e){if(e&&e.name==='AbortError')return}}
   try{await navigator.clipboard.writeText(text+'\n'+url);toast('Kopiert. Jetzt kannst du sie einfügen und schicken.')}catch{toast('Kopieren klappt hier nicht. Schreib den Code einfach ab.')}
 }
@@ -1523,11 +1548,16 @@ const pushLead=()=>{const r=localStorage.getItem(LEAD_LS),v=+r;return r!==null&&
 function pushBoxHtml(st){
   const P=window.fokusPush;if(!P)return '<small style="color:var(--mute)">Erinnerungen gibt es nur mit Konto.</small>';
   const sup=P.support();
-  if(sup==='needs-install')return `<p style="font-size:14px;margin:0 0 8px">Auf dem iPhone kommen Erinnerungen nur, wenn Fluselo auf dem Home-Bildschirm liegt.</p><div class="chips"><a class="btn sm" href="installieren.html" style="text-decoration:none">So geht’s</a></div>`;
+  if(sup==='needs-install')return `<p style="font-size:14px;margin:0 0 8px">Auf dem iPhone kommen Erinnerungen nur, wenn Fluselo auf dem Home-Bildschirm liegt. Die Anleitung zeigt dir jeden Schritt.</p><div class="chips"><a class="btn sm" href="installieren.html" style="text-decoration:none">So geht’s</a></div>`;
   if(sup!=='ok')return '<small style="color:var(--mute)">Dieser Browser kann leider keine Erinnerungen anzeigen.</small>';
   if(st===null){setTimeout(fillPushBox,0);return '<small style="color:var(--mute)">Einen Moment …</small>'}
-  if(st==='denied')return '<p style="font-size:14px;margin:0">Benachrichtigungen sind für Fluselo blockiert. Du kannst sie in den Einstellungen deines Geräts bzw. Browsers wieder erlauben.</p>';
-  if(st!=='on')return `<p style="font-size:14px;margin:0 0 8px">Fluselo stupst dich kurz vor Aufgaben mit Uhrzeit an, auch wenn die App zu ist.</p><div class="chips"><button class="btn sm pri" data-act="pushon">Erinnerungen einschalten</button></div>`;
+  if(st==='denied'){const ende='Komm zurück zu Fluselo, öffne dein Profil neu und tippe auf <b>„Erinnerungen einschalten“</b>.';
+    return `<p style="font-size:14px;margin:0">Dein Gerät lässt gerade keine Nachrichten von Fluselo durch. Das kannst du ändern:</p>`+(isIosDev
+      ?soGehts('denied','So erlaubst du sie',['Öffne die <b>Einstellungen</b> auf deinem iPhone (das graue Zahnrad).','Tippe auf <b>„Mitteilungen“</b>.','Such in der Liste <b>„Fluselo“</b> und tippe darauf.','Schalte <b>„Mitteilungen erlauben“</b> ein.',ende],true)
+      :isAndroid&&(NAT||appModus())
+      ?soGehts('denied','So erlaubst du sie',['Geh auf deinen Startbildschirm und halte den Finger auf das <b>Fluselo-Symbol</b>.','Tippe auf <b>„App-Info“</b> oder auf das kleine <b>i</b>.','Tippe auf <b>„Benachrichtigungen“</b> und schalte sie ein.',ende],true)
+      :soGehts('denied','So erlaubst du sie',[`${isAndroid?'Tippe':'Klicke'} oben auf das kleine <b>Symbol links neben der Adresse</b>.`,`${isAndroid?'Tippe auf <b>„Berechtigungen“</b> und dann auf':'Such dort'} <b>„Benachrichtigungen“</b>.`,'Stell sie auf <b>„Zulassen“</b> oder schalte sie ein.','Lade die Seite neu.',ende],true))}
+  if(st!=='on')return `<p style="font-size:14px;margin:0 0 8px">Fluselo stupst dich kurz vor Aufgaben mit Uhrzeit an, auch wenn die App zu ist.</p><div class="chips"><button class="btn sm pri" data-act="pushon">Erinnerungen einschalten</button></div><small style="color:var(--mute);display:block;margin-top:8px">Dein Gerät fragt dann, ob Fluselo dir Nachrichten schicken darf. Tippe auf „Erlauben“ oder „Zulassen“.</small>`;
   const L=pushLead();
   return `<p style="font-size:14px;margin:0 0 8px">An. Du bekommst eine Nachricht vor jeder Aufgabe mit Uhrzeit.</p>
    <div class="chips">${[0,5,10,15].map(m=>`<button class="btn sm${m===L?' ink':''}" data-act="pushlead" data-id="${m}">${m?m+' Min. vorher':'Pünktlich'}</button>`).join('')}</div>
@@ -1570,6 +1600,7 @@ function pushOffer(){
 }
 /* ---------- Kalender ---------- */
 const isApple=/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent),isIosDev=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+const isAndroid=/Android/.test(navigator.userAgent),amHandy=isIosDev||isAndroid,appModus=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const calStamp=ms=>{const d=new Date(ms);return `${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`};
 const calRule=t=>t.repeat==='daily'?'FREQ=DAILY':t.repeat==='weekdays'?'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR':t.repeat==='weekly'?'FREQ=WEEKLY;BYDAY='+['SU','MO','TU','WE','TH','FR','SA'][t.repDay??1]:'';
 /* ev: {id,title,start (ms),mins,rule,alarm (Minuten vorher oder null)} – Zeiten ohne Zeitzone, der Kalender nimmt die des Geräts */
@@ -1598,12 +1629,23 @@ function calBoxHtml(){
   if(!window.fokusCal||G.mode!=='db')return '<small style="color:var(--mute)">Den automatischen Kalender gibt es nur mit Konto.</small>';
   if(calSt===undefined){setTimeout(calLoad,0);return '<small style="color:var(--mute)">Einen Moment …</small>'}
   if(calSt===false)return '<p style="font-size:14px;margin:0 0 8px">Das konnte ich gerade nicht laden.</p><div class="chips"><button class="btn sm" data-act="calauto" data-id="load">Nochmal versuchen</button></div>';
-  if(!calSt)return `<p style="font-size:14px;margin:0 0 8px">Aufgaben mit Tag oder Uhrzeit und deine Routinen landen von selbst in deinem Kalender. Du abonnierst dafür einmal einen privaten Link.</p><div class="chips"><button class="btn sm pri" data-act="calauto" data-id="on">Einschalten</button><button class="btn sm" data-act="calauto" data-id="onneutral">Mit neutralen Titeln</button></div>`;
+  if(!calSt)return `<p style="font-size:14px;margin:0 0 8px">Aufgaben mit Tag oder Uhrzeit und deine Routinen landen von selbst in deinem Kalender. Du verbindest beides nur ein einziges Mal. Tippe zuerst auf „Einschalten“, danach zeige ich dir jeden Schritt.</p><div class="chips"><button class="btn sm pri" data-act="calauto" data-id="on">Einschalten</button><button class="btn sm" data-act="calauto" data-id="onneutral">Mit neutralen Titeln</button></div><small style="color:var(--mute);display:block;margin-top:8px">Neutral heißt: Im Kalender steht nur „Fluselo-Zeit“ statt deiner Aufgabe.</small>`;
   const w=calSt.url.replace(/^https:/,'webcal:'),g='https://calendar.google.com/calendar/render?cid='+encodeURIComponent(w);
-  const ap=`<a class="btn sm ${isApple?'pri':''}" href="${esc(w)}" style="text-decoration:none">Apple Kalender</a>`,go=`<a class="btn sm ${isApple?'':'pri'}" href="${esc(g)}" target="_blank" rel="noopener" style="text-decoration:none">Google Kalender</a>`;
-  return `<p style="font-size:14px;margin:0 0 8px">Der Link ist bereit. Verbinde ihn einmal mit deinem Kalender:</p>
-   <div class="chips">${isApple?ap+go:go+ap}<button class="btn sm" data-act="calauto" data-id="copy">Link kopieren</button></div>
-   <small style="color:var(--mute);display:block;margin-top:8px">Google verbindest du am besten einmal am Computer. Dort dauern Änderungen oft Stunden, manchmal einen Tag. Wer den Link hat, sieht diese Termine, also gib ihn nicht weiter.</small>
+  const knopf=(u,t)=>`<a class="btn sm pri" href="${esc(u)}"${/^https/.test(u)?' target="_blank" rel="noopener"':''} style="text-decoration:none">${t}</a>`,tipp=amHandy?'Tippe':'Klicke';
+  const kopie=`${tipp} hier auf <b>„Link kopieren“</b>.`;
+  const apple=isIosDev?soGehts('kapple','Apple Kalender auf dem iPhone',[
+      'Tippe oben auf <b>„Apple Kalender“</b>.','Dein iPhone fragt, ob du den Kalender abonnieren willst. Tippe auf <b>„Abonnieren“</b>. Kommt danach noch „Hinzufügen“ oder „Fertig“, tippe auch darauf.',
+      'Öffne die App <b>Kalender</b> und tippe unten auf <b>„Kalender“</b>. Steht dort „Fluselo“ mit einem Haken? Dann bist du fertig.'],true)
+     +soGehts('kapple2','Es passiert nichts? Dann so',[kopie,'Öffne die App <b>Kalender</b> und tippe unten auf <b>„Kalender“</b>.','Tippe auf <b>„Kalender hinzufügen“</b> und dann auf <b>„Kalenderabo hinzufügen“</b>.','Halte den Finger auf das Feld und tippe auf <b>„Einsetzen“</b>.','Tippe auf <b>„Suchen“</b> oder <b>„Abonnieren“</b> und bestätige, bis „Fluselo“ in deiner Liste steht.'])
+    :soGehts('kapple','Apple Kalender auf dem Mac',['Klicke oben auf <b>„Apple Kalender“</b>. Fragt der Browser nach, erlaube das Öffnen.','Die App Kalender geht auf. Klicke auf <b>„Abonnieren“</b> und dann auf <b>„OK“</b>.','Fertig. Links in der Liste steht jetzt „Fluselo“.']);
+  const google=amHandy?soGehts('kgoogle','Google Kalender (einmal am Computer)',[
+      'Google erlaubt das leider nicht am Handy. Setz dich dafür kurz an einen <b>Computer</b>.',`Öffne dort im Browser <b style="overflow-wrap:anywhere">${esc(adresse())}</b> und melde dich mit demselben Konto an.`,'Klicke oben rechts auf den <b>runden Knopf mit deinem Buchstaben</b>. Das ist dein Profil.','Geh runter bis <b>„Automatischer Kalender“</b> und klicke auf <b>„Google Kalender“</b>.','Google fragt, ob du den Kalender hinzufügen willst. Klicke auf <b>„Hinzufügen“</b>.','Fertig. Auf dem Handy erscheint „Fluselo“ von selbst in der Google-Kalender-App. Falls nicht: dort oben links auf <b>☰</b> tippen und bei „Fluselo“ den Haken setzen.'],!isIosDev)
+    :soGehts('kgoogle','Google Kalender',['Klicke oben auf <b>„Google Kalender“</b>. Es öffnet sich ein neuer Tab. Melde dich bei Google an, falls du gefragt wirst.','Google fragt, ob du den Kalender hinzufügen willst. Klicke auf <b>„Hinzufügen“</b>.','Schau links unter <b>„Weitere Kalender“</b>. Steht dort „Fluselo“? Dann bist du fertig.','Auf dem Handy erscheint er von selbst in der Google-Kalender-App. Falls nicht: dort oben links auf <b>☰</b> tippen und bei „Fluselo“ den Haken setzen.'],!isApple)
+     +soGehts('kgoogle2','Google fragt nichts? Dann so',[kopie,'Öffne <b>calendar.google.com</b>.','Klicke links neben „Weitere Kalender“ auf das <b>Plus</b> und dann auf <b>„Per URL“</b>.','Füge den Link ein und klicke auf <b>„Kalender hinzufügen“</b>.']);
+  return `<p style="font-size:14px;margin:0 0 8px">Fast fertig. Verbinde jetzt einmal deinen Kalender. Hast du das schon gemacht, musst du nichts mehr tun.</p>
+   <div class="chips">${isApple?knopf(w,'Apple Kalender'):''}${amHandy?'':knopf(g,'Google Kalender')}<button class="btn sm" data-act="calauto" data-id="copy">Link kopieren</button></div>
+   ${isApple?apple+google:google}
+   <small style="color:var(--mute);display:block;margin-top:10px">Bei Google dauern Änderungen oft Stunden, manchmal einen Tag. Wer den Link hat, sieht diese Termine, also gib ihn nicht weiter.</small>
    <div class="chips" style="margin-top:8px"><button class="btn sm${calSt.neutral?'':' ink'}" data-act="calauto" data-id="on" aria-pressed="${!calSt.neutral}">Echte Titel</button><button class="btn sm${calSt.neutral?' ink':''}" data-act="calauto" data-id="onneutral" aria-pressed="${calSt.neutral}">Nur „Fluselo-Zeit“</button></div>
    <div class="chips" style="margin-top:8px"><button class="btn sm ghost" data-act="calauto" data-id="new">Neuer Link</button><button class="btn sm ghost" data-act="calauto" data-id="off">Ausschalten</button></div>`;
 }
@@ -1616,7 +1658,7 @@ async function calAct(k){
   calBusy=true;
   try{
     if(k==='load'){await calLoad();return}
-    if(k==='off'){calSt=await C.off();toast('Ausgeschaltet. Lösch das Abo auch in deinem Kalender, dann ist alles weg.')}
+    if(k==='off'){calSt=await C.off();toast('Ausgeschaltet. Lösch „Fluselo“ auch in deiner Kalender-App, dann ist alles weg.')}
     else if(k==='new'){calSt=await C.set(calSt.neutral,true);toast('Neuer Link ist da, der alte gilt nicht mehr. Verbinde deinen Kalender neu.')}
     else{const was=!!calSt;calSt=await C.set(k==='onneutral');toast(was?'Gespeichert. Dein Kalender zieht bald nach.':'Fast fertig. Verbinde jetzt noch deinen Kalender.')}
     calDraw();
@@ -1636,6 +1678,7 @@ function calSheet(id){
     <div class="row" style="gap:10px;align-items:flex-end">${t.repeat?`<div class="grow"><span class="lbl">Wann</span><p style="margin:0;padding:10px 0">${repLabel(t)}</p></div>`:`<div class="grow"><label class="lbl" for="k-d">Tag</label><input class="inp" id="k-d" type="date" min="${dk}" value="${day}"></div>`}
     <div class="grow"><label class="lbl" for="k-s">Uhrzeit</label><input class="inp" id="k-s" type="time" value="${esc(slot)}"></div></div>
     <small style="color:var(--mute);display:block;margin-top:8px">${t.mins} Minuten. Fluselo merkt sich die Zeit auch.${on?' Erinnern übernimmt Fluselo.':''}${calAuto()?' Dein automatischer Kalender übernimmt Aufgaben mit Zeit schon von selbst. Hier entsteht ein zusätzlicher Eintrag.':''}</small>
+    ${soGehts('termin','So geht’s, Schritt für Schritt',['Prüf oben Tag und Uhrzeit.',`${amHandy?'Tippe':'Klicke'} unten auf deinen Kalender.`,'Der Termin öffnet sich fertig ausgefüllt. '+(isIosDev?'Bei Apple tippst du auf <b>„Hinzufügen“</b>, bei Google auf <b>„Speichern“</b>.':isApple?'Bei Apple öffnest du die geladene Datei und klickst auf <b>„OK“</b>, bei Google auf <b>„Speichern“</b>.':NAT?`Tippe dort auf <b>„Speichern“</b>.`:'Bei Google wählst du <b>„Speichern“</b>. Bei „Anderer Kalender“ wird eine Datei geladen: Öffne sie, dann fragt dein Kalender nach.')])}
     <div class="row" style="margin-top:20px;flex-wrap:wrap">${isApple?ap+go:go+ap}</div>
     <div class="row" style="margin-top:8px;justify-content:center"><button class="btn ghost" data-act="close">Abbrechen</button></div>
     <p id="k-help" hidden style="font-size:14px;margin:10px 0 0;text-align:center">Nichts passiert? <button class="btn sm" data-act="calshare">Termin teilen</button></p>`);
@@ -1667,7 +1710,7 @@ async function calGo(kind){
   }
   const a=document.createElement('a'),u=URL.createObjectURL(new Blob([ics],{type:'text/calendar;charset=utf-8'}));
   a.href=u;a.download='fluselo-termin.ics';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3e4);
-  closeSheet();toast('Termin gespeichert. Öffne die Datei, dann landet er im Kalender.');
+  closeSheet();toast('Datei geladen. Öffne „fluselo-termin.ics“, dann landet der Termin im Kalender.');
 }
 async function calShare(){
   const ev=calRead();if(!ev)return;
@@ -2131,7 +2174,7 @@ function glHub(teil,t){
 }
 function dfSheet(){
   const t=dfTok()&&!(dfSum&&dfSum.dead);
-  sheet(`<h2>DigiFit</h2>${dfBlock()}<p style="color:var(--mute);font-size:14px;margin-top:14px">DigiFit ist deine Fitness-App für iPhone und Android. Verbinden geht in der Handy-App unter „Mit Fluselo verbinden“.</p><div class="row" style="margin-top:16px"><button class="btn" data-act="close">Schließen</button>${NAT?'':`<a class="btn ${t?'pri':''} grow" style="text-decoration:none" href="${DF_WEB}" target="_blank" rel="noopener">DigiFit laden</a>`}</div>`);
+  sheet(`<h2>DigiFit</h2>${dfBlock(true)}<p style="color:var(--mute);font-size:14px;margin-top:14px">DigiFit ist deine Fitness-App für Schlaf, Puls und Bewegung.</p><div class="row" style="margin-top:16px"><button class="btn" data-act="close">Schließen</button>${NAT?'':`<a class="btn ${t?'pri':''} grow" style="text-decoration:none" href="${DF_WEB}" target="_blank" rel="noopener">DigiFit laden</a>`}</div>`);
 }
 const DF_WEB='https://ericwarnken1-star.github.io/zeus-ios/download.html';
 /* ---------- Stil: jeder Mensch mit ADHS ist anders ---------- */
@@ -3655,7 +3698,7 @@ document.addEventListener('click',e=>{
     case 'capture':captureSheet();break;
     case 'close':if(dfPending)dfDrop();closeSheet();break;
     case 'dfok':if(dfValid(dfPending))dfConnect(dfPending);break;
-    case 'dfcode':{const v=(($('#df-c')||{}).value||'').trim();if(dfValid(v))dfConsent(v);else toast('Der Code passt nicht. Hol ihn dir in DigiFit unter „Mit Fluselo verbinden“.');break}
+    case 'dfcode':{const v=(($('#df-c')||{}).value||'').trim();if(dfValid(v))dfConsent(v);else toast('Der Code passt nicht. Kopier ihn in DigiFit mit „Code kopieren“, er beginnt mit „dfl_“.');break}
     case 'dfoff':try{localStorage.removeItem(DF.LS);localStorage.removeItem(DF.CACHE)}catch{}dfSum=null;closeSheet();render();toast('Getrennt. In DigiFit kannst du den Zugang auch ganz widerrufen.');break;
     case 'mic':micClick();break;
     case 'pick3':pick3(el);break;

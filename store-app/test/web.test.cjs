@@ -8,13 +8,13 @@ const JWT=b({alg:'HS256',typ:'JWT'})+'.'+b({sub:UID,exp:4102444800,role:'authent
 const ACC={ok:true,ki:false,abo:false,status:'active',plan:'gratis',plan_name:'Kostenlos',admin:false,valid_until:null,live:false};
 const PROF={kind:'profile',name:'Test',xp:0,spent:0,goal:100,stats:{done:0,focusMin:0,early:0,parked:0,cheers:0},rewards:[],lastOpen:'2099-01-01',einst:1,teile:{}};
 const TASK=t=>({kind:'task',title:t,steps:[],prio:'mid',mins:15,slot:'',plan:'today',done:false,created:1});
-async function seite(br,items){
-  const S={off:false,rem:new Map(),db:new Map(Object.entries(items))},c=await br.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true,locale:'de-DE',timezoneId:'Europe/Berlin',serviceWorkers:'block'}),p=await c.newPage();
+async function seite(br,items,opt={}){
+  const S={off:false,rem:new Map(),db:new Map(Object.entries(items))},c=await br.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true,locale:'de-DE',timezoneId:'Europe/Berlin',serviceWorkers:'block',...opt}),p=await c.newPage();
   p.setDefaultTimeout(8000);S.p=p;S.c=c;S.fehler=[];p.on('pageerror',e=>S.fehler.push(e.message));
   await c.route(/supabase\.co/,async r=>{const q=r.request(),u=new URL(q.url()),k=u.pathname.split('/').pop(),h={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'};
     if(S.off||/realtime/.test(u.pathname))return r.abort();if(q.method()==='OPTIONS')return r.fulfill({status:200,headers:h});
     const j=o=>r.fulfill({status:200,headers:h,json:o});
-    if(k==='fokus_my_access')return j(ACC);if(k==='fokus_my_partner')return j(null);
+    if(k==='fokus_my_access')return j(ACC);if(k==='fokus_my_partner')return j(null);if(k==='fokus_cal')return j({token:'abc',neutral:false,tz:'Europe/Berlin'});if(k==='fokus_invite_new')return j({code:'ABCDEFGH',expires_at:'2099-01-01T00:00:00Z'});
     if(k==='fokus_items'){
       if(q.method()==='GET')return j([...S.db].map(([id,data])=>({owner:UID,id,data})));
       if(q.method()==='POST'){for(const x of [JSON.parse(q.postData())].flat())S.db.set(x.id,x.data);return j([])}
@@ -103,5 +103,20 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     if(process.argv[2])await S.p.screenshot({path:process.argv[2]});
     await S.p.locator('.now [data-act=focus]').click();await S.p.locator('[data-act=fstart]').click();await S.p.locator('[data-act=fstep]').click();await S.p.locator('[data-act=fshrink]').click();await S.p.waitForTimeout(400);
     assert.equal(S.db.get('t_a').steps[1].t,'Nur zwei Minuten: Eine Ladung zusammensuchen');assert.equal(await S.p.locator('[data-act=coach]').count(),0);assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('Anleitungen zum Verbinden passen zum Gerät',async()=>{
+    const UA={iphone:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1',android:'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36',computer:'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36'};
+    for(const [g,userAgent] of Object.entries(UA)){
+      const pc=g==='computer',S=await seite(br,{profile:PROF},{userAgent,...(pc?{viewport:{width:1280,height:860},isMobile:false,hasTouch:false}:{})}),foto=async n=>process.env.FOTO&&S.p.screenshot({path:`${process.env.FOTO}/${g}-${n}.png`});
+      await S.p.addInitScript(()=>Object.defineProperty(Notification,'permission',{get:()=>'denied'}));await S.los();await S.p.waitForSelector('[data-act=profile]');await S.p.waitForTimeout(400);
+      await S.p.locator('[data-act=profile]').first().click();await S.p.waitForSelector('#cal-box .so');const box=S.p.locator('#cal-box');
+      const offen=await box.locator('details[open] summary').allInnerTexts();assert.deepEqual(offen,[g==='iphone'?'Apple Kalender auf dem iPhone':g==='android'?'Google Kalender (einmal am Computer)':'Google Kalender']);
+      assert.equal(await box.locator('a',{hasText:'Google Kalender'}).count(),pc?1:0);assert.equal(await box.locator('a[href^="webcal:"]').count(),g==='iphone'?1:0);
+      await box.scrollIntoViewIfNeeded();await foto('kalender');
+      assert.match(await S.p.innerText('#push-box'),g==='iphone'?/Mitteilungen erlauben/:/Symbol links neben der Adresse/);
+      await S.p.locator('#push-box').scrollIntoViewIfNeeded();await foto('erinnerung');
+      await S.p.locator('[data-so=df] summary').click();assert.equal(await S.p.locator('[data-so=df][open] li').count(),7);await S.p.locator('[data-so=df]').scrollIntoViewIfNeeded();await foto('digifit');
+      await S.p.locator('[data-act=close]').last().click();await S.p.locator('#nav-partner').click();await S.p.waitForSelector('[data-so=inv][open]');await foto('partner');
+      await S.p.locator('[data-so=code] summary').click();await S.p.waitForTimeout(100);await S.p.locator('#nav [data-id=tasks]').click();await S.p.locator('#nav-partner').click();await S.p.waitForSelector('[data-so=code][open]');
+      assert(await S.p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.deepEqual(S.fehler,[]);await S.c.close()}});
   await br.close();srv.close();console.log(n+' Tests ok')
 })().catch(e=>{console.error(e);process.exit(1)});
