@@ -124,7 +124,7 @@ if(require.main===module)(async()=>{
     await s.p.click('[data-act=neuno]');await s.p.getByText('Fluselo 9.0.1 ist da').waitFor({state:'detached',timeout:5000});assert.deepEqual(s.fehler,[]);await s.c.close()});
   await t('Chat: KI-Antwort melden, dann Konto löschen',async()=>{
     const s=await seite(br,{plat:'ios',acc:MIT_KI,ja:true,items:[{id:'profile',kind:'profile',name:'Test',goal:3}]});await s.p.waitForSelector('#nav');await s.p.waitForTimeout(1500);const klick=a=>s.p.evaluate(a=>{const b=document.createElement('button');b.dataset.act=a;document.body.append(b);b.click();b.remove()},a);
-    await klick('coach');await s.p.fill('#coach-in','Hallo');await s.p.press('#coach-in','Enter');await s.p.click('[data-act=aimeld]');await s.foto('melden');await s.p.click('[data-act=aimeldgo][data-id=falsch]');await s.p.waitForTimeout(300);
+    await klick('coach');await s.p.fill('#coach-in','Hallo');await s.p.press('#coach-in','Enter');await s.p.click('[data-act=chatmehr]');await s.p.click('[data-act=aimeld]');await s.foto('melden');await s.p.click('[data-act=aimeldgo][data-id=falsch]');await s.p.waitForTimeout(300);
     const m=s.netz.find(q=>q[1]==='fokus_reports');assert.deepEqual(JSON.parse(m[2]),{uid:UID,grund:'falsch',text:'Fang mit einem kleinen Schritt an.'});
     await klick('delsheet');await s.foto('loeschen');await s.p.check('[name=del-w][value=fluselo]');await s.p.fill('#del-in','LÖSCHEN');await s.p.click('[data-act=delgo]');await s.p.waitForTimeout(500);
     assert(s.netz.some(q=>q[1]==='fokus_delete_me')&&!s.netz.some(q=>q[1]==='delete_account'));assert.deepEqual(s.fehler,[]);await s.c.close()});

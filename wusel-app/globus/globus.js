@@ -17,12 +17,12 @@ const at=(lat,lon,r=1)=>{lat*=PI/180;lon*=PI/180;return V(cos(lat)*cos(lon)*r,si
 /* Station: [Möbel, Beschriftung, data-act, weitere data-*] */
 const CITY={
  berlin:{n:'Berlin',t:'Heute',ll:[52.52,13.405],lm:'fernsehturm',s:.0068,side:1,doors:{
-  a:{n:'Fernsehturm',t:'Dein Tag',wall:'#dfe6f0',floor:'#8f9bb0',st:A=>{const t=A.next();return [t?['schreibtisch','Jetzt dran: '+kurz(t.title),'focus',{id:t.id}]:['schreibtisch','Etwas eintragen','capture'],['tafel','Dein ganzer Tag','tab',{id:'today'}],['sofa','Kopf ausleeren','capture']]}},
-  b:{n:'Rotes Rathaus',t:'Einstellungen',wall:'#efd9cd',floor:'#8a5a44',st:()=>[['pult','Einstellungen','profile'],['technik','DigiFit','digifit'],['tafel','Ansicht und Orte','glplaces']]}}},
+  a:{n:'Fernsehturm',t:'Dein Tag',wall:'#dfe6f0',floor:'#8f9bb0',st:A=>{const t=A.next();return [t?['schreibtisch','Jetzt dran: '+kurz(t.title),'focus',{id:t.id}]:['schreibtisch','Etwas eintragen','capture'],['tafel','Dein ganzer Tag','tab',{id:'today'}],...(t?[['sofa','Kopf ausleeren','capture']]:[])]}},
+  b:{n:'Rotes Rathaus',t:'Einstellungen',wall:'#efd9cd',floor:'#8a5a44',st:()=>[['pult','Einstellungen','profile'],['technik','DigiFit','digifit']]}}},
  paris:{n:'Paris',t:'Zu zweit',ll:[48.858,2.294],lm:'eiffel',s:.0074,side:-1,doors:{
   a:{n:'Eiffelturm',t:'Zu zweit',wall:'#f3dfe3',floor:'#a9795a',st:()=>[['tischzwei','Partner ansehen','tab',{id:'partner'}],['sofa','Was zu euch passt','us'],['tafel','Wochen-Check','chk',{id:'0'}],['pult','Gute Worte finden','say']]}}},
  newyork:{n:'New York',t:'Aufgaben',ll:[40.748,-73.986],lm:'empire',s:.0056,side:-1,doors:{
-  a:{n:'Empire State Building',t:'Aufgaben-Büro',wall:'#e2e4ea',floor:'#6f7687',st:A=>[...A.tasks().slice(0,2).map(t=>['schreibtisch',kurz(t.title),'focus',{id:t.id}]),['tafel','Alle Aufgaben','tab',{id:'tasks'}],['sofa','Neue Aufgabe','capture']]},
+  a:{n:'Empire State Building',t:'Aufgaben-Büro',wall:'#e2e4ea',floor:'#6f7687',st:A=>[...A.tasks().slice(0,1).map(t=>['schreibtisch','Anfangen: '+kurz(t.title),'focus',{id:t.id}]),['tafel','Alle Aufgaben','tab',{id:'tasks'}],['sofa','Neue Aufgabe','capture']]},
   b:{n:'Macy’s',t:'Laden',wall:'#f7e6d2',floor:'#c49a6c',st:()=>[['kleidung','Kleidung','glshop',{c:'look'}],['moebel','Möbel','glshop',{c:'moebel'}],['technik','Technik','glshop',{c:'technik'}],['spielzeug','Spielzeug','glshop',{c:'spiel'}]]},
   c:{n:'Public Library',t:'Wissen',wall:'#e9dcc3',floor:'#7a5236',st:()=>[['buecher','Was die Forschung sagt','know'],['sessel','15 Minuten in Ruhe lesen','glfocus',{m:15}]]}}},
  rio:{n:'Rio',t:'Freizeit',ll:[-22.912,-43.23],lm:'maracana',s:.0052,side:1,doors:{
@@ -35,7 +35,7 @@ const CITY={
   b:{n:'Zōjō-ji',t:'Ruhe',wall:'#e6dcc8',floor:'#8a6f4f',st:()=>[['kissen','Kurz durchatmen','toomuch'],['laterne','Tag abschließen','evening']]}}},
  sydney:{n:'Sydney',t:'Begleiter',ll:[-33.857,151.215],lm:'opera',s:.0072,side:-1,doors:{
   a:{n:'Opernhaus',t:'Reden',wall:'#e5dcef',floor:'#6b4a63',st:A=>A.bud()?[['mikro','Mit '+A.bud().name+' reden','buddy'],['spiegel','Aussehen ändern','hub',{t:'look'}]]:[['mikro','Begleiter kennenlernen','bset',{first:'1'}]]},
-  b:{n:'Cadmans Cottage',t:'Zuhause',wall:'#d8e8dc',floor:'#b98556',st:A=>A.bud()?[['bett','Zuhause einrichten','glhome'],['sofa','Reden','buddy'],['kleidung','Zum Laden','glshop',{c:'look'}]]:[['sofa','Begleiter kennenlernen','bset',{first:'1'}]]}}}
+  b:{n:'Cadmans Cottage',t:'Zuhause',wall:'#d8e8dc',floor:'#b98556',st:A=>A.bud()?[['bett','Zuhause einrichten','glhome'],['sofa','Reden','buddy']]:[['sofa','Begleiter kennenlernen','bset',{first:'1'}]]}}}
 };
 /* Farben: Fassaden, Dach, Boden, Straße, Hochhaus */
 const LOOK={
@@ -72,7 +72,7 @@ const CSS=`
 .gl-l.gm{background:#ffd34d;border-radius:999px}
 .gl-l.nm{pointer-events:none;min-height:0;padding:3px 10px;font-size:12px;border-radius:999px;background:rgba(18,20,31,.78);color:#fff}
 .gl-l.bb{white-space:normal;max-width:230px;font-weight:600;background:#fff;border:2px solid #12141f;border-radius:16px;padding:8px 12px;align-items:flex-start}
-.gl-l[hidden]{display:none}
+.gl-l[hidden],.gl-zoom[hidden]{display:none}
 .gl-top{position:absolute;left:0;right:0;top:0;display:flex;gap:10px;align-items:flex-start;padding:calc(12px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 12px max(12px,env(safe-area-inset-left,0px));pointer-events:none}
 .gl-top>*{pointer-events:auto}
 .gl-b{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;min-width:44px;padding:0 14px;border-radius:14px;background:rgba(255,255,255,.95);color:#12141f;font-weight:700;box-shadow:0 4px 14px rgba(5,8,20,.3);white-space:nowrap}
@@ -115,7 +115,8 @@ function mount(){
 }
 function size(){if(!root||root.hidden)return;W=root.clientWidth||innerWidth;H=root.clientHeight||innerHeight;R.setPixelRatio(min(devicePixelRatio||1,2));R.setSize(W,H,false);if(mode==='room'&&Z.foto){if((W<H*.95)!==Z.hoch)raumNeu()}else{cam.aspect=W/H;cam.updateProjectionMatrix()}dirty=true}
 const touch=()=>{active=performance.now();dirty=true};
-function title(b,s,backTxt){const t=root.querySelector('.gl-ti');t.children[0].textContent=b;t.children[1].textContent=s||'';root.querySelector('[data-gl=back]').textContent=backTxt;
+function title(b,s,backTxt){const t=root.querySelector('.gl-ti');t.children[0].textContent=b;t.children[1].textContent=s||'';root.querySelector('[data-gl=back]').textContent=backTxt;root.querySelector('.gl-zoom').hidden=mode==='room'; // im Raum gibt es nichts zu zoomen
+ 
   const c=root.querySelector('.gl-c');c.hidden=mode==='space'&&S.d>8;c.innerHTML=mode==='space'?'Erdbild: NASA':'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>, Overture'}
 let msgT=0;
 function say(html,ms){const m=root.querySelector('.gl-msg');clearTimeout(msgT);m.hidden=!html;m.innerHTML=html||'';if(html&&ms)msgT=setTimeout(()=>{m.hidden=true},ms)}
@@ -209,7 +210,7 @@ function buildSpace(){
   const atm=new THREE.Mesh(new THREE.SphereGeometry(1.09,64,48),new THREE.ShaderMaterial({transparent:true,side:THREE.BackSide,depthWrite:false,blending:THREE.AdditiveBlending,vertexShader:'varying vec3 n;varying vec3 p;void main(){n=normalize(normalMatrix*normal);vec4 q=modelViewMatrix*vec4(position,1.);p=normalize(q.xyz);gl_Position=projectionMatrix*q;}',fragmentShader:'varying vec3 n;varying vec3 p;void main(){float a=pow(clamp(dot(n,p),0.,1.),2.6)*2.4;gl_FragColor=vec4(.36,.62,1.,1.)*a;}'}));s.add(atm);
   for(const k in CITY){const c=CITY[k],m=LM[c.lm]();m.traverse(o=>{o.castShadow=o.receiveShadow=false});const h=new THREE.Group(),p=at(...c.ll);h.position.copy(p);h.quaternion.setFromUnitVectors(V(0,1,0),p);m.scale.multiplyScalar(c.s);h.add(m);
     const pl=mesh(new THREE.CylinderGeometry(.042,.046,.005,28),'#f5b300',0,.001,0);pl.castShadow=false;h.add(pl);s.add(h);c.g=h;
-    addLabel(S.labels,'',`${esc(c.n)}<small>${esc(c.t)}</small>`,at(...c.ll,1.03),{side:c.side,data:{gl:'city',c:k},aria:`${c.n}: ${c.t}. Reingehen`,show:()=>S.foc==='earth'&&S.d<7&&!quiz&&front(c.ll,.3)})}
+    addLabel(S.labels,'',`${esc(c.t)}<small>${esc(c.n)}</small>`,at(...c.ll,1.03),{side:c.side,data:{gl:'city',c:k},aria:`${c.t}: ${c.n}. Reingehen`,show:()=>S.foc==='earth'&&S.d<7&&!quiz&&front(c.ll,.3)})}
   /* Sonnensystem */
   sSol=new THREE.Group();s.add(sSol);
   const ph=k=>new THREE.MeshLambertMaterial({map:planetTex(k)});
@@ -270,7 +271,7 @@ function stepSpace(dt,q){
   const sg=S.foc==='sun'?1:mix(.4,1,step(6,30,S.d));S.sun.scale.setScalar(sg);sGlow.scale.setScalar(max(38*sg,S.d*.05)*(S.d<3e4?1:0)||.001);
   const u=step(14000,60000,S.d);sUni.visible=u>0;S.uniM.forEach(m=>{m.opacity=u*.9});
   const z=S.foc!=='earth'&&S.d<45?S.foc:S.d<3.2?'erde':S.d<14?'nah':S.d<1300?'sol':S.d<30000?'gal':'uni';
-  if(z!==zone){zone=z;const T={erde:['Dein Globus','Tipp auf eine Stadt'],nah:['Erde und Mond','Weiter raus geht immer'],sol:['Sonnensystem','Tipp auf einen Planeten'],gal:['Milchstraße','Irgendwo da drin sind wir'],uni:['Das Universum','Ganz schön viel Platz']}[z]||[z==='sun'?'Sonne':z==='moon'?'Mond':PL[z][4],''];title(T[0],T[1],z==='erde'?'Normale Ansicht':'Zur Erde');if(z!=='erde'&&z!=='nah'&&S.foc==='earth')say('')}
+  if(z!==zone){zone=z;const T={erde:['Dein Globus','Tipp auf eine Stadt'],nah:['Erde und Mond','Weiter raus geht immer'],sol:['Sonnensystem','Tipp auf einen Planeten'],gal:['Milchstraße','Irgendwo da drin sind wir'],uni:['Das Universum','Ganz schön viel Platz']}[z]||[z==='sun'?'Sonne':z==='moon'?'Mond':PL[z][4],''];title(T[0],T[1],z==='erde'?'Zur App':'Zur Erde');if(z!=='erde'&&z!=='nah'&&S.foc==='earth')say('')}
   if(CITY.berlin.g)for(const k in CITY)CITY[k].g.visible=S.d<20;
   if(fig.o)figGlobe(dt);games(dt);
 }
@@ -446,8 +447,8 @@ async function enterCity(id,door){
   mode='city';C.id=id;C.scene=o.s;C.data=o.D;C.graph=o.s.userData.graph;C.box=o.s.userData.box;C.R=o.D.r/10;C.max=C.R*(W<H?3.1:2.3);R.shadowMap.needsUpdate=true;
   const ds=o.s.userData.doors.filter(q=>doorOn(id,q[0]));let mx=0,mz=0;ds.forEach(d=>{mx+=d[1]/ds.length;mz+=d[2]/ds.length});C.gT.set(mx*.7,2,mz*.7);C.tgt.copy(C.gT);
   C.az=-.5;C.gAz=.45;C.el=1.2;C.gEl=.52;C.d=C.max;C.gD=C.R*(W<H?1.75:1.35);if(still()){C.az=C.gAz;C.el=C.gEl;C.d=C.gD}
-  ds.forEach(([k,x,z,h])=>{const q=c.doors[k];addLabel(C.labels,'',`${esc(q.n)}<small>${esc(q.t)}</small>`,V(x,min(h+1.2,h>20?13:99),z),{keep:1,up:6,data:{gl:'door',d:k},aria:`${q.n}: ${q.t}. Reingehen`})});
-  title(c.n,'Tipp auf ein Gebäude','Zum Globus');
+  ds.forEach(([k,x,z,h])=>{const q=c.doors[k];addLabel(C.labels,'',`${esc(q.t)}<small>${esc(q.n)}</small>`,V(x,min(h+1.2,h>20?13:99),z),{keep:1,up:6,data:{gl:'door',d:k},aria:`${q.t}: ${q.n}. Reingehen`})});
+  title(c.t,c.n+' · Tipp auf ein Gebäude','Zum Globus');
   const s=ds[0];if(fig.o){const p=route(C.graph,s[1]+6,s[2]+8,s[1]+6,s[2]+8)[0];fig.pos.set(p[0],0,p[1]);fig.sc=1.5;putFig()}else loadFig();
   cool=performance.now()+1300;fade(false);busy=false;zone='';touch();
   if(door)enterDoor(door);else if(fig.o&&!seen('stadt'))setTimeout(()=>mode==='city'&&bubble('Tipp auf den Boden, dann laufe ich dorthin.'),1500);
@@ -467,7 +468,7 @@ async function enterDoor(k){
   const bild=fotoRaum(C.id+k,W<H*.95,here); // lädt schon, während die Kamera hinfährt
   await wait(still()?0:780);fade(true);await wait(still()?40:290);const foto=await Promise.race([bild,wait(8000).then(()=>null)]);if(!on||mode!=='city'){busy=false;return}
   C.back=back0;C.labels.forEach(l=>{l.e.hidden=true});Z.foto=foto;mode='room';Z.door=k;buildRoom(d,cx,cz,h);if(d.bad)await loadFig();
-  title(d.n,d.t,'Raus nach '+CITY[C.id].n);cool=performance.now()+1200;fade(false);busy=false;touch();
+  title(d.t,d.n,'Raus');cool=performance.now()+1200;fade(false);busy=false;touch();
   if(fig.o){const f=Z.foto;if(f)fig.pos.set(f.tuer[0],0,f.tuer[1]);else fig.pos.set(Z.w*.1,0,Z.bad?3.5:2.3);putFig();if(fig.o.licht)fig.o.licht(f?f.licht:'#ffffff');fig.o.object.rotation.y=PI;if(f)walkRoom(...f.start);else if(Z.bad)walkRoom(0,1);else walkRoom(Z.hoch?0:Z.n%2?1.35:0,Z.hoch?1.9:1.4);const L=A.roomLine(C.id+k);if(L)setTimeout(()=>{if(mode==='room'&&Z.door===k){fig.wave=2.2;if(fig.o&&fig.o.rede)fig.o.rede(2.4);say(`${esc(A.bud().name)}: ${esc(L)}`,5000)}},1000)}
 }
 function outlook(cx,cz,h){ // Blick aus dem Fenster: echtes Bild der Stadt draußen
@@ -506,7 +507,7 @@ async function back(){
   if(quiz)return endQuiz(true);
   if(mode==='space'){if(S.foc!=='earth'||S.d>3.3||S.gD>3.3){S.foc='earth';S.gD=2.9;return}return A.exit()}
   busy=true;fade(true);await wait(still()?40:290);
-  if(mode==='room'){leaveRoomNow();[C.gD,C.gEl]=C.back;const c=CITY[C.id];C.d=10;R.shadowMap.needsUpdate=true;title(c.n,'Tipp auf ein Gebäude','Zum Globus');await loadFig();
+  if(mode==='room'){leaveRoomNow();[C.gD,C.gEl]=C.back;const c=CITY[C.id];C.d=10;R.shadowMap.needsUpdate=true;title(c.t,c.n+' · Tipp auf ein Gebäude','Zum Globus');await loadFig();
     if(fig.o){const b=C.box[Z.door],p=route(C.graph,b.max.x,b.max.z,b.max.x,b.max.z)[0];fig.pos.set(p[0],0,p[1]);putFig()}}
   else{clearLabels(C.labels);mode='space';const c=CITY[C.id];S.lon=S.gLon=c.ll[1];S.lat=S.gLat=c.ll[0]-4;S.d=1.45;S.gD=2.7;S.foc='earth';zone='';fig.g=at(c.ll[0]-4,c.ll[1]+4);putFig()}
   cool=performance.now()+1100;fade(false);busy=false;touch();
