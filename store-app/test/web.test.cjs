@@ -101,8 +101,22 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     let s=await haengt('unclear');assert.equal(s.length,5);assert.equal((await haengt('unclear')).length,5);
     s=await haengt('big');assert.equal(s.length,6);assert.equal(s[0],'Den Wäschekorb holen');assert.equal((await haengt('big')).length,6);
     if(process.argv[2])await S.p.screenshot({path:process.argv[2]});
-    await S.p.locator('.now [data-act=focus]').click();await S.p.locator('[data-act=fstart]').click();await S.p.locator('[data-act=fstep]').click();await S.p.locator('[data-act=fshrink]').click();await S.p.waitForTimeout(400);
+    await S.p.locator('.now [data-act=focus]').click();await S.p.locator('[data-act=fstart]').click();await S.p.locator('[data-act=fstep]').click();assert.equal(await S.p.locator('[data-act=fshrink]').count(),0);await S.p.locator('[data-act=fmehr]').click();await S.p.locator('[data-act=fshrink]').click();await S.p.waitForTimeout(400);
     assert.equal(S.db.get('t_a').steps[1].t,'Nur zwei Minuten: Eine Ladung zusammensuchen');assert.equal(await S.p.locator('[data-act=coach]').count(),0);assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('Zeitleiste, Timer und Kalender zeigen nur das Nötige',async()=>{
+    const it={profile:PROF,t_z:{...TASK('Arzt'),slot:'09:30'}};for(const x of ['a','b','c','d','e'])it['t_'+x]=TASK('Ohne Zeit '+x);
+    const S=await seite(br,it,{viewport:{width:375,height:667}}),{p}=S;await p.clock.setFixedTime(new Date('2026-12-25T08:00:00Z'));await S.los();await p.waitForSelector('.tl');
+    const sind=n=>p.waitForFunction(n=>document.querySelectorAll('.tl-item').length===n,n);await sind(4);assert.equal(await p.locator('.tl .t-meta .mono').count(),0);assert.match(await p.innerText('.tl'),/09:30[\s\S]*Ohne Uhrzeit/);
+    await p.locator('[data-act=tlall]').click();await sind(6);
+    await p.locator('.tl [data-act=done][data-id=t_z]').click();await p.waitForTimeout(400);await sind(5);await p.locator('[data-act=tldone]').click();await sind(6);
+    await p.locator('.tl [data-act=done][data-id=t_z]').click();await p.waitForTimeout(400);assert.equal(S.db.get('t_z').done,false);
+    await p.evaluate(()=>{const b=document.createElement('button');b.dataset.act='cal';b.dataset.id='t_z';document.body.append(b);b.click();b.remove()});await p.waitForSelector('#k-d');await p.waitForTimeout(150);
+    assert.equal(await p.evaluate(()=>document.activeElement.tagName),'DIV');assert.equal(await p.inputValue('#k-t'),'Arzt');assert.equal(await p.locator('#k-t').isVisible(),false);
+    await p.locator('[data-so=kname] summary').click();await p.fill('#k-t','Termin');await p.locator('#layer [data-act=close]').click();
+    await p.locator('.now [data-act=focus]').click();const passt=()=>p.evaluate(()=>{const f=document.querySelector('#focus');return f.scrollHeight-f.clientHeight});const vor=await passt();
+    await p.locator('[data-act=fstart]').click();if(process.env.FOTO)await p.screenshot({path:process.env.FOTO+'/timer-klein.png'});
+    assert.equal(await p.locator('#focus .f-row button').count(),2);assert(vor<=0,'Einstellen passt nicht: '+vor);const lauf=await passt();assert(lauf<=0,'Timer passt nicht: '+lauf);
+    await p.locator('[data-act=fmehr]').click();await p.locator('#focus [data-act=fplus]').click();assert.match(await p.textContent('#ftime'),/^20:00$/);assert.deepEqual(S.fehler,[]);await S.c.close()});
   await t('Anleitungen zum Verbinden passen zum Gerät',async()=>{
     const UA={iphone:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1',android:'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36',computer:'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36'};
     for(const [g,userAgent] of Object.entries(UA)){
@@ -112,6 +126,7 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
       const offen=await box.locator('details[open] summary').allInnerTexts();assert.deepEqual(offen,[g==='iphone'?'Apple Kalender auf dem iPhone':g==='android'?'Google Kalender (einmal am Computer)':'Google Kalender']);
       assert.equal(await box.locator('a',{hasText:'Google Kalender'}).count(),pc?1:0);assert.equal(await box.locator('a[href^="webcal:"]').count(),g==='iphone'?1:0);
       await box.scrollIntoViewIfNeeded();await foto('kalender');
+      await box.locator('[data-id=fertig]').click();assert.match(await box.innerText(),/verbunden/);assert.equal(await box.locator('li').count(),0);await box.locator('[data-id=wieder]').click();assert.equal(await box.locator('details[open]').count(),1);
       assert.match(await S.p.innerText('#push-box'),g==='iphone'?/Mitteilungen erlauben/:/Symbol links neben der Adresse/);
       await S.p.locator('#push-box').scrollIntoViewIfNeeded();await foto('erinnerung');
       await S.p.click('.p-kopf [data-act=profile]');await S.p.click('.p-z[data-id=konto]');await S.p.locator('[data-so=df] summary').click();assert.equal(await S.p.locator('[data-so=df][open] li').count(),7);await S.p.locator('[data-so=df]').scrollIntoViewIfNeeded();await foto('digifit');
