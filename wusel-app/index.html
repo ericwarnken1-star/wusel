@@ -1418,7 +1418,7 @@ function captureSheet(){
   G.form={plan:'today',mins:15,prio:'mid'};
   sheet(`<h2>Alles raus aus dem Kopf</h2>
     <textarea class="inp" id="cap-t" placeholder="${G.sample?'Schreib oder sprich einfach drauf los. Claude sortiert.':'Eine Sache pro Zeile&#10;z. B. Steuerunterlagen sortieren'}" aria-label="Aufgaben"></textarea>
-    <small id="cap-when" style="display:block;min-height:18px;margin-top:6px;color:var(--mute)">Tag und Uhrzeit kannst du mitschreiben: „Mama anrufen morgen 18 Uhr“.</small>
+    <small id="cap-when" style="display:block;min-height:18px;margin-top:6px;color:var(--mute)">Tipp: Tag und Uhrzeit einfach dazuschreiben, „Mama anrufen morgen 18 Uhr“.</small>
     <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">${G.dict?`<button class="btn sm" id="mic" data-act="mic">${ico('mic','s')}Einsprechen</button>`:''}${G.sample&&G.imgOK?`<label class="btn sm" style="cursor:pointer">${ico('spark','s')}Foto von Zettel oder Brief<input type="file" id="cap-ph" accept="image/*" class="sr"></label>`:''}</div>
     <p id="ph-st" class="f-hint" aria-live="polite" hidden></p>
     ${G.sample?`<label class="row" style="margin-top:14px;cursor:pointer"><input type="checkbox" id="cap-ai" checked style="width:20px;height:20px;flex:none"><span><b>Claude sortiert und zerlegt</b><br><small style="color:var(--mute)">Aus deinem Text werden Aufgaben mit Dauer, Wichtigkeit, Tag und Mini-Schritten.</small></span></label>`:''}
@@ -1488,7 +1488,7 @@ function whenLabel(w){if(!w.found)return '';const um=w.slot?' um '+w.slot:'';if(
   const dl=k===d0?'heute':k===dayKey(t)?'morgen':w.day.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'numeric',...(w.day-nowD()>180*864e5&&w.day.getFullYear()!==nowD().getFullYear()?{year:'numeric'}:{})});return dl+um}
 document.addEventListener('input',e=>{if(e.target.id==='erste-t'){G.erste=e.target.value;return}if(e.target.id!=='cap-t')return;const el=$('#cap-when');if(!el)return;
   const ls=e.target.value.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,12).map(l=>[l,parseWhen(l)]).filter(x=>x[1].found);
-  el.textContent=ls.length?'Erkannt: '+ls.slice(0,3).map(([l,w])=>`${w.title} → ${whenLabel(w)}`).join(' · ')+(ls.length>3?' …':''):'Tag und Uhrzeit kannst du mitschreiben: „Mama anrufen morgen 18 Uhr“.'});
+  el.textContent=ls.length?'Erkannt: '+ls.slice(0,3).map(([l,w])=>`${w.title} → ${whenLabel(w)}`).join(' · ')+(ls.length>3?' …':''):'Tipp: Tag und Uhrzeit einfach dazuschreiben, „Mama anrufen morgen 18 Uhr“.'});
 function capSave(){
   const hasWhen=($('#cap-t').value||'').split('\n').some(l=>l.trim()&&parseWhen(l).found);
   if(!hasWhen&&$('#cap-ai')?.checked&&G.sample&&($('#cap-t').value||'').trim()){smartCapture();return}

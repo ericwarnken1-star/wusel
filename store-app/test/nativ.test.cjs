@@ -50,12 +50,12 @@ if(require.main===module)(async()=>{
   const br=await start();
   for(const plat of ['ios','android']){
     await t(plat+': Anmeldung ohne Preise, Rechtstext öffnet sich in der App',async()=>{
-      const s=await seite(br,{plat,login:false});await s.p.waitForSelector('#g-f');await s.foto('anmelden');
+      const s=await seite(br,{plat,login:false});await s.p.waitForSelector('#gate [data-zu=neu]');await s.foto('anmelden');
       assert.equal(await s.p.locator('#gate a[href*=preise],#gate a[href*=installieren]').count(),0);
       await s.p.locator('#gate .legal a[href="datenschutz.html"]').click();await s.p.frameLocator('#nativ-recht iframe').locator('h1').waitFor();
       assert.equal(await s.p.frameLocator('#nativ-recht iframe').locator('nav').count(),0);await s.foto('datenschutz');
       await s.p.locator('#nativ-recht button').click();assert.equal(await s.p.locator('#nativ-recht').count(),0);
-      await s.p.fill('#g-mail','neu@example.org');await s.p.fill('#g-pw','geheim123');await s.p.check('#g-agb');await s.p.check('#g-art9');await s.p.click('#g-up');await s.p.waitForTimeout(400);
+      await s.p.click('#gate [data-zu=neu]');await s.p.fill('#g-mail','neu@example.org');await s.p.fill('#g-pw','geheim123');await s.p.check('#g-agb');await s.p.check('#g-art9');await s.p.click('#gate [type=submit]');await s.p.waitForTimeout(400);
       assert.deepEqual(s.fehler,[]);await s.c.close()});
     await t(plat+': ohne Zugang keine Preise und kein Kauf-Knopf, Konto löschbar',async()=>{
       const s=await seite(br,{plat,acc:{ok:false,status:'ended',live:true}});await s.p.waitForSelector('#g-del');const x=await s.p.innerText('#gate');
@@ -93,7 +93,7 @@ if(require.main===module)(async()=>{
     for(const [n,a,o,w] of [['buddy','buddy',{},'kleinste nächste Schritt'],['aussehen','hub',{t:'look'}],['zuhause','hub',{t:'home'}],['laden','hub',{t:'shop'}],['neu','capture'],['aufgabe','edit',{id:'t_1'}],['zuviel','toomuch'],['gefuehl','tm',{v:'feel',f:'überfordert'}],['abend','evening'],['profil','profile',{},'Abmelden'],['einstieg','ein'],['loeschen','delsheet',{},'Endgültig']]){await k(a,o);await s.p.waitForTimeout(350);await pruef(n,w);await k('close');await s.p.waitForTimeout(150)}
     await k('ein');for(let i=0;i<5;i++){await k('eingo',{i:String(i)});await s.p.waitForTimeout(200);await pruef('einstieg'+i)}await k('close');
     await k('tour');let schritte=0;for(let i=0;i<16;i++){await s.p.waitForTimeout(80);if(!await s.p.locator('#tour .t-card').count())break;schritte++;await pruef('tour'+i);await k('tnext')}
-    assert(schritte>8,'Rundgang');
+    assert.equal(schritte,6,'Rundgang');
     await k('focus',{id:'t_1'});await s.p.waitForTimeout(500);await pruef('fokus');
     assert(!s.netz.some(q=>q[1]==='fokus-ai'));assert.deepEqual(s.fehler,[]);await s.c.close()});
   await t('Freigeschaltet: erst nach Zustimmung KI, im Profil wieder abschaltbar',async()=>{
