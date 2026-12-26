@@ -6,6 +6,8 @@ const CFG=window.FOKUS_CFG||{};
 const NAT=window.FLUSELO_NATIV||null;
 // Links in E-Mails führen immer auf die Webseite, die App selbst hat keine Adresse
 const seite=()=>NAT?NAT.web:location.href.split('#')[0];
+// Aus Links in E-Mails: vor createClient lesen, denn Supabase räumt die Adresse danach auf
+const LINK={neuesPw:/[#&]type=recovery(&|$)/.test(location.hash),kaputt:/[#&]error_code=/.test(location.hash)};
 const sb=window.supabase&&CFG.url?window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true}}):null;
 let uid=null;
 
@@ -101,60 +103,157 @@ function makeDictation(){
   };
 }
 /* ---- Vorlesen (speechSynthesis) ---- */
+/* Stimmenwahl für Browser und Handy-App (nativ.js). Safari auf dem iPhone gibt Webseiten nur wenige eingebaute Stimmen,
+   oft nur eine brauchbare. Deshalb hat jedes Profil zusätzlich eigene Tonhöhe und eigenes Tempo. */
+const TON={'':[1,1],buttery:[.86,.9],airy:[1.3,1.02],glassy:[1.1,1.16],rounded:[.68,.96]};
+const ROBOTER=/\b(eddy|flo|grandma|grandpa|oma|opa|reed|rocko|sandy|shelley)\b|eloquence|espeak/i;
+const guete=v=>{const n=v.name+' '+(v.voiceURI||'');return ROBOTER.test(n)?0:/natural|neural|premium/i.test(n)?4:/enhanced|erweitert|google/i.test(n)?3:/siri|compact/i.test(n)?1:2};
+window.fluseloStimme=(stimmen,profil)=>{
+  const [pitch,rate]=TON[profil]||TON[''],da=new Set();
+  const de=[...stimmen].filter(v=>/^de/i.test(v.lang)&&!da.has(v.name)&&da.add(v.name)).sort((a,b)=>guete(b)-guete(a));
+  // Roboterstimmen nur, wenn es gar nichts anderes gibt
+  const gut=de.filter(v=>guete(v)>0),wahl=gut.length?gut:de;
+  return {voice:wahl.length?wahl[Math.max(0,Object.keys(TON).indexOf(profil))%wahl.length]:null,pitch,rate};
+};
 function makeTts(){
   const S=window.speechSynthesis;if(!S)return null;const L=new Set();const emit=v=>L.forEach(f=>{try{f(v)}catch{}});
-  const pick=v=>{const vs=S.getVoices().filter(x=>/^de/i.test(x.lang));if(!vs.length)return null;const i={buttery:0,airy:1,glassy:2,rounded:3}[v];return vs[(i??0)%vs.length]};
+  // Die Liste kommt oft erst nach dem ersten Abruf, deshalb gleich beim Start anstoßen
+  S.getVoices();let jetzt=null;
   return {
-    speak(text,o={}){return new Promise((res,rej)=>{S.cancel();const u=new SpeechSynthesisUtterance(String(text).slice(0,2000));u.lang='de-DE';const vo=pick(o.voice);if(vo)u.voice=vo;if(o.rate)u.rate=o.rate;
-      u.onstart=()=>emit({state:'speaking'});u.onend=()=>{emit({state:'idle',reason:'completed'});res()};u.onerror=e=>{emit({state:'idle',reason:'error'});e.error==='interrupted'||e.error==='canceled'?res():rej({code:'error'})};S.speak(u)})},
+    // Ohne Warten bis S.speak: iOS spricht nur direkt nach einem Tipp
+    speak(text,o={}){return new Promise((res,rej)=>{if(S.speaking||S.pending)S.cancel();
+      const u=jetzt=new SpeechSynthesisUtterance(String(text).slice(0,2000)),w=window.fluseloStimme(S.getVoices(),o.voice||'');
+      u.lang='de-DE';if(w.voice){u.voice=w.voice;u.lang=w.voice.lang.replace('_','-')}u.pitch=w.pitch;u.rate=w.rate*(o.rate||1);
+      const melde=v=>{if(jetzt===u)emit(v)};
+      u.onstart=()=>melde({state:'speaking'});u.onend=()=>{melde({state:'idle',reason:'completed'});res()};u.onerror=e=>{melde({state:'idle',reason:'error'});e.error==='interrupted'||e.error==='canceled'?res():rej({code:'error'})};S.speak(u)})},
     stop(){S.cancel();emit({state:'idle',reason:'viewer_stopped'})},onState:f=>{L.add(f);return ()=>L.delete(f)}
   };
 }
 
+/* ---- Natürliche Stimmen (Edge Function fokus-stimme), nur für Konten mit KI und nach eigener Zustimmung.
+   Klappt etwas nicht, liest die Gerätestimme vor. ---- */
+const STILLE='data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==',STIMME_M='fluselo.stimme';
+const NATUR=['lucy','hannah','pauli','jonas','lennart'];
+const stimmeMerk=v=>{try{if(v===undefined)return localStorage.getItem(STIMME_M)==='an';v?localStorage.setItem(STIMME_M,'an'):localStorage.removeItem(STIMME_M)}catch{}return !!v};
+function mitNatur(basis){
+  const A=new Audio(),L=new Set(),emit=v=>L.forEach(f=>{try{f(v)}catch{}}),da=new Map();let nr=0,ab=null,fertig=null;
+  const still=()=>{nr++;if(ab)ab.abort();ab=null;A.onended=A.onerror=null;A.pause();if(fertig)fertig();fertig=null};
+  async function holen(text,voice,signal){
+    const k=voice+'|'+text;if(da.has(k))return da.get(k);
+    const {data:{session}}=await sb.auth.getSession();
+    const r=await fetch(CFG.url+'/functions/v1/fokus-stimme',{method:'POST',signal,headers:{'Content-Type':'application/json',apikey:CFG.key,Authorization:'Bearer '+(session?session.access_token:CFG.key)},body:JSON.stringify({text,voice})});
+    if(!r.ok)throw {code:(await r.json().catch(()=>({}))).code||'error'};
+    const url=URL.createObjectURL(await r.blob());da.set(k,url);
+    if(da.size>8){const [a,u]=da.entries().next().value;da.delete(a);URL.revokeObjectURL(u)}
+    return url;
+  }
+  // iOS spielt Ton nur nach einem Tipp: im Tipp kurz Stille abspielen, danach darf dasselbe Element später sprechen
+  const bereit=()=>{if(!A.paused)return;A.src=STILLE;A.play().catch(()=>{})};
+  return {bereit,tts:{
+    async speak(text,o={}){
+      still();if(basis)basis.stop();
+      if(!NATUR.includes(o.voice)||!stimmeMerk()){if(basis)return basis.speak(text,o);throw {code:'error'}}
+      const ich=nr;bereit();ab=new AbortController();emit({state:'speaking'});
+      try{const url=await holen(String(text).trim().slice(0,1500),o.voice,ab.signal);if(ich!==nr)return;
+        await new Promise((res,rej)=>{fertig=res;A.onended=res;A.onerror=()=>rej({code:'ton'});A.src=url;A.play().catch(rej)});
+        if(ich===nr){fertig=null;emit({state:'idle',reason:'completed'})}}
+      catch(e){if(ich!==nr)return;fertig=null;emit({state:'idle',reason:'error'});if(e&&e.code==='zustimmung')stimmeMerk(false);
+        if(basis)basis.speak(text,{...o,voice:''}).catch(()=>{});return {ersatz:e&&e.code||'error'}}
+    },
+    stop(){still();if(basis)basis.stop();emit({state:'idle',reason:'viewer_stopped'})},
+    onState:f=>{L.add(f);const w=basis&&basis.onState(f);return ()=>{L.delete(f);if(w)w()}}
+  }};
+}
+
 /* ---- Anmeldung, Zugang, Bezahlung ---- */
-const LEGAL_V='2026-12b';
-const css=`#gate{position:fixed;inset:0;z-index:999;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;display:flex;flex-direction:column;padding:calc(24px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(32px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));-webkit-text-size-adjust:100%;background:#f7f6fb;color:#16161f;font-family:system-ui,sans-serif}
-#gate .box{width:min(400px,100%);margin:auto;display:grid;gap:12px;flex:none}#gate *{box-sizing:border-box}#gate label{display:grid;gap:6px}#gate label.ck{display:flex}
-#gate input,#gate button{-webkit-appearance:none;appearance:none;margin:0}#gate input[type=checkbox]{-webkit-appearance:checkbox;appearance:auto}#gate h1{margin:0;font-size:32px}#gate h2{margin:6px 0 0;font-size:20px}#gate p{margin:0;color:#5c5c70;line-height:1.45}
-#gate input[type=email],#gate input[type=password]{width:100%;font:16px system-ui;padding:12px 14px;border:2px solid #cfcfdc;border-radius:12px;background:#fff;color:inherit}
-#gate button,#gate .buy{font:600 16px system-ui;padding:13px;border-radius:12px;border:0;background:#e84a4a;color:#fff;cursor:pointer;text-align:center;text-decoration:none;display:block}
-#gate button.alt{background:none;color:inherit;border:2px solid #cfcfdc}#gate label.ck{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.4;color:#3c3c50}
-#gate label.ck input{width:20px;height:20px;flex:none;margin-top:1px}#gate a{color:inherit}#gate .msg{min-height:20px;font-size:14px}
-#gate .plan{border:2px solid #e2e2ec;border-radius:14px;padding:14px;display:grid;gap:6px;background:#fff}#gate .plan b{font-size:17px}#gate .price{font:700 20px system-ui}
-#gate .legal{font-size:13px;display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
-@media(prefers-color-scheme:dark){#gate{background:#14141c;color:#f4f4f6}#gate p{color:#a9a9bd}#gate input[type=email],#gate input[type=password],#gate .plan{background:#1e1e2a;border-color:#3a3a4c}#gate label.ck{color:#c9c9d8}#gate button.alt{border-color:#3a3a4c}}`;
-const legal='<div class="legal">'+(NAT?'':'<a href="installieren.html" target="_blank">Aufs Handy holen</a><a href="preise.html" target="_blank">Preise</a>')+'<a href="impressum.html" target="_blank">Impressum</a><a href="datenschutz.html" target="_blank">Datenschutz</a><a href="agb.html" target="_blank">AGB</a></div>';
+const LEGAL_V='2026-12c';
+const css=`#gate{position:fixed;inset:0;z-index:999;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;display:flex;flex-direction:column;padding:calc(24px + env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px));-webkit-text-size-adjust:100%;background:var(--bg,#eef0f5);color:var(--ink,#12141f);font-family:var(--f-body,system-ui,sans-serif);font-size:16px}
+#gate .box{width:min(400px,100%);margin:auto;display:grid;gap:14px;flex:none}#gate *{box-sizing:border-box}#gate form{display:grid;gap:14px}#gate label{display:grid;gap:6px;font-weight:600}
+#gate input,#gate button{-webkit-appearance:none;appearance:none;margin:0}#gate input[type=checkbox]{-webkit-appearance:checkbox;appearance:auto;accent-color:var(--red,#f0432b)}#gate h1{margin:0;font-family:var(--f-display,system-ui);font-size:32px;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}#gate h2{margin:6px 0 0;font-size:20px}#gate p{margin:0;color:var(--mute,#5b6074);line-height:1.45}#gate p b{color:var(--ink,#12141f);overflow-wrap:anywhere}
+#gate .marke{display:flex;align-items:center;gap:10px;font-family:var(--f-display,system-ui);font-weight:800;font-size:20px;letter-spacing:-.03em;margin-bottom:6px}#gate .marke i{width:24px;height:24px;border-radius:50%;background:conic-gradient(var(--red,#f0432b) 0 62%,var(--surface,#fff) 0);box-shadow:inset 0 0 0 2px var(--line,#dfe1ea)}
+#gate input[type=email],#gate input[type=password],#gate input[type=text]{width:100%;font:16px var(--f-body,system-ui);min-height:50px;padding:12px 14px;border:2px solid var(--line,#cfcfdc);border-radius:12px;background:var(--surface,#fff);color:inherit}
+#gate input:focus{border-color:var(--blue,#3552ff);outline:none}#gate :is(button,a,input[type=checkbox]):focus-visible{outline:3px solid var(--blue,#3552ff);outline-offset:2px}
+#gate button,#gate .buy{font:700 16px var(--f-body,system-ui);min-height:50px;padding:12px 16px;border-radius:14px;border:0;background:var(--red,#f0432b);color:var(--on,#fff);cursor:pointer;text-align:center;text-decoration:none;display:block}#gate button[disabled]{opacity:.6;cursor:default}
+#gate button.alt{background:var(--surface,#fff);color:inherit;border:2px solid var(--line,#cfcfdc)}#gate button.link{background:none;color:inherit;min-height:44px;padding:8px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+#gate .pw{position:relative;display:block}#gate .pw input{padding-right:96px}#gate .pw button{position:absolute;right:4px;top:3px;min-height:44px;padding:0 12px;background:none;color:var(--mute,#5b6074);font-size:14px;font-weight:600}
+#gate label small{font-weight:400;color:var(--mute,#5b6074)}#gate label.ck{display:flex;gap:12px;align-items:flex-start;font-size:14px;font-weight:400;line-height:1.45;color:var(--ink,#12141f)}
+#gate label.ck input{width:22px;height:22px;flex:none;margin-top:0}#gate a{color:inherit}#gate .msg{padding:0;margin:0;max-width:none;background:none;font-size:15px;font-weight:600;line-height:1.4}#gate .msg:empty{display:none}#gate .hin{background:var(--surface,#fff);border-radius:14px;padding:12px 14px;font-size:15px}
+#gate .plan{border:2px solid var(--line,#e2e2ec);border-radius:14px;padding:14px;display:grid;gap:6px;background:var(--surface,#fff)}#gate .plan b{font-size:17px}#gate .price{font:700 20px var(--f-body,system-ui)}
+#gate .legal{font-size:13px;color:var(--mute,#5b6074);display:flex;gap:6px 16px;flex-wrap:wrap;justify-content:center;margin-top:10px}#gate .legal a{padding:6px 0}`;
+const recht='<a href="impressum.html" target="_blank">Impressum</a><a href="datenschutz.html" target="_blank">Datenschutz</a><a href="agb.html" target="_blank">AGB</a>';
+const legalKurz='<div class="legal">'+recht+'</div>';
+const legal='<div class="legal">'+(NAT?'':'<a href="installieren.html" target="_blank">Aufs Handy holen</a><a href="preise.html" target="_blank">Preise</a>')+recht+'</div>';
 const domReady=()=>document.body?Promise.resolve():new Promise(r=>addEventListener('DOMContentLoaded',r,{once:true}));
 let G2=null;
 async function shell(html){await domReady();if(!document.getElementById('gate-css')){const st=document.createElement('style');st.id='gate-css';st.textContent=css;document.head.appendChild(st)}
   if(!G2||!G2.isConnected){G2=document.createElement('div');G2.id='gate';document.body.appendChild(G2)}document.documentElement.style.overflow='hidden';G2.innerHTML=`<div class="box">${html}</div>`;return G2}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* Anmeldung: immer nur eine Sache pro Seite. Wer auf diesem Gerät schon einmal angemeldet war, landet direkt bei „Anmelden“. */
+const KONTO_M='fluselo.konto';
+const kontoDa=()=>{try{return !!(localStorage.getItem(KONTO_M)||localStorage.getItem('fokus.v1.m'))}catch{return false}};
+const eingeladen=()=>{try{return !!localStorage.getItem('wusel.einladung')||/[#&]partner=/.test(location.hash)}catch{return false}};
+const authFehler=e=>{const c=e&&e.code||'',m=e&&e.message||'',st=e&&e.status;
+  if(c==='email_not_confirmed'||/not confirmed/i.test(m))return 'unbestaetigt';
+  if(c==='invalid_credentials'||/invalid login/i.test(m))return 'E-Mail und Passwort passen nicht zusammen. Schau noch mal drüber oder setz dein Passwort zurück.';
+  if(/rate_limit/.test(c)||st===429)return 'Das waren gerade viele Versuche. Warte ein paar Minuten und probier es dann noch mal.';
+  if(c==='weak_password')return 'Das Passwort ist zu leicht zu erraten. Nimm ein längeres.';
+  if(c==='email_address_invalid'||c==='validation_failed')return 'Die E-Mail-Adresse sieht nicht richtig aus.';
+  if(!st||/fetch|network/i.test(m))return 'Gerade keine Verbindung. Prüf dein Internet und versuch es noch mal.';
+  return 'Das hat gerade nicht geklappt. Versuch es gleich noch mal.'};
 function loginUi(){return new Promise(async resolve=>{
-  const g=await shell(`<h1>Fluselo</h1><p>Melde dich an. Deine Aufgaben, dein Buddy und der Partner-Modus sind dann auf allen Geräten da.</p><p><small>Fluselo und DigiFit nutzen dasselbe Konto. Hast du schon eins bei DigiFit, melde dich einfach damit an.</small></p>
-   <form id="g-f" style="display:grid;gap:12px"><label>E-Mail<input id="g-mail" type="email" autocomplete="email" required></label>
-   <label>Passwort<input id="g-pw" type="password" autocomplete="current-password" minlength="8" required></label>
-   <button type="submit">Anmelden</button></form>
-   <h2>Neu hier?</h2>
-   <label class="ck"><input type="checkbox" id="g-agb"><span>Ich akzeptiere die <a href="agb.html" target="_blank">AGB</a> und habe die <a href="datenschutz.html" target="_blank">Datenschutzerklärung</a> gelesen. Ich bin mindestens 16 Jahre alt.</span></label>
-   <label class="ck"><input type="checkbox" id="g-art9"><span>Ich willige ein, dass Fluselo meine Angaben zum Alltag mit ADHS (Aufgaben, Stimmung, Notizen) speichert (Art. 9 Abs. 2 lit. a DSGVO). Widerruf jederzeit durch Löschen des Kontos.</span></label>
-   <button type="button" class="alt" id="g-up">Konto anlegen</button>
-   <button type="button" class="alt" id="g-reset" style="border:0;padding:6px;font-weight:500">Passwort vergessen?</button>
-   <div class="msg" role="status" id="g-msg"></div>${legal}`);
-  const msg=t=>g.querySelector('#g-msg').textContent=t,val=()=>[g.querySelector('#g-mail').value.trim(),g.querySelector('#g-pw').value];
-  g.querySelector('#g-f').addEventListener('submit',async e=>{e.preventDefault();const [email,password]=val();msg('Einen Moment …');
-    const {error}=await sb.auth.signInWithPassword({email,password});if(error)msg(/confirm/i.test(error.message)?'Bitte bestätige zuerst deine E-Mail-Adresse über den Link in der Mail.':'Anmelden hat nicht geklappt. Prüf E-Mail und Passwort.')});
-  g.querySelector('#g-up').addEventListener('click',async()=>{const [email,password]=val();
-    if(!email||password.length<8){msg('E-Mail und ein Passwort mit mindestens 8 Zeichen eingeben.');return}
-    if(!g.querySelector('#g-agb').checked||!g.querySelector('#g-art9').checked){msg('Bitte beide Häkchen setzen, sonst kann Fluselo nicht arbeiten.');return}
-    msg('Einen Moment …');try{localStorage.setItem('fokus.consent',LEGAL_V)}catch{}
-    const {data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:seite(),data:{consent:LEGAL_V}}});
-    if(error)msg('Das Konto konnte nicht angelegt werden: '+error.message);else if(!data.session)msg('Fast geschafft: Bestätige den Link in deiner E-Mail und melde dich dann hier an.')});
-  g.querySelector('#g-reset').addEventListener('click',async()=>{const [email]=val();if(!email){msg('Trag oben deine E-Mail ein.');return}
-    await sb.auth.resetPasswordForEmail(email,{redirectTo:seite()});msg('Wenn es ein Konto gibt, kommt gleich eine Mail zum Zurücksetzen.')});
+  let mail='',pw='',g;
+  const marke='<div class="marke"><i></i>Fluselo</div>',$=q=>g.querySelector(q);
+  const msg=t=>{const m=$('#g-msg');if(m)m.textContent=t};
+  const merk=()=>{if($('#g-mail'))mail=$('#g-mail').value.trim();if($('#g-pw'))pw=$('#g-pw').value};
+  const feldMail='<label>E-Mail<input id="g-mail" type="email" autocomplete="email" inputmode="email" required></label>';
+  const feldPw=neu=>`<label for="g-pw">Passwort${neu?' <small>Mindestens 8 Zeichen</small>':''}<span class="pw"><input id="g-pw" type="password" autocomplete="${neu?'new':'current'}-password"${neu?' minlength="8"':''} required><button type="button" id="g-auge" aria-label="Passwort zeigen">Zeigen</button></span></label>`;
+  const meldung='<div class="msg" role="status" id="g-msg"></div>';
+  const S={
+    start:()=>`${marke}<h1>Eine Sache nach der anderen.</h1><p>Fluselo hilft Erwachsenen mit ADHS beim Anfangen und Dranbleiben im Alltag.</p>
+      ${eingeladen()?'<p class="hin"><b>Du bist eingeladen.</b> Leg ein Konto an oder melde dich an, dann könnt ihr euch verbinden.</p>':''}
+      <button type="button" data-zu="neu">Konto anlegen</button><button type="button" class="alt" data-zu="an">Ich habe schon ein Konto</button>${legal}`,
+    an:()=>`${marke}<h1>Anmelden</h1><form>${feldMail}${feldPw()}${meldung}<button type="submit">Anmelden</button></form>
+      <button type="button" class="link" data-zu="weg">Passwort vergessen?</button><button type="button" class="alt" data-zu="neu">Neu hier? Konto anlegen</button><p><small>Dein Konto von DigiFit gilt auch hier.</small></p>${legalKurz}`,
+    neu:()=>`${marke}<h1>Konto anlegen</h1><form>${feldMail}${feldPw(true)}
+      <label class="ck"><input type="checkbox" id="g-agb"><span>Ich akzeptiere die <a href="agb.html" target="_blank">AGB</a> und habe die <a href="datenschutz.html" target="_blank">Datenschutzerklärung</a> gelesen. Ich bin mindestens 16 Jahre alt.</span></label>
+      <label class="ck"><input type="checkbox" id="g-art9"><span>Ich willige ein, dass Fluselo meine Angaben zum Alltag mit ADHS (Aufgaben, Stimmung, Notizen) speichert (Art. 9 Abs. 2 lit. a DSGVO). Widerruf jederzeit durch Löschen des Kontos.</span></label>
+      ${meldung}<button type="submit">Konto anlegen</button></form><button type="button" class="link" data-zu="an">Ich habe schon ein Konto, auch von DigiFit</button>${legalKurz}`,
+    post:()=>`${marke}<h1>Schau in dein Postfach</h1><p>Wir haben eine Mail an <b>${esc(mail)}</b> geschickt. Tippe dort auf den Link${NAT?' und komm dann hierher zurück':''}.</p>
+      ${meldung}<button type="button" id="g-fertig">Link angetippt, weiter</button><button type="button" class="link" id="g-noch">Mail noch mal schicken</button>
+      <p><small>Nichts da? Schau auch im Spam-Ordner. Hattest du schon ein Konto, kommt keine Mail. Dann <a href="#" data-zu="an">melde dich an</a>.</small></p>`,
+    weg:()=>`${marke}<h1>Passwort vergessen?</h1><p>Kein Problem. Du bekommst einen Link per Mail.</p><form>${feldMail}${meldung}<button type="submit">Link schicken</button></form><button type="button" class="link" data-zu="an">Zurück zum Anmelden</button>`
+  };
+  const an=async()=>{const {error}=await sb.auth.signInWithPassword({email:mail,password:pw});return error?authFehler(error):''};
+  const tun={
+    async an(){const f=await an();if(f==='unbestaetigt')await zeig('post','Fast geschafft: Der Link in der Mail fehlt noch.');else if(f)msg(f)},
+    async neu(){
+      if(pw.length<8){msg('Das Passwort braucht mindestens 8 Zeichen.');$('#g-pw').focus();return}
+      if(!$('#g-agb').checked||!$('#g-art9').checked){msg('Bitte setz beide Häkchen, sonst darf Fluselo nichts für dich speichern.');$($('#g-agb').checked?'#g-art9':'#g-agb').focus();return}
+      try{localStorage.setItem('fokus.consent',LEGAL_V)}catch{}
+      const {data,error}=await sb.auth.signUp({email:mail,password:pw,options:{emailRedirectTo:seite(),data:{consent:LEGAL_V}}});
+      if(error)msg(authFehler(error));else if(!data.session)await zeig('post')},
+    async weg(){const {error}=await sb.auth.resetPasswordForEmail(mail,{redirectTo:seite()});msg(error?authFehler(error):'Wenn es ein Konto gibt, kommt gleich eine Mail. Schau auch im Spam-Ordner.')}
+  };
+  // Knopf sperren, solange etwas läuft, damit ein zweiter Tipp nichts doppelt auslöst
+  const los=async(b,fn)=>{if(b.disabled)return;b.disabled=true;msg('Einen Moment …');try{await fn()}catch(e){msg(authFehler(e))}finally{b.disabled=false}};
+  async function zeig(k,t){
+    g=await shell(S[k]());g.scrollTop=0;
+    if($('#g-mail'))$('#g-mail').value=mail;if($('#g-pw'))$('#g-pw').value=pw;if(t)msg(t);
+    g.querySelectorAll('[data-zu]').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();merk();zeig(b.dataset.zu)}));
+    const f=$('form');if(f)f.addEventListener('submit',e=>{e.preventDefault();merk();los(f.querySelector('[type=submit]'),tun[k])});
+    const a=$('#g-auge');if(a)a.addEventListener('click',()=>{const i=$('#g-pw'),zu=i.type==='password';i.type=zu?'text':'password';a.textContent=zu?'Verbergen':'Zeigen';a.setAttribute('aria-label',zu?'Passwort verbergen':'Passwort zeigen')});
+    if(k==='post'){
+      $('#g-fertig').addEventListener('click',e=>los(e.currentTarget,async()=>{if(!pw){await zeig('an');return}const x=await an();if(x)msg(x==='unbestaetigt'?'Der Link wurde noch nicht angetippt. Lass dir Zeit.':x)}));
+      $('#g-noch').addEventListener('click',e=>los(e.currentTarget,async()=>{const {error}=await sb.auth.resend({type:'signup',email:mail,options:{emailRedirectTo:seite()}});msg(error?authFehler(error):'Ist noch mal unterwegs.')}));
+    }
+    const h=$('h1');h.tabIndex=-1;h.style.outline='none';h.focus({preventScroll:true});
+  }
+  await domReady();
+  await zeig(LINK.kaputt||kontoDa()?'an':'start',LINK.kaputt?'Der Link ist abgelaufen oder wurde schon benutzt. Probier einfach, dich anzumelden.':'');
   const {data:sub}=sb.auth.onAuthStateChange((ev,s)=>{if(ev==='PASSWORD_RECOVERY'){newPwUi()}else if(s&&s.user){sub.subscription.unsubscribe();uid=s.user.id;resolve(true)}});
 })}
-async function newPwUi(){const g=await shell(`<h1>Neues Passwort</h1><label>Neues Passwort<input id="g-npw" type="password" minlength="8" autocomplete="new-password"></label><button id="g-save">Speichern</button><div class="msg" id="g-msg" role="status"></div>`);
-  g.querySelector('#g-save').addEventListener('click',async()=>{const pw=g.querySelector('#g-npw').value;if(pw.length<8)return;const {error}=await sb.auth.updateUser({password:pw});g.querySelector('#g-msg').textContent=error?'Hat nicht geklappt.':'Gespeichert. Einen Moment …';if(!error)setTimeout(()=>location.reload(),800)})}
+async function newPwUi(){const g=await shell(`<h1>Neues Passwort</h1><label>Mindestens 8 Zeichen<input id="g-npw" type="password" minlength="8" autocomplete="new-password"></label><button id="g-save">Speichern</button><div class="msg" id="g-msg" role="status"></div>`);
+  g.querySelector('#g-save').addEventListener('click',async()=>{const pw=g.querySelector('#g-npw').value;if(pw.length<8){g.querySelector('#g-msg').textContent='Das Passwort braucht mindestens 8 Zeichen.';return}const {error}=await sb.auth.updateUser({password:pw});g.querySelector('#g-msg').textContent=error?(error.code==='same_password'?'Das ist dein altes Passwort. Nimm ein anderes.':authFehler(error)):'Gespeichert. Einen Moment …';if(!error)setTimeout(()=>location.reload(),800)})}
 const money=c=>(c/100).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
 const BILL={monat:'pro Monat',jahr:'pro Jahr',einmalig:'einmalig',kostenlos:''};
 async function paywallUi(acc){
@@ -162,10 +261,10 @@ async function paywallUi(acc){
   const {data:set}=await sb.from('fokus_settings').select('*').eq('key','contact').maybeSingle();
   const contact=set&&set.value?String(set.value):'';
   const {data:{user}}=await sb.auth.getUser();
-  if(acc&&acc.status==='pending'){const g=await shell(`<h1>Fast geschafft</h1><p>Dein Konto ist angelegt und wartet auf Freischaltung. Du bekommst Bescheid, sobald es losgehen kann. Schau dann einfach wieder rein.</p>${contact?'<p><small>Fragen? '+esc(contact)+'</small></p>':''}<button class="alt" id="g-re">Neu prüfen</button><button class="alt" id="g-out">Abmelden</button><button class="alt" id="g-del" style="border:0;padding:6px;font-weight:500">Konto löschen</button>${legal}`);
+  if(acc&&acc.status==='pending'){const g=await shell(`<h1>Fast geschafft</h1><p>Dein Konto ist angelegt und wartet auf Freischaltung. Du bekommst Bescheid, sobald es losgehen kann. Schau dann einfach wieder rein.</p>${contact?'<p><small>Fragen? '+esc(contact)+'</small></p>':''}<button class="alt" id="g-re">Neu prüfen</button><button class="alt" id="g-out">Abmelden</button><button class="link" id="g-del">Konto löschen</button>${legal}`);
     g.querySelector('#g-re').addEventListener('click',()=>location.reload());g.querySelector('#g-out').addEventListener('click',()=>window.fokusAccount.signOut());g.querySelector('#g-del').addEventListener('click',delUi);return}
   // Solange nichts verkauft wird, und in der Handy-App immer (Store-Regeln): keine Preise und keine Kauf-Links.
-  if(NAT||!(acc&&acc.live)){const g=await shell(`<h1>Dein Zugang</h1><p>Für dieses Konto ist Fluselo gerade nicht freigeschaltet. Deine Daten bleiben gespeichert.</p>${contact?'<p><small>Fragen? '+esc(contact)+'</small></p>':''}<button class="alt" id="g-re">Neu prüfen</button><button class="alt" id="g-out">Abmelden</button><button class="alt" id="g-del">Konto löschen</button>${legal}`);
+  if(NAT||!(acc&&acc.live)){const g=await shell(`<h1>Dein Zugang</h1><p>Für dieses Konto ist Fluselo gerade nicht freigeschaltet. Deine Daten bleiben gespeichert.</p>${contact?'<p><small>Fragen? '+esc(contact)+'</small></p>':''}<button class="alt" id="g-re">Neu prüfen</button><button class="alt" id="g-out">Abmelden</button><button class="link" id="g-del">Konto löschen</button>${legal}`);
     g.querySelector('#g-re').addEventListener('click',()=>location.reload());g.querySelector('#g-out').addEventListener('click',()=>window.fokusAccount.signOut());g.querySelector('#g-del').addEventListener('click',delUi);return}
   const g=await shell(`<h1>Dein Zugang</h1><p>${acc&&acc.status==='trial'?'Deine Probezeit ist vorbei.':acc&&acc.status==='paused'?'Dein Zugang ist pausiert.':'Du hast gerade keinen aktiven Zugang.'} Wähl ein Paket, um weiterzumachen. Deine Daten bleiben gespeichert.</p>
    ${(plans||[]).filter(p=>p.price_cents>0).map(p=>`<div class="plan"><b>${esc(p.name)}</b><span class="price">${money(p.price_cents)} <small style="font-size:14px;font-weight:500">${BILL[p.billing]||''}</small></span><p>${esc(p.description)}</p>
@@ -176,7 +275,7 @@ async function paywallUi(acc){
   g.querySelector('#g-out').addEventListener('click',()=>window.fokusAccount.signOut());
 }
 /* Konto löschen, auch für alle, die (noch) keinen Zugang haben */
-async function delUi(){const g=await shell(`<h1>Konto löschen</h1><p>Dein Konto wird sofort und endgültig gelöscht, mit allen Inhalten. Es gilt auch für DigiFit: Hast du dort Daten, sind sie danach ebenfalls weg.</p><label>Zum Bestätigen LÖSCHEN eintippen<input id="g-dw" type="text" autocomplete="off" style="font:16px system-ui;padding:12px 14px;border:2px solid #cfcfdc;border-radius:12px;background:none;color:inherit"></label><button id="g-dgo">Endgültig löschen</button><button class="alt" id="g-dno">Zurück</button><div class="msg" id="g-msg" role="status"></div>`);
+async function delUi(){const g=await shell(`<h1>Konto löschen</h1><p>Dein Konto wird sofort und endgültig gelöscht, mit allen Inhalten. Es gilt auch für DigiFit: Hast du dort Daten, sind sie danach ebenfalls weg.</p><label>Zum Bestätigen LÖSCHEN eintippen<input id="g-dw" type="text" autocomplete="off"></label><button id="g-dgo">Endgültig löschen</button><button class="alt" id="g-dno">Zurück</button><div class="msg" id="g-msg" role="status"></div>`);
   const m=t=>g.querySelector('#g-msg').textContent=t;g.querySelector('#g-dno').addEventListener('click',()=>location.reload());
   g.querySelector('#g-dgo').addEventListener('click',async()=>{if(g.querySelector('#g-dw').value.trim().toUpperCase()!=='LÖSCHEN'){m('Bitte LÖSCHEN eintippen.');return}m('Wird gelöscht …');try{await window.fokusAccount.deleteAll()}catch{m('Das Löschen hat nicht geklappt. Bitte versuch es noch mal.')}})}
 let ACC=null;
@@ -184,7 +283,7 @@ let ACC=null;
 const KI_M='fluselo.ki';let kiAn=false;
 const kiMerk=v=>{try{if(v===undefined)return localStorage.getItem(KI_M);localStorage.setItem(KI_M,v)}catch{}return v};
 async function kiSetzen(an){
-  const {error}=an?await sb.from('fokus_consents').upsert({uid,kind:'ki',version:LEGAL_V}):await sb.from('fokus_consents').delete().eq('uid',uid).eq('kind','ki');
+  const {error}=an?await sb.from('fokus_consents').upsert({uid,kind:'ki',version:LEGAL_V}):await sb.from('fokus_consents').delete().eq('uid',uid).in('kind',['ki','stimme']);if(!an)stimmeMerk(false);
   if(error)throw error;kiMerk(an?'an':'aus');kiAn=an}
 async function kiPruefen(acc){
   if(!acc.ki||acc.admin){kiAn=!!acc.ki;return}
@@ -205,6 +304,9 @@ async function gate(){
   if(!sb){await shell('<h1>Fluselo</h1><p>Die Verbindung zum Server ist nicht eingerichtet (config.js).</p>');return new Promise(()=>{})}
   const {data:{session}}=await sb.auth.getSession();
   if(session&&session.user)uid=session.user.id;else await loginUi();
+  try{localStorage.setItem(KONTO_M,'1')}catch{}
+  // Der Link aus „Passwort vergessen?“ meldet gleich an, das neue Passwort muss trotzdem noch gesetzt werden
+  if(LINK.neuesPw){await newPwUi();return new Promise(()=>{})}
   try{const v=localStorage.getItem('fokus.consent');if(v)await sb.from('fokus_consents').upsert([{uid,kind:'agb_datenschutz',version:v},{uid,kind:'art9',version:v}]);localStorage.removeItem('fokus.consent')}catch{}
   const acc=await checkAccess();
   if(!acc||!acc.ok){await paywallUi(acc);return new Promise(()=>{})}
@@ -219,7 +321,7 @@ window.fokusAccount={
   get kiWahl(){return ACC&&ACC.ki&&!ACC.admin?{an:kiAn}:null},
   async kiSetzen(an){await kiSetzen(an);location.reload()},
   get isAdmin(){return !!(ACC&&ACC.admin)},
-  async signOut(){if(NAT)await NAT.abmelden();if(sb)await sb.auth.signOut();try{await caches.delete('wusel-ics')}catch{}try{localStorage.removeItem('fokus.acc');localStorage.removeItem(KI_M)}catch{}location.reload()},
+  async signOut(){if(NAT)await NAT.abmelden();if(sb)await sb.auth.signOut();try{await caches.delete('wusel-ics')}catch{}try{localStorage.removeItem('fokus.acc');localStorage.removeItem(KI_M);localStorage.removeItem(STIMME_M)}catch{}location.reload()},
   async cancel(){const {data:{session}}=await sb.auth.getSession();const r=await fetch(CFG.url+'/functions/v1/fokus-cancel',{method:'POST',headers:{'Content-Type':'application/json',apikey:CFG.key,Authorization:'Bearer '+(session&&session.access_token)},body:'{}'});const o=await r.json().catch(()=>({}));if(!r.ok)throw o;return o},
   async email(){const {data:{user}}=await sb.auth.getUser();return user&&user.email||''},
   async deleteMe(){return this.weg('fokus_delete_me')},
@@ -280,8 +382,9 @@ window.fokusPush={
   async sync(list){
     if(!uid)return;const sig=JSON.stringify(list);if(sig===lastSync)return;
     const {data:cur,error}=await sb.from('fokus_reminders').select('key,at,title,body').eq('uid',uid).is('sent_at',null);if(error)return;
+    let eigen='';try{eigen='fokus_'+localStorage.getItem('fokus.geraet')}catch{} // Timer anderer Geräte in Ruhe lassen
     const want=new Map(list.filter(x=>x.at>Date.now()).map(x=>[x.key,x]));
-    const del=(cur||[]).filter(r=>r.key!=='test'&&!want.has(r.key)).map(r=>r.key);
+    const del=(cur||[]).filter(r=>r.key!=='test'&&!want.has(r.key)&&!(r.key.startsWith('fokus_')&&r.key!==eigen)).map(r=>r.key);
     const up=[...want.values()].filter(x=>{const c=(cur||[]).find(r=>r.key===x.key);return !c||new Date(c.at).getTime()!==x.at||c.title!==x.title||c.body!==x.body})
       .map(x=>({uid,key:x.key,at:new Date(x.at).toISOString(),title:x.title,body:x.body,sent_at:null}));
     if(del.length)await sb.from('fokus_reminders').delete().eq('uid',uid).in('key',del);
@@ -301,7 +404,14 @@ window.fokusCal={
 };
 const dict=NAT?NAT.dict:makeDictation(),tts=NAT?NAT.tts:makeTts();
 window.__fokusGate=gate().then(ok=>{
-  const caps={dictation:dict,tts,db,user,sample:kiAn?sample:null};
+  let vor=tts;
+  if(kiAn){
+    const N=mitNatur(tts);vor=N.tts;
+    window.fokusStimme={bereit:N.bereit,get erlaubt(){return stimmeMerk()},
+      async erlauben(an){const q=sb.from('fokus_consents');const {error}=an?await q.upsert({uid,kind:'stimme',version:LEGAL_V}):await q.delete().eq('uid',uid).eq('kind','stimme');if(error)throw error;stimmeMerk(an)}};
+    sb.from('fokus_consents').select('kind').eq('uid',uid).eq('kind','stimme').limit(1).then(({data,error})=>{if(!error)stimmeMerk(!!data.length)});
+  }
+  const caps={dictation:dict,tts:vor,db,user,sample:kiAn?sample:null};
   window.claude={use:async n=>caps[n]||null};
 });
 })();

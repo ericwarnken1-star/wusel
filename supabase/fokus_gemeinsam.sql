@@ -93,7 +93,7 @@ $$;
 revoke all on function public.fokus_partner_style(uuid) from public, anon;
 grant execute on function public.fokus_partner_style(uuid) to authenticated;
 
--- „Wusel-Daten löschen“ nimmt auch Gemeinsames mit: Eigenes verschwindet, beim Partner löst sich nur die Verknüpfung.
+-- „Fluselo-Daten löschen“ nimmt auch Gemeinsames mit: Eigenes verschwindet, beim Partner löst sich nur die Verknüpfung.
 create or replace function public.fokus_delete_me() returns void language plpgsql security definer set search_path='' as $$
 begin
   if auth.uid() is null then raise exception 'nicht angemeldet'; end if;

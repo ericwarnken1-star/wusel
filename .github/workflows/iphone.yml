@@ -44,6 +44,10 @@ jobs:
           xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b
           xcrun simctl install "$ID" bau/Build/Products/Debug-iphonesimulator/App.app
           xcrun simctl launch --console-pty "$ID" de.fluselo.app > konsole.txt 2>&1 &
+          # Der Simulator ist unterschiedlich schnell: bis zu fünf Minuten auf den Start warten, danach muss die App 45 Sekunden durchhalten
+          n=0; until xcrun simctl spawn "$ID" launchctl list | grep -q de.fluselo.app; do
+            n=$((n+1)); [ $n -lt 30 ] || { echo "App ist nach fünf Minuten nicht gestartet"; cat konsole.txt; exit 1; }; sleep 10
+          done
           sleep 45; mkdir -p fotos; xcrun simctl io "$ID" screenshot fotos/start.png
           xcrun simctl spawn "$ID" launchctl list | grep de.fluselo.app
           tail -40 konsole.txt

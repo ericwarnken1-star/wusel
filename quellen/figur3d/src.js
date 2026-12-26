@@ -1,4 +1,4 @@
-/* Wusel-Figur: Anime-Figur in 3D, vom Haar bis zu den Zehen einstellbar, Kleidung in Schichten.
+/* Fluselo-Figur: Anime-Figur in 3D, vom Haar bis zu den Zehen einstellbar, Kleidung in Schichten.
    Gebaut mit: npx esbuild src.js --bundle --minify --format=iife --outfile=../../wusel-app/figur/figur.js */
 import {WebGLRenderer,Scene,PerspectiveCamera,Mesh,BufferGeometry,BufferAttribute,ShaderMaterial,DataTexture,RGBAFormat,FloatType,Matrix4,Vector3,Vector4,Quaternion,Euler,FrontSide,BackSide,DoubleSide,Texture,LinearFilter,LinearMipmapLinearFilter,CanvasTexture,Group,NoColorSpace} from 'three';
 import {VERT,CUT,LIGHT,PAT,SKIN,FACE,HAIR,CLOTH,LINE} from './shader.js';

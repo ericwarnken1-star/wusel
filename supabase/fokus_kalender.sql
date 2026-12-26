@@ -33,7 +33,7 @@ revoke all on function public.fokus_cal_off() from public, anon;
 grant execute on function public.fokus_cal_set(boolean,text,boolean) to authenticated;
 grant execute on function public.fokus_cal_off() to authenticated;
 
--- „Wusel-Daten löschen“ schaltet auch den Kalender-Link ab
+-- „Fluselo-Daten löschen“ schaltet auch den Kalender-Link ab
 create or replace function public.fokus_cal_cleanup() returns trigger language plpgsql security definer set search_path='' as
 $$ begin delete from public.fokus_cal where uid = old.uid; return old; end $$;
 revoke all on function public.fokus_cal_cleanup() from public, anon, authenticated;

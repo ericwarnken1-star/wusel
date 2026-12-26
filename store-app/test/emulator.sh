@@ -11,7 +11,7 @@ da=; n=0
 while [ $n -lt 12 ]; do
   n=$((n+1)); sleep 10
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb shell cat /sdcard/ui.xml > fotos/ui.xml
-  grep -q "Anmelden" fotos/ui.xml 2>/dev/null && { da=1; break; }
+  grep -q "Konto anlegen" fotos/ui.xml 2>/dev/null && { da=1; break; }
   # Hängt nur der Startbildschirm, sein Fenster mit „Close app“ wegtippen und Fluselo wieder nach vorn holen.
   if grep -q "Pixel Launcher isn't responding" fotos/ui.xml 2>/dev/null; then
     echo "Startbildschirm des Emulators hängt, Hinweis wird geschlossen"

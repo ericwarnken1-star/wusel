@@ -79,6 +79,9 @@ claude-header{--claude-color:var(--ink);--claude-background:var(--surface);--cla
 .btn.big{min-height:58px;font-size:17px;border-radius:18px;padding:0 24px}
 .btn.ghost{background:transparent;color:var(--mute)}
 #admin-btn{text-decoration:none}#admin-btn[hidden]{display:none}
+.so{border:2px solid var(--line);border-radius:14px;padding:0 14px;margin-top:10px;font-size:14px;text-align:left}.so summary{cursor:pointer;font-weight:700;padding:11px 0}
+.so p{margin:0 0 12px;color:var(--mute)}.sch{list-style:none;margin:0;padding:2px 0 14px;display:grid;gap:12px;counter-reset:s;font-size:14px;line-height:1.5;text-align:left}
+.sch li{counter-increment:s;position:relative;padding-left:36px;min-height:26px}.sch li::before{content:counter(s);position:absolute;left:0;top:-1px;width:25px;height:25px;border-radius:50%;background:var(--ink);color:var(--surface);display:grid;place-items:center;font-size:13px;font-weight:700}
 .btn.sm{min-height:36px;padding:0 12px;font-size:13px;border-radius:11px}
 .btn[disabled]{opacity:.45;pointer-events:none}
 .chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 13px;border-radius:999px;background:var(--surface2);font-weight:600;font-size:13px;color:var(--ink);border:2px solid transparent}
@@ -97,12 +100,12 @@ claude-header{--claude-color:var(--ink);--claude-background:var(--surface);--cla
 /* Heute */
 .greet h1{font-size:clamp(28px,6vw,40px);line-height:1.05;margin-top:2px;text-wrap:balance}
 .greet p{color:var(--mute);margin-top:6px}
-.drive-sinn .xpp,.drive-sinn .task .xp{display:none}.social-off #nav-partner{visibility:hidden;pointer-events:none}
+.drive-sinn .xpp,.drive-sinn .task .xp{display:none}
 .why-l{font-style:italic}.ev-q{font-weight:700;margin:14px 0 8px}
 .e-mini{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;color:var(--mute);margin-top:-6px}.e-mini b{color:var(--ink)}.e-mini>span{display:flex;align-items:center;gap:6px}.e-mini .bat{margin:0}
 /* Ansicht: Schriftgröße, gedämpfte Farben, weniger Bewegung */
 html.v-big .app,html.v-big #layer,html.v-big .focus{zoom:1.12}html.v-xl .app,html.v-xl #layer,html.v-xl .focus{zoom:1.25}
-html.v-soft .main,html.v-soft .nav,html.v-soft #layer .sheet,html.v-soft .focus,html.v-soft #bfab{filter:saturate(.45)}
+html.v-soft .main,html.v-soft .nav,html.v-soft #layer .sheet,html.v-soft .focus{filter:saturate(.45)}
 html.v-still *,html.v-still *::before,html.v-still *::after{animation:none!important;transition:none!important}html.v-still .pop,html.v-still .bit{display:none!important}
 .energy{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .energy button{padding:10px 4px;border-radius:14px;background:var(--surface);box-shadow:var(--shadow);font-weight:600;font-size:12.5px;display:flex;flex-direction:column;align-items:center;gap:6px;border:2px solid transparent}
@@ -111,9 +114,10 @@ html.v-still *,html.v-still *::before,html.v-still *::after{animation:none!impor
 .bat i{flex:1;border-radius:1px;background:var(--line)}
 .bat i.on{background:var(--mint)}
 .now{position:relative;overflow:hidden;background:var(--ct);padding:22px}
-.now::after{content:"";position:absolute;right:20px;top:20px;width:44px;height:44px;border-radius:50%;background:conic-gradient(var(--c) 0 62%,var(--surface) 0);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c) 30%,transparent)}
+.now::after{content:"";position:absolute;right:20px;top:14px;width:28px;height:28px;border-radius:50%;background:conic-gradient(var(--c) 0 62%,var(--surface) 0);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c) 30%,transparent)}
 .now h2{font-size:clamp(24px,5.4vw,32px);line-height:1.08;margin:8px 0 6px}
 .now .step{margin:10px 0 18px;padding:10px 14px;border-radius:12px;background:var(--surface);font-weight:600;display:flex;gap:10px;align-items:center}
+.now-l{display:flex;gap:18px;margin-top:8px}.now-l button{min-height:40px;font-size:14px;font-weight:600;color:var(--mute);text-decoration:underline;text-underline-offset:3px}
 .now .meta{display:flex;gap:8px;flex-wrap:wrap;color:var(--mute);font-weight:600;font-size:13px}
 .pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;background:var(--surface);font-size:12px;font-weight:700}
 .pill.hi{background:var(--c);color:var(--on)}
@@ -123,6 +127,7 @@ html.v-still *,html.v-still *::before,html.v-still *::after{animation:none!impor
 .bar{height:10px;border-radius:6px;background:var(--surface2);overflow:hidden}
 .bar i{display:block;height:100%;width:calc(var(--p,0)*1%);background:var(--c,var(--red));border-radius:6px;transition:width .5s}
 .tl{display:flex;flex-direction:column;gap:8px}
+.tl-h{font-size:13px;font-weight:600;color:var(--mute);margin:8px 0 0 50px}.tl-m{align-self:flex-start;margin-left:42px}
 .tl-item{display:grid;grid-template-columns:42px minmax(0,1fr);gap:8px;align-items:stretch}
 .tl-time{font-family:var(--f-mono);font-size:12px;color:var(--mute);padding-top:14px;text-align:right}
 .tl-now{display:grid;grid-template-columns:42px minmax(0,1fr);gap:8px;align-items:center}
@@ -162,7 +167,9 @@ textarea.inp{padding:12px 14px;min-height:112px;resize:vertical;line-height:1.5}
 .focus-in{width:100%;max-width:460px;display:flex;flex-direction:column;align-items:center;gap:16px;margin:auto 0}
 .f-top{width:100%;display:flex;justify-content:space-between;align-items:center}
 .f-title{font-family:var(--f-display);font-weight:700;font-size:clamp(22px,5vw,30px);text-align:center;line-height:1.1;text-wrap:balance}
-.dial{position:relative;width:min(78vw,340px);aspect-ratio:1}
+.dial{position:relative;width:min(78vw,340px,44vh);aspect-ratio:1}
+.f-run .dial{width:min(64vw,300px,34vh)}.f-min{margin:-6px 0 -4px}
+@media (max-height:720px){.focus-in{gap:10px}.dial{width:min(70vw,34vh)}.f-run .dial{width:min(60vw,30vh)}.f-title{font-size:21px}}
 .dial svg{width:100%;height:100%;display:block;overflow:visible}
 .dial .face{fill:var(--surface);stroke:var(--line);stroke-width:1.5}
 .dial .tick{stroke:var(--mute);stroke-width:1.4;stroke-linecap:round}
@@ -178,6 +185,7 @@ textarea.inp{padding:12px 14px;min-height:112px;resize:vertical;line-height:1.5}
 .dur button[aria-pressed="true"]{border-color:var(--ink)}
 
 /* Belohnungen */
+.rw-st{width:100%;text-align:left}.rw-st[aria-expanded=true]>.ico{transform:rotate(180deg)}
 .lvl{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center}
 .lvl-n{width:84px;height:84px;border-radius:26px;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-family:var(--f-display);font-weight:800;font-size:38px;transform:rotate(-6deg)}
 .week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
@@ -217,7 +225,7 @@ textarea.inp{padding:12px 14px;min-height:112px;resize:vertical;line-height:1.5}
 @keyframes fi{from{opacity:0}}@keyframes up{from{transform:translateY(40px);opacity:0}}
 #view{overflow-x:clip}.task{position:relative}.task-h{touch-action:pan-y}.task.swiping{transition:none}.task.swipe-back{transition:transform .2s}
 .toast .undo{margin-left:12px;background:none;border:0;color:inherit;font:inherit;text-decoration:underline;cursor:pointer;padding:0}
-.toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:90;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:600;box-shadow:var(--shadow);max-width:min(92vw,420px);animation:tp .3s}
+.toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:90;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:600;box-shadow:var(--shadow);width:max-content;max-width:min(92vw,420px);animation:tp .3s}
 @keyframes tp{from{opacity:0;transform:translate(-50%,12px)}}
 .pop{position:fixed;z-index:95;pointer-events:none;font-family:var(--f-display);font-weight:800;font-size:26px;color:var(--ink);text-shadow:0 0 0 var(--bg),0 2px 10px var(--bg)}
 .bit{position:fixed;z-index:95;width:9px;height:9px;border-radius:3px;pointer-events:none}
@@ -250,8 +258,8 @@ body.play-off #nav [data-id="rewards"]{display:none}
 .ev-t{font-size:17px;line-height:1.5;white-space:pre-wrap;min-height:3em;margin-top:6px}
 
 .f-hint{color:var(--mute);font-size:14px;text-align:center;max-width:320px;line-height:1.4}
-.bd{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute)}
-.bd i{width:9px;height:9px;border-radius:50%;background:var(--mint);animation:bdp 2.4s ease-in-out infinite}
+.dabei{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute)}
+.dabei i{width:9px;height:9px;border-radius:50%;background:var(--mint);animation:bdp 2.4s ease-in-out infinite}
 @keyframes bdp{50%{opacity:.35;transform:scale(.75)}}
 .f-next{font-size:13px;font-weight:600;background:var(--surface);border-radius:999px;padding:6px 14px;text-align:center}
 .f-next.soon{background:var(--sun);color:#12141F}
@@ -259,7 +267,7 @@ body.play-off #nav [data-id="rewards"]{display:none}
 .breath{display:grid;place-items:center;height:150px;margin:6px 0}
 .breath i{width:70px;height:70px;border-radius:50%;background:var(--blue);opacity:.8;animation:brth 10s ease-in-out infinite}
 @keyframes brth{0%{transform:scale(1)}40%{transform:scale(1.9)}100%{transform:scale(1)}}
-@media (prefers-reduced-motion:reduce){.bd i,.breath i{animation:none}}
+@media (prefers-reduced-motion:reduce){.dabei i,.breath i{animation:none}}
 .iff{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;padding:2px 0 8px}
 .kb{background:var(--surface2);border-radius:var(--r-s);padding:14px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 .kb h3{font-size:16px;font-family:var(--f-display)}
@@ -295,15 +303,17 @@ button.b-av{padding:0}
 .bm .bub{padding:9px 13px;font-size:15px;box-shadow:2px 2px 0 var(--ink)}
 .bm .bub::before{top:12px}
 .chat .bm{align-self:flex-start}
+.qm summary{list-style:none;cursor:pointer}.qm summary::-webkit-details-marker{display:none}.qm[open]{width:100%}.qm[open] summary{display:none}
+.c-note{color:var(--mute);font-size:13px;line-height:1.45;margin-top:12px}.c-note a{color:inherit;white-space:nowrap}
 .sw{width:42px;height:42px;border-radius:50%;border:2px solid var(--line);flex:none;position:relative}
 .sw[aria-pressed="true"]{box-shadow:0 0 0 3px var(--surface),0 0 0 5px var(--ink)}
 .b-prev{display:flex;gap:14px;align-items:flex-start;margin:4px 0 6px}
 .b-prev .b-av{--s:84px}
 .b-adult{background:var(--surface2);border-radius:var(--r-s);padding:12px 14px;margin-top:10px;display:flex;flex-direction:column;gap:10px}
-.b-fab{position:fixed;right:max(14px,env(safe-area-inset-right,0px));bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:25;width:58px;height:58px;border-radius:50%;padding:0;background:var(--surface);box-shadow:0 0 0 3px var(--ink),var(--shadow);overflow:hidden}
-.b-fab .b-av{--s:58px;box-shadow:none}
+@media (max-width:520px){#admin-btn{display:none}}
+.b-fab{flex:none;width:44px;height:44px;margin:3px;border-radius:50%;padding:0;background:var(--surface);box-shadow:0 0 0 3px var(--ink);overflow:hidden}
+.b-fab .b-av{--s:44px;box-shadow:none}
 .b-fab:active{transform:scale(.94)}
-@media (min-width:860px){.b-fab{bottom:24px;right:24px}}
 .tour{position:fixed;inset:0;z-index:97;display:none}
 .tour.on{display:block}
 .t-dim{position:absolute;inset:0;background:rgba(10,12,20,.62)}
@@ -425,6 +435,7 @@ body.play-off .b-shopcard{display:none}
 /* Was Fluselo zeigt, erste Fragen */
 .tz{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);cursor:pointer}
 .tz small{display:block;color:var(--mute);font-size:13px}
+.p-z{width:100%;text-align:left;padding:14px 0}.p-z .ico{transform:rotate(-90deg);color:var(--mute);flex:none}.p-kopf{margin-bottom:12px}.p-kopf .ico{transform:rotate(90deg)}
 .tz input{appearance:none;-webkit-appearance:none;width:48px;height:28px;border-radius:14px;background:var(--mute);position:relative;flex:none;margin:0;cursor:pointer;transition:background .15s}
 .tz input::before{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--surface);transition:left .15s}
 .tz input:checked{background:var(--mint)}.tz input:checked::before{left:23px}
@@ -435,10 +446,17 @@ body.play-off .b-shopcard{display:none}
 .ein-o b{display:block;font-size:16px;line-height:1.3}.ein-o small{color:var(--mute);font-size:13.5px}
 .ein-v{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--surface);color:var(--ink);flex:none}
 .sheet h2:focus{outline:none}
+/* Erster Start: ganze Seite statt Fenster, damit dahinter nichts ablenkt */
+.ein-voll{background:var(--bg);align-items:stretch}.ein-voll .sheet{background:none;border-radius:0;max-height:none;display:flex;flex-direction:column;padding-top:calc(24px + env(safe-area-inset-top,0px));animation:none}
+.ein-voll .sheet::before,.ein-voll .sheet::after{content:'';margin:auto}.ein-voll .sheet>*{flex:none}.ein-voll .ein-o,.ein-voll .inp,.ein-voll .btn:not(.pri):not(.ghost){background:var(--surface)}
+.ein-voll .brand{margin-bottom:22px}
+.erste h2{font-size:24px}.erste p{color:var(--mute);margin:6px 0 14px}.erste form{display:grid;gap:10px}.erste .inp{min-height:52px;font-size:16px}
+.erste .row{flex-wrap:wrap;gap:4px 8px;margin-top:10px;justify-content:center}
 @media (prefers-reduced-motion:reduce){.blink,.b-idle{animation:none}}
 @media (prefers-reduced-motion:reduce){.b-av.talk,.dots i{animation:none}.t-hole{transition:none}}
 /* Globus-Ansicht: Die Seiten der App öffnen sich als Fenster über der Welt (siehe globus/) */
 .gl-bar{display:none}
+.orte{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:12px}.orte button{text-align:left;background:var(--surface2);border-radius:14px;padding:10px 14px;min-height:56px;min-width:0}.orte b,.orte small{display:block;line-height:1.3}.orte small{color:var(--mute);font-size:12.5px;margin-top:2px}
 html.gl body{overflow:hidden}
 html.gl .main{display:none}
 html.gl #bfab,html.gl .hf{display:none!important}
@@ -490,7 +508,7 @@ html.gl .gl-bar b{font-family:var(--f-display);font-size:18px}
   </nav>
   <main class="main">
     <div class="top">
-      <claude-header><span class="brand"><i></i>Fluselo</span><span class="row" style="gap:8px"><a class="btn sm" id="admin-btn" href="admin.html" hidden>Adminbereich</a><button class="btn sm" id="gl-btn" data-act="globus" hidden><svg class="ico s"><use href="#i-globe"/></svg>Globus</button></span></claude-header>
+      <claude-header><span class="brand"><i></i>Fluselo</span><span class="row" style="gap:8px"><a class="btn sm" id="admin-btn" href="admin.html" hidden>Adminbereich</a><button class="btn sm" id="gl-btn" data-act="globus" hidden><svg class="ico s"><use href="#i-globe"/></svg>Globus</button><button class="b-fab" id="bfab" data-act="buddy" hidden></button></span></claude-header>
     </div>
     <div class="gl-bar" id="gl-bar"><b></b><button class="btn sm" data-act="glback">Zurück zum Globus</button></div>
     <div id="net"></div>
@@ -500,7 +518,6 @@ html.gl .gl-bar b{font-family:var(--f-display);font-size:18px}
 </div>
 <div class="focus" id="focus" role="dialog" aria-modal="true" aria-label="Fokus-Modus"></div>
 <div id="layer"></div>
-<button class="b-fab" id="bfab" data-act="buddy" hidden></button>
 <div class="tour" id="tour"></div>
 <script>
 (()=>{
@@ -519,7 +536,7 @@ const toMin=h=>{const m=/^(\d{1,2}):(\d{2})$/.exec(h||'');return m?(+m[1])*60+(+
 
 /* ---------- Zustand ---------- */
 const G={items:new Map(),tab:'today',ready:false,definitive:false,mode:'local',uid:null,db:null,sample:null,dict:null,
-  open:new Set(),filter:'today',skip:0,people:new Map(),cheers:[],cheersFresh:new Set(),demo:false,focus:null,busy:new Set(),sound:true,onb:false,refocus:null};
+  open:new Set(),more:new Set(),filter:'today',skip:0,people:new Map(),cheers:[],cheersFresh:new Set(),demo:false,focus:null,busy:new Set(),sound:true,onb:false,refocus:null};
 try{G.sound=localStorage.getItem('fokus.sound')!=='0'}catch{}
 const DEF={kind:'profile',name:'',xp:0,spent:0,stats:{done:0,focusMin:0,parked:0,cheers:0,early:0},rewards:[],redeemed:0,partnerId:'',share:true,goal:100,energy:null,hue:0,cheerSeen:0,streakBest:0,calm:true,teile:{}};
 const prof=()=>G.items.get('profile')||DEF;
@@ -539,14 +556,29 @@ const bal=()=>prof().xp-prof().spent;
 const LS='fokus.v1';
 function lsLoad(){try{const o=JSON.parse(localStorage.getItem(LS)||'{}');for(const k in o)G.items.set(k,o[k])}catch{}}
 function lsSave(){try{localStorage.setItem(LS,JSON.stringify(Object.fromEntries(G.items)))}catch{}}
+/* Kopie des letzten Stands für Starts ohne Netz. .mu merkt, zu welchem Konto sie gehört. */
 let mirT=0;
-function lsMirror(){clearTimeout(mirT);mirT=setTimeout(()=>{try{localStorage.setItem(LS+'.m',JSON.stringify(Object.fromEntries(G.items)))}catch{}},400)}
-function lsMirrorLoad(){try{const o=JSON.parse(localStorage.getItem(LS+'.m')||'{}');for(const k in o)if(!G.items.has(k))G.items.set(k,o[k])}catch{}}
-const wq=new Map();
-function put(id,obj){G.items.set(id,obj);persist(id,'set')}
-function del(id){G.items.delete(id);persist(id,'del')}
+function lsMirror(){clearTimeout(mirT);mirT=setTimeout(()=>{try{localStorage.setItem(LS+'.m',JSON.stringify(Object.fromEntries(G.items)));if(G.uid)localStorage.setItem(LS+'.mu',G.uid)}catch{}},400)}
+function lsMirrorLoad(){try{const u=localStorage.getItem(LS+'.mu');if(u&&u!==G.uid)return;const o=JSON.parse(localStorage.getItem(LS+'.m')||'{}');for(const k in o)if(!G.items.has(k))G.items.set(k,o[k])}catch{}}
+/* Ausgang: Änderungen, die der Server noch nicht hat. Liegt je Eintrag auf dem Gerät und überlebt Neuladen.
+   v = neuer Stand, null = gelöscht. blind = angelegt, bevor der Serverstand bekannt war: dann gewinnt der Server. */
+const pend=new Map(),pendBusy=new Set();
+let pendT=0,pendWait=0,pendWarn=false;
+const pendKey=id=>LS+'.q.'+G.uid+'.'+id;
+function pendLoad(){try{const pre=pendKey('');for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k.startsWith(pre))continue;try{const e=JSON.parse(localStorage.getItem(k));if(e&&'v' in e)pend.set(k.slice(pre.length),e)}catch{}}}catch{}}
+function pendDrop(id){pend.delete(id);try{localStorage.removeItem(pendKey(id))}catch{}}
+function pendApply(m){for(const [id,e] of [...pend]){if(e.blind&&G.definitive&&m.has(id)){pendDrop(id);continue}if(e.v===null)m.delete(id);else m.set(id,e.v)}return m}
+function pendFlush(){clearTimeout(pendT);pendT=0;for(const id of [...pend.keys()])flush(id)}
+function put(id,obj){const neu=!G.items.has(id);G.items.set(id,obj);persist(id,neu)}
+function del(id){G.items.delete(id);persist(id)}
 function edit(id,fn){const o=cl(G.items.get(id));fn(o);put(id,o)}
 function mutProf(fn){const o=cl(prof());fn(o);put('profile',o)}
+/* ---------- Anleitungen: ein Schritt = eine Handlung, Knöpfe heißen genau wie auf dem Bildschirm ---------- */
+const schritte=l=>`<ol class="sch">${l.map(x=>`<li>${x}</li>`).join('')}</ol>`;
+// Aufklappbar. Was offen ist, bleibt auch nach dem Neuzeichnen offen.
+const soAuf={};
+const soGehts=(id,titel,l,auf,nach)=>`<details class="so" data-so="${id}"${(soAuf[id]??auf)?' open':''}><summary>${titel}</summary>${schritte(l)}${nach?`<p>${nach}</p>`:''}</details>`;
+document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.so&&d.isConnected)soAuf[d.dataset.so]=d.open},true);
 /* ---------- DigiFit: liest nur eine Tageszusammenfassung. Der Schlüssel bleibt auf diesem Gerät. ---------- */
 const DF={url:'https://lysvcbekyxsykoyhclse.supabase.co/rest/v1/rpc/link_day_summary',key:'sb_publishable_-tNJBQok5I9hst-mBbW3EQ_SLPAlgwG',LS:'wusel.digifit',CACHE:'wusel.digifit.sum'};
 const dfTok=()=>{try{return localStorage.getItem(DF.LS)||''}catch{return ''}};
@@ -575,7 +607,7 @@ async function dfConnect(tok){
   dfSum=null;const res=await dfLoad(true);
   if(res==='ok'){dfDrop();toast('Mit DigiFit verbunden.');return}
   if(res==='dead'){dfDrop();try{if(prev&&prev!==tok)localStorage.setItem(DF.LS,prev);else localStorage.removeItem(DF.LS);localStorage.removeItem(DF.CACHE)}catch{}dfSum=prev&&prev!==tok?prevSum:null;render();
-    toast('Der Code gilt nicht mehr. Hol dir in DigiFit unter „Mit Wusel verbinden“ einen neuen.');return}
+    toast('Der Code gilt nicht mehr. Hol dir in DigiFit einen neuen: Mehr → Freunde → Fluselo → „Neuen Code erzeugen“.');return}
   try{if(prev)localStorage.setItem(DF.LS,prev);else localStorage.removeItem(DF.LS)}catch{}dfSum=prevSum;render();
   toast('DigiFit ist gerade nicht erreichbar. Versuch es gleich noch mal.');
 }
@@ -601,31 +633,43 @@ function dfConsent(tok){
 }
 let dfTries=0;
 function dfMaybeConsent(){if(!dfPending)return;const l=$('#layer');if(l&&l.innerHTML.trim()){if(++dfTries<30)setTimeout(dfMaybeConsent,2000);return}dfConsent(dfPending)}
-function dfBlock(){
+function dfBlock(auf){
   const t=dfTok();
   if(t&&!(dfSum&&dfSum.dead))return `<p style="font-size:14px;margin:0 0 8px">Verbunden. ${esc(dfLine()||'Noch keine Werte für heute.')}</p><div class="chips"><button class="btn sm" data-act="dfoff">Trennen</button></div>`;
-  return `${t?'<p style="font-size:14px;margin:0 0 8px">Die Verbindung wurde in DigiFit getrennt.</p>':'<p style="font-size:14px;margin:0 0 8px">Fluselo kann deinen Schlaf, Ruhepuls und deine Bewegung aus DigiFit nutzen. Tippe dafür in DigiFit auf „Mit Wusel verbinden“ oder füge den Code hier ein.</p>'}
-   <div class="row" style="gap:8px"><input class="inp grow" id="df-c" placeholder="dfl_…" autocomplete="off" spellcheck="false"><button class="btn sm" data-act="dfcode">Verbinden</button></div>`;
+  return `<p style="font-size:14px;margin:0 0 8px">${t?'Die Verbindung wurde in DigiFit getrennt. Mit einem neuen Code geht es weiter.':'Fluselo kann deinen Schlaf, Ruhepuls und deine Bewegung aus DigiFit nutzen. Dafür holst du dir in DigiFit einen Code und fügst ihn hier ein.'}</p>
+   ${soGehts('df'+(auf?'2':''),'So geht’s, Schritt für Schritt',[
+    'Öffne die App <b>DigiFit</b> auf deinem iPhone. Du musst dort angemeldet sein.',
+    'Tippe unten auf <b>„Mehr“</b>, dann auf <b>„Freunde“</b>, dann auf <b>„Fluselo“</b>. In älteren Versionen steht dort noch „Wusel“, das ist dasselbe.',
+    'Schalte den Schalter bei <b>„Ich bin einverstanden …“</b> ein.',
+    'Tippe auf <b>„Mit Fluselo verbinden“</b>. Danach öffnet sich vielleicht der Browser. Den brauchst du nicht, geh einfach zurück zu DigiFit.',
+    'Tippe in DigiFit auf <b>„Code kopieren“</b>.',
+    'Komm hierher zurück. Halte den Finger auf das Feld unten und tippe auf <b>„Einsetzen“</b>. Der Code beginnt mit „dfl_“.',
+    'Tippe auf <b>„Verbinden“</b> und danach auf <b>„Ja, verbinden“</b>. Fertig.'],auf,'Kein Code zu sehen? Er wird nur einmal angezeigt. Tippe in DigiFit auf „Neuen Code erzeugen“.')}
+   <div class="row" style="gap:8px;margin-top:10px"><label class="sr" for="df-c">Code aus DigiFit</label><input class="inp grow" id="df-c" placeholder="Code: dfl_…" autocomplete="off" autocapitalize="none" spellcheck="false"><button class="btn sm" data-act="dfcode">Verbinden</button></div>`;
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)dfLoad()});
 function mutDay(fn,k=dayKey()){const o=cl(dayRec(k));o.kind='day';fn(o);put('d_'+k,o)}
-function persist(id,op){
+function persist(id,neu){
   if(G.mode==='local'){lsSave();return}
-  lsMirror();pushSync();
-  let q=wq.get(id);if(!q){q={busy:false,next:null};wq.set(id,q)}
-  q.next=op;if(!q.busy)flush(id,q);
+  const alt=pend.get(id),e={v:G.items.has(id)?G.items.get(id):null};
+  if(!G.definitive&&((neu&&!alt)||(alt&&alt.blind)))e.blind=1;
+  pend.set(id,e);try{localStorage.setItem(pendKey(id),JSON.stringify(e))}catch{}
+  lsMirror();pushSync();flush(id);
 }
-async function flush(id,q){
-  q.busy=true;
-  while(q.next){
-    const op=q.next;q.next=null;
-    try{
-      const ref=G.db.collection('data/users/'+G.uid).doc(id);
-      if(op==='del')await ref.delete();
-      else if(G.items.has(id))await ref.set(G.items.get(id));
-    }catch(e){lsSave();banner('Speichern klappt gerade nicht. Deine Änderungen bleiben auf diesem Gerät, bis die Verbindung wieder steht.')}
-  }
-  q.busy=false;
+async function flush(id){
+  if(pendBusy.has(id)||!G.definitive)return;
+  pendBusy.add(id);
+  try{
+    const ref=G.db.collection('data/users/'+G.uid).doc(id);
+    for(let e;e=pend.get(id);){
+      if(e.v===null)await ref.delete();else await ref.set(e.v);
+      pendWait=0;if(pend.get(id)===e)pendDrop(id);
+    }
+    if(!pend.size&&pendWarn){pendWarn=false;banner('')}
+  }catch{
+    pendWarn=true;banner('Speichern klappt gerade nicht. Deine Änderungen bleiben auf diesem Gerät und werden nachgetragen, sobald die Verbindung wieder steht.');
+    if(!pendT){pendWait=Math.min(3e5,pendWait*2||5000);pendT=setTimeout(pendFlush,pendWait)}
+  }finally{pendBusy.delete(id)}
 }
 function banner(t){const b=$('#banner');if(b)b.innerHTML=t?`<div class="banner">${esc(t)}</div>`:''}
 
@@ -750,10 +794,59 @@ function newTask(o){
   put(id,{kind:'task',title:'',steps:[],prio:'mid',mins:15,slot:'',plan:'today',done:false,color:Math.floor(Math.random()*5),created:Date.now(),...o});
   return id;
 }
-const DEFAULT_STEPS=['Alles bereitlegen','Zwei Minuten anfangen','Das erste Stück schaffen','Kurz prüfen und abhaken'];
+/* Mini-Schritte ohne KI: Die erste passende Vorlage gewinnt, Genaueres steht deshalb weiter oben.
+   [Suchwörter, allerkleinster Start, Schritte …] */
+const VORL=[
+ [/anruf|telefon|rückruf|zurückrufen|termin (?:aus|ver|ab)|termin\w* (?:machen|buchen|absagen|verschieben)/i,'Handy in die Hand nehmen','Nummer raussuchen','Den ersten Satz aufschreiben','Zettel und Stift hinlegen','Anrufen','Ergebnis kurz notieren'],
+ [/bewerb|lebenslauf/i,'Stellenanzeige öffnen','Drei Stichworte aus der Anzeige notieren','Lebenslauf öffnen und Datum anpassen','Zwei Sätze fürs Anschreiben tippen','Als PDF speichern','Abschicken'],
+ [/steuer(?:erkl|\b|unterlag|beleg|berat)|finanzamt|\belster\b/i,'Den Steuer-Ordner nur auf den Tisch legen','Alle Belege auf einen Haufen legen','Lohnsteuerbescheinigung raussuchen','Steuerprogramm öffnen und anmelden','Nur die erste Seite ausfüllen','Aufschreiben, was noch fehlt'],
+ [/überweis|rechnung|bezahl|\bmiete\b|mahnung/i,'Banking-App öffnen','Rechnung danebenlegen','Empfänger und Betrag eintragen','Überweisung freigeben','Rechnung abheften oder löschen'],
+ [/kündig/i,'Vertrag oder letzte Mail raussuchen','Kundennummer notieren','Kündigungsfrist nachsehen','Kurzen Kündigungstext schreiben','Abschicken und Bestätigung aufheben'],
+ [/antrag|formular|behörde|\bamt\b|krankenkasse|versicherung|\bbriefe?\b|papierkram|unterlagen|ablage/i,'Den Brief oder Zettel vor dich legen','Lesen, was genau gewollt ist','Frist groß draufschreiben','Fehlende Unterlagen raussuchen','Das erste Feld ausfüllen','Abschicken oder abheften'],
+ [/e-?mails?\b|\bmails?\b|postfach|nachricht|antworten/i,'Postfach öffnen','Eine Nachricht aussuchen','Antwort in zwei Sätzen tippen','Einmal lesen und abschicken'],
+ [/geschenk/i,'An die Person denken und ein Hobby notieren','Drei Ideen aufschreiben','Eine Idee aussuchen','Bestellen oder Laden raussuchen','Einpacken'],
+ [/einkauf|supermarkt|besorgen|\bkaufen/i,'Einen Blick in den Kühlschrank werfen','Liste mit dem Nötigsten schreiben','Taschen und Geld an die Tür legen','Schuhe anziehen und losgehen','Einkauf wegräumen, Kühles zuerst'],
+ [/wäsche|waschmaschine|trockner/i,'Den Wäschekorb holen','Eine Ladung zusammensuchen','Maschine füllen und starten','Handy-Wecker fürs Ende stellen','Wäsche aufhängen','Trockenes in den Schrank legen'],
+ [/geschirr|spülmaschine|abwasch|spülen/i,'Einen Teller in die Hand nehmen','Sauberes wegräumen','Teller und Gläser einräumen oder spülen','Töpfe einweichen','Spülbecken kurz auswischen'],
+ [/\bmüll|altpapier|altglas|pfand/i,'Eine Tüte holen','Müll in der Wohnung einsammeln','Tüte zubinden und an die Tür stellen','Rausbringen','Neue Tüte einlegen'],
+ [/\bbad\b|badezimmer|toilette|\bklo\b/i,'Putzmittel ins Bad stellen','Reiniger ins Klo geben','Waschbecken auswischen','Spiegel abwischen','Klo bürsten und spülen','Handtücher tauschen'],
+ [/staubsaug|\bsaugen|wischen/i,'Den Sauger in den Raum stellen','Sachen vom Boden aufheben','Einen Raum saugen','Kurz prüfen, ob noch Lust für einen Raum da ist','Sauger wegstellen'],
+ [/ausmisten|aussortier|kleiderschrank|keller/i,'Eine einzige Schublade öffnen','Drei Tüten hinstellen: bleibt, weg, unklar','Zehn Dinge einsortieren','Die Weg-Tüte an die Tür stellen','Den Rest zurücklegen'],
+ [/aufräum|putz|sauber|ordnung|haushalt/i,'Ein Teil aufheben und wegbringen','Müll einsammeln','Geschirr in die Küche bringen','Kleidung in den Wäschekorb werfen','Eine Fläche ganz frei räumen'],
+ [/koffer|\bpacken|umzug|\breise|urlaub/i,'Den Koffer oder die Tasche öffnen','Liste mit fünf wichtigen Dingen schreiben','Ausweis, Geld und Ladekabel hinlegen','Kleidung pro Tag stapeln','Einpacken und an die Tür stellen'],
+ [/paket|retoure|zurückschicken|\bpost\b/i,'Das Paket an die Tür legen','Label oder Abholschein raussuchen','Zukleben und beschriften','Öffnungszeiten nachsehen','Hingehen und Beleg aufheben'],
+ [/koch|\bessen\b|abendbrot|mittagessen/i,'Kühlschrank öffnen','Ein einfaches Gericht aussuchen','Zutaten rausstellen','Wasser oder Pfanne aufsetzen','Essen und Teller wegstellen'],
+ [/rezept|apotheke|medikament/i,'Name des Medikaments notieren','Praxis-Nummer oder App öffnen','Rezept bestellen','Versichertenkarte einstecken','In der Apotheke abholen'],
+ [/arzt|ärztin|praxis|therap/i,'Versichertenkarte einstecken','Uhrzeit und Adresse nachsehen','Drei Fragen aufschreiben','Losgehzeit ausrechnen','Jacke und Tasche an die Tür legen'],
+ [/präsentation|\breferat|\bvortrag|folien/i,'Leere Datei öffnen','Die eine Hauptaussage aufschreiben','Drei Folientitel tippen','Eine Folie füllen','Einmal laut durchsprechen'],
+ [/lernen|prüfung|klausur|hausaufgabe/i,'Buch oder Heft aufschlagen','Handy außer Reichweite legen','Ein kleines Thema aussuchen','Eine Seite lesen','Drei Stichworte aus dem Kopf aufschreiben'],
+ [/schreib|\btext\b|bericht|hausarbeit|protokoll/i,'Dokument öffnen','Drei Stichworte tippen','Einen schlechten ersten Satz schreiben','Zehn Minuten weiterschreiben','Einmal lesen und speichern'],
+ [/\bsport|joggen|laufen gehen|training|fitness|\byoga|spazier/i,'Sportschuhe hinstellen','Sachen anziehen','Trinkflasche füllen','Fünf Minuten locker anfangen','Weitermachen oder stolz aufhören'],
+ [/dusch|\bbaden\b|haare waschen/i,'Handtuch hinlegen','Musik anmachen','Wasser warm laufen lassen','Duschen','Frische Sachen anziehen'],
+ [/pflanze|blumen|garten|rasen/i,'Gießkanne füllen','Die durstigste Pflanze gießen','Die anderen gießen','Welke Blätter abzupfen'],
+ [/werkstatt|reifen|\btüv\b|\bauto\b|fahrrad|reparier/i,'Das Problem in einem Satz aufschreiben','Papiere oder Werkzeug bereitlegen','Werkstatt oder Anleitung raussuchen','Termin machen oder mit einer Schraube anfangen','Notieren, wie es weitergeht'],
+ [/\blesen\b|\bbuch\b/i,'Buch an deinen Lieblingsplatz legen','Handy weglegen','Eine Seite lesen','Lesezeichen reinlegen']];
+const VORL_X=['Aufstehen und hingehen','Hinlegen oder öffnen, was du dafür brauchst','Aufschreiben, wann es fertig genug ist','Zwei Minuten damit anfangen','Notieren, wie es weitergeht'];
+function vorlage(titel){const v=VORL.find(x=>x[0].test(titel));return v?{start:v[1],steps:v.slice(2),passt:true}:{start:VORL_X[0],steps:VORL_X.slice(1),passt:false}}
+/* Hängt nur an, was noch nicht dasteht */
+function vorlSteps(id){
+  const t=G.items.get(id),da=new Set((t.steps||[]).map(s=>s.t)),neu=vorlage(t.title).steps.filter(x=>!da.has(x));
+  if(!neu.length){toast('Die Mini-Schritte stehen schon da. Du kannst sie ändern oder eigene dazuschreiben.');return}
+  edit(id,o=>{o.steps=[...(o.steps||[]),...neu.map(x=>({t:x,d:false}))]});G.open.add(id);
+}
+/* Kleiner ohne KI: erst ein Handgriff davor, dann nur zwei Minuten vom Schritt */
+const ZWEI='Nur zwei Minuten: ';
+function vorlKlein(id){
+  if(!(G.items.get(id).steps||[]).some(s=>!s.d))vorlSteps(id);
+  const t=G.items.get(id),i=(t.steps||[]).findIndex(s=>!s.d),v=vorlage(t.title);if(i<0)return;
+  if(!t.steps.some(s=>s.t===v.start)){edit(id,o=>{o.steps.splice(i,0,{t:v.start,d:false})});toast('Kleiner gemacht. Jetzt reicht erst mal ein Handgriff.')}
+  else if(t.steps[i].t!==v.start&&!t.steps[i].t.startsWith(ZWEI)){edit(id,o=>{o.steps[i].t=(ZWEI+o.steps[i].t).slice(0,90)});toast('Kleiner gemacht. Zwei Minuten reichen.')}
+  else toast('Kleiner geht es kaum. Mach nur das, danach darfst du aufhören.');
+  G.open.add(id);
+}
 async function splitTask(id){
   const t=G.items.get(id);if(!t||G.busy.has(id))return;
-  if(!G.sample){edit(id,o=>{o.steps=[...o.steps,...DEFAULT_STEPS.map(s=>({t:s,d:false}))]});render();return}
+  if(!G.sample){vorlSteps(id);render();return}
   G.busy.add(id);render();
   try{
     const r=await G.sample.json('Zerlege die folgende Aufgabe für einen Menschen mit ADHS in 3 bis 6 winzige, konkrete Schritte auf Deutsch. Der erste Schritt dauert höchstens zwei Minuten. Jeder Schritt beginnt mit einem Verb und hat höchstens acht Wörter. Antworte nur mit einem JSON-Array aus Strings, zum Beispiel ["Wäschekorb zur Waschmaschine tragen","Weiße Wäsche aussortieren"].\n\nAufgabe: '+t.title,{modelTier:'quick'});
@@ -761,8 +854,8 @@ async function splitTask(id){
     if(!steps.length)throw {code:'invalid_json'};
     edit(id,o=>{o.steps=[...o.steps,...steps.map(s=>({t:s,d:false}))]});G.open.add(id);
   }catch(e){
-    toast(e&&e.code==='not_granted'?'Okay, dann ohne KI. Hier die Standard-Schritte.':'Das hat gerade nicht geklappt. Hier die Standard-Schritte.');
-    edit(id,o=>{o.steps=[...o.steps,...DEFAULT_STEPS.map(s=>({t:s,d:false}))]});
+    toast(e&&e.code==='not_granted'?'Okay, dann ohne KI. Hier ein paar Vorschläge.':'Das hat gerade nicht geklappt. Hier ein paar Vorschläge.');
+    vorlSteps(id);
   }finally{G.busy.delete(id);render()}
 }
 
@@ -809,32 +902,51 @@ function pickNext(){
   return c[G.skip%c.length];
 }
 
-function taskCard(t){
+function taskCard(t,tl){
   const open=G.open.has(t.id),steps=t.steps||[],sd=steps.filter(s=>s.d).length,m=toMin(t.slot);
   const slot=m!=null?`${t.slot}–${hm(m+t.mins)}`:'';
-  const busy=G.busy.has(t.id);
+  const busy=G.busy.has(t.id),mehr=G.more.has(t.id);
   const body=open?`<div class="task-b">
     ${t.iff?`<div class="iff">${ico('bolt','s')}${esc(iffText(t))}</div>`:''}
     ${steps.map((s,i)=>`<button class="s-row ${s.d?'d':''}" data-act="step" data-id="${t.id}" data-i="${i}"><span class="sb">${ico('check')}</span><span class="tx">${esc(s.t)}</span></button>`).join('')}
     <form data-form="addstep" data-id="${t.id}" class="row"><input class="inp" name="s" id="ns-${t.id}" placeholder="Nächster Mini-Schritt" aria-label="Neuer Schritt" autocomplete="off"><button class="btn sm" type="submit">Dazu</button></form>
     <div class="chips">
-      <button class="btn sm" data-act="split" data-id="${t.id}" ${busy?'disabled':''}>${ico('spark','s')}${busy?'Claude denkt nach …':G.sample?'In Mini-Schritte zerlegen':'Standard-Schritte'}</button>
-      ${G.sample&&steps.some(s=>!s.d)?`<button class="btn sm" data-act="shrink" data-id="${t.id}" ${busy?'disabled':''}>Noch kleiner</button>`:''}
-      ${t.done?'':`<button class="btn sm" data-act="stuck" data-id="${t.id}">Hängt es?</button>`}
-      ${t.done?'':`<button class="btn sm pri" data-act="focus" data-id="${t.id}">${ico('timer','s')}Fokus</button>`}
-      ${shCan()&&!t.done&&!t.repeat?`<button class="btn sm" data-act="shshare" data-id="${t.id}">${ico('users','s')}Zu zweit machen</button>`:''}
-      ${t.done?'':`<button class="btn sm" data-act="cal" data-id="${t.id}">${ico('cal','s')}In den Kalender</button>`}
+      ${t.done?'':`<button class="btn sm pri" data-act="focus" data-id="${t.id}">${ico('timer','s')}Fokus</button>
+      <button class="btn sm" data-act="stuck" data-id="${t.id}">Hängt es?</button>
+      <button class="btn sm ghost" data-act="mehr" data-id="${t.id}" aria-expanded="${mehr}">${mehr?'Weniger':'Mehr'}</button>`}
+    </div>
+    ${busy?'<small role="status" style="color:var(--mute)">Claude denkt nach …</small>':''}
+    ${mehr||t.done?`<div class="chips">
       <button class="btn sm" data-act="edit" data-id="${t.id}">Bearbeiten</button>
-      <button class="btn sm ghost" data-act="rm" data-id="${t.id}" aria-label="Aufgabe löschen">${ico('trash','s')}</button>
-    </div></div>`:'';
+      ${t.done?'':`<button class="btn sm" data-act="cal" data-id="${t.id}">${ico('cal','s')}In den Kalender</button>`}
+      ${shCan()&&!t.done&&!t.repeat?`<button class="btn sm" data-act="shshare" data-id="${t.id}">${ico('users','s')}Zu zweit machen</button>`:''}
+      <button class="btn sm ghost" data-act="rm" data-id="${t.id}">${ico('trash','s')}Löschen</button>
+    </div>`:''}</div>`:'';
   return `<article class="task c${(t.color||0)%5} ${t.done?'done':''}">
     <div class="task-h">
       <button class="chk" data-act="done" data-id="${t.id}" aria-label="${t.done?'Wieder öffnen':'Als erledigt abhaken'}">${ico('check')}</button>
       <div class="grow" data-act="toggle" data-id="${t.id}"><div class="t-title">${esc(t.title)}</div>
-        <div class="t-meta"><span>${t.mins} Min.</span>${steps.length?`<span>${sd}/${steps.length} Schritte</span>`:''}${t.prio==='high'?'<span style="color:var(--ink)">Wichtig</span>':''}${slot?`<span class="mono">${slot}</span>`:''}${t.due&&t.plan!=='today'?`<span>📅 ${esc(new Date(t.due+'T12:00').toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'numeric'}))}${t.dueSlot?' '+esc(t.dueSlot):''}</span>`:''}${t.example?'<span>Beispiel</span>':''}${t.parked?'<span>Geparkt</span>':''}${t.repeat?`<span>${repLabel(t)}</span>`:''}${t.plan==='later'&&!t.parked&&!t.repeat?'<span>Später</span>':''}${t.plan==='later'&&t.repeat?'<span>Heute frei</span>':''}</div></div>
+        <div class="t-meta"><span>${t.mins} Min.</span>${steps.length?`<span>${sd}/${steps.length} Schritte</span>`:''}${t.prio==='high'?'<span style="color:var(--ink)">Wichtig</span>':''}${slot&&!tl?`<span class="mono">${slot}</span>`:''}${t.due&&t.plan!=='today'?`<span>📅 ${esc(new Date(t.due+'T12:00').toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'numeric'}))}${t.dueSlot?' '+esc(t.dueSlot):''}</span>`:''}${t.example?'<span>Beispiel</span>':''}${t.parked?'<span>Geparkt</span>':''}${t.repeat?`<span>${repLabel(t)}</span>`:''}${t.plan==='later'&&!t.parked&&!t.repeat?'<span>Später</span>':''}${t.plan==='later'&&t.repeat?'<span>Heute frei</span>':''}</div></div>
       <span class="xp">+${xpFor(t)}</span>
       <button class="open-btn" data-act="toggle" data-id="${t.id}" aria-expanded="${open}" aria-label="Details ${open?'schließen':'öffnen'}">${ico('chev')}</button>
     </div>${body}</article>`;
+}
+
+/* Nie zwei Angebote auf einmal: das wichtigste zuerst, das nächste erst, wenn dieses beantwortet ist */
+const angebot=()=>neuHtml()||einOffer()||pushOffer();
+/* Leerer Tag: ein Feld, eine Sache. Alles andere ist nur ein kleiner Link. */
+function ersteKarte(){
+  const all=tasksAll(),spaeter=holListe().length,neu=!all.length;
+  return `<section class="card erste" aria-label="Erste Aufgabe"><h2>${neu?'Was liegt dir auf dem Kopf?':'Heute ist noch frei.'}</h2><p>${neu?'Eine Sache reicht. Zum Beispiel „Mama anrufen um 18 Uhr“.':'Magst du dir eine Sache vornehmen? Du musst nicht.'}</p>
+    <form data-form="erste"><label class="sr" for="erste-t">Aufgabe</label><input class="inp" id="erste-t" name="t" maxlength="140" placeholder="Eine Sache" autocomplete="off" enterkeyhint="done" value="${esc(G.erste||'')}"><button class="btn pri big" type="submit">Eintragen</button></form>
+    <div class="row">${spaeter?`<button class="btn sm ghost" data-act="holsheet">Aus „Später“ holen (${spaeter})</button>`:''}<button class="btn sm ghost" data-act="capture">Mehrere auf einmal</button>${neu&&prof().onb!=='seeded'?'<button class="btn sm ghost" data-act="seed">Mit Beispielen ausprobieren</button>':''}</div></section>`;
+}
+const holListe=()=>tasksAll().filter(t=>t.plan==='later'&&!t.done&&!t.repeat).sort((a,b)=>(a.due||'9').localeCompare(b.due||'9')||(b.created||0)-(a.created||0));
+function holSheet(){
+  const l=holListe();if(!l.length)return;
+  sheet(`<h2>Was magst du heute machen?</h2><p style="color:var(--mute);margin-bottom:12px">Such dir eine Sache aus. Der Rest wartet weiter.</p>
+   <div class="stack" style="gap:8px">${l.slice(0,8).map(t=>`<button class="ein-o" data-act="holen" data-id="${t.id}"><span class="grow"><b>${esc(t.title)}</b><small>${t.mins} Min.${t.due?' · geplant für '+esc(new Date(t.due+'T12:00').toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'numeric'})):''}</small></span></button>`).join('')}</div>
+   <div class="row" style="margin-top:16px"><button class="btn" data-act="close">Doch nicht</button>${l.length>8?`<button class="btn ghost grow" data-act="filter" data-id="later">Alle ${l.length} ansehen</button>`:''}</div>`);
 }
 
 function todayView(){
@@ -847,38 +959,39 @@ function todayView(){
     const ns=(nx.steps||[]).find(s=>!s.d);
     hero=`<section class="card now c${(nx.color||0)%5}" aria-label="Jetzt dran">
       <span class="eyebrow">Jetzt dran</span><h2>${esc(nx.title)}</h2>
-      <div class="meta"><span class="pill">${ico('clock','s')}${nx.mins} Min.</span>${nx.prio==='high'?'<span class="pill hi">Wichtig</span>':''}<span class="pill xpp">+${xpFor(nx)} Punkte</span></div>
-      <div class="step">${ico('target')}<span>${ns?'Erster Schritt: '+esc(ns.t):'Fang einfach mit zwei Minuten an.'}</span></div>
+      <div class="meta"><span class="pill">${ico('clock','s')}${nx.mins} Min.</span>${nx.prio==='high'?'<span class="pill hi">Wichtig</span>':''}${prof().calm?'':`<span class="pill xpp">+${xpFor(nx)} Punkte</span>`}</div>
+      <div class="step">${ico('target')}<span>${ns?'Erster Schritt: '+esc(ns.t):vorlage(nx.title).passt?'Zum Reinkommen: '+esc(vorlage(nx.title).start):'Fang einfach mit zwei Minuten an.'}</span></div>
       ${prof().drive==='sinn'?(nx.why?`<div class="step">${ico('star')}<span class="why-l">Wofür: ${esc(nx.why)}</span></div>`:`<button class="btn sm ghost" data-act="edit" data-id="${nx.id}" style="align-self:flex-start">${ico('star','s')}Wofür mache ich das?</button>`):''}
       ${nx.iff?`<div class="step">${ico('bolt')}<span>${esc(iffText(nx))}</span></div>`:''}
       <div class="row" style="flex-wrap:wrap"><button class="btn pri big" data-act="focus" data-id="${nx.id}">${ico('play')}Los geht’s</button>
-      ${open.length>1?`<button class="btn" data-act="skip">Etwas anderes</button>`:''}<button class="btn ghost" data-act="stuck" data-id="${nx.id}">Hängt es?</button><button class="btn ghost" data-act="why" aria-expanded="${!!G.why}">Warum jetzt?</button></div>${G.why?`<p class="why">${esc(whyNow(nx))}</p>`:''}</section>`;
+      ${open.length>1?`<button class="btn" data-act="skip">Etwas anderes</button>`:''}</div><div class="now-l"><button data-act="stuck" data-id="${nx.id}">Hängt es?</button>${prof().calm?'':`<button data-act="why" aria-expanded="${!!G.why}">Warum jetzt?</button>`}</div>${G.why&&!prof().calm?`<p class="why">${esc(whyNow(nx))}</p>`:''}</section>`;
   }else if(tt.length){
     hero=`<section class="card now c2"><span class="eyebrow">Heute</span><h2>Alles für heute erledigt.</h2><p style="color:var(--mute)">Du hast ${done} Dinge geschafft. ${play()==='off'?'Der Rest des Tages gehört dir.</p>':'Gönn dir was aus deinem Belohnungs-Menü.</p><div class="row" style="margin-top:14px"><button class="btn ink" data-act="tab" data-id="rewards">Zu den Belohnungen</button></div>'}</section>`;
   }else{
-    hero=`<section class="card empty"><b>Noch nichts geplant.</b>Kipp alles raus, was dir im Kopf rumschwirrt. Sortieren kommt danach.<div class="row" style="justify-content:center;margin-top:14px;flex-wrap:wrap"><button class="btn pri" data-act="capture">${ico('plus','s')}Gedanken ausleeren</button>${tasksAll().length||G.items.has('profile')&&p.onb==='seeded'?'':'<button class="btn" data-act="seed">Beispiel-Tag laden</button>'}</div></section>`;
+    hero=ersteKarte();
   }
-  const sl=tt.filter(t=>toMin(t.slot)!=null).sort((a,b)=>toMin(a.slot)-toMin(b.slot)),ns2=tt.filter(t=>toMin(t.slot)==null);
+  /* Zeitleiste: links die Uhrzeit, dann was ohne Uhrzeit offen ist. Erledigtes ist eingeklappt. */
+  const mitZeit=open.filter(t=>toMin(t.slot)!=null).sort((a,b)=>toMin(a.slot)-toMin(b.slot)),ohne=open.filter(t=>toMin(t.slot)==null),kurz=ohne.length>4&&!G.tlAll;
+  const tlItem=t=>`<div class="tl-item" data-open="${!t.done&&toMin(t.slot)!=null?1:0}"><div class="tl-time">${toMin(t.slot)!=null?t.slot:''}${gripHtml(t)}</div>${taskCard(t,true)}</div>`,jetzt=`<div class="tl-now"><span>${hm(nowMin())}</span><i></i></div>`;
   let tl='',marked=false;
-  sl.forEach(t=>{
-    if(!marked&&toMin(t.slot)>tlNow()){tl+=`<div class="tl-now"><span>${hm(nowMin())}</span><i></i></div>`;marked=true}
-    tl+=`<div class="tl-item" data-open="${t.done?0:1}"><div class="tl-time">${t.slot}${gripHtml(t)}</div>${taskCard(t)}</div>`;
-  });
-  if(!marked&&sl.length)tl+=`<div class="tl-now"><span>${hm(nowMin())}</span><i></i></div>`;
-  ns2.forEach(t=>{tl+=`<div class="tl-item"><div class="tl-time">·${gripHtml(t)}</div>${taskCard(t)}</div>`});
+  mitZeit.forEach(t=>{if(!marked&&toMin(t.slot)>tlNow()){tl+=jetzt;marked=true}tl+=tlItem(t)});
+  if(!marked&&mitZeit.length)tl+=jetzt;
+  if(mitZeit.length&&ohne.length)tl+='<div class="tl-h">Ohne Uhrzeit</div>';
+  tl+=(kurz?ohne.slice(0,3):ohne).map(tlItem).join('');
+  if(kurz)tl+=`<button class="btn sm ghost tl-m" data-act="tlall">Noch ${ohne.length-3} zeigen</button>`;
+  if(done)tl+=`<button class="btn sm ghost tl-m" data-act="tldone" aria-expanded="${!!G.tlDone}">${ico('check','s')}${done} geschafft${G.tlDone?'':' · ansehen'}</button>`+(G.tlDone?tt.filter(t=>t.done).map(tlItem).join(''):'');
   const eve=(hour()>=17||hour()<SH())&&done>0&&!dd.wrapped?eveningCard(done):'';
   return `<header class="greet"><div class="row" style="align-items:center"><span class="eyebrow grow">${esc(dateStr())}</span><button class="btn sm ghost" data-act="toomuch" style="margin-right:6px">Zu viel?</button><button class="avatar c${p.hue||0}" data-act="profile" aria-label="Profil und Einstellungen">${esc((p.name||'Ich').slice(0,1).toUpperCase())}</button></div>
       <h1>${hello()}${p.name?', '+esc(p.name):''}.</h1></header>
-    ${e&&!G.eEdit?`<section aria-label="Energie" class="e-mini"><span>Akku heute: ${bat(e)} <b>${lab[e-1]}</b></span><button class="btn sm ghost" data-act="eedit">Ändern</button></section>`:`<section aria-label="Energie"><span class="lbl" style="margin-top:0">Wie viel Akku hast du gerade?</span>${(()=>{const s=dfOk();return s&&s.form_suggestion?`<p class="df-hint" style="color:var(--mute);font-size:14px;margin:0 0 8px">Laut DigiFit: ${esc(dfLine())}. Vorschlag: <b style="color:var(--ink)">${lab[s.form_suggestion-1]}</b>. Du entscheidest.</p>`:''})()}
+    ${!tt.length&&!e?''/* ohne Aufgabe gibt es für den Akku noch nichts zu tun */:e&&!G.eEdit?`<section aria-label="Energie" class="e-mini"><span>Akku heute: ${bat(e)} <b>${lab[e-1]}</b></span><button class="btn sm ghost" data-act="eedit">Ändern</button></section>`:`<section aria-label="Energie"><span class="lbl" style="margin-top:0">Wie viel Akku hast du gerade?</span>${(()=>{const s=dfOk();return s&&s.form_suggestion?`<p class="df-hint" style="color:var(--mute);font-size:14px;margin:0 0 8px">Laut DigiFit: ${esc(dfLine())}. Vorschlag: <b style="color:var(--ink)">${lab[s.form_suggestion-1]}</b>. Du entscheidest.</p>`:''})()}
       <div class="energy">${[1,2,3,4].map(n=>`<button data-act="energy" data-id="${n}" aria-pressed="${e===n}">${bat(n)}${lab[n-1]}</button>`).join('')}</div></section>`}
     ${hero}
-    ${einOffer()}
+    ${angebot()}
     ${shHome()}
     ${eve}
 
     ${tt.length?`<div class="h-sec calm-hide"><h2>Dein Tag</h2><div class="row" style="gap:8px">${G.sample&&open.length>0?`<button class="btn sm ai" data-act="aiplan">${ico('spark','s')}Tag planen</button>`:''}<button class="btn sm" data-act="capture">${ico('plus','s')}Neu</button></div></div><div class="tl calm-hide">${tl}</div>`:''}
-    ${neuHtml()}
-    ${(()=>{const o=einOffer()?'':pushOffer();return o&&!buddyOn()?o:o+buddyHome()})()/* nie zwei Angebote auf einmal */}
+    ${angebot()&&!buddyOn()?'':buddyHome()}
     <section class="card stats c0 calm-hide"><div class="ring" style="--p:${pct}"><b class="mono">${pct}%</b></div>
       <div class="stack" style="gap:10px"><div><div class="eyebrow">Tagesziel</div><div style="font-weight:700;font-size:17px"><span class="mono">${dd.xp}</span> von ${p.goal||100} Punkten</div></div>
       <div><div class="bar c1" style="--p:${tt.length?Math.round(done/tt.length*100):0}"><i></i></div><div class="eyebrow" style="margin-top:6px">${done} von ${tt.length} Aufgaben</div></div></div></section>
@@ -891,10 +1004,10 @@ function tasksView(){
   const list=f==='today'?today:f==='later'?later:done.slice(0,40);
   const seg=[['today','Heute',today.length],['later','Später',later.length],['done','Erledigt',done.length]];
   return `<header class="greet"><span class="eyebrow">Alles an einem Ort</span><h1>Aufgaben</h1></header>
-    <div class="seg" role="group" aria-label="Filter">${seg.map(([k,n,c])=>`<button data-act="filter" data-id="${k}" aria-pressed="${f===k}">${n} <span class="mono" style="opacity:.6">${c}</span></button>`).join('')}</div>
-    ${list.length?list.map(t=>taskCard(t)).join(''):`<div class="card empty"><b>${f==='done'?'Noch nichts abgehakt.':f==='later'?'Hier liegt nichts.':'Heute ist leer.'}</b>${f==='done'?'Die erste Aufgabe ist die schwerste.':'Gedanken, die später dran sind, landen hier.'}<div class="row" style="justify-content:center;margin-top:14px"><button class="btn pri" data-act="capture">${ico('plus','s')}Aufgabe festhalten</button></div></div>`}
+    ${all.length?`<div class="seg" role="group" aria-label="Filter">${seg.map(([k,n,c])=>`<button data-act="filter" data-id="${k}" aria-pressed="${f===k}">${n} <span class="mono" style="opacity:.6">${c}</span></button>`).join('')}</div>`:''}
+    ${list.length?list.map(t=>taskCard(t)).join(''):`<div class="card empty"><b>${!all.length?'Noch keine Aufgaben.':f==='done'?'Noch nichts abgehakt.':f==='later'?'Hier liegt nichts.':'Für heute steht nichts an.'}</b>${!all.length?'Schreib auf, was dir im Kopf rumschwirrt. Eine Sache reicht.':f==='done'?'Was du abhakst, sammelt sich hier.':f==='later'?'Was heute nicht dran ist, kannst du hier ablegen.':'Du kannst dir etwas vornehmen oder es einfach dabei lassen.'}${all.length&&f==='done'?'':`<div class="row" style="justify-content:center;margin-top:14px"><button class="btn pri" data-act="capture">${ico('plus','s')}Aufgabe festhalten</button></div>`}</div>`}
     ${f==='today'&&today.length&&later.length?`<button class="btn ghost" data-act="filter" data-id="later">${later.length} Aufgaben liegen im Später-Fach</button>`:''}
-    <button class="btn" data-act="routine">${ico('clock','s')}Routine anlegen</button>`;
+    ${f==='done'?'':`<button class="btn" data-act="routine">${ico('clock','s')}Routine anlegen</button>`}`;
 }
 
 const BADGES=[
@@ -908,24 +1021,26 @@ const BADGES=[
  {n:'Teamplayer',d:'3 Aufmunterungen senden',ic:'heart',c:2,cur:p=>p.stats.cheers,max:3}];
 
 function rewardsView(){
-  const p=prof(),l=lvlOf(p.xp),lo=50*(l-1)*(l-1),hi=50*l*l,pct=Math.round((p.xp-lo)/(hi-lo)*100),s=streak(),mehr=!p.calm||G.showRw;
+  const p=prof(),l=lvlOf(p.xp),lo=50*(l-1)*(l-1),hi=50*l*l,pct=Math.round((p.xp-lo)/(hi-lo)*100),s=streak(),mehr=!!G.showRw;
   const days=[];for(let i=6;i>=0;i--){const d=nowD();d.setDate(d.getDate()-i);const x=(G.items.get('d_'+dayKey(d))||{xp:0}).xp;days.push({l:['So','Mo','Di','Mi','Do','Fr','Sa'][d.getDay()],h:x>=(p.goal||100)?3:x>=(p.goal||100)/2?2:x>0?1:0,t:i===0})}
   const rws=(p.rewards||[]).slice().sort((a,b)=>a.cost-b.cost);
-  return `<header class="greet"><span class="eyebrow">Dopamin-Menü</span><h1>Belohnungen</h1></header>${buddyShopCard()}
-    <section class="card lvl"><div class="lvl-n">${l}</div><div class="stack" style="gap:8px"><div><div class="eyebrow">Stufe ${l}</div><h2 style="font-size:24px">${esc(lvName(l))}</h2></div>
-      <div class="bar c0" style="--p:${pct}"><i></i></div><div class="eyebrow">noch <span class="mono">${hi-p.xp}</span> Punkte bis Stufe ${l+1}</div></div></section>
-    ${mehr?weekChart():''}
-    <section class="card streak-card"><div class="row" style="align-items:flex-end;justify-content:space-between;margin-bottom:14px"><div><div class="eyebrow">Serie</div><div class="streak">${ico('flame')}${s}</div></div>
-      <div style="text-align:right;color:var(--mute);font-size:13px;max-width:190px">${s?'Ein freier Tag pro Woche unterbricht deine Serie nicht. Kein Druck.':'Heute etwas abhaken startet deine Serie.'}</div></div>
-      <div class="week">${days.map(d=>`<div class="h${d.h} ${d.t?'today':''}">${d.l}</div>`).join('')}</div></section>
-    ${G.sample?`<button class="btn ai" data-act="review">${ico('spark','s')}Wochenrückblick mit Claude</button>`:''}
-    <div class="h-sec"><h2>Dein Belohnungs-Menü</h2><span class="mono" style="font-weight:500">${bal()} Punkte frei</span></div>
+  return `<header class="greet"><span class="eyebrow">Dopamin-Menü</span><h1>Belohnungen</h1></header>
+    <div class="h-sec"><h2>Das kannst du dir holen</h2><span class="mono" style="font-weight:500">${bal()} Punkte frei</span></div>
     ${rws.length?rws.map(r=>`<div class="rw"><div class="grow"><b>${esc(r.name)}</b><div class="price" style="color:var(--mute)">${r.cost} Punkte</div></div>
       <button class="btn sm ${bal()>=r.cost?'pri':''}" data-act="redeem" data-id="${r.id}" ${bal()>=r.cost?'':'disabled'}>Einlösen</button>
       <button class="btn sm ghost" data-act="rmreward" data-id="${r.id}" aria-label="${esc(r.name)} entfernen">${ico('x','s')}</button></div>`).join(''):'<div class="card empty"><b>Noch nichts auf der Karte.</b>Schreib auf, worauf du dich freust.</div>'}
     <button class="btn" data-act="addreward">${ico('plus','s')}Eigene Belohnung hinzufügen</button>
-    ${mehr?'<div class="h-sec"><h2>Abzeichen</h2></div>':'<button class="btn ghost" data-act="showrw">Woche und Abzeichen zeigen</button>'}
-    <div class="badges"${mehr?'':' hidden'}>${BADGES.map(b=>{const c=Math.min(b.max,b.cur(p)),ok=c>=b.max;return `<div class="bd c${b.c} ${ok?'':'lock'}"><span class="gl">${ico(b.ic)}</span><b>${b.n}</b><small>${ok?'Geschafft':b.d}</small>${ok?'':`<div class="bar" style="--p:${Math.round(c/b.max*100)}"><i></i></div>`}</div>`}).join('')}</div>`;
+    ${buddyShopCard()}
+    <button class="rw rw-st" data-act="showrw" aria-expanded="${mehr}"><span class="grow"><b>Stufe ${l} · ${esc(lvName(l))}${play()==='off'?'':` · Serie ${s}`}</b><br><small style="color:var(--mute)">${mehr?'Zuklappen':'Woche und Abzeichen ansehen'}</small></span>${ico('chev')}</button>
+    ${mehr?`<section class="card lvl"><div class="lvl-n">${l}</div><div class="stack" style="gap:8px"><div><div class="eyebrow">Stufe ${l}</div><h2 style="font-size:24px">${esc(lvName(l))}</h2></div>
+      <div class="bar c0" style="--p:${pct}"><i></i></div><div class="eyebrow">noch <span class="mono">${hi-p.xp}</span> Punkte bis Stufe ${l+1}</div></div></section>
+    ${weekChart()}
+    <section class="card streak-card"><div class="row" style="align-items:flex-end;justify-content:space-between;margin-bottom:14px"><div><div class="eyebrow">Serie</div><div class="streak">${ico('flame')}${s}</div></div>
+      <div style="text-align:right;color:var(--mute);font-size:13px;max-width:190px">${s?'Ein freier Tag pro Woche unterbricht deine Serie nicht. Kein Druck.':'Heute etwas abhaken startet deine Serie.'}</div></div>
+      <div class="week">${days.map(d=>`<div class="h${d.h} ${d.t?'today':''}">${d.l}</div>`).join('')}</div></section>
+    ${G.sample?`<button class="btn ai" data-act="review">${ico('spark','s')}Wochenrückblick mit Claude</button>`:''}
+    <div class="h-sec"><h2>Abzeichen</h2></div>
+    <div class="badges">${BADGES.map(b=>{const c=Math.min(b.max,b.cur(p)),ok=c>=b.max;return `<div class="bd c${b.c} ${ok?'':'lock'}"><span class="gl">${ico(b.ic)}</span><b>${b.n}</b><small>${ok?'Geschafft':b.d}</small>${ok?'':`<div class="bar" style="--p:${Math.round(c/b.max*100)}"><i></i></div>`}</div>`}).join('')}</div>`:''}`;
 }
 
 function partnerView(){
@@ -1082,22 +1197,30 @@ const invDrop=()=>{invPending='';try{localStorage.removeItem(INV_LS)}catch{}};
 const invFmt=c=>c.slice(0,4)+'-'+c.slice(4);
 const NAT=window.FLUSELO_NATIV||null; // nur in der Handy-App gesetzt
 const invLink=c=>(NAT?NAT.web:location.origin+location.pathname.replace(/index\.html$/,''))+'#partner='+c;
+const adresse=()=>invLink('').replace(/^https?:\/\/|\/?#partner=$/g,'');
 function inviteCard(){
   const v=G.inv&&new Date(G.inv.expires_at)>new Date()?G.inv:null;
   return `<section class="card stack"><h2 style="font-size:21px">Partner einladen</h2>
-    ${v?`<p style="color:var(--mute)">Schick den Code der Person, mit der du dich verbinden willst. Er gilt für eine Person, bis ${esc(new Date(v.expires_at).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'}))}.</p>
+    ${v?`<p style="color:var(--mute)">Schick den Code der Person, mit der du dich verbinden willst. Er gilt für eine Person und bis ${esc(new Date(v.expires_at).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'}))}.</p>
       <div class="mono" id="inv-c" style="font-size:30px;font-weight:500;letter-spacing:.06em;text-align:center;padding:14px;border-radius:14px;background:var(--surface2);user-select:all">${esc(invFmt(v.code))}</div>
       <button class="btn pri" data-act="invsend">Einladung schicken</button>
       <div class="chips"><button class="btn sm" data-act="invnew" data-v="1">Neuer Code</button><button class="btn sm ghost" data-act="invcancel">Einladung zurückziehen</button></div>`
      :`<p style="color:var(--mute)">Dich sieht nur, wer deinen Code einlöst. Sonst niemand.</p><button class="btn pri" data-act="invnew">Code erstellen</button>`}
+    ${soGehts('inv','So geht’s, Schritt für Schritt',[
+      ...(v?[]:['Tippe auf <b>„Code erstellen“</b>.']),
+      'Tippe auf <b>„Einladung schicken“</b>.',
+      'Wähle aus, wie du sie schickst, zum Beispiel WhatsApp. Such deinen Partner aus und schick die Nachricht ab.',
+      'Dein Partner tippt in der Nachricht auf den <b>Link</b>, meldet sich an und tippt auf <b>„Verbinden“</b>.',
+      'Fertig. Hier siehst du dann den Namen deines Partners. Du musst nichts mehr tun.'],true)}
     </section><section class="card stack"><h2 style="font-size:21px">Ich habe einen Code</h2>
-    <form class="row" data-form="inv" style="gap:8px"><label class="sr" for="inv-in">Einladungscode</label><input class="inp grow mono" id="inv-in" name="c" maxlength="12" placeholder="ABCD-EFGH" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn pri" type="submit">Weiter</button></form></section>
-    <p style="color:var(--mute);font-size:13px">Dein Partner braucht ein eigenes Fluselo-Konto. Neue Konten werden erst freigeschaltet.</p>
+    <form class="row" data-form="inv" style="gap:8px"><label class="sr" for="inv-in">Einladungscode</label><input class="inp grow mono" id="inv-in" name="c" maxlength="12" placeholder="ABCD-EFGH" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn pri" type="submit">Weiter</button></form>
+    ${soGehts('code','So geht’s, Schritt für Schritt',['Tippe den Code oben ein. Er steht in der Nachricht von deinem Partner und hat 8 Zeichen.','Tippe auf <b>„Weiter“</b>.','Du siehst, wer dich einlädt. Passt der Name? Dann tippe auf <b>„Verbinden“</b>. Fertig.'])}</section>
+    <p style="color:var(--mute);font-size:13px">Dein Partner braucht ein eigenes, kostenloses Fluselo-Konto. Neue Konten werden erst von Hand freigeschaltet. Steht dort „Fast geschafft“, heißt es kurz warten. Der Code funktioniert danach auch noch, solange er gültig ist.</p>
     <button class="btn" data-act="demo">Demo mit Sarah ansehen</button>`;
 }
 async function invNew(fresh){try{G.inv=await window.fokusShared.inviteNew(!!fresh);render()}catch{toast('Das hat gerade nicht geklappt.');shLoad()}}
 async function invSend(){
-  const v=G.inv;if(!v)return;const text=`Magst du dich in Fluselo mit mir verbinden? Dein Code: ${invFmt(v.code)}`,url=invLink(v.code);
+  const v=G.inv;if(!v)return;const text=`Magst du dich in Fluselo mit mir verbinden?\n\n1. Tippe auf den Link.\n2. Melde dich an. Neu dort? Dann leg dir ein kostenloses Konto an.\n3. Tippe auf „Verbinden“.\n\nFragt Fluselo nach einem Code? Dann tippe auf der Startseite oben rechts auf den runden Knopf, dann auf „Partner“, und gib ihn ein: ${invFmt(v.code)}`,url=invLink(v.code);
   if(navigator.share){try{await navigator.share({title:'Fluselo',text,url});return}catch(e){if(e&&e.name==='AbortError')return}}
   try{await navigator.clipboard.writeText(text+'\n'+url);toast('Kopiert. Jetzt kannst du sie einfügen und schicken.')}catch{toast('Kopieren klappt hier nicht. Schreib den Code einfach ab.')}
 }
@@ -1250,11 +1373,13 @@ ${v.slice(0,1000)}
 /* ---------- Zeichnen ---------- */
 let rq=0;
 function render(){if(rq)return;rq=requestAnimationFrame(()=>{rq=0;draw()})}
+/* Der Partner-Tab erscheint erst, wenn es dort etwas zu sehen gibt. Einladen geht übers Profil. */
+const partnerDa=()=>{const p=prof();return G.tab==='partner'||p.social==='an'||p.social!=='off'&&!!(p.partnerId||G.demo||G.inv||G.sh.paired||G.sh.list.length)};
 function draw(){
   const v=$('#view');
   document.querySelectorAll('#nav [data-act="tab"]').forEach(b=>{if(b.dataset.id===G.tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   const unread=G.cheers.filter(c=>c.at>(prof().cheerSeen||0)).length;
-  const np=$('#nav-partner'),old=np.querySelector('.dot');if(old)old.remove();
+  const np=$('#nav-partner'),old=np.querySelector('.dot');if(old)old.remove();np.style.display=partnerDa()?'':'none';
   if(unread&&G.tab!=='partner')np.insertAdjacentHTML('beforeend',`<span class="dot">${unread}</span>`);
   if(!G.ready){v.innerHTML='<div class="skel"></div><div class="skel"></div><div class="skel"></div>';return}
   applyStyle();buddyFab();TE.pruefe();
@@ -1268,10 +1393,11 @@ function draw(){
 /* ---------- Sheets ---------- */
 function sheet(html){
   if(G.swap){G.swap=false;const s=$('#layer .sheet');if(s){aiAbort();s.innerHTML=html;s.scrollTop=0;return}}
+  const alt=$('.toast');if(alt)alt.classList.add('top'); // sonst liegt die Meldung über den Knöpfen
   if(!$('#layer .sheet')){const a=document.activeElement;G.opener=a&&a!==document.body?a:null}
   $('#layer').innerHTML=`<div class="scrim" data-act="scrim"><div class="sheet" role="dialog" aria-modal="true" tabindex="-1">${html}</div></div>`;
   const sh=$('#layer .sheet'),h=sh.querySelector('h2');if(h){h.id='sheet-h';sh.setAttribute('aria-labelledby','sheet-h')}
-  const f=[...document.querySelectorAll('#layer input:not([type=checkbox]):not([type=file]):not([type=range]):not([type=color]):not(.sr),#layer textarea')].find(x=>!x.closest('.gm-p'));setTimeout(()=>{if(!sh.isConnected)return;if(f&&f.isConnected)f.focus();else sh.focus()},60);
+  const f=[...document.querySelectorAll('#layer input:not([type=checkbox]):not([type=file]):not([type=range]):not([type=color]):not(.sr),#layer textarea')].find(x=>!x.closest('.gm-p,[data-ruhig]'));setTimeout(()=>{if(!sh.isConnected)return;if(f&&f.isConnected)f.focus();else sh.focus()},60);
 }
 function closeSheet(){aiAbort();const had=!!$('#layer').firstChild;$('#layer').innerHTML='';if(had&&G.globe&&GL)GL.refresh();stopDict();const o=G.opener;G.opener=null;if(o&&o.isConnected)try{o.focus()}catch{}}
 document.addEventListener('keydown',e=>{if(e.key!=='Tab')return;const sh=$('#layer .sheet');if(!sh)return;
@@ -1282,6 +1408,7 @@ const chipRow=(grp,vals,cur,suffix='')=>`<div class="chips" data-grp="${grp}">${
 function pick3(el){
   const k=el.dataset.k,v=el.dataset.v;G.form[k]=isNaN(v)||v===''?v:+v;
   el.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===el)));
+  if(G.form.prof)profSet(k,v);
 }
 
 let dictOff=[];
@@ -1299,62 +1426,100 @@ function captureSheet(){
   G.form={plan:'today',mins:15,prio:'mid'};
   sheet(`<h2>Alles raus aus dem Kopf</h2>
     <textarea class="inp" id="cap-t" placeholder="${G.sample?'Schreib oder sprich einfach drauf los. Claude sortiert.':'Eine Sache pro Zeile&#10;z. B. Steuerunterlagen sortieren'}" aria-label="Aufgaben"></textarea>
-    <small id="cap-when" style="display:block;min-height:18px;margin-top:6px;color:var(--mute)">Tipp: „Mama anrufen morgen 18 Uhr“ – Fluselo erkennt Tag und Uhrzeit.</small>
+    <small id="cap-when" style="display:block;min-height:18px;margin-top:6px;color:var(--mute)">Tipp: Tag und Uhrzeit einfach dazuschreiben, „Mama anrufen morgen 18 Uhr“.</small>
     <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">${G.dict?`<button class="btn sm" id="mic" data-act="mic">${ico('mic','s')}Einsprechen</button>`:''}${G.sample&&G.imgOK?`<label class="btn sm" style="cursor:pointer">${ico('spark','s')}Foto von Zettel oder Brief<input type="file" id="cap-ph" accept="image/*" class="sr"></label>`:''}</div>
     <p id="ph-st" class="f-hint" aria-live="polite" hidden></p>
     ${G.sample?`<label class="row" style="margin-top:14px;cursor:pointer"><input type="checkbox" id="cap-ai" checked style="width:20px;height:20px;flex:none"><span><b>Claude sortiert und zerlegt</b><br><small style="color:var(--mute)">Aus deinem Text werden Aufgaben mit Dauer, Wichtigkeit, Tag und Mini-Schritten.</small></span></label>`:''}
     <div id="cap-manual" ${G.sample?'hidden':''}>
       <span class="lbl">Wann</span>${seg3('plan',[['today','Heute'],['later','Später']],'today')}
-      <span class="lbl">Wie lange ungefähr, in Minuten</span>${chipRow('mins',[5,15,25,45,60],15)}
+      <details class="so"><summary>Dauer, Uhrzeit, Wichtigkeit</summary>
+      <span class="lbl" style="margin-top:0">Wie lange ungefähr, in Minuten</span>${chipRow('mins',[5,15,25,45,60],15)}
       <span class="lbl">Uhrzeit (nur für heute)</span><div class="chips" data-grp="slot">${[['','Ohne'],['in60','In 1 Std.'],['12:00','12:00'],['15:00','15:00'],['18:00','18:00'],['20:00','20:00']].map(([v,l])=>`<button class="chip" data-act="pick3" data-k="slot" data-v="${v}" aria-pressed="${v===''}">${l}</button>`).join('')}</div>
-      <span class="lbl">Wie wichtig</span>${seg3('prio',[['low','Nebensache'],['mid','Normal'],['high','Wichtig']],'mid')}
+      <span class="lbl">Wie wichtig</span>${seg3('prio',[['low','Nebensache'],['mid','Normal'],['high','Wichtig']],'mid')}<div style="height:14px"></div></details>
     </div>
     <div class="row" style="margin-top:20px"><button class="btn" data-act="close">Abbrechen</button><button class="btn pri grow" data-act="capsave">Festhalten</button></div>`);
 }
-/* Tag und Uhrzeit aus dem Text erkennen: „Mama anrufen morgen 18 Uhr“ */
-const WDN=['sonntag','montag','dienstag','mittwoch','donnerstag','freitag','samstag'];
+/* Tag, Uhrzeit und Wiederholung aus dem Text erkennen: „Mama anrufen morgen 18 Uhr“, „Zahnarzt 15.01.“, „Müll jeden Montag“ */
+const WDN=['sonntag','montag','dienstag','mittwoch','donnerstag','freitag','samstag'],WDR=WDN.join('|');
+const MON=['jan(?:uar)?|jän(?:ner)?','feb(?:ruar)?','märz|mrz','apr(?:il)?','mai','juni?','juli?','aug(?:ust)?','sept?(?:ember)?','okt(?:ober)?','nov(?:ember)?','dez(?:ember)?'];
+const ZW=['null','eins?|eine[mnr]?','zwei','drei','vier','fünf','sechs','sieben','acht','neun','zehn','elf','zwölf'],ZWR='\\d{1,3}|'+ZW.slice(1).join('|');
+const zahl=x=>/^\d/.test(x)?+x:ZW.findIndex(r=>new RegExp('^(?:'+r+')$','i').test(x));
+const reI=x=>new RegExp(x,'i');
+const DVOR='\\s(?:(?:am\\s+)?(?:'+WDR+'|mo|di|mi|do|fr|sa|so)\\.?,?\\s+)?((?:bis\\s+)?(?:zum|am|den|dem)\\s+|bis\\s+|ab\\s+)?';
+const RX={
+  kannNicht:reI('\\sjede[nrs]?\\s+(?:\\d|zweite|dritte|vierte|monat|jahr|quartal)|\\salle\\s+(?:'+ZWR+')\\s+(?:tage|wochen|monate|jahre)|\\s(?:monatlich|jährlich)\\b|\\s(?:'+WDR+')s?\\s*(?:,|und|\\+|&|/)\\s*(?:'+WDR+')'),
+  inMin:reI('\\s(?:in|nach)\\s+('+ZWR+'|einer\\s+halben|einer\\s+viertel)\\s*(min(?:uten?)?|std\\.?|stunden?|h)(?=[\\s,.!?])'),
+  inTag:reI('\\sin\\s+('+ZWR+')\\s+(tag(?:en)?|wochen?)(?=[\\s,.!?])'),
+  tagMon:reI(DVOR+'(\\d{1,2})\\.?\\s*('+MON.map(m=>'(?:'+m+')').join('|')+')(?:\\.|(?=[\\s,!?]))(?:\\s*(\\d{4}))?(?=[\\s,.!?])'),
+  tagPkt:reI(DVOR+'(\\d{1,2})\\.\\s?(\\d{1,2})(\\.)?(\\d{4}|\\d{2})?(?=[\\s,!?])(?!\\s*uhr)'),
+  amErsten:/\s(?:am|zum|bis\s+zum|ab\s+dem)\s+(\d{1,2})\.(?=\s*$|\s+(?:um|gegen|ab)\s|\s+\d{1,2}(?::\d{2})?\s*uhr)/i,
+  halb:reI('\\s(?:(?:um|gegen|ab)\\s+)?(halb|viertel\\s+nach|viertel\\s+vor|dreiviertel)\\s+('+ZWR+')(?:\\s*uhr)?(?=[\\s,.!?])')};
 function parseWhen(txt){
-  let t=' '+txt+' ',day=null,slot='';const now=nowD(),base=new Date(now.getFullYear(),now.getMonth(),now.getDate());
-  const cut=re=>{const m=re.exec(t);if(m){t=t.replace(m[0],' ');return m}return null};
+  let t=' '+txt+' ',day=null,slot='',repeat='',repDay=null;const now=nowD(),base=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  // Rhythmen, die Fluselo nicht kennt, bleiben lieber im Titel, als falsch im Kalender zu landen
+  if(RX.kannNicht.test(t))return {title:txt.trim(),day:null,slot:'',found:false};
+  const cut=(re,ok)=>{const m=re.exec(t);if(m&&(!ok||ok(m))){t=t.replace(m[0],' ');return m}return null};
+  const spaet=/\s(?:abends?|nachmittags?)\b/i.test(t),frueh=/\s(?:morgens|früh|vormittags?|nachts?)(?=[\s,.!?])/i.test(t);
+  // Ohne Jahr ist immer das nächste Mal gemeint. Unmögliche und vergangene Daten bleiben im Titel.
+  const datum=(d,mo,y)=>{if(y)y=y.length===2?2000+ +y:+y;let x=new Date(y||base.getFullYear(),mo-1,d);if(!y&&x<base)x=new Date(base.getFullYear()+1,mo-1,d);if(x.getMonth()!==mo-1||x.getDate()!==d||x<base)return false;day=x;return true};
+  const plus=n=>{day=new Date(base);day.setDate(day.getDate()+n)};
   let m;
-  if(m=cut(/\s(?:in|nach)\s+(\d{1,3})\s*(min(?:uten?)?|std\.?|stunden?|h)\b/i)){const n=+m[1],ms=/^m/i.test(m[2])?n*6e4:n*36e5,d=new Date(Date.now()+ms);d.setMinutes(Math.ceil(d.getMinutes()/5)*5,0,0);day=new Date(d.getFullYear(),d.getMonth(),d.getDate());slot=pad(d.getHours())+':'+pad(d.getMinutes())}
-  if(cut(/\sübermorgen\b/i)){day=new Date(base);day.setDate(day.getDate()+2)}
-  else if(cut(/\smorgen(?:\s+früh)?\b/i)){day=new Date(base);day.setDate(day.getDate()+1)}
-  else if(cut(/\sheute\b/i)){day=new Date(base)}
-  else if(m=cut(new RegExp('\\s(?:am\\s+|nächsten\\s+|kommenden\\s+)?('+WDN.join('|')+')\\b','i'))){const w=WDN.indexOf(m[1].toLowerCase());day=new Date(base);let dd=(w-day.getDay()+7)%7;if(dd===0)dd=7;day.setDate(day.getDate()+dd)}
-  if(!slot){
-    if(m=cut(/\s(?:um|gegen|ab)\s+(\d{1,2})(?:[:.](\d{2}))?(?:\s*uhr)?\b/i)||cut(/\s(\d{1,2})(?:[:.](\d{2}))?\s*uhr\b/i)||cut(/\s(\d{1,2})[:.](\d{2})\b/)){
-      let h=+m[1],mi=+(m[2]||0);if(h<24&&mi<60){if(/abends?|nachmittags?/i.test(t)&&h<12)h+=12;slot=pad(h)+':'+pad(mi)}}
+  if(m=cut(RX.inMin)){const n=/halben/i.test(m[1])?.5:/viertel/i.test(m[1])?.25:zahl(m[1]),d=new Date(Date.now()+(/^m/i.test(m[2])?n*6e4:n*36e5));d.setMinutes(Math.ceil(d.getMinutes()/5)*5,0,0);day=new Date(d.getFullYear(),d.getMonth(),d.getDate());slot=pad(d.getHours())+':'+pad(d.getMinutes())}
+  if(cut(/\s(?:jeden\s+(?:tag|morgen|abend|nachmittag|vormittag)|täglich)(?=[\s,.!?])/i))repeat='daily';
+  else if(cut(/\s(?:jeden\s+werktag|werktags)\b/i))repeat='weekdays';
+  else if(m=cut(reI('\\s(?:jeden\\s+('+WDR+')|('+WDR+')s)\\b'))){repeat='weekly';repDay=WDN.indexOf((m[1]||m[2]).toLowerCase())}
+  else if(cut(/\s(?:jede\s+woche|wöchentlich)\b/i)){repeat='weekly';m=cut(reI('\\s(?:am\\s+)?('+WDR+')\\b'));repDay=m?WDN.indexOf(m[1].toLowerCase()):base.getDay()}
+  if(!repeat&&!day){
+    if(cut(RX.tagMon,m=>datum(+m[2],MON.findIndex(r=>reI('^(?:'+r+')$').test(m[3]))+1,m[4]))){}
+    // „15.01“ ohne Punkt am Ende kann auch eine Uhrzeit sein: nur mit „am/bis“ oder wenn es als Uhrzeit nicht passt
+    else if(cut(RX.tagPkt,m=>(m[4]||(m[1]&&!/^ab/i.test(m[1]))||(m[3].length===2&&(+m[2]>23||+m[3]%5)))&&(m[4]||!m[5])&&datum(+m[2],+m[3],m[5]))){}
+    else if(cut(RX.amErsten,m=>{const d=+m[1];if(d<1||d>31)return false;let x;for(let i=0;i<3;i++){x=new Date(base.getFullYear(),base.getMonth()+i,d);if(x.getDate()===d&&x>=base){day=x;return true}}return false})){}
+    else if(m=cut(RX.inTag))plus(zahl(m[1])*(/^w/i.test(m[2])?7:1));
+    else if(cut(/\sübermorgen\b/i))plus(2);
+    else if(cut(/\smorgen(?:\s+früh)?(?=[\s,.!?])/i))plus(1);
+    else if(cut(/\sheute\b/i))plus(0);
+    else if(m=cut(reI('\\s(?:(?:am|bis|bis\\s+zum|nächsten|kommenden)\\s+)?('+WDR+')\\b')))plus((WDN.indexOf(m[1].toLowerCase())-base.getDay()+7)%7||7);
   }
-  t=t.replace(/\s(?:abends?|nachmittags?|morgens|vormittags?)\b/i,' ');
-  if(slot&&!day)day=new Date(base);
-  return {title:t.replace(/\s{2,}/g,' ').trim()||txt.trim(),day,slot,found:!!(day||slot)};
+  if(!slot){
+    if(m=cut(RX.halb,m=>{const n=zahl(m[2]);return n>0&&n<25})){
+      const n=zahl(m[2]);let x=n*60+(/^halb/i.test(m[1])?-30:/nach/i.test(m[1])?15:-15);
+      if(n<=12){x%=720;if(spaet||(x<360&&!frueh))x+=720}x%=1440;slot=pad(Math.floor(x/60))+':'+pad(x%60)}
+    else if(m=cut(/\s(?:um|gegen|ab)\s+(\d{1,2})(?:[:.](\d{2}))?(?:\s*uhr)?\b/i)||cut(/\s(\d{1,2})(?:[:.](\d{2}))?\s*uhr\b/i)||cut(/\s(\d{1,2})[:.](\d{2})(?=[\s,!?])/)){
+      let h=+m[1],mi=+(m[2]||0);if(h<24&&mi<60){if(spaet&&h<12)h+=12;slot=pad(h)+':'+pad(mi)}}
+  }
+  if(slot||day||repeat)t=t.replace(/\s(?:abends?|nachmittags?|morgens|vormittags?)\b/i,' ');
+  if(slot&&!day&&!repeat)day=new Date(base);
+  return {title:t.replace(/\s{2,}/g,' ').replace(/\s+([,.!?])/g,'$1').replace(/^[\s,.]+|[\s,]+$/g,'').trim()||txt.trim(),day,slot,repeat,repDay,found:!!(day||slot||repeat)};
 }
-function whenLabel(w){if(!w.found)return '';const k=dayKey(w.day),d0=dayKey(),t=new Date(nowD());t.setDate(t.getDate()+1);
-  const dl=k===d0?'heute':k===dayKey(t)?'morgen':w.day.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'numeric'});return dl+(w.slot?' um '+w.slot:'')}
-document.addEventListener('input',e=>{if(e.target.id!=='cap-t')return;const el=$('#cap-when');if(!el)return;
+function whenLabel(w){if(!w.found)return '';const um=w.slot?' um '+w.slot:'';if(w.repeat)return (w.repeat==='weekly'?'jeden '+WD[w.repDay]:w.repeat==='daily'?'jeden Tag':'jeden Werktag')+um;
+  const k=dayKey(w.day),d0=dayKey(),t=new Date(nowD());t.setDate(t.getDate()+1);
+  const dl=k===d0?'heute':k===dayKey(t)?'morgen':w.day.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'numeric',...(w.day-nowD()>180*864e5&&w.day.getFullYear()!==nowD().getFullYear()?{year:'numeric'}:{})});return dl+um}
+document.addEventListener('input',e=>{if(e.target.id==='erste-t'){G.erste=e.target.value;return}if(e.target.id!=='cap-t')return;const el=$('#cap-when');if(!el)return;
   const ls=e.target.value.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,12).map(l=>[l,parseWhen(l)]).filter(x=>x[1].found);
-  el.textContent=ls.length?'Erkannt: '+ls.slice(0,3).map(([l,w])=>`${w.title} → ${whenLabel(w)}`).join(' · ')+(ls.length>3?' …':''):'Tipp: „Mama anrufen morgen 18 Uhr“ – Fluselo erkennt Tag und Uhrzeit.'});
+  el.textContent=ls.length?'Erkannt: '+ls.slice(0,3).map(([l,w])=>`${w.title} → ${whenLabel(w)}`).join(' · ')+(ls.length>3?' …':''):'Tipp: Tag und Uhrzeit einfach dazuschreiben, „Mama anrufen morgen 18 Uhr“.'});
 function capSave(){
   const hasWhen=($('#cap-t').value||'').split('\n').some(l=>l.trim()&&parseWhen(l).found);
   if(!hasWhen&&$('#cap-ai')?.checked&&G.sample&&($('#cap-t').value||'').trim()){smartCapture();return}
   const lines=($('#cap-t').value||'').split('\n').map(s=>s.trim()).filter(Boolean).slice(0,12);
   if(!lines.length){toast('Schreib erst etwas rein.');return}
-  const ai=false,f=G.form;
+  closeSheet();festhalten(lines,G.form);
+}
+/* Zeilen eintragen, aus dem Plus-Fenster und aus dem Feld auf „Heute“ */
+function festhalten(lines,f){
   let slot=f.plan==='today'&&typeof f.slot==='string'?f.slot:'';
   if(slot==='in60'){const d=new Date(Date.now()+36e5),m=Math.ceil(d.getMinutes()/5)*5;d.setMinutes(m,0,0);slot=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
   if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(slot))slot='';
   const today=dayKey();
   const ids=lines.map((t,i)=>{const w=parseWhen(t);
+    if(w.repeat)return addRoutine({title:w.title.slice(0,140),mins:f.mins,prio:f.prio,slot:w.slot,repeat:w.repeat,repDay:w.repDay});
     if(w.found){const k=dayKey(w.day);if(k<=today)return newTask({title:w.title.slice(0,140),plan:'today',mins:f.mins,prio:f.prio,slot:w.slot});
       return newTask({title:w.title.slice(0,140),plan:'later',mins:f.mins,prio:f.prio,slot:'',due:k,dueSlot:w.slot})}
     return newTask({title:t.slice(0,140),plan:f.plan,mins:f.mins,prio:f.prio,slot:i===0?slot:''})});
-  award(Math.min(10,lines.length*2));syncShared();closeSheet();
+  award(Math.min(10,lines.length*2));syncShared();
   const w1=lines.length===1?parseWhen(lines[0]):null;
   toast(w1&&w1.found?`Festgehalten für ${whenLabel(w1)}.${w1.slot&&localStorage.getItem(PUSH_LS)==='1'?' Ich erinnere dich.':''}`:lines.length===1?'Festgehalten. Dein Kopf ist leichter.':lines.length+' Dinge festgehalten. Dein Kopf ist leichter.');
   render();
   if(w1&&w1.found&&w1.slot)toastUndo(`Festgehalten für ${whenLabel(w1)}.${localStorage.getItem(PUSH_LS)==='1'?' Ich erinnere dich.':''}`,()=>calSheet(ids[0]),'In den Kalender');
-  if(ai)ids.forEach(id=>splitTask(id));
 }
 function editSheet(id){
   const t=G.items.get(id);if(!t)return;G.form={id,mins:t.mins,prio:t.prio,plan:t.plan,repeat:t.repeat||''};
@@ -1394,43 +1559,74 @@ function rewardSheet(){
    <div class="row" style="margin-top:20px"><button class="btn" data-act="close">Abbrechen</button><button class="btn pri grow" data-act="rwsave">Hinzufügen</button></div>`);
 }
 const HUES=['--red','--blue','--mint','--sun','--lilac'];
-function profileSheet(first){
-  const p=prof();G.form={drive:p.drive||'',social:p.social||'',hue:p.hue||0,goal:p.goal||100,sound:G.sound,first:!!first,calm:p.calm?1:0,play:p.play||'full',tone:p.tone||'soft',dayStart:p.dayStart||0,preset:'play',span:p.span||0,bd:p.bd||'quiet',noise:p.noise||'off',walk:HF&&buddyOn()?HF.freqOf(bud(),!!p.calm):''};
-  sheet(`<h2>${first?'Willkommen bei Fluselo':'Profil'}</h2>
-   ${first?'<p style="color:var(--mute);margin-bottom:6px">Eine Sache nach der anderen. Ohne Strafpunkte, ohne Schuldgefühl.</p>':''}
-   <label class="lbl" for="p-n">Wie sollen wir dich nennen?</label><input class="inp" id="p-n" value="${esc(p.name)}" maxlength="24" placeholder="Dein Name">
-   ${first?'':teileHtml()}
-   ${first?'':`<span class="lbl">Deine Farbe</span><div class="chips" data-grp="hue">${HUES.map((h,i)=>`<button class="avatar c${i}" style="width:44px;height:44px;box-shadow:${i===(p.hue||0)?'0 0 0 3px var(--surface),0 0 0 6px var(--ink)':'none'}" data-act="hue" data-v="${i}" aria-label="Farbe ${i+1}"></button>`).join('')}</div>
-   <span class="lbl">Tagesziel in Punkten</span>${chipRow('goal',[50,100,150,250],p.goal||100)}
-   <span class="lbl">Töne</span>${seg3('sound',[['1','An'],['0','Aus']],G.sound?'1':'0')}`}
-   ${first?`<small style="color:var(--mute);display:block;margin-top:8px">Mehr brauchst du nicht. Farben, Töne und alles andere findest du später unter deinem Profil.</small>`:`<span class="lbl">Startbildschirm</span>${seg3('calm',[['0','Voll'],['1','Ruhig']],p.calm?1:0)}
-   <span class="lbl">Was dich antreibt</span>${seg3('drive',[['','Erfolge sammeln'],['sinn','Sinn und Ruhe']],p.drive||'')}<small style="color:var(--mute)">„Sinn und Ruhe“ passt zu Menschen, die eher nach dem Warum fragen als nach Punkten, zum Beispiel vielen INFJ. Mit ADHS zusammen hilft ein klares Warum oft beim Anfangen: Wofür-Notiz bei Aufgaben, Abendfrage zum Nachdenken, keine Punkte-Zahlen.</small>
-   <span class="lbl">Partner-Bereich</span>${seg3('social',[['','Zeigen'],['off','Ausblenden']],p.social||'')}
+/* Übersicht mit fünf Bereichen. Jede Änderung gilt sofort, einen Speichern-Knopf gibt es nicht. */
+const PROF_T=()=>[['look','Name & Aussehen','Startbildschirm, Farben, Schrift, Töne'],['helfer',buddyOn()?esc(bud().name)+' & Extras':'Helfer & Extras','Wer dir hilft und was Fluselo zeigt'],['fokus','Fokus & Antrieb','Timer, Punkte, Tagesbeginn'],['termine','Erinnerungen & Kalender','Damit nichts untergeht'],['konto','Konto & Daten','Sichern, DigiFit, Abmelden']];
+const mut=t=>`<small style="color:var(--mute);display:block;margin-top:6px">${t}</small>`;
+const PROF_S={
+  look:p=>`<label class="lbl" for="p-n">Wie sollen wir dich nennen?</label><input class="inp" id="p-n" value="${esc(p.name)}" maxlength="24" placeholder="Dein Name" autocomplete="given-name">
+   <span class="lbl">Deine Farbe</span><div class="chips" data-grp="hue">${HUES.map((h,i)=>`<button class="avatar c${i}" style="width:44px;height:44px;box-shadow:${i===(p.hue||0)?HUE_AN:'none'}" data-act="hue" data-v="${i}" aria-label="Farbe ${i+1}" aria-pressed="${i===(p.hue||0)}"></button>`).join('')}</div>
+   <span class="lbl">Startbildschirm</span>${seg3('calm',[['0','Voll'],['1','Ruhig']],p.calm?1:0)}
    <span class="lbl">Ansicht auf diesem Gerät</span>${viewHtml()}
-   <span class="lbl">Spielelemente</span>${seg3('play',[['full','Voll'],['quiet','Leise'],['off','Aus']],p.play||'full')}
-   ${G.sample?`<span class="lbl">Claudes Ton</span>${seg3('tone',[['soft','Sanft'],['direct','Direkt'],['fun','Locker']],p.tone||'soft')}`:''}
-   <span class="lbl">Buddy</span><div class="chips"><button class="btn sm" data-act="bset">${buddyOn()?'Anpassen':'Einschalten'}</button>${buddyOn()?'<button class="btn sm" data-act="tour">Rundgang</button>':''}</div>${buddyOn()&&HF?`<small style="color:var(--mute);display:block;margin:10px 0 6px">${esc(bud().name)} läuft durchs Bild, winkt und sagt kurz was</small>${seg3('walk',HF.FREQ,HF.freqOf(bud(),!!p.calm))}<div class="chips" style="margin-top:8px"><button class="btn sm" data-act="hfcome">Jetzt vorbeikommen</button></div><small style="color:var(--mute);display:block;margin-top:6px">Beim Tippen, im Fokus und bei „Ganz ruhig“ kommt niemand vorbei.</small>`:''}
-   <span class="lbl">Mein Tag beginnt um</span>${seg3('dayStart',[['0','Mitternacht'],['3','3 Uhr'],['5','5 Uhr']],p.dayStart||0)}<small style="color:var(--mute)">Nachteule? Dann zählt die Nacht noch zum alten Tag.</small>
-   <span class="lbl">Meine Fokus-Länge</span>${seg3('span',[['0','Auto'],['10','10'],['15','15'],['25','25'],['45','45']],p.span||0)}<small style="color:var(--mute)">Wie lange du meist am Stück dranbleibst, in Minuten. Der Timer startet damit.</small>
+   <span class="lbl">Töne</span>${seg3('sound',[['1','An'],['0','Aus']],G.sound?'1':'0')}
+   <span class="lbl">Partner-Tab unten zeigen</span>${seg3('social',[['','Wenn verbunden'],['an','Immer'],['off','Nie']],p.social||'')}`,
+  helfer:p=>`${teileHtml()}
+   ${buddyOn()?`<span class="lbl">${esc(bud().name)}</span><div class="chips"><button class="btn sm" data-act="bset">Anpassen</button><button class="btn sm" data-act="tour">Rundgang</button></div>${mut('Zeichenstil')}<div style="margin-top:6px">${seg3('stil',artOpts(),lookOf(bud()).art)}</div>${HF?`${mut(esc(bud().name)+' läuft durchs Bild, winkt und sagt kurz was')}<div style="margin-top:6px">${seg3('walk',HF.FREQ,HF.freqOf(bud(),!!p.calm))}</div><div class="chips" style="margin-top:8px"><button class="btn sm" data-act="hfcome">Jetzt vorbeikommen</button></div>${mut('Beim Tippen, im Fokus und bei „Ganz ruhig“ kommt niemand vorbei.')}`:''}`:''}
+   ${G.sample?`<span class="lbl">Claudes Ton</span>${seg3('tone',[['soft','Sanft'],['direct','Direkt'],['fun','Locker']],p.tone||'soft')}`:''}`,
+  fokus:p=>`<span class="lbl">Meine Fokus-Länge</span>${seg3('span',[['0','Auto'],['10','10'],['15','15'],['25','25'],['45','45']],p.span||0)}${mut('Wie lange du meist am Stück dranbleibst, in Minuten. Der Timer startet damit.')}
    <span class="lbl">Begleiter im Fokus</span>${seg3('bd',[['off','Aus'],['quiet','Still dabei'],['talk','Mit Sätzen']],p.bd||'quiet')}
-   <span class="lbl">Rauschen im Fokus</span>${seg3('noise',[['off','Aus'],['white','Weiß'],['pink','Rosa']],p.noise||'off')}<small style="color:var(--mute)">Hilft manchen, anderen nicht. Leise lassen und ausprobieren.</small>`}
-   ${first?`<label class="row" style="margin-top:18px;cursor:pointer"><input type="checkbox" id="p-seed" checked style="width:20px;height:20px"><span>Mit einem Beispiel-Tag starten (ein paar Aufgaben und Belohnungen, alles änderbar)</span></label>`:''}
-   ${first?'':`<span class="lbl">DigiFit</span>${dfBlock()}`}${first?'':`<span class="lbl">Erinnerungen</span><div id="push-box">${pushBoxHtml(null)}</div><span class="lbl">Automatischer Kalender</span><div id="cal-box">${calBoxHtml()}</div>`}${first?'':`<span class="lbl">Daten</span><div class="chips"><button class="btn sm" data-act="exp">Sichern</button><button class="btn sm" data-act="imp">Wiederherstellen</button></div>${accountBlock()}
-   <span class="lbl">Hintergrund</span><div class="chips"><button class="btn sm" data-act="know">Was die Forschung sagt</button></div>
-   <p style="color:var(--mute);font-size:13px;margin-top:14px">Fluselo ersetzt keine Behandlung. Wenn es dir sehr schlecht geht: Telefonseelsorge 0800 111 0 111 (kostenlos, rund um die Uhr) oder Notruf 112.</p>`}
-   <div class="row" style="margin-top:20px">${first?'':'<button class="btn" data-act="close">Abbrechen</button>'}<button class="btn pri grow" data-act="profsave">${first?'Los geht’s':'Speichern'}</button></div>`);
+   <span class="lbl">Rauschen im Fokus</span>${seg3('noise',[['off','Aus'],['white','Weiß'],['pink','Rosa']],p.noise||'off')}${mut('Hilft manchen, anderen nicht. Leise lassen und ausprobieren.')}
+   <span class="lbl">Was dich antreibt</span>${seg3('drive',[['','Erfolge sammeln'],['sinn','Sinn und Ruhe']],p.drive||'')}${mut('„Sinn und Ruhe“ zeigt dir ein klares Wofür statt Punkte-Zahlen. Das passt oft zu Menschen, die eher nach dem Warum fragen, zum Beispiel vielen INFJ.')}
+   <span class="lbl">Spielelemente</span>${seg3('play',[['full','Voll'],['quiet','Leise'],['off','Aus']],p.play||'full')}
+   <span class="lbl">Tagesziel in Punkten</span>${chipRow('goal',[50,100,150,250],p.goal||100)}
+   <span class="lbl">Mein Tag beginnt um</span>${seg3('dayStart',[['0','Mitternacht'],['3','3 Uhr'],['5','5 Uhr']],p.dayStart||0)}${mut('Nachteule? Dann zählt die Nacht noch zum alten Tag.')}`,
+  termine:()=>`<span class="lbl">Erinnerungen</span><div id="push-box">${pushBoxHtml(null)}</div><span class="lbl">Automatischer Kalender</span><div id="cal-box">${calBoxHtml()}</div>`,
+  konto:()=>`<span class="lbl">Daten</span><div class="chips"><button class="btn sm" data-act="exp">Sichern</button><button class="btn sm" data-act="imp">Wiederherstellen</button></div>${accountBlock()}
+   <span class="lbl">DigiFit</span>${dfBlock()}
+   <span class="lbl">Hintergrund</span><div class="chips"><button class="btn sm" data-act="know">Was die Forschung sagt</button></div>`};
+const HUE_AN='0 0 0 3px var(--surface),0 0 0 6px var(--ink)';
+function profileSheet(sec){
+  const p=prof(),T=PROF_T(),x=T.find(t=>t[0]===sec),von=$('#layer .sheet')&&G.form&&G.form.prof;G.form={prof:x?sec:'start'};
+  G.swap=!!$('#layer .sheet');
+  sheet(x?`<div class="row p-kopf"><button class="btn sm" data-act="profile" aria-label="Zurück zum Profil">${ico('chev','s')}Profil</button></div><h2>${x[1]}</h2>${PROF_S[sec](p)}
+   <div class="row" style="margin-top:22px"><button class="btn grow" data-act="close">Fertig</button></div>`
+  :`<h2>Profil</h2><div>${T.map(([k,n,t])=>`<button class="tz p-z" data-act="profile" data-id="${k}"><span class="grow"><b>${n}</b><small>${t}</small></span>${ico('chev','s')}</button>`).join('')}<button class="tz p-z" data-act="tab" data-id="partner"><span class="grow"><b>Partner</b><small>${p.partnerId?'Euer Fortschritt und gemeinsame Aufgaben':'Einladen und zu zweit dranbleiben'}</small></span>${ico('chev','s')}</button></div>
+   <div class="chips" style="margin-top:14px"><button class="btn sm" data-act="ein">Startfragen noch mal durchgehen</button></div>
+   <p style="color:var(--mute);font-size:13px;margin-top:14px">Fluselo ersetzt keine Behandlung. Wenn es dir sehr schlecht geht: Telefonseelsorge 0800 111 0 111 (kostenlos, rund um die Uhr) oder Notruf 112.</p>
+   <div class="row" style="margin-top:18px"><button class="btn grow" data-act="close">Schließen</button></div>`);
+  G.swap=false;
+  const sh=$('#layer .sheet'),h=sh.querySelector('h2');h.id='sheet-h';sh.setAttribute('aria-labelledby','sheet-h');
+  const f=x?h:von&&sh.querySelector(`.p-z[data-id="${von}"]`);if(x)h.tabIndex=-1;if(f)f.focus({preventScroll:true});
 }
+function profSet(k,v){
+  if(k==='sound'){G.sound=String(v)!=='0';try{localStorage.setItem('fokus.sound',G.sound?'1':'0')}catch{}return}
+  mutProf(p=>{
+    if(k==='calm')p.calm=!!+v;
+    else if(['goal','dayStart','span','hue'].includes(k))p[k]=+v||0;
+    else if(k==='walk'){if(p.buddy)p.buddy.walk=v}
+    else if(k==='stil'){if(p.buddy)stilSetzen(p.buddy,num(+v,0,2,2))}
+    else if(['drive','social','play','tone','bd','noise'].includes(k))p[k]=v;
+  });
+  if(HF)HF.plan();syncShared();render();
+}
+/* Name: kurz nach dem Tippen sichern, auch wenn das Fenster dann schon zu ist */
+let nameT=0;
+document.addEventListener('input',e=>{if(e.target.id!=='p-n')return;const v=e.target.value.trim().slice(0,24);clearTimeout(nameT);nameT=setTimeout(()=>{mutProf(p=>{p.name=v});syncShared();render()},400)});
 /* ---------- Push-Erinnerungen ---------- */
 const PUSH_LS='wusel.push',LEAD_LS='wusel.lead';
 const pushLead=()=>{const r=localStorage.getItem(LEAD_LS),v=+r;return r!==null&&[0,5,10,15].includes(v)?v:5};
 function pushBoxHtml(st){
   const P=window.fokusPush;if(!P)return '<small style="color:var(--mute)">Erinnerungen gibt es nur mit Konto.</small>';
   const sup=P.support();
-  if(sup==='needs-install')return `<p style="font-size:14px;margin:0 0 8px">Auf dem iPhone kommen Erinnerungen nur, wenn Fluselo auf dem Home-Bildschirm liegt.</p><div class="chips"><a class="btn sm" href="installieren.html" style="text-decoration:none">So geht’s</a></div>`;
+  if(sup==='needs-install')return `<p style="font-size:14px;margin:0 0 8px">Auf dem iPhone kommen Erinnerungen nur, wenn Fluselo auf dem Home-Bildschirm liegt. Die Anleitung zeigt dir jeden Schritt.</p><div class="chips"><a class="btn sm" href="installieren.html" style="text-decoration:none">So geht’s</a></div>`;
   if(sup!=='ok')return '<small style="color:var(--mute)">Dieser Browser kann leider keine Erinnerungen anzeigen.</small>';
   if(st===null){setTimeout(fillPushBox,0);return '<small style="color:var(--mute)">Einen Moment …</small>'}
-  if(st==='denied')return '<p style="font-size:14px;margin:0">Benachrichtigungen sind für Fluselo blockiert. Du kannst sie in den Einstellungen deines Geräts bzw. Browsers wieder erlauben.</p>';
-  if(st!=='on')return `<p style="font-size:14px;margin:0 0 8px">Fluselo stupst dich kurz vor Aufgaben mit Uhrzeit an, auch wenn die App zu ist.</p><div class="chips"><button class="btn sm pri" data-act="pushon">Erinnerungen einschalten</button></div>`;
+  if(st==='denied'){const ende='Komm zurück zu Fluselo, öffne im Profil <b>„Erinnerungen & Kalender“</b> und tippe auf <b>„Erinnerungen einschalten“</b>.';
+    return `<p style="font-size:14px;margin:0">Dein Gerät lässt gerade keine Nachrichten von Fluselo durch. Das kannst du ändern:</p>`+(isIosDev
+      ?soGehts('denied','So erlaubst du sie',['Öffne die <b>Einstellungen</b> auf deinem iPhone (das graue Zahnrad).','Tippe auf <b>„Mitteilungen“</b>.','Such in der Liste <b>„Fluselo“</b> und tippe darauf.','Schalte <b>„Mitteilungen erlauben“</b> ein.',ende],true)
+      :isAndroid&&(NAT||appModus())
+      ?soGehts('denied','So erlaubst du sie',['Geh auf deinen Startbildschirm und halte den Finger auf das <b>Fluselo-Symbol</b>.','Tippe auf <b>„App-Info“</b> oder auf das kleine <b>i</b>.','Tippe auf <b>„Benachrichtigungen“</b> und schalte sie ein.',ende],true)
+      :soGehts('denied','So erlaubst du sie',[`${isAndroid?'Tippe':'Klicke'} oben auf das kleine <b>Symbol links neben der Adresse</b>.`,`${isAndroid?'Tippe auf <b>„Berechtigungen“</b> und dann auf':'Such dort'} <b>„Benachrichtigungen“</b>.`,'Stell sie auf <b>„Zulassen“</b> oder schalte sie ein.','Lade die Seite neu.',ende],true))}
+  if(st!=='on')return `<p style="font-size:14px;margin:0 0 8px">Fluselo stupst dich kurz vor Aufgaben mit Uhrzeit an, auch wenn die App zu ist.</p><div class="chips"><button class="btn sm pri" data-act="pushon">Erinnerungen einschalten</button></div><small style="color:var(--mute);display:block;margin-top:8px">Dein Gerät fragt dann, ob Fluselo dir Nachrichten schicken darf. Tippe auf „Erlauben“ oder „Zulassen“.</small>`;
   const L=pushLead();
   return `<p style="font-size:14px;margin:0 0 8px">An. Du bekommst eine Nachricht vor jeder Aufgabe mit Uhrzeit.</p>
    <div class="chips">${[0,5,10,15].map(m=>`<button class="btn sm${m===L?' ink':''}" data-act="pushlead" data-id="${m}">${m?m+' Min. vorher':'Pünktlich'}</button>`).join('')}</div>
@@ -1439,6 +1635,8 @@ function pushBoxHtml(st){
 async function fillPushBox(){const b=$('#push-box');if(!b||!window.fokusPush)return;const st=await window.fokusPush.state();const b2=$('#push-box');if(b2)b2.innerHTML=pushBoxHtml(st)}
 const atMs=(k,m)=>{const [y,mo,d]=k.split('-').map(Number);return new Date(y,mo-1,d,0,m).getTime()};
 const REM_DAYS=7; // Routinen so viele Tage im Voraus, damit sie auch ohne Öffnen der App erinnern
+/* Je Gerät ein eigener Schlüssel, sonst löscht ein zweites Gerät die Meldung (siehe sync in shim.js) */
+function focRemKey(){try{let g=localStorage.getItem('fokus.geraet');if(!g)localStorage.setItem('fokus.geraet',g=uid8());return 'fokus_'+g}catch{return 'fokus_x'}}
 function reminderList(){
   const L=pushLead(),dk=dayKey();
   const rem=(t,k,slot,step)=>({key:t.id+'_'+k,at:atMs(k,toMin(slot)-L),title:L?`In ${L} Minuten: ${t.title}`:`Jetzt: ${t.title}`,body:`${slot} Uhr · ${t.mins} Min.${step?' · Erster Schritt: '+step:''}`.slice(0,200)});
@@ -1447,6 +1645,9 @@ function reminderList(){
   tasksAll().filter(t=>!t.done&&!t.repeat&&t.plan!=='today'&&t.due&&toMin(t.dueSlot)!=null&&t.due>dk).slice(0,50).forEach(t=>out.push(rem(t,t.due,t.dueSlot,'')));
   tasksAll().filter(t=>t.repeat&&toMin(t.slot)!=null).slice(0,30).forEach(t=>{
     for(let i=1;i<=REM_DAYS;i++){const d=nowD();d.setDate(d.getDate()+i);if(isDue(t,d))out.push(rem(t,dayKey(d),t.slot,''))}});
+  // Ende vom Fokus-Timer. Fünf Sekunden Luft: Ist die App offen, klingelt sie selbst und nimmt die Meldung vorher zurück.
+  const f=G.focus;if(f&&(f.running||(f.ended&&document.hidden))){const t=f.id&&G.items.get(f.id),brk=f.phase==='break';
+    out.push({key:focRemKey(),at:Math.round(f.endAt)+5000,title:brk?'Pause vorbei':'Deine Fokuszeit ist um',body:(brk?'Weiter geht es, wenn du so weit bist.':(t?t.title+' · ':'')+'Kurz strecken, dann entscheidest du, wie es weitergeht.').slice(0,200)})}
   return out;
 }
 /* Handy-App ohne Store (Android): neue Version anbieten, höchstens einmal je Version */
@@ -1468,6 +1669,7 @@ function pushOffer(){
 }
 /* ---------- Kalender ---------- */
 const isApple=/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent),isIosDev=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+const isAndroid=/Android/.test(navigator.userAgent),amHandy=isIosDev||isAndroid,appModus=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const calStamp=ms=>{const d=new Date(ms);return `${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`};
 const calRule=t=>t.repeat==='daily'?'FREQ=DAILY':t.repeat==='weekdays'?'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR':t.repeat==='weekly'?'FREQ=WEEKLY;BYDAY='+['SU','MO','TU','WE','TH','FR','SA'][t.repDay??1]:'';
 /* ev: {id,title,start (ms),mins,rule,alarm (Minuten vorher oder null)} – Zeiten ohne Zeitzone, der Kalender nimmt die des Geräts */
@@ -1491,19 +1693,32 @@ function gcalUrl(ev){
 }
 /* Automatischer Kalender: privater Link, den Apple oder Google abonniert */
 const CAL_LS='wusel.cal',calAuto=()=>{try{return localStorage.getItem(CAL_LS)==='1'}catch{return false}};
+const CAL_OK='wusel.calok',calFertig=v=>{try{if(v===undefined)return localStorage.getItem(CAL_OK)==='1';if(v)localStorage.setItem(CAL_OK,'1');else localStorage.removeItem(CAL_OK)}catch{}return false}; // hat jemand „Ist verbunden“ getippt?
 let calSt; // undefined = noch nicht geladen, null = aus
 function calBoxHtml(){
   if(!window.fokusCal||G.mode!=='db')return '<small style="color:var(--mute)">Den automatischen Kalender gibt es nur mit Konto.</small>';
   if(calSt===undefined){setTimeout(calLoad,0);return '<small style="color:var(--mute)">Einen Moment …</small>'}
   if(calSt===false)return '<p style="font-size:14px;margin:0 0 8px">Das konnte ich gerade nicht laden.</p><div class="chips"><button class="btn sm" data-act="calauto" data-id="load">Nochmal versuchen</button></div>';
-  if(!calSt)return `<p style="font-size:14px;margin:0 0 8px">Aufgaben mit Tag oder Uhrzeit und deine Routinen landen von selbst in deinem Kalender. Du abonnierst dafür einmal einen privaten Link.</p><div class="chips"><button class="btn sm pri" data-act="calauto" data-id="on">Einschalten</button><button class="btn sm" data-act="calauto" data-id="onneutral">Mit neutralen Titeln</button></div>`;
+  if(!calSt)return `<p style="font-size:14px;margin:0 0 8px">Aufgaben mit Tag oder Uhrzeit und deine Routinen landen von selbst in deinem Kalender. Du verbindest beides nur ein einziges Mal. Tippe zuerst auf „Einschalten“, danach zeige ich dir jeden Schritt.</p><div class="chips"><button class="btn sm pri" data-act="calauto" data-id="on">Einschalten</button><button class="btn sm" data-act="calauto" data-id="onneutral">Mit neutralen Titeln</button></div><small style="color:var(--mute);display:block;margin-top:8px">Neutral heißt: Im Kalender steht nur „Fluselo-Zeit“ statt deiner Aufgabe.</small>`;
   const w=calSt.url.replace(/^https:/,'webcal:'),g='https://calendar.google.com/calendar/render?cid='+encodeURIComponent(w);
-  const ap=`<a class="btn sm ${isApple?'pri':''}" href="${esc(w)}" style="text-decoration:none">Apple Kalender</a>`,go=`<a class="btn sm ${isApple?'':'pri'}" href="${esc(g)}" target="_blank" rel="noopener" style="text-decoration:none">Google Kalender</a>`;
-  return `<p style="font-size:14px;margin:0 0 8px">Der Link ist bereit. Verbinde ihn einmal mit deinem Kalender:</p>
-   <div class="chips">${isApple?ap+go:go+ap}<button class="btn sm" data-act="calauto" data-id="copy">Link kopieren</button></div>
-   <small style="color:var(--mute);display:block;margin-top:8px">Google verbindest du am besten einmal am Computer. Dort dauern Änderungen oft Stunden, manchmal einen Tag. Wer den Link hat, sieht diese Termine, also gib ihn nicht weiter.</small>
-   <div class="chips" style="margin-top:8px"><button class="btn sm${calSt.neutral?'':' ink'}" data-act="calauto" data-id="on" aria-pressed="${!calSt.neutral}">Echte Titel</button><button class="btn sm${calSt.neutral?' ink':''}" data-act="calauto" data-id="onneutral" aria-pressed="${calSt.neutral}">Nur „Fluselo-Zeit“</button></div>
-   <div class="chips" style="margin-top:8px"><button class="btn sm ghost" data-act="calauto" data-id="new">Neuer Link</button><button class="btn sm ghost" data-act="calauto" data-id="off">Ausschalten</button></div>`;
+  const knopf=(u,t)=>`<a class="btn sm pri" href="${esc(u)}"${/^https/.test(u)?' target="_blank" rel="noopener"':''} style="text-decoration:none">${t}</a>`,tipp=amHandy?'Tippe':'Klicke';
+  const kopie=`${tipp} hier auf <b>„Link kopieren“</b>.`;
+  const apple=isIosDev?soGehts('kapple','Apple Kalender auf dem iPhone',[
+      'Tippe oben auf <b>„Apple Kalender“</b>.','Dein iPhone fragt, ob du den Kalender abonnieren willst. Tippe auf <b>„Abonnieren“</b>. Kommt danach noch „Hinzufügen“ oder „Fertig“, tippe auch darauf.',
+      'Öffne die App <b>Kalender</b> und tippe unten auf <b>„Kalender“</b>. Steht dort „Fluselo“ mit einem Haken? Dann bist du fertig.'],true)
+     +soGehts('kapple2','Es passiert nichts? Dann so',[kopie,'Öffne die App <b>Kalender</b> und tippe unten auf <b>„Kalender“</b>.','Tippe auf <b>„Kalender hinzufügen“</b> und dann auf <b>„Kalenderabo hinzufügen“</b>.','Halte den Finger auf das Feld und tippe auf <b>„Einsetzen“</b>.','Tippe auf <b>„Suchen“</b> oder <b>„Abonnieren“</b> und bestätige, bis „Fluselo“ in deiner Liste steht.'])
+    :soGehts('kapple','Apple Kalender auf dem Mac',['Klicke oben auf <b>„Apple Kalender“</b>. Fragt der Browser nach, erlaube das Öffnen.','Die App Kalender geht auf. Klicke auf <b>„Abonnieren“</b> und dann auf <b>„OK“</b>.','Fertig. Links in der Liste steht jetzt „Fluselo“.']);
+  const google=amHandy?soGehts('kgoogle','Google Kalender (einmal am Computer)',[
+      'Google erlaubt das leider nicht am Handy. Setz dich dafür kurz an einen <b>Computer</b>.',`Öffne dort im Browser <b style="overflow-wrap:anywhere">${esc(adresse())}</b> und melde dich mit demselben Konto an.`,'Klicke oben rechts auf den <b>runden Knopf mit deinem Buchstaben</b>. Das ist dein Profil.','Klicke auf <b>„Erinnerungen & Kalender“</b> und dann auf <b>„Google Kalender“</b>.','Google fragt, ob du den Kalender hinzufügen willst. Klicke auf <b>„Hinzufügen“</b>.','Fertig. Auf dem Handy erscheint „Fluselo“ von selbst in der Google-Kalender-App. Falls nicht: dort oben links auf <b>☰</b> tippen und bei „Fluselo“ den Haken setzen.'],!isIosDev)
+    :soGehts('kgoogle','Google Kalender',['Klicke oben auf <b>„Google Kalender“</b>. Es öffnet sich ein neuer Tab. Melde dich bei Google an, falls du gefragt wirst.','Google fragt, ob du den Kalender hinzufügen willst. Klicke auf <b>„Hinzufügen“</b>.','Schau links unter <b>„Weitere Kalender“</b>. Steht dort „Fluselo“? Dann bist du fertig.','Auf dem Handy erscheint er von selbst in der Google-Kalender-App. Falls nicht: dort oben links auf <b>☰</b> tippen und bei „Fluselo“ den Haken setzen.'],!isApple)
+     +soGehts('kgoogle2','Google fragt nichts? Dann so',[kopie,'Öffne <b>calendar.google.com</b>.','Klicke links neben „Weitere Kalender“ auf das <b>Plus</b> und dann auf <b>„Per URL“</b>.','Füge den Link ein und klicke auf <b>„Kalender hinzufügen“</b>.']);
+  const mehr=`<details class="so" data-so="kein"${soAuf.kein?' open':''}><summary>Einstellungen</summary><small style="color:var(--mute);display:block;margin-bottom:6px">Was im Kalender steht</small><div class="chips"><button class="btn sm${calSt.neutral?'':' ink'}" data-act="calauto" data-id="on" aria-pressed="${!calSt.neutral}">Echte Titel</button><button class="btn sm${calSt.neutral?' ink':''}" data-act="calauto" data-id="onneutral" aria-pressed="${calSt.neutral}">Nur „Fluselo-Zeit“</button></div>
+   <p style="margin:12px 0 8px">Wer den Link hat, sieht diese Termine, also gib ihn nicht weiter. Ein neuer Link macht den alten ungültig.</p><div class="chips" style="padding-bottom:14px"><button class="btn sm" data-act="calauto" data-id="new">Neuer Link</button><button class="btn sm" data-act="calauto" data-id="off">Ausschalten</button></div></details>`;
+  if(calFertig())return `<p style="font-size:14px;margin:0 0 8px"><b>Dein Kalender ist verbunden.</b> Neue Termine landen von selbst dort. Bei Google dauert das oft Stunden, manchmal einen Tag.</p><button class="btn sm" data-act="calauto" data-id="wieder">Anleitung noch mal zeigen</button>${mehr}`;
+  return `<p style="font-size:14px;margin:0 0 8px">Fast fertig. Verbinde jetzt einmal deinen Kalender.</p>
+   <div class="chips">${isApple?knopf(w,'Apple Kalender'):''}${amHandy?'':knopf(g,'Google Kalender')}<button class="btn sm" data-act="calauto" data-id="copy">Link kopieren</button></div>
+   ${isApple?apple+google:google}
+   <button class="btn sm ink" style="margin-top:12px" data-act="calauto" data-id="fertig">${ico('check','s')}Ist verbunden</button>${mehr}`;
 }
 function calDraw(){try{if(calSt)localStorage.setItem(CAL_LS,'1');else if(calSt===null)localStorage.removeItem(CAL_LS)}catch{}const b=$('#cal-box');if(b)b.innerHTML=calBoxHtml()}
 async function calLoad(){try{calSt=await window.fokusCal.get()}catch{calSt=false}calDraw()}
@@ -1511,11 +1726,12 @@ let calBusy=false;
 async function calAct(k){
   const C=window.fokusCal;if(!C||calBusy)return;
   if(k==='copy'){try{await navigator.clipboard.writeText(calSt.url);toast('Link kopiert.')}catch{toast('Kopieren klappt hier nicht.')}return}
+  if(k==='fertig'||k==='wieder'){calFertig(k==='fertig');calDraw();return}
   calBusy=true;
   try{
     if(k==='load'){await calLoad();return}
-    if(k==='off'){calSt=await C.off();toast('Ausgeschaltet. Lösch das Abo auch in deinem Kalender, dann ist alles weg.')}
-    else if(k==='new'){calSt=await C.set(calSt.neutral,true);toast('Neuer Link ist da, der alte gilt nicht mehr. Verbinde deinen Kalender neu.')}
+    if(k==='off'){calSt=await C.off();calFertig(false);toast('Ausgeschaltet. Lösch „Fluselo“ auch in deiner Kalender-App, dann ist alles weg.')}
+    else if(k==='new'){calSt=await C.set(calSt.neutral,true);calFertig(false);toast('Neuer Link ist da, der alte gilt nicht mehr. Verbinde deinen Kalender neu.')}
     else{const was=!!calSt;calSt=await C.set(k==='onneutral');toast(was?'Gespeichert. Dein Kalender zieht bald nach.':'Fast fertig. Verbinde jetzt noch deinen Kalender.')}
     calDraw();
   }catch{toast('Das hat gerade nicht geklappt. Versuch es gleich noch mal.')}
@@ -1528,12 +1744,13 @@ function calSheet(id){
   const next=new Date(Date.now()+36e5),slot=toMin(t.slot)!=null?t.slot:toMin(t.dueSlot)!=null?t.dueSlot:pad(next.getHours())+':00';
   const on=localStorage.getItem(PUSH_LS)==='1',L=pushLead();
   const go=`<button class="btn ${isApple?'':'pri'} grow" data-act="calgo" data-id="google">Google Kalender</button>`,ap=`<button class="btn ${isApple?'pri':''} grow" data-act="calgo" data-id="ics">${isApple?'Apple Kalender':'Anderer Kalender'}</button>`;
-  sheet(`<h2>In den Kalender</h2>
-    <label class="lbl" for="k-t" style="margin-top:0">So heißt es im Kalender</label><input class="inp" id="k-t" value="${esc(t.title)}" maxlength="140">
-    <small style="color:var(--mute);display:block;margin-top:6px">Teilst du deinen Kalender? Dann nimm hier ruhig einen neutralen Namen. In Fluselo bleibt alles, wie es ist.</small>
+  sheet(`<h2>In den Kalender</h2><div data-ruhig>
+    <p style="margin:0">${esc(t.title)} <span style="color:var(--mute)">· ${t.mins} Min.</span></p>
     <div class="row" style="gap:10px;align-items:flex-end">${t.repeat?`<div class="grow"><span class="lbl">Wann</span><p style="margin:0;padding:10px 0">${repLabel(t)}</p></div>`:`<div class="grow"><label class="lbl" for="k-d">Tag</label><input class="inp" id="k-d" type="date" min="${dk}" value="${day}"></div>`}
     <div class="grow"><label class="lbl" for="k-s">Uhrzeit</label><input class="inp" id="k-s" type="time" value="${esc(slot)}"></div></div>
-    <small style="color:var(--mute);display:block;margin-top:8px">${t.mins} Minuten. Fluselo merkt sich die Zeit auch.${on?' Erinnern übernimmt Fluselo.':''}${calAuto()?' Dein automatischer Kalender übernimmt Aufgaben mit Zeit schon von selbst. Hier entsteht ein zusätzlicher Eintrag.':''}</small>
+    ${calAuto()?'<small style="color:var(--mute);display:block;margin-top:8px">Dein automatischer Kalender übernimmt Aufgaben mit Zeit schon von selbst. Hier entsteht ein zusätzlicher Eintrag.</small>':''}
+    <details class="so" data-so="kname"${soAuf.kname?' open':''} style="margin-top:14px"><summary>Im Kalender anders nennen</summary><input class="inp" id="k-t" value="${esc(t.title)}" maxlength="140" aria-label="Name im Kalender"><p style="margin-top:8px">Gut, wenn andere deinen Kalender sehen. In Fluselo bleibt alles, wie es ist.</p></details></div>
+    ${soGehts('termin','So geht’s, Schritt für Schritt',['Prüf oben Tag und Uhrzeit.',`${amHandy?'Tippe':'Klicke'} unten auf deinen Kalender.`,'Der Termin öffnet sich fertig ausgefüllt. '+(isIosDev?'Bei Apple tippst du auf <b>„Hinzufügen“</b>, bei Google auf <b>„Speichern“</b>.':isApple?'Bei Apple öffnest du die geladene Datei und klickst auf <b>„OK“</b>, bei Google auf <b>„Speichern“</b>.':NAT?`Tippe dort auf <b>„Speichern“</b>.`:'Bei Google wählst du <b>„Speichern“</b>. Bei „Anderer Kalender“ wird eine Datei geladen: Öffne sie, dann fragt dein Kalender nach.')])}
     <div class="row" style="margin-top:20px;flex-wrap:wrap">${isApple?ap+go:go+ap}</div>
     <div class="row" style="margin-top:8px;justify-content:center"><button class="btn ghost" data-act="close">Abbrechen</button></div>
     <p id="k-help" hidden style="font-size:14px;margin:10px 0 0;text-align:center">Nichts passiert? <button class="btn sm" data-act="calshare">Termin teilen</button></p>`);
@@ -1565,7 +1782,7 @@ async function calGo(kind){
   }
   const a=document.createElement('a'),u=URL.createObjectURL(new Blob([ics],{type:'text/calendar;charset=utf-8'}));
   a.href=u;a.download='fluselo-termin.ics';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3e4);
-  closeSheet();toast('Termin gespeichert. Öffne die Datei, dann landet er im Kalender.');
+  closeSheet();toast('Datei geladen. Öffne „fluselo-termin.ics“, dann landet der Termin im Kalender.');
 }
 async function calShare(){
   const ev=calRead();if(!ev)return;
@@ -1580,26 +1797,15 @@ async function pushCheck(){
   pushSync();
 }
 let pushT=0;
-function pushSync(){if(!window.fokusPush||localStorage.getItem(PUSH_LS)!=='1'||G.mode!=='db')return;clearTimeout(pushT);pushT=setTimeout(()=>window.fokusPush.sync(reminderList()).catch(()=>{}),1500)}
+function pushSync(gleich){if(!window.fokusPush||localStorage.getItem(PUSH_LS)!=='1'||G.mode!=='db')return;clearTimeout(pushT);pushT=setTimeout(()=>window.fokusPush.sync(reminderList()).catch(()=>{}),gleich?0:1500)}
 async function pushAct(a,id){const P=window.fokusPush;if(!P)return;
   try{
-    if(a==='pushon'){await P.enable();localStorage.setItem(PUSH_LS,'1');pushSync();toast('Erinnerungen sind an.');render()}
+    if(a==='pushon'){await P.enable();localStorage.setItem(PUSH_LS,'1');pushSync();toast('Erinnerungen sind an.');render();if(G.focus)drawFocus()}
     else if(a==='pushoff'){await P.disable();localStorage.removeItem(PUSH_LS);toast('Erinnerungen sind aus.')}
     else if(a==='pushlead'){localStorage.setItem(LEAD_LS,String(+id));pushSync()}
     else if(a==='pushtest'){await P.test();toast('Gleich kommt eine Test-Nachricht. Du kannst die App dafür schließen.')}
   }catch(e){const c=e&&e.code;toast(c==='denied'?'Ohne deine Erlaubnis kann Fluselo keine Erinnerungen schicken.':c==='needs-install'?'Leg Fluselo erst auf den Home-Bildschirm.':'Das hat gerade nicht geklappt. Versuch es gleich noch mal.')}
   fillPushBox();
-}
-function profSave(first){
-  const f=G.form,name=($('#p-n').value||'').trim().slice(0,24),seed=$('#p-seed')?.checked;
-  G.sound=String(f.sound)!=='0';try{localStorage.setItem('fokus.sound',G.sound?'1':'0')}catch{}
-  mutProf(p=>{p.name=name;p.hue=f.hue;p.goal=f.goal;
-    if(first){const m=f.preset==='min'?{play:'off',calm:true}:f.preset==='calm'?{play:'quiet',calm:true}:{play:'full',calm:false};p.play=m.play;p.calm=m.calm;p.lastOpen=dayKey()}
-    else{p.drive=f.drive==='sinn'?'sinn':'';p.social=f.social==='off'?'off':'';p.calm=!!+f.calm;p.play=f.play||'full';p.tone=f.tone||'soft';p.dayStart=+f.dayStart||0;p.span=+f.span||0;p.bd=f.bd||'quiet';p.noise=f.noise||'off';if(p.buddy&&f.walk)p.buddy.walk=f.walk}});if(HF)HF.plan();
-  if(first&&seed)seedExamples();
-  const kennenlernen=teileSave();
-  closeSheet();syncShared();render();
-  if(kennenlernen)buddySetup(true);
 }
 function seedExamples(){
   const ex=[
@@ -1634,53 +1840,84 @@ function openFocus(id,opts={}){
   const t=id?G.items.get(id):null;if(id&&!t)return;
   const base=[10,15,25,45,60].find(m=>m>=Math.min(60,t?t.mins:25))||25,sp=prof().span|0;
   const mins=opts.mins||(opts.join?Math.max(1,Math.ceil((opts.join-Date.now())/60000)):(sp?Math.min(sp,base):base));
-  G.focus={id,phase:opts.phase||'work',total:mins*60,left:mins*60,running:false,setup:!opts.join&&!opts.auto,ended:false,focused:0,last:0,endAt:0,tip:Math.floor(Math.random()*MOVES.length)};
+  G.fMehr=false;G.focus={id,phase:opts.phase||'work',total:mins*60,left:mins*60,running:false,setup:!opts.join&&!opts.auto,ended:false,focused:0,last:0,endAt:0,tip:Math.floor(Math.random()*MOVES.length)};
   if(opts.join||opts.auto)startFocus();else drawFocus();
   $('#focus').classList.add('on');document.body.style.overflow='hidden';
 }
+/* Der Timer liegt auf dem Gerät und überlebt Neuladen und Schließen. sid gibt es je Abrechnung einmal,
+   damit zwei offene Fenster dieselbe Fokuszeit nicht doppelt zählen. */
+const focKey=()=>LS+'.f.'+G.uid;
+const focRead=()=>{try{return JSON.parse(localStorage.getItem(focKey())||'null')}catch{return null}};
+function focSave(){
+  const f=G.focus;
+  try{if(f&&!f.setup){f.sid=f.sid||uid8();localStorage.setItem(focKey(),JSON.stringify({...f,at:Date.now()}));f.saved=true}else localStorage.removeItem(focKey())}catch{}
+  pushSync(true);
+}
+function wakeOn(){try{navigator.wakeLock?.request('screen').then(w=>{if(G.focus)wake=w;else w.release()}).catch(()=>{})}catch{}}
+const FOC_ALT=2*36e5; // so lange nach dem Ende wird die Ansicht noch geöffnet, danach nur gutgeschrieben
+function focRestore(){
+  const r=focRead();if(!r||G.focus||!Number.isFinite(r.left)||!Number.isFinite(r.endAt)||!Number.isFinite(r.focused))return;
+  if(r.id&&!G.items.has(r.id))r.id=null;
+  G.focus=r;
+  if(Date.now()-(r.running?r.endAt:r.at)>FOC_ALT){
+    if(r.running&&r.phase==='work')r.focused+=Math.max(0,r.endAt-r.last)/1000;
+    const m=Math.min(60,Math.floor(r.focused/60));closeFocus();if(m>0)toast(`Deine letzte Fokuszeit zählt: ${m} Min.`);return}
+  $('#focus').classList.add('on');document.body.style.overflow='hidden';
+  clearInterval(tick);tick=setInterval(onTick,250);
+  if(r.running){wakeOn();onTick()}
+  if(G.focus&&!G.focus.ended)drawFocus();else if(r.ended)drawFocus();
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&G.focus&&G.focus.running){wakeOn();onTick()}});
+const focAsk=()=>{const P=window.fokusPush;try{return !!P&&G.mode==='db'&&P.support()==='ok'&&localStorage.getItem(PUSH_LS)!=='1'&&(window.Notification||{}).permission!=='denied'}catch{return false}};
+const focAskHtml=()=>focAsk()?'<button class="btn sm" data-act="pushon">Am Ende Bescheid sagen</button>':'';
 function startFocus(){
   const f=G.focus;f.running=true;f.setup=false;f.ended=false;f.endAt=Date.now()+f.left*1000;f.last=Date.now();
   clearInterval(tick);tick=setInterval(onTick,250);
-  try{navigator.wakeLock?.request('screen').then(w=>{wake=w}).catch(()=>{})}catch{}
+  wakeOn();
   tone([523,784],.1,.06);syncShared();drawFocus();
 }
 function onTick(){
   const f=G.focus;if(!f||!f.running)return;
-  const now=Date.now();if(f.phase==='work')f.focused+=(now-f.last)/1000;f.last=now;
+  const now=Date.now(),bis=Math.min(now,f.endAt);if(f.phase==='work')f.focused+=Math.max(0,bis-f.last)/1000;f.last=now;
   if(f.endAt-now<=0){f.running=false;f.ended=true;f.left=0;bell();try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch{}syncShared();drawFocus();return}
   paintDial();
 }
 function focusPay(){
-  const f=G.focus;if(!f)return;const m=Math.min(60,Math.floor(f.focused/60));f.focused=0;
+  const f=G.focus;if(!f)return;const r=f.saved?focRead():null,weg=f.saved&&(!r||r.sid!==f.sid);
+  const m=weg?0:Math.min(60,Math.floor(f.focused/60));f.focused=0;f.sid=uid8();
   if(m>0){mutProf(p=>{p.stats.focusMin+=m});mutDay(d=>{d.focus=(d.focus||0)+m});award(m);G.bEv={k:'focus',at:Date.now()};if(f.id&&G.items.get(f.id))edit(f.id,o=>{o.spent=(o.spent||0)+m})}
 }
 function closeFocus(){
   focusPay();clearInterval(tick);tick=null;try{wake&&wake.release()}catch{}wake=null;
-  G.focus=null;noiseSync();$('#focus').classList.remove('on');document.body.style.overflow='';syncShared();render();if(G.globe&&GL)GL.refresh();
+  G.focus=null;focSave();noiseSync();$('#focus').classList.remove('on');document.body.style.overflow='';syncShared();render();if(G.globe&&GL)GL.refresh();
 }
 function drawFocus(){
-  const f=G.focus,el=$('#focus');if(!f)return;
+  const f=G.focus,el=$('#focus');if(!f)return;focSave();
   const t=f.id?G.items.get(f.id):null,ns=t&&(t.steps||[]).findIndex(s=>!s.d),brk=f.phase==='break';
   el.className='focus on '+(brk?'c2':'c'+((t?.color||0)%5));
   const title=brk?'Kurze Pause':t?esc(t.title):'Freier Fokus';
+  const nz=prof().noise||'off',laut=`<button class="btn sm" data-act="fnoise">${ico(nz==='off'?'mute':'vol','s')}Rauschen: ${NZL[nz]}</button>`;
+  /* Alles, was man beim Arbeiten selten braucht, liegt hinter einem Knopf */
+  const mehr=(name,html)=>`<button class="btn sm ghost f-min" data-act="fmehr" aria-expanded="${!!G.fMehr}">${G.fMehr?'Weniger':name}</button>${G.fMehr?`<div class="f-opts">${html}</div>`:''}`;
   let mid;
   if(f.setup){
     mid=`<div class="dial">${dialSvg()}</div><div class="f-time" id="ftime">${mmss(f.left)}</div>
-     <div class="dur" role="group" aria-label="Dauer">${[10,15,25,45,60].map(m=>`<button data-act="fdur" data-id="${m}" aria-pressed="${f.total===m*60}">${m}</button>`).join('')}</div>
-     <div class="f-opts"><button class="btn sm" data-act="fbd">${ico('users','s')}Begleiter: ${BDL[prof().bd||'quiet']}</button><button class="btn sm" data-act="fnoise">${ico((prof().noise||'off')==='off'?'mute':'vol','s')}Rauschen: ${NZL[prof().noise||'off']}</button></div>
-     <button class="btn pri big" style="width:100%" data-act="fstart">${ico('play')}Start</button>`;
+     <div class="dur" role="group" aria-label="Dauer in Minuten">${[10,15,25,45,60].map(m=>`<button data-act="fdur" data-id="${m}" aria-pressed="${f.total===m*60}">${m}</button>`).join('')}</div>
+     <button class="btn pri big" style="width:100%" data-act="fstart">${ico('play')}Start</button>
+     ${mehr('Rauschen und Begleiter',`<button class="btn sm" data-act="fbd">${ico('users','s')}Begleiter: ${BDL[prof().bd||'quiet']}</button>${laut}`)}${focAskHtml()}`;
   }else if(f.ended){
     mid=`<div class="dial">${dialSvg()}</div><div class="f-time">Zeit um</div>${brk?'':'<p class="f-hint">Kurz zum Körper: trinken, aufs Klo, strecken? Dann entscheidest du, ob es weitergeht.</p>'}
      <div class="f-row">${brk?`<button class="btn pri big" data-act="fwork">Weiter arbeiten</button>`:`${t&&!t.done?`<button class="btn pri big" data-act="fdone">${ico('check')}Aufgabe erledigt</button>`:''}<button class="btn" data-act="fplus" data-id="10">Noch 10 Min.</button><button class="btn" data-act="fbreak">5 Min. Pause</button>`}</div>`;
   }else{
-    mid=`<div class="dial">${dialSvg()}</div><div class="f-time" id="ftime">${mmss(f.running?(f.endAt-Date.now())/1000:f.left)}</div>${focusExtras(f,brk)}
-     ${!brk&&t&&ns>=0?`<button class="f-step" style="text-align:left" data-act="fstep"><span class="s-row d" style="min-height:0;width:auto"><span class="sb" style="border-color:var(--ink);color:transparent;background:none"></span></span><span class="grow">${esc(t.steps[ns].t)}</span><span class="pill">Geschafft</span></button>`:''}
-     <div class="f-row"><button class="btn ink big" data-act="fpause" style="min-width:150px">${ico(f.running?'pause':'play')}${f.running?'Pause':'Weiter'}</button><button class="btn" data-act="fplus" data-id="5">+5 Min.</button>
-     ${brk?'<button class="btn" data-act="fwork">Pause beenden</button>':`${t&&!t.done?`<button class="btn" data-act="fdone">${ico('check','s')}Fertig</button>`:''}`}</div>
-     ${!brk&&G.sample?`<div class="f-row">${t&&ns>=0?`<button class="btn sm" data-act="fshrink">${ico('spark','s')}Schritt noch kleiner</button>`:''}<button class="btn sm" data-act="coach">${ico('spark','s')}Coach</button></div>`:''}
-     ${brk?'':`<form class="park" data-form="park"><input class="inp" name="p" placeholder="Ablenkung? Hier parken" aria-label="Gedanken parken" autocomplete="off" maxlength="120"><button class="btn" type="submit" aria-label="Parken">${ico('park','s')}</button></form>`}`;
+    const zeit=`<div class="dial">${dialSvg()}</div><div class="f-time" id="ftime">${mmss(f.running?(f.endAt-Date.now())/1000:f.left)}</div>${focusExtras(f,brk)}`;
+    if(brk)mid=`${zeit}<div class="f-row">${f.running?'':`<button class="btn ink big" data-act="fpause">${ico('play')}Weiter</button>`}<button class="btn pri big" data-act="fwork">Weiter arbeiten</button><button class="btn" data-act="fplus" data-id="5">+5 Min.</button></div>`;
+    else mid=`${zeit}
+     ${t&&ns>=0?`<button class="f-step" style="text-align:left" data-act="fstep"><span class="s-row d" style="min-height:0;width:auto"><span class="sb" style="border-color:var(--ink);color:transparent;background:none"></span></span><span class="grow">${esc(t.steps[ns].t)}</span></button>`:''}
+     <div class="f-row"><button class="btn ink big" data-act="fpause" style="min-width:150px">${ico(f.running?'pause':'play')}${f.running?'Pause':'Weiter'}</button>${t&&!t.done?`<button class="btn big" data-act="fdone">${ico('check','s')}Fertig</button>`:''}</div>
+     <form class="park" data-form="park"><input class="inp" name="p" placeholder="Ablenkung? Hier parken" aria-label="Gedanken parken" autocomplete="off" maxlength="120"><button class="btn" type="submit" aria-label="Parken">${ico('park','s')}</button></form>
+     ${mehr('Mehr',`${t&&ns>=0?`<button class="btn sm" data-act="fshrink">${ico('spark','s')}Schritt noch kleiner</button>`:''}<button class="btn sm" data-act="fplus" data-id="5">+5 Min.</button>${laut}${G.sample?`<button class="btn sm" data-act="coach">${ico('spark','s')}Coach</button>`:''}${focAskHtml()}`)}`;
   }
-  el.innerHTML=`<div class="focus-in"><div class="f-top"><button class="btn sm" data-act="fclose">${ico('x','s')}${f.setup?'Abbrechen':'Beenden'}</button><span class="eyebrow">${brk?'Pause':'Fokus'}</span>
+  el.innerHTML=`<div class="focus-in${f.setup||f.ended||brk?'':' f-run'}"><div class="f-top"><button class="btn sm" data-act="fclose">${ico('x','s')}${f.setup?'Abbrechen':'Beenden'}</button><span class="eyebrow">${brk?'Pause':f.setup||f.ended||f.running?'Fokus':'Pausiert'}</span>
     <button class="btn sm ghost" data-act="fsound" aria-label="Ton ${G.sound?'ausschalten':'einschalten'}">${ico(G.sound?'vol':'mute','s')}</button></div>
     <h2 class="f-title">${title}</h2>${mid}</div>`;
   paintDial();noiseSync();
@@ -1813,7 +2050,8 @@ async function aiReview(){
 
 /* 5. Schritt noch kleiner, Vorlesen */
 async function shrinkStep(id){
-  const t=G.items.get(id);if(!t||!G.sample||G.busy.has(id))return;
+  const t=G.items.get(id);if(!t||G.busy.has(id))return;
+  if(!G.sample){vorlKlein(id);render();if(G.focus)drawFocus();return}
   const i=(t.steps||[]).findIndex(s=>!s.d);if(i<0)return;
   G.busy.add(id);render();
   try{
@@ -1838,10 +2076,10 @@ const TPL=[
  {title:'Zehn Minuten aufräumen',mins:15,slot:'',repeat:'daily',steps:['Timer auf zehn Minuten stellen','Müll einsammeln','Geschirr in die Küche bringen','Eine Fläche ganz frei räumen']},
  {title:'Woche anschauen',mins:15,slot:'',repeat:'weekly',steps:['Kalender öffnen','Drei wichtige Dinge für die Woche aufschreiben']}];
 function addRoutine(o){
-  const t={title:o.title,mins:o.mins||15,prio:'mid',slot:o.slot||'',repeat:o.repeat,lastReset:dayKey(),
+  const t={title:o.title,mins:o.mins||15,prio:o.prio||'mid',slot:o.slot||'',repeat:o.repeat,lastReset:dayKey(),
     steps:(o.steps||[]).map(s=>({t:s,d:false}))};
   if(o.shuffle)t.shuffle=true;
-  if(o.repeat==='weekly')t.repDay=nowD().getDay();
+  if(o.repeat==='weekly')t.repDay=o.repDay??nowD().getDay();
   t.plan=isDue(t)?'today':'later';
   return newTask(t);
 }
@@ -1990,8 +2228,8 @@ async function glOpen(){
 function glExit(){if(!G.globe)return;G.globe=false;document.documentElement.classList.remove('gl','gl-win');if(GL)GL.close();render();scrollTo(0,0);const b=$('#gl-btn');if(b)b.focus({preventScroll:true})}
 function glPlaces(){
   if(!GL)return;const v=viewGet(),seg=(act,items,cur)=>`<div class="seg">${items.map(([val,l])=>`<button data-act="${act}" data-v="${val}" aria-pressed="${cur===val}">${l}</button>`).join('')}</div>`;
-  sheet(`<h2>Alle Orte</h2><div class="stack" style="gap:14px">${GL.places().map(c=>`<div><b>${esc(c.n)}</b> <span style="color:var(--mute)">${esc(c.t)}</span><div class="chips" style="margin-top:6px">${c.doors.map(d=>`<button class="chip" data-act="glgo" data-c="${c.k}" data-d="${d.d}">${esc(d.n)}: ${esc(d.t)}</button>`).join('')}<button class="chip" data-act="glgo" data-c="${c.k}">Stadt ansehen</button></div></div>`).join('')}</div>
-   ${play()==='off'?'':`<span class="lbl">Minispiele auf dem Globus</span>${seg('glgames',[['1','An'],['','Aus']],glGames()?'1':'')}`}<span class="lbl">Beim Start</span>${seg('glstart',[['','Normale Ansicht'],['start','Globus']],v.globe||'')}
+  sheet(`<h2>Wohin?</h2><div class="orte">${GL.places().flatMap(c=>c.doors.map(d=>`<button data-act="glgo" data-c="${c.k}" data-d="${d.d}"><b>${esc(d.t)}</b><small>${esc(d.n)}, ${esc(c.n)}</small></button>`)).join('')}</div>
+   <details class="so" data-so="glset"${soAuf.glset?' open':''} style="margin-top:14px"><summary>Einstellungen für den Globus</summary>${play()==='off'?'':`<span class="lbl" style="margin-top:0">Minispiele auf dem Globus</span>${seg('glgames',[['1','An'],['','Aus']],glGames()?'1':'')}`}<span class="lbl">Fluselo startet mit</span><div style="padding-bottom:14px">${seg('glstart',[['','Normale Ansicht'],['start','Globus']],v.globe||'')}</div></details>
    <div class="row" style="margin-top:20px"><button class="btn grow" data-act="close">Schließen</button></div>`);
 }
 /* Laden und Zuhause sind Extras. Wer sie auf dem Globus betritt, solange sie aus sind, wird gefragt. */
@@ -2001,7 +2239,7 @@ function glHub(teil,t){
 }
 function dfSheet(){
   const t=dfTok()&&!(dfSum&&dfSum.dead);
-  sheet(`<h2>DigiFit</h2>${dfBlock()}<p style="color:var(--mute);font-size:14px;margin-top:14px">DigiFit ist deine Fitness-App für iPhone und Android. Verbinden geht in der Handy-App unter „Mit Wusel verbinden“.</p><div class="row" style="margin-top:16px"><button class="btn" data-act="close">Schließen</button>${NAT?'':`<a class="btn ${t?'pri':''} grow" style="text-decoration:none" href="${DF_WEB}" target="_blank" rel="noopener">DigiFit laden</a>`}</div>`);
+  sheet(`<h2>DigiFit</h2>${dfBlock(true)}<p style="color:var(--mute);font-size:14px;margin-top:14px">DigiFit ist deine Fitness-App für Schlaf, Puls und Bewegung.</p><div class="row" style="margin-top:16px"><button class="btn" data-act="close">Schließen</button>${NAT?'':`<a class="btn ${t?'pri':''} grow" style="text-decoration:none" href="${DF_WEB}" target="_blank" rel="noopener">DigiFit laden</a>`}</div>`);
 }
 const DF_WEB='https://ericwarnken1-star.github.io/zeus-ios/download.html';
 /* ---------- Stil: jeder Mensch mit ADHS ist anders ---------- */
@@ -2012,7 +2250,6 @@ function applyStyle(){
   document.body.classList.toggle('play-quiet',pl==='quiet');
   document.body.classList.toggle('play-off',pl==='off');
   document.body.classList.toggle('drive-sinn',p.drive==='sinn');
-  document.body.classList.toggle('social-off',p.social==='off');
   const v=$('#view');if(v)v.classList.toggle('calm',!!p.calm&&!G.showTl);
 }
 
@@ -2055,7 +2292,7 @@ function cleanItem(k,v){
       calm:!!v.calm,play:['full','quiet','off'].includes(v.play)?v.play:'full',tone:['soft','direct','fun'].includes(v.tone)?v.tone:'soft',
       dayStart:[0,3,5].includes(+v.dayStart)?+v.dayStart:0,span:[0,10,15,25,45].includes(+v.span)?+v.span:0,bd:['off','quiet','talk'].includes(v.bd)?v.bd:'quiet',noise:['off','white','pink'].includes(v.noise)?v.noise:'off'};
     if(v.us)pr.us=cleanUs(v.us);
-    if(v.drive==='sinn')pr.drive='sinn';if(v.social==='off')pr.social='off';
+    if(v.drive==='sinn')pr.drive='sinn';if(['off','an'].includes(v.social))pr.social=v.social;
     if(v.teile)pr.teile=cleanTeile(v.teile);
     if(v.einst)pr.einst=1;
     if(v.buddy&&typeof v.buddy==='object')pr.buddy=cleanBuddy(v.buddy);
@@ -2114,7 +2351,8 @@ const STUCK=[
 function stuckSheet(id){
   const t=G.items.get(id);if(!t)return;
   const html=`<h2>Was hängt gerade?</h2><p style="color:var(--mute)">${esc(t.title)}</p>
-   <div class="stack" style="gap:8px;margin-top:12px">${STUCK.map(s=>`<button class="rw" data-act="stuckpick" data-k="${s.k}" data-id="${id}" style="text-align:left"><span class="grow">${esc(s.t)}</span>${ico('chev')}</button>`).join('')}</div>
+   ${t.done?'':`<div class="chips" style="margin-top:12px"><button class="btn sm pri" data-act="stuckgo" data-a="split" data-id="${id}">${ico('spark','s')}In Mini-Schritte zerlegen</button>${(t.steps||[]).some(s=>!s.d)?`<button class="btn sm" data-act="stuckgo" data-a="shrink" data-id="${id}">Schritt noch kleiner</button>`:''}</div>`}
+   <span class="lbl">Oder sag, woran es liegt</span><div class="stack" style="gap:8px">${STUCK.map(s=>`<button class="rw" data-act="stuckpick" data-k="${s.k}" data-id="${id}" style="text-align:left"><span class="grow">${esc(s.t)}</span>${ico('chev')}</button>`).join('')}</div>
    <div class="row" style="margin-top:16px"><button class="btn grow" data-act="close">Zurück</button></div>`;
   const sh=$('#layer .sheet');if(sh)sh.innerHTML=html;else sheet(html);
 }
@@ -2128,7 +2366,7 @@ function stuckPick(k,id){
 function stuckGo(a,id){
   const t=G.items.get(id);if(!t)return;
   if(a==='split'){closeSheet();G.open.add(id);splitTask(id)}
-  else if(a==='shrink'){closeSheet();G.open.add(id);(G.sample&&(t.steps||[]).some(s=>!s.d))?shrinkStep(id):splitTask(id)}
+  else if(a==='shrink'){closeSheet();G.open.add(id);(!G.sample||(t.steps||[]).some(s=>!s.d))?shrinkStep(id):splitTask(id)}
   else if(a==='ten'){closeSheet();openFocus(id,{mins:10,auto:true})}
   else if(a==='five'){closeSheet();openFocus(id,{mins:5,auto:true})}
   else if(a==='low'){closeSheet();mutProf(p=>{p.energy={day:dayKey(),lvl:1}});G.skip++;render();toast('Okay, dann etwas Leichteres. Auch Kleines zählt.')}
@@ -2178,9 +2416,8 @@ function nextSlot(excludeId){
 }
 function focusExtras(f,brk){
   if(brk)return `<p class="f-hint" id="ftip">${esc(MOVES[(f.tip||0)%MOVES.length])}</p>`;
-  const b=bdLine(f),nz=prof().noise||'off';
-  return `${b?`<div class="bd"><i></i><span id="bdl">${esc(b)}</span></div>`:''}<div class="f-next" id="fnext" hidden></div>
-   <div class="f-opts"><button class="btn sm" data-act="fnoise">${ico(nz==='off'?'mute':'vol','s')}Rauschen: ${NZL[nz]}</button></div>`;
+  const b=bdLine(f);
+  return `${b?`<div class="dabei"><i></i><span id="bdl">${esc(b)}</span></div>`:''}<div class="f-next" id="fnext" hidden></div>`;
 }
 function paintExtras(f){
   const l=$('#bdl');if(l){const t=bdLine(f);if(t&&l.textContent!==t)l.textContent=t}
@@ -2278,7 +2515,9 @@ const isReal=b=>!!(GM&&b&&lookOf(b).art===2&&GM.ok());
 const artOpts=()=>ix(ARTS).filter(([i])=>i!==2||GM&&GM.ok());
 const MOODS=['Lächeln','Zwinkern','Frech','Cool','Strahlen'],BEARDS=['Keiner','Stoppeln','Bart','Schnauzer'];
 const BUILDS=['Schmal','Normal','Kräftig','Sportlich','Rundlich'],HEIGHTS=['Sehr klein','Klein','Mittel','Groß','Sehr groß'],SIZES3=['Schmal','Normal','Breit'],GLASSES=['Keine','Rund','Eckig','Sonnenbrille'];
-const VOICES=['buttery','airy','glassy','rounded'],VOICE_N=[['','Standard'],['buttery','Weich'],['airy','Luftig'],['glassy','Klar'],['rounded','Rund']];
+const VOICES=['buttery','airy','glassy','rounded','lucy','hannah','pauli','jonas','lennart'],VOICE_N=[['','Standard'],['buttery','Weich'],['airy','Luftig'],['glassy','Klar'],['rounded','Rund']];
+/* Natürliche Stimmen: nur wo es fokusStimme gibt (Konto mit KI, siehe shim.js) */
+const NATUR=[['lucy','Lucy (frech)'],['hannah','Hannah (lebhaft)'],['pauli','Pauli (fröhlich)'],['jonas','Jonas (charmant)'],['lennart','Lennart (locker)']],isNatur=v=>NATUR.some(x=>x[0]===v);
 const BNAME={f:'Mia',m:'Ben',x:'Robin'};
 const isHex=v=>typeof v==='string'&&/^#[0-9a-fA-F]{6}$/.test(v);
 const BLOOK={
@@ -2603,7 +2842,7 @@ function openHome(){
    ${isReal(b)?GM.raumHtml(b,bLine(bCat(),{t:nx?nx.title:''}))+(TE.an('mimik')?GM.kameraHtml():''):`<div class="room">${roomSvg(b)}<div class="bub room-bub" aria-live="polite">${esc(bLine(bCat(),{t:nx?nx.title:''}))}</div></div>`}
    <div class="row" style="justify-content:space-between;align-items:center;margin-top:12px">${balChip()}${TE.an('laden')?'<button class="btn sm pri" data-act="hub" data-t="shop">Laden öffnen</button>':''}</div>
    ${mine.length?`<span class="lbl">Deine Sachen (antippen zum Aufstellen oder Wegräumen)</span><div class="chips">${mine.map(it=>`<button class="chip" data-act="buse" data-id="${it.id}" aria-pressed="${R[it.slot]===it.id}">${esc(it.n)}</button>`).join('')}</div>`
-     :`<p style="color:var(--mute);font-size:14px;margin-top:12px">Noch ziemlich leer hier. ${!TE.an('laden')?'Möbel gibt es im Laden. Den kannst du im Profil unter „Was Fluselo zeigt“ einschalten.':play()==='off'?'Im Laden ist alles frei.':'Mit Punkten aus erledigten Aufgaben kannst du im Laden Möbel, Technik, Spielzeug und Kleidung holen.'}</p>`}`);
+     :`<p style="color:var(--mute);font-size:14px;margin-top:12px">Noch ziemlich leer hier. ${!TE.an('laden')?'Möbel gibt es im Laden. Den kannst du im Profil beim Helfer unter „Was Fluselo zeigt“ einschalten.':play()==='off'?'Im Laden ist alles frei.':'Mit Punkten aus erledigten Aufgaben kannst du im Laden Möbel, Technik, Spielzeug und Kleidung holen.'}</p>`}`);
   if(isReal(b))GM.raumAn(b);
 }
 function openShop(cat){
@@ -2689,10 +2928,10 @@ function buddySetup(first,o){
      <div class="b-adult" id="b-adult" hidden><span><b>Flirten ist nur für Erwachsene.</b> Dein Buddy neckt dich, macht Komplimente und lockt dich mit Augenzwinkern zum Anfangen. Es bleibt jugendfrei: keine Erotik, keine sexuellen Inhalte.</span><button class="btn sm" data-act="badult">Ich bin 18 oder älter</button></div>
      ${G.sample?`<div class="row" style="margin-top:12px;flex-wrap:wrap;gap:8px"><button class="btn sm" data-act="bimp">Charakter importieren (Llama, Karte, Text)</button>${f.persona?'<span class="chip" aria-pressed="true">Persönlichkeit importiert</span>':''}</div>
      <label class="lbl" for="b-note">Was soll ${esc(f.name)} über dich wissen? (freiwillig)</label><textarea class="inp" id="b-note" rows="2" maxlength="200" placeholder="Zum Beispiel: Ich mag kurze Sätze. Morgens bin ich langsam. Ich liebe Katzen.">${esc(f.note||'')}</textarea>`:''}`;
-  const verhalten=`${G.tts?`<span class="lbl">Stimme zum Vorlesen</span>${bOpts('voice',VOICE_N)}<div class="chips" style="margin-top:8px"><button class="btn sm" data-act="bvoice">${ico('vol','s')}Probe hören</button></div>`:''}
+  const verhalten=`${G.tts?`<span class="lbl">Stimme zum Vorlesen</span>${bOpts('voice',VOICE_N)}${window.fokusStimme?`<span class="lbl">Natürliche Stimmen</span>${bOpts('voice',NATUR)}<div class="b-adult" id="b-natur" hidden><span><b>Kurz fragen:</b> Für diese Stimmen geht der vorgelesene Text an ElevenLabs in den USA und kann dort gespeichert werden. Darin können Angaben zu deiner Gesundheit stecken. Willst du das nicht mehr, wähl einfach wieder eine andere Stimme und speichere.</span><button class="btn sm" data-act="bnatur">Zustimmen und anhören</button></div>`:''}<div class="chips" style="margin-top:8px"><button class="btn sm" data-act="bvoice">${ico('vol','s')}Probe hören</button></div>`:''}
      ${G.tts&&G.sample?`<span class="lbl">Antworten automatisch vorlesen</span>${bOpts('talk',[['0','Aus'],['1','An']])}`:''}
      ${G.sample?`<span class="lbl">Aufgaben aus dem Gespräch</span>${bOpts('auto',[['0','Erst fragen'],['1','Direkt eintragen']])}`:''}
-     ${HF?`<span class="lbl">Läuft durchs Bild</span>${bOpts('walk',HF.FREQ)}`:''}<span class="lbl">Knopf unten rechts</span>${bOpts('fab',[['1','An'],['0','Aus']])}`;
+     ${HF?`<span class="lbl">Läuft durchs Bild</span>${bOpts('walk',HF.FREQ)}`:''}<span class="lbl">Knopf oben rechts</span>${bOpts('fab',[['1','An'],['0','Aus']])}`;
   const kopf=cur&&cur.on!==false&&!first?hubHead('look'):`<h2>${first?'Lern deinen Buddy kennen':'Buddy anpassen'}</h2>`;
   const fuss=`<p style="color:var(--mute);font-size:13px;margin-top:14px">${G.sample?'Dein Buddy ist eine KI. Sie':'Dein Buddy ist eine Figur aus der App. Er'} ersetzt keine Freunde, keine Therapie und keine ärztliche Hilfe.</p>
    <div class="row${mal?' gm-fuss':''}" style="margin-top:16px;flex-wrap:wrap">${first?'<button class="btn" data-act="bno">Ohne Buddy</button>':'<button class="btn" data-act="close">Abbrechen</button>'}<button class="btn pri grow" data-act="bsave">${first?'Kennenlernen':'Speichern'}</button></div>
@@ -2711,6 +2950,11 @@ function buddySetup(first,o){
    ${sec('Körper',`<span class="lbl">Figur</span>${bOpts('build',ix(BUILDS))}<span class="lbl">Größe</span>${bOpts('height',ix(HEIGHTS))}<span class="lbl">Schultern</span>${bOpts('sh',ix(SIZES3))}<span class="lbl">Hüfte</span>${bOpts('hip',ix(SIZES3))}`)}
    ${sec('Kleidung',WEAR_SLOTS.map(([s,l])=>`<span class="lbl">${l}</span>${bOpts('w_'+s,wearOpts(s))}${['top','bot','shoes'].includes(s)?bCol('c_'+s,CLOTHP,l+' Farbe'):''}${s==='top'?`<span class="lbl">Muster</span>${bOpts('c_pat',[[0,'Uni'],[1,'Streifen'],[2,'Karo']])}`:''}`).join('')+(play()==='off'||!TE.an('laden')?'':`<p style="color:var(--mute);font-size:13px;margin-top:10px">Mehr Kleidung gibt es im Laden, für Punkte.</p>`))}
    ${sec('Stimme und Verhalten',verhalten)}${fuss}`);
+}
+/* Zeichenstil wechseln, im Editor und im Profil */
+function stilSetzen(f,n){
+  f.look=lookOf(f);f.look.art=n;f.gz=n!==2;if(n!==2||!GM)return;
+  const S=GM.START[f.who]||GM.START.x;f.wear=wearOf(f);['top','bot','shoes'].forEach(s=>{if(!GM.gibt(f,{slot:s,id:f.wear[s]}))f.wear[s]=S[s]});
 }
 /* Editor neu aufbauen (anderer Stil oder andere Person), ohne Name und Notiz zu verlieren */
 function bNeu(tab){
@@ -2741,8 +2985,7 @@ function bSetK(k,v){
   }
   else if(k==='walk'){if(HF&&HF.FREQ.some(x=>x[0]===v))f.walk=v}
   else if(k==='art'){
-    const n=num(+v,0,2,1);if(n===f.look.art)return;const war=isReal(f);f.look.art=n;f.gz=n!==2;
-    if(n===2&&GM){const S=GM.START[f.who];['top','bot','shoes'].forEach(s=>{if(!GM.gibt(f,{slot:s,id:f.wear[s]}))f.wear[s]=S[s]})}
+    const n=num(+v,0,2,1);if(n===f.look.art)return;const war=isReal(f);stilSetzen(f,n);
     if(war||isReal(f)){bNeu('');return}
   }
   else if(LNUM.includes(k)){f.look[k]=+v||0;G.bfTouched=true}
@@ -2752,15 +2995,27 @@ function bSetK(k,v){
   else if(k.startsWith('w_')){const s=k.slice(2);if(v===''?['head','neck'].includes(s):owns(f,v)&&SHOPI[v].slot===s){f.wear[s]=v;if(s==='top'&&!['kleid','ruesche'].includes(v)&&!f.wear.bot)f.wear.bot='jeans';if(s==='top')f.wear.over='';G.bfTouched=true}}
   else if(k==='fab')f.fab=v==='1';
   else if(k==='talk'||k==='auto')f[k]=v==='1';
-  else if(k==='voice')f.voice=VOICES.includes(v)?v:'';
+  else if(k==='voice'){
+    const F=window.fokusStimme,z=$('#b-natur'),frag=!!F&&isNatur(v)&&!F.erlaubt;if(z)z.hidden=!frag;if(frag){G.bfStimme=v;return}
+    f.voice=VOICES.includes(v)?v:'';bvoice()}
   bSync();bPrev();
 }
 const bpick=el=>bSetK(el.dataset.k,el.dataset.v);
 document.addEventListener('input',e=>{const k=e.target&&e.target.dataset&&e.target.dataset.ck;if(k&&G.bf)bSetK(k,e.target.value)});
 function badult(){const f=G.bf;if(!f)return;f.adult=true;f.flirt=G.bfPend||1;const a=$('#b-adult');if(a)a.hidden=true;bSync();bPrev()}
+async function bnatur(){
+  const F=window.fokusStimme;if(!F||!G.bf||!G.bfStimme)return;F.bereit();
+  try{await F.erlauben(true)}catch{toast('Das hat gerade nicht geklappt. Versuch es gleich noch mal.');return}
+  if(G.bf)bSetK('voice',G.bfStimme);
+}
+/* Vorlesen mit der gewählten Stimme. Springt die Gerätestimme ein, einmal kurz sagen warum. */
+function vorlesen(t,v){
+  const o={language:'de'};if(VOICES.includes(v)&&(!isNatur(v)||window.fokusStimme))o.voice=v;
+  try{Promise.resolve(G.tts.speak(t,o)).then(r=>{if(r&&r.ersatz&&!G.ersatz){G.ersatz=true;toast(r.ersatz==='limit'?'Die natürliche Stimme macht bis morgen Pause. Solange liest die Gerätestimme.':'Die natürliche Stimme ist gerade nicht da. Solange liest die Gerätestimme.')}}).catch(()=>{})}catch{}
+}
 function bvoice(){
-  const f=G.bf,t=G.tts;if(!t||!f)return;const o={language:'de'};if(f.voice)o.voice=f.voice;
-  try{t.speak(bFill(BL.hello[bSet(f)][0],null,f),o).catch(()=>{})}catch{}
+  const f=G.bf;if(!G.tts||!f)return;
+  vorlesen(bFill(BL.hello[bSet(f)][0],null,f),f.voice);
 }
 function bsave(){
   const f=G.bf;if(!f)return;
@@ -2768,6 +3023,7 @@ function bsave(){
   if($('#b-note'))f.note=$('#b-note').value.replace(/[<>]/g,'').trim().slice(0,200);
   const zur=isReal(f)?GM.fertig(f,bud()):0,first=G.bfFirst,c=cleanBuddy(f);
   mutProf(p=>{const old=p.buddy||{};p.buddy={...c,on:true,met:true,rv:true,own:old.own||c.own,room:old.room||c.room,tourDone:!!old.tourDone}});if(HF)HF.plan();
+  const F=window.fokusStimme;if(F&&F.erlaubt&&!isNatur(c.voice))F.erlauben(false).catch(()=>{});
   closeSheet();render();
   if(first)setTimeout(tourStart,250);else toast(c.name+' ist aktualisiert.'+(zur?' Anprobiertes hängt wieder im Laden.':''));
 }
@@ -3102,7 +3358,7 @@ const BL={
   flirty:['Eine leere Liste ist ein Versprechen{n}. Erzähl mir, was dich beschäftigt, ich höre gern zu.','Noch alles offen. Sag mir, was dir im Kopf rumgeht, dann machen wir daraus einen Plan, der sich sehen lassen kann.'],
   calm:['Noch nichts da. Lass alles raus, was in deinem Kopf ist. Ordnen können wir danach.','Atme aus, dann aufschreiben, was da ist. Ordnen kommt später.'],
   hype:['Leeres Blatt{n}! Kipp alles aus dem Kopf, ich bin bereit!','Frischer Start! Raus mit allem, was im Kopf spukt, ich sortiere mit!'],
-  dry:['Keine Aufgaben geplant. Mit „Gedanken ausleeren“ trägst du alles ein.','Liste leer. Erst sammeln, dann sortieren.']},
+  dry:['Keine Aufgaben geplant. Mit dem Plus trägst du alles ein.','Liste leer. Erst sammeln, dann sortieren.']},
  done:{
   warm:['Alles erledigt{n}. Das war richtig viel. Gönn dir jetzt was Schönes.','Du hast heute durchgezogen. Ich freu mich mit dir, auch wenn es sich vielleicht klein anfühlt.'],
   cheeky:['Alles erledigt{n}? Wer bist du und was hast du mit dem Chaos gemacht? Gönn dir was.','Liste leer, Respekt. Jetzt bitte nichts Neues anfangen, sondern die Belohnung abholen.'],
@@ -3197,7 +3453,7 @@ function buddyFab(){
   const el=$('#bfab');if(!el)return;const b=bud();
   if(!(G.ready&&buddyOn()&&b.fab!==false)||G.tab==='today'){el.hidden=true;fabSig='';return}
   const sig=isReal(b)?GM.schl(b,'k'):JSON.stringify([b.look,b.name]);el.hidden=false;
-  if(sig!==fabSig){fabSig=sig;el.innerHTML=bAv(b,58);el.setAttribute('aria-label',G.sample?'Mit '+b.name+' reden':b.name+' um Hilfe bitten')}
+  if(sig!==fabSig){fabSig=sig;el.innerHTML=bAv(b,44);el.setAttribute('aria-label',G.sample?'Mit '+b.name+' reden':b.name+' um Hilfe bitten')}
 }
 /* ---------- Helfer läuft durchs Bild (helfer.js) ---------- */
 function helferStart(){
@@ -3232,19 +3488,12 @@ function bno(){
 
 /* ---------- Rundgang mit dem Buddy ---------- */
 function tourSteps(){
-  const p=prof(),b=bud(),calm=!!p.calm,S=[];
+  const S=[];
   S.push({tab:'today',sel:null,k:'intro'});
-  S.push({tab:'today',sel:'.energy',t:'Hier sagst du mir, wie viel Akku du gerade hast. Bei wenig Akku schlage ich dir kleinere Sachen vor. Das ist keine Prüfung, nur ein Hinweis.'});
-  S.push({tab:'today',sel:'.now,.card.empty',t:'Das ist deine Jetzt-Karte: genau eine Sache statt eines ganzen Bergs. „Los geht’s“ startet einen Timer, dessen Scheibe sichtbar kleiner wird.'});
-  S.push({tab:'today',sel:'.nav .fab',t:'Mit dem Plus kippst du alles aus dem Kopf. Tippen oder sprechen, ganz ungeordnet. Sortieren und Zerlegen kommt danach.'});
-  S.push({tab:'today',sel:'[data-act=toomuch]',t:'Wenn gerade alles zu viel ist: Hier drücken. Dann wird es ruhig, mit Atemkreis und genau einem winzigen Schritt.'});
-  if(!calm)S.push({tab:'today',sel:'.tl,.h-sec',t:'Das ist dein Tag als Zeitleiste. Du siehst, was wann dran ist, und wann der nächste Termin wartet.'});
-  S.push({tab:'tasks',sel:'.seg',t:'Hier liegt alles: Heute, Später und Erledigt. Später ist dein Parkplatz. Nichts geht verloren.'});
-  S.push({tab:'tasks',sel:'[data-act=routine]',t:'Für Dinge, die immer wiederkommen, legst du eine Routine an, zum Beispiel Morgenroutine oder Abendroutine.'});
-  if(p.play!=='off')S.push({tab:'rewards',sel:'#view > :nth-child(2)',t:'Für Erledigtes gibt es Punkte. Davon holst du dir Belohnungen, die du dir selbst ausdenkst. Magst du das nicht? Dann schalte es in den Einstellungen ganz aus.'});
-  S.push({tab:'partner',sel:'#view > :nth-child(2)',t:'Hier kannst du mit einer Person zusammenarbeiten: Fortschritt teilen, Aufmunterungen schicken, gemeinsam fokussieren. Nur wenn du magst.'});
-  S.push({tab:'today',sel:'.card.buddy .avbtn',t:'Das bin ich. '+(G.sample?'Tipp mich an, dann reden wir. ':'Tipp mich an, wenn du nicht weiterkommst. ')+(TE.an('zuhause')?'Unter „Zuhause“ siehst du meine Wohnung. ':'')+'Unter „Aussehen“ gestaltest du mich von Kopf bis Fuß.'});
-  S.push({tab:'today',sel:'.avatar[data-act=profile]',t:'Hier stellst du alles ein: Töne, Ruhe-Modus, Spielelemente, Tagesbeginn. ADHS ist bei jedem anders, also mach es so, wie es für dich passt. Auch mich kannst du hier anpassen.'});
+  S.push({tab:'today',sel:'.now,.erste',t:todayTasks().length?'Hier steht immer nur eine Sache statt eines ganzen Bergs. „Los geht’s“ startet einen Timer, dessen Scheibe sichtbar kleiner wird.':'Hier schreibst du eine Sache rein. Danach steht hier immer nur das, was als Nächstes dran ist.'});
+  S.push({tab:'today',sel:'.nav .fab',t:'Mit dem Plus kippst du alles aus dem Kopf, ganz ungeordnet. Alles landet unter „Aufgaben“, nichts geht verloren.'});
+  S.push({tab:'today',sel:'[data-act=toomuch]',t:'Wenn gerade alles zu viel ist: hier drücken. Dann wird es ruhig, mit Atemkreis und genau einem winzigen Schritt.'});
+  S.push({tab:'today',sel:'.avatar[data-act=profile]',t:'Hier stellst du alles so ein, wie es für dich passt: Aussehen, Töne, Punkte, Erinnerungen und auch mich.'});
   S.push({tab:'today',sel:null,k:'outro'});
   return S;
 }
@@ -3261,8 +3510,8 @@ function tourShow(){
     el=[...document.querySelectorAll(s.sel)].find(e=>{const r=e.getBoundingClientRect();return r.width>4&&r.height>4})||null;
     if(el&&!el.closest('.nav')&&el.id!=='bfab')el.scrollIntoView({block:'center'});
   }
-  const base=s.k==='intro'?bLine('hello')+' Ich zeige dir in einer Minute, wie alles hier funktioniert. Du kannst jederzeit abbrechen.'
-    :s.k==='outro'?(s.sel?'Und ich bin immer hier unten. Tipp mich an, wenn du '+(G.sample?'reden willst, ':'')+'nicht weiterkommst oder den Rundgang noch einmal sehen möchtest.':'Mich findest du auf der Startseite und auf den anderen Seiten unten rechts. Tipp mich an, wenn du '+(G.sample?'reden willst oder ':'')+'nicht weiterkommst.'):s.t;
+  const base=s.k==='intro'?bLine('hello')+' Ich zeige dir kurz die vier wichtigsten Stellen. Du kannst jederzeit abbrechen.'
+    :s.k==='outro'?(s.sel?'Und ich bin immer für dich da. Tipp mich an, wenn du '+(G.sample?'reden willst, ':'')+'nicht weiterkommst oder den Rundgang noch einmal sehen möchtest.':'Mich findest du auf der Startseite und auf den anderen Seiten oben rechts. Tipp mich an, wenn du '+(G.sample?'reden willst oder ':'')+'nicht weiterkommst.'):s.t;
   const q=s.k==='intro'?'':TQ[bSet(b)][T.i%4];
   T.text=base+(q?' '+q:'');
   const r=el?el.getBoundingClientRect():null,root=$('#tour');
@@ -3319,8 +3568,15 @@ const chatHtml=()=>{
   const b=buddyOn()?bud():null,T=G.coach.turns,last=T[T.length-1];
   const hi=b&&!T.length?`<div class="bm">${bAv(b,36)}<div class="bub">${esc(b.greet?bFill(b.greet,null,b):bLine('chat'))}</div></div>`:'';
   return hi+T.map((m,i)=>m.role==='tasks'?bxHtml(m,i):bmsg(m,b)).join('')+
-    (last&&(last.role==='assistant'||last.role==='tasks')&&!last.err&&!C_busy()?`<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm pri" data-act="coachfocus">${ico('timer','s')}Fokus starten</button>${G.tts?`<button class="btn sm" data-act="speak">${ico('vol','s')}Vorlesen</button>`:''}${b&&last.role==='assistant'&&!T.some((m,i)=>m.role==='tasks'&&i>=T.length-3)?`<button class="btn sm" data-act="bxmake">${ico('list','s')}Daraus Aufgaben machen</button>`:''}${last.role==='assistant'&&window.fokusMelden?'<button class="btn sm ghost" data-act="aimeld">Antwort melden</button>':''}</div>`:'');
+    (last&&(last.role==='assistant'||last.role==='tasks')&&!last.err&&!C_busy()?chatWeg(b,T,last):'');
 };
+/* Unter der letzten Antwort: was jetzt hilft. Vorlesen und Melden liegen hinter „Mehr“. */
+function chatWeg(b,T,last){
+  const auf=b&&last.role==='assistant'&&!T.some((m,i)=>m.role==='tasks'&&i>=T.length-3),an=G.chatMehr;
+  const extra=(G.tts?`<button class="btn sm" data-act="speak">${ico('vol','s')}Vorlesen</button>`:'')+(last.role==='assistant'&&window.fokusMelden?'<button class="btn sm" data-act="aimeld">Antwort melden</button>':'');
+  return `<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm pri" data-act="coachfocus">${ico('timer','s')}Fokus starten</button>${auf?`<button class="btn sm" data-act="bxmake">${ico('list','s')}Aufgaben daraus</button>`:''}${extra?`<button class="btn sm ghost" data-act="chatmehr" aria-expanded="${!!an}">${an?'Weniger':'Mehr'}</button>${an?extra:''}`:''}</div>`;
+}
+function chatDraw(){const c=$('#chat');if(c){c.innerHTML=chatHtml();c.scrollTop=c.scrollHeight}}
 /* KI-Antwort melden: landet in der Verwaltung */
 const MELD=[['verletzend','Verletzend oder abwertend'],['gefaehrlich','Gefährlicher Rat'],['sexuell','Sexuell oder unpassend'],['falsch','Einfach falsch'],['anderes','Etwas anderes']];
 function meldSheet(){
@@ -3340,28 +3596,32 @@ window.fluseloZurueck=()=>{ // Zurück-Taste der Handy-App
 function openHilfe(){
   const b=buddyOn()?bud():null,nx=pickNext();
   sheet(`${b?hubHead('chat'):'<h2>Nicht in Gang gekommen?</h2>'}
-   ${b?`<div class="bm" style="margin-top:12px">${bAv(b,36,null,'talk')}<div class="bub">${esc(bLine(bCat(),{t:nx?nx.title:''}))}</div></div>`:''}
-   <div class="stack" style="gap:8px;margin-top:14px"><button class="btn pri" data-act="tm" data-v="step">Der kleinste nächste Schritt</button>${nx?`<button class="btn" data-act="stuckgo" data-a="five" data-id="${nx.id}">Fünf Minuten anfangen</button>`:'<button class="btn" data-act="capture">Kopf ausleeren</button>'}<button class="btn" data-act="toomuch">Alles ist zu viel</button>${b?'<button class="btn" data-act="tour">Rundgang durch die App</button>':''}</div>
-   <p style="color:var(--mute);font-size:13px;margin-top:14px">Fluselo ersetzt keine ärztliche oder therapeutische Hilfe. Wenn es dir sehr schlecht geht: Telefonseelsorge 0800 111 0 111 (kostenlos, rund um die Uhr) oder Notruf 112.</p>`);
+   ${b?`<p style="margin:14px 0 0;line-height:1.45">${esc(bLine(bCat(),{t:nx?nx.title:''}))}</p>`:''}
+   <div class="stack" style="gap:8px;margin-top:14px"><button class="btn pri" data-act="tm" data-v="step">Der kleinste nächste Schritt</button>${nx?`<button class="btn" data-act="stuckgo" data-a="five" data-id="${nx.id}">Fünf Minuten anfangen</button>`:'<button class="btn" data-act="capture">Kopf ausleeren</button>'}<button class="btn" data-act="toomuch">Alles ist zu viel</button></div>
+   <p class="c-note">Fluselo ersetzt keine Therapie. In einer Krise: Telefonseelsorge <a href="tel:08001110111">0800 111 0 111</a> (kostenlos, rund um die Uhr) oder <a href="tel:112">112</a>.</p>${b?'<button class="btn sm ghost" data-act="tour">Rundgang durch die App</button>':''}`);
 }
 function openCoach(){
   if(!G.sample)return openHilfe();
   const b=buddyOn()?bud():null,online=navigator.onLine!==false;
-  const Q=(buddyOn()?['Ich erzähl dir, was ansteht']:[]).concat(['Ich komme nicht in Gang','Alles ist zu viel','Ich bin abgelenkt','Womit fange ich an?','Ich mache mir Vorwürfe']);
-  const head=b?hubHead('chat'):'<h2>Fokus-Coach</h2>';
-  const note=b?`${esc(b.name)} ist eine KI (Claude) und sieht deine heutigen Aufgaben und deinen Akku-Stand. Das ersetzt weder Freunde noch ärztliche oder therapeutische Hilfe. Wenn es dir sehr schlecht geht: Telefonseelsorge 0800 111 0 111 (kostenlos, rund um die Uhr) oder Notruf 112.`:'Claude sieht deine heutigen Aufgaben und deinen Akku-Stand. Das ersetzt keine ärztliche oder therapeutische Hilfe.';
-  const form=online?`<form data-form="coach" class="row" style="margin-top:12px"><input class="inp" id="coach-in" name="m" placeholder="${b?'Schreib '+esc(b.name)+' …':'Was ist gerade los?'}" autocomplete="off" maxlength="600" aria-label="Nachricht"><button class="btn" type="button" id="bmic" data-act="bmic" aria-label="Einsprechen" aria-pressed="false" ${G.dict?'':'hidden'}>${ico('mic','s')}</button><button class="btn pri" type="submit" aria-label="Senden">${ico('play','s')}</button></form>`
-    :`<p class="offl" style="margin-top:12px">Du bist gerade offline. Zum Reden braucht ${b?esc(b.name):'der Coach'} Internet. Die Knöpfe unten gehen trotzdem.</p>`;
-  sheet(`${head}<p style="color:var(--mute);font-size:13px">${note}</p>
+  const Q=['Ich komme nicht in Gang','Womit fange ich an?','Alles ist zu viel'],Q2=(b?['Ich erzähl dir, was ansteht']:[]).concat(['Ich bin abgelenkt','Ich mache mir Vorwürfe']);
+  const qb=q=>`<button class="chip" data-act="coachq" data-text="${esc(q)}">${esc(q)}</button>`;
+  const head=b?hubHead('chat'):'<h2>Fokus-Coach</h2>',wer=b?esc(b.name):'Der Coach',leer=!G.coach.turns.length;G.chatMehr=false;
+  /* Auf dem Handy erst die Vorschläge zeigen, statt sie gleich mit der Tastatur zu verdecken */
+  const form=online?`<form data-form="coach" class="row" style="margin-top:12px"${amHandy&&leer?' data-ruhig':''}><input class="inp" id="coach-in" name="m" placeholder="${b?'Schreib '+esc(b.name)+' …':'Was ist gerade los?'}" autocomplete="off" maxlength="600" aria-label="Nachricht"><button class="btn" type="button" id="bmic" data-act="bmic" aria-label="Einsprechen" aria-pressed="false" ${G.dict?'':'hidden'}>${ico('mic','s')}</button><button class="btn pri" type="submit" aria-label="Senden">${ico('play','s')}</button></form>`
+    :`<p class="offl" style="margin-top:12px">Du bist gerade offline. Zum Reden braucht ${b?esc(b.name):'der Coach'} Internet. Der Rest von Fluselo geht trotzdem.</p>`;
+  sheet(`${head}
     <div class="chat" id="chat" aria-live="polite">${chatHtml()}</div>
-    ${G.coach.turns.length||!online?'':`<div class="chips" id="coach-q">${Q.map(q=>`<button class="chip" data-act="coachq" data-text="${esc(q)}">${esc(q)}</button>`).join('')}</div>`}
+    ${!leer||!online?'':`<div class="chips" id="coach-q">${Q.map(qb).join('')}<details class="qm"><summary class="chip">Mehr</summary><div class="chips">${Q2.map(qb).join('')}</div></details></div>`}
     ${form}
-    ${b?`<div class="chips" style="margin-top:12px"><button class="chip" data-act="tour">Rundgang</button><button class="chip" data-act="toomuch">Zu viel?</button>${G.tts?`<button class="chip" data-act="btalk" aria-pressed="${!!b.talk}">Antworten vorlesen</button>`:''}</div>`:''}`);
+    <p class="c-note">${wer} ist eine KI und ersetzt keine Therapie. In einer Krise: Telefonseelsorge <a href="tel:08001110111">0800 111 0 111</a> oder <a href="tel:112">112</a>.</p>
+    <details class="so" data-so="chat"${soAuf.chat?' open':''}><summary>Was ${wer} sieht und kann</summary><p>${wer} läuft mit Claude und sieht deine heutigen Aufgaben und deinen Akku-Stand. Das ersetzt weder Freunde noch ärztliche oder therapeutische Hilfe. Die Telefonseelsorge ist kostenlos und rund um die Uhr da.</p>${b?`<div class="chips" style="padding-bottom:14px">${G.tts?`<button class="chip" data-act="btalk" aria-pressed="${!!b.talk}">Antworten vorlesen</button>`:''}<button class="chip" data-act="toomuch">Zu viel?</button><button class="chip" data-act="tour">Rundgang</button></div>`:''}</details>`);
   const c=$('#chat');if(c)c.scrollTop=c.scrollHeight;
 }
 async function coachSend(text){
   const C=G.coach;text=String(text||'').trim().slice(0,600);if(!text||C.busy||!G.sample)return;
   if(navigator.onLine===false){toast('Du bist offline. Zum Reden brauche ich Internet.');return}
+  // Die Antwort kommt erst später, iOS will den Ton aber schon beim Tipp freigegeben haben
+  {const F=window.fokusStimme,pb=buddyOn()&&prof().buddy;if(F&&pb&&pb.talk&&isNatur(pb.voice)&&F.erlaubt)F.bereit()}
   C.turns.push({role:'user',content:text});if(C.turns.length>14)C.turns=C.turns.slice(-14);
   const b=buddyOn()?bud():null,chat=$('#chat');if(!chat)return;const q=$('#coach-q');if(q)q.remove();
   const live=b?`<div class="bm">${bAv(b,36,null,'talk')}<div class="bub" id="live"><span class="dots"><i></i><i></i><i></i></span></div></div>`:'<div class="msg ai" id="live">Claude denkt nach …</div>';
@@ -3389,8 +3649,7 @@ function bMic(){
   d.start().catch(e=>{if(e&&e.code!=='stopped'&&e.code!=='dismissed')toast('Einsprechen klappt hier nicht. Tipp es einfach ein.')});
 }
 function speak(t){
-  if(!G.tts)return;const o={language:'de'},v=prof().buddy&&prof().buddy.voice;if(v&&VOICES.includes(v))o.voice=v;
-  try{G.tts.speak(String(t).slice(0,1500),o).catch(()=>{})}catch{}
+  if(!G.tts)return;vorlesen(String(t).slice(0,1500),prof().buddy&&prof().buddy.voice);
 }
 
 const C_busy=()=>!!(G.coach&&G.coach.busy);
@@ -3407,7 +3666,7 @@ function wrapSample(s){
   return f;
 }
 addEventListener('offline',netSync);
-addEventListener('online',()=>{netSync();toast('Wieder online.');syncShared();render()});
+addEventListener('online',()=>{netSync();pendWait=0;pendFlush();toast('Wieder online.');syncShared();render()});
 
 /* ---------- Schlichter Standard: Extras sind aus, bis man sie einschaltet (teile.js) ---------- */
 const TE=window.wuselTeile;
@@ -3427,20 +3686,21 @@ const kiN=s=>G.sample?s:s.replace(/KI-Helfer/g,'Helfer');
 function teileHtml(){
   const on=buddyOn(),row=(id,n,t,c,d,h)=>`<label class="tz"><span class="grow"><b>${esc(n)}</b><small>${esc(t)}</small></span><input type="checkbox" role="switch" data-teil="${id}"${h?' data-h="1"':''}${c?' checked':''}${d?' disabled':''}></label>`;
   return `<span class="lbl">Was Fluselo zeigt</span>${row('helfer',kiN('KI-Helfer'),G.sample?'Redet mit dir und hilft beim Anfangen':'Macht dir Mut und hilft beim Anfangen',on)}${TE.alle().map(t=>row(t.id,t.name,t.text,TE.gewaehlt(t.id),t.helfer&&!on,t.helfer)).join('')}
-   <small style="color:var(--mute);display:block;margin:8px 0">Nichts geht verloren, wenn du etwas ausschaltest.</small><button class="btn sm" data-act="ein">Startfragen noch mal durchgehen</button>`;
+   <small style="color:var(--mute);display:block;margin:8px 0">Nichts geht verloren, wenn du etwas ausschaltest.</small>`;
 }
-/* Gibt true zurück, wenn der Helfer zum ersten Mal eingeschaltet wurde */
-function teileSave(){
-  const box=[...document.querySelectorAll('#layer [data-teil]')];if(!box.length)return false;
-  const o={};let h=null;box.forEach(x=>{if(x.dataset.teil==='helfer')h=x.checked;else o[x.dataset.teil]=x.checked});
-  teileFest(o);
-  if(h===buddyOn())return false;
-  if(h&&!(bud()&&bud().met))return true;
-  mutProf(p=>{p.buddy.on=h});return false;
-}
-document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.teil==='helfer')document.querySelectorAll('#layer [data-h]').forEach(x=>{x.disabled=!e.target.checked})});
+/* Schalter wirken sofort. Beim allerersten Einschalten lernt man den Helfer erst kennen. */
+document.addEventListener('change',e=>{
+  const id=e.target.dataset&&e.target.dataset.teil,an=e.target.checked;if(!id)return;
+  if(id!=='helfer'){teileFest({[id]:an});render();return}
+  if(an&&!(bud()&&bud().met)){buddySetup(true);return}
+  if(an!==buddyOn())mutProf(p=>{p.buddy.on=an});
+  if(HF)HF.plan();render();reSheet(()=>profileSheet('helfer'));
+  const x=$('#layer [data-teil=helfer]');if(x)x.focus({preventScroll:true});
+});
 
-/* ---------- Sanfter Einstieg: vier kurze Fragen, eine pro Seite ---------- */
+/* ---------- Sanfter Einstieg: eine kurze Frage pro Seite ----------
+   Beim ersten Start nur die drei, die sofort etwas ändern. „Was passt zu dir?“ und die Übersicht am Ende kommen erst beim
+   erneuten Durchgehen im Profil dazu (und unter „Was zu euch passt“ im Partner-Bereich). */
 const bHat=b=>!!b&&(b.on!==false||!!b.met);
 const EIN=[
  {k:'tick',f:'Was passt zu dir?',s:'Nur ein Startpunkt, keine Schublade. Dein Partner und der KI-Helfer erfahren das nicht, außer du erlaubst es später.',
@@ -3452,6 +3712,7 @@ const EIN=[
   o:()=>[['full','Punkte und kleine Feiern','Mit Konfetti, Stufen und Belohnungen'],['quiet','Punkte, aber leise','Sammeln ohne Trubel'],['sinn','Sinn und Ruhe','Ein klares Wofür statt Punkte, auch beim KI-Helfer'],['off','Einfach abhaken','Ganz ohne Punkte']],v:a=>['infj','both'].includes(a.tick)?'sinn':a.bild==='still'?'quiet':'full'},
  {k:'helfer',f:'Magst du einen KI-Helfer?',s:'Er redet mit dir, wenn du feststeckst, und hilft beim ersten Schritt.',so:'Eine Figur, die dir die App zeigt, dir Mut macht und beim ersten Schritt hilft.',
   o:()=>{const b=bud();return (bHat(b)?[['da','Ja, '+b.name,'',b]]:[['f','Mia','',newBuddy('f')],['m','Ben','',newBuddy('m')],['x','Robin','',newBuddy('x')]]).concat([['ohne','Ohne Helfer','Geht genauso gut']])},v:()=>'',egal:'Später entscheiden'}];
+const einQ=()=>G.ein&&G.ein.first?EIN.slice(1):EIN;
 const viewStill=()=>{const v=viewGet();return v.color==='soft'&&v.motion==='still'};
 function einstieg(first){
   const p=prof(),b=bud();
@@ -3463,24 +3724,26 @@ const einVor=q=>q.v(G.ein.a);
 const einWert=q=>G.ein.a[q.k]||einVor(q);
 function einName(){const i=$('#ein-n');if(i&&G.ein)G.ein.a.name=i.value.trim().slice(0,24)}
 function einGo(i){
-  const E=G.ein;if(!E)return;einName();const a=E.a,n=EIN.length;
-  const bar=`<div class="ein-p" role="img" aria-label="Schritt ${i+1} von ${n}">${EIN.map((_,j)=>`<i class="${j<=i?'on':''}"></i>`).join('')}</div>`;
+  const E=G.ein;if(!E)return;einName();const a=E.a,Q=einQ(),n=Q.length;
+  if(E.first&&i>=n)return einFertig();
+  const bar=`<div class="ein-p" role="img" aria-label="Schritt ${i+1} von ${n}">${Q.map((_,j)=>`<i class="${j<=i?'on':''}"></i>`).join('')}</div>`;
   let h;
-  if(i<0)h=`<h2>${E.first?'Willkommen bei Fluselo':'Fluselo neu einstellen'}</h2><p style="color:var(--mute)">Eine Sache nach der anderen. Vier kurze Fragen, dann passt sich Fluselo dir an. Du kannst später alles ändern.</p>
+  if(i<0)h=`${E.first?'<span class="brand"><i></i>Fluselo</span>':''}<h2>${E.first?'Schön, dass du da bist.':'Fluselo neu einstellen'}</h2><p style="color:var(--mute)">${E.first?'Drei':'Vier'} kurze Fragen, dann passt sich Fluselo dir an. Du kannst später alles ändern.</p>
     <label class="lbl" for="ein-n">Wie sollen wir dich nennen? (freiwillig)</label><input class="inp" id="ein-n" value="${esc(a.name)}" maxlength="24" placeholder="Dein Name" autocomplete="given-name">
-    <div class="row" style="margin-top:20px"><button class="btn" data-act="${E.first?'einskip':'close'}">${E.first?'Überspringen':'Abbrechen'}</button><button class="btn pri grow" data-act="eingo" data-i="0">Weiter</button></div>`;
-  else if(i<n){const q=EIN[i],vor=einVor(q);
+    <div class="row" style="margin-top:20px"><button class="btn" data-act="${E.first?'einskip':'close'}">${E.first?'Ohne Fragen starten':'Abbrechen'}</button><button class="btn pri grow" data-act="eingo" data-i="0">Weiter</button></div>`;
+  else if(i<n){const q=Q[i],vor=einVor(q);
     {const qs=kiN((!G.sample&&q.so)||q.s||'');h=`${bar}<h2>${kiN(q.f)}</h2>${qs?`<p style="color:var(--mute);font-size:14px;margin-bottom:12px">${qs}</p>`:''}
     <div class="stack" style="gap:8px">${q.o().map(([v,t,s,b])=>`<button class="ein-o" data-act="einw" data-k="${q.k}" data-v="${v}" aria-pressed="${a[q.k]===v}">${b?bAv(b,42):''}<span class="grow"><b>${esc(t)}</b>${s?`<small>${esc(kiN(s))}</small>`:''}</span>${v===vor?'<span class="ein-v">Vorschlag</span>':''}</button>`).join('')}</div>
     <div class="row" style="margin-top:16px"><button class="btn" data-act="eingo" data-i="${i-1}">Zurück</button><button class="btn ghost grow" data-act="einw" data-k="${q.k}" data-v="">${q.k==='helfer'&&!E.first?'So lassen':q.egal||'Vorschlag nehmen'}</button></div>`}}
-  else{const nm=q=>{const x=q.o().find(o=>o[0]===einWert(q));return x?x[1]:''},aus=TE.alle().filter(t=>E.first||!TE.gewaehlt(t.id)).map(t=>t.name);
+  else{const nm=q=>{const x=q.o().find(o=>o[0]===einWert(q));return x?x[1]:''},aus=TE.alle().filter(t=>!TE.gewaehlt(t.id)).map(t=>t.name);
     h=`${bar}<h2>So startet Fluselo für dich</h2><div class="stack" style="gap:2px">${[['Bildschirm',nm(EIN[1]),1],['Antrieb',nm(EIN[2]),2],[kiN('KI-Helfer'),nm(EIN[3])||'Entscheidest du später',3]].map(([l,t,j])=>`<div class="tz" style="cursor:default"><span class="grow"><small>${l}</small><b>${esc(t)}</b></span><button class="btn sm" data-act="eingo" data-i="${j}" aria-label="${l} ändern">Ändern</button></div>`).join('')}</div>
     ${aus.length?`<p style="color:var(--mute);font-size:14px;margin-top:14px">Noch aus, damit es ruhig bleibt: ${esc(aus.join(', '))}. Einschalten kannst du das im Profil, oben rechts.</p>`:''}
     <div class="row" style="margin-top:20px"><button class="btn" data-act="eingo" data-i="${n-1}">Zurück</button><button class="btn pri grow" data-act="einok">Los geht’s</button></div>`}
   E.i=i;G.swap=!!$('#layer .sheet');sheet(h);G.swap=false;
+  const scr=$('#layer .scrim');if(scr)scr.classList.toggle('ein-voll',!!E.first);
   const H=$('#layer .sheet h2');if(H){H.id='sheet-h';H.closest('.sheet').setAttribute('aria-labelledby','sheet-h');if(i>=0){H.tabIndex=-1;H.focus({preventScroll:true})}}
 }
-function einPick(k,v){const E=G.ein;if(!E)return;const i=EIN.findIndex(q=>q.k===k);if(i!==E.i)return;
+function einPick(k,v){const E=G.ein;if(!E)return;const i=einQ().findIndex(q=>q.k===k);if(i!==E.i)return;
   if(v||k!=='helfer'||E.first)E.a[k]=v;einGo(i+1)}
 function einFertig(){
   const E=G.ein;if(!E)return;const a=E.a,bild=einWert(EIN[1]),an=einWert(EIN[2]),h=a.helfer;
@@ -3508,7 +3771,7 @@ function einOffer(){
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-act]');if(!el)return;
   const a=el.dataset.act,id=el.dataset.id,f=G.focus;
-  if(a==='scrim'){if(e.target===el)closeSheet();return}
+  if(a==='scrim'){if(e.target===el&&!el.classList.contains('ein-voll'))closeSheet();return}
   switch(a){
     case 'globus':glOpen();break;
     case 'glback':glWin(false);break;
@@ -3527,13 +3790,14 @@ document.addEventListener('click',e=>{
     case 'capture':captureSheet();break;
     case 'close':if(dfPending)dfDrop();closeSheet();break;
     case 'dfok':if(dfValid(dfPending))dfConnect(dfPending);break;
-    case 'dfcode':{const v=(($('#df-c')||{}).value||'').trim();if(dfValid(v))dfConsent(v);else toast('Der Code passt nicht. Hol ihn dir in DigiFit unter „Mit Wusel verbinden“.');break}
+    case 'dfcode':{const v=(($('#df-c')||{}).value||'').trim();if(dfValid(v))dfConsent(v);else toast('Der Code passt nicht. Kopier ihn in DigiFit mit „Code kopieren“, er beginnt mit „dfl_“.');break}
     case 'dfoff':try{localStorage.removeItem(DF.LS);localStorage.removeItem(DF.CACHE)}catch{}dfSum=null;closeSheet();render();toast('Getrennt. In DigiFit kannst du den Zugang auch ganz widerrufen.');break;
     case 'mic':micClick();break;
     case 'pick3':pick3(el);break;
     case 'capsave':capSave();break;
     case 'done':toggleTask(id,e);break;
-    case 'toggle':G.open.has(id)?G.open.delete(id):G.open.add(id);render();break;
+    case 'toggle':G.more.delete(id);G.open.has(id)?G.open.delete(id):G.open.add(id);render();break;
+    case 'mehr':G.more.has(id)?G.more.delete(id):G.more.add(id);render();break;
     case 'step':toggleStep(id,+el.dataset.i,e);break;
     case 'split':splitTask(id);break;
     case 'focus':openFocus(id);break;
@@ -3546,7 +3810,7 @@ document.addEventListener('click',e=>{
     case 'evclose':{const n=$('#ev-note');if(n){const v=n.value.trim().slice(0,500);mutDay(d=>{if(v)d.note=v;else delete d.note})}closeSheet();break}
     case 'eedit':G.eEdit=true;render();break;
     case 'view':setView(el.dataset.k,el.dataset.v);break;
-    case 'filter':G.filter=id;G.tab='tasks';if(G.globe)glWin(true);render();break;
+    case 'filter':if($('#layer').firstChild)closeSheet();G.filter=id;G.tab='tasks';if(G.globe)glWin(true);render();break;
     case 'redeem':{const r=(prof().rewards||[]).find(x=>x.id===id);if(r&&bal()>=r.cost){mutProf(p=>{p.spent+=r.cost;p.redeemed=(p.redeemed||0)+1});burst(e.clientX,e.clientY,30);tone([784,988,1175],.12,.09);toast('Verdient. Genieß: '+r.name);render()}break}
     case 'rmreward':mutProf(p=>{p.rewards=p.rewards.filter(r=>r.id!==id)});render();break;
     case 'addreward':rewardSheet();break;
@@ -3579,10 +3843,11 @@ document.addEventListener('click',e=>{
     case 'saycopy':navigator.clipboard.writeText($('#say-r').textContent).then(()=>toast('Kopiert.'),()=>toast('Kopieren klappt hier nicht. Markier den Text einfach.'));break;
     case 'join':openFocus(null,{join:+id});break;
     case 'share':mutProf(p=>{p.share=id==='1'});lastSig='';syncShared();render();break;
-    case 'profile':profileSheet(false);break;
-    case 'profsave':profSave(G.form.first);break;
-    case 'hue':G.form.hue=+el.dataset.v;el.parentElement.querySelectorAll('button').forEach(b=>{b.style.boxShadow=b===el?'0 0 0 3px var(--surface),0 0 0 6px var(--ink)':'none'});break;
+    case 'profile':profileSheet(id);break;
+    case 'hue':profSet('hue',el.dataset.v);el.parentElement.querySelectorAll('button').forEach(b=>{b.style.boxShadow=b===el?HUE_AN:'none';b.setAttribute('aria-pressed',String(b===el))});break;
     case 'seed':seedExamples();render();break;
+    case 'holsheet':holSheet();break;
+    case 'holen':if(G.items.has(id))edit(id,o=>{o.plan='today';o.slot='';delete o.due;delete o.dueSlot});closeSheet();syncShared();render();toast('Ist für heute vorgemerkt.');break;
     case 'aistop':aiAbort();closeSheet();break;
     case 'aiplan':aiPlanDay();break;
     case 'planok':planOk();break;
@@ -3599,8 +3864,12 @@ document.addEventListener('click',e=>{
     case 'ctoggle':carryToggle(el);break;
     case 'carryok':carryOk();break;
     case 'evening':eveningSheet();break;
-    case 'showrw':G.showRw=true;render();break;
+    case 'showrw':G.showRw=!G.showRw;render();break;
     case 'showtl':G.showTl=true;render();break;
+    case 'tlall':G.tlAll=true;render();break;
+    case 'tldone':G.tlDone=!G.tlDone;render();break;
+    case 'fmehr':G.fMehr=!G.fMehr;drawFocus();break;
+    case 'chatmehr':G.chatMehr=!G.chatMehr;chatDraw();break;
     case 'movego':G.imp=altItems();importDo();try{localStorage.removeItem(ALT_LS)}catch{}break;
     case 'movenew':closeSheet();einstieg(true);break;
     case 'ein':einstieg(false);break;
@@ -3622,7 +3891,7 @@ document.addEventListener('click',e=>{
     case 'iffai':iffAi();break;
     case 'fbd':{const o={off:'quiet',quiet:'talk',talk:'off'};mutProf(p=>{p.bd=o[p.bd||'quiet']});drawFocus();break}
     case 'fnoise':{const o={off:'white',white:'pink',pink:'off'};mutProf(p=>{p.noise=o[p.noise||'off']});noiseSync();drawFocus();break}
-    case 'hfcome':{const w=G.form&&G.form.walk;if(w)mutProf(p=>{if(p.buddy)p.buddy.walk=w});closeSheet();if(document.documentElement.classList.contains('v-still'))toast('„Ganz ruhig“ ist an, darum erscheint dein Buddy ohne Laufen.');if(HF){HF.plan();HF.come()}break}
+    case 'hfcome':{closeSheet();if(document.documentElement.classList.contains('v-still'))toast('„Ganz ruhig“ ist an, darum erscheint dein Buddy ohne Laufen.');if(HF){HF.plan();HF.come()}break}
     case 'buddy':openCoach();break;
     case 'bq':openCoach();coachSend(el.dataset.text);break;
     case 'bset':buddySetup(el.dataset.first==='1'||!buddyOn());break;
@@ -3659,6 +3928,7 @@ document.addEventListener('click',e=>{
     case 'bxno':bxNo(+el.dataset.i);break;
     case 'badult':badult();break;
     case 'bvoice':bvoice();break;
+    case 'bnatur':bnatur();break;
     case 'bsave':bsave();break;
     case 'bno':bno();break;
     case 'bmic':bMic();break;
@@ -3683,7 +3953,10 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('submit',e=>{
   const fm=e.target.closest('[data-form]');if(!fm)return;e.preventDefault();
-  if(fm.dataset.form==='addstep'){
+  if(fm.dataset.form==='erste'){
+    const v=fm.t.value.trim();if(!v){toast('Schreib erst etwas rein.');return}
+    G.erste='';fm.t.value='';fm.t.blur();festhalten([v],{plan:'today',mins:15,prio:'mid'});
+  }else if(fm.dataset.form==='addstep'){
     const v=fm.s.value.trim();if(!v)return;const id=fm.dataset.id;
     edit(id,o=>{o.steps=[...(o.steps||[]),{t:v.slice(0,90),d:false}]});G.refocus='#ns-'+id;render();
   }else if(fm.dataset.form==='park'){
@@ -3699,7 +3972,7 @@ document.addEventListener('submit',e=>{
 });
 document.addEventListener('keydown',e=>{
   if(G.tour){if(e.key==='Escape')tourEnd();else if(e.key==='ArrowRight')tourNext();else if(e.key==='ArrowLeft')tourPrev();return}
-  if(e.key==='Escape'){if($('#layer').firstChild)closeSheet();else if(G.globe&&!G.focus){if(document.documentElement.classList.contains('gl-win'))glWin(false);else GL.goBack()}}});
+  if(e.key==='Escape'){if($('#layer .ein-voll'))return;if($('#layer').firstChild)closeSheet();else if(G.globe&&!G.focus){if(document.documentElement.classList.contains('gl-win'))glWin(false);else GL.goBack()}}});
 document.addEventListener('change',e=>{if(e.target.id==='us-ai'){const c=e.target.checked;mutProf(p=>{p.us={...cleanUs(p.us),ai:c}});toast(c?'Dein KI-Helfer weiß jetzt Bescheid.':'Dein KI-Helfer bekommt das nicht.');return}if(e.target.id==='us-share'){const c=e.target.checked;mutProf(p=>{p.us={...cleanUs(p.us),share:c}});toast(c?'Dein Partner kann das jetzt sehen.':'Bleibt nur bei dir.');return}if(e.target.id==='cap-ai'){const m=$('#cap-manual');if(m)m.hidden=e.target.checked}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkDay();render();if(G.focus&&G.focus.running)onTick()}});
 setInterval(()=>{checkDay();const a=document.activeElement;if(G.ready&&!G.focus&&!(a&&/INPUT|TEXTAREA/.test(a.tagName)&&$('#view').contains(a)))render()},60000);
@@ -3718,9 +3991,9 @@ function moveSheet(list){
 function maybeOnboard(){
   if(!G.ready||G.onb||G.items.has('profile'))return;
   if(G.mode==='db'&&G.definitive){const l=altItems();if(l.length){G.onb=true;moveSheet(l);return}}
-  if(G.mode==='local'||G.definitive||G.timedOut){G.onb=true;einstieg(true)}
+  if(G.mode==='local'||G.definitive){G.onb=true;einstieg(true)}
 }
-function markReady(){setTimeout(pushCheck,3000);if(!G.ready)neuSuchen();const ab=document.getElementById('admin-btn');if(ab)ab.hidden=!(window.fokusAccount&&window.fokusAccount.isAdmin)||!!NAT;const erst=!G.ready;G.ready=true;gemaltNeu();render();glBtn();if(erst&&glAn()&&viewGet().globe==='start'&&G.items.has('profile'))setTimeout(()=>{if(!$('#layer').firstChild&&!G.focus)glOpen()},300);maybeOnboard();syncShared();setTimeout(checkDay,50);setTimeout(maybeMeet,900);helferStart();dfLoad();setTimeout(dfMaybeConsent,1200)}
+function markReady(){setTimeout(pushCheck,3000);if(!G.ready)neuSuchen();const ab=document.getElementById('admin-btn');if(ab)ab.hidden=!(window.fokusAccount&&window.fokusAccount.isAdmin)||!!NAT;const erst=!G.ready;G.ready=true;gemaltNeu();render();if(erst)focRestore();glBtn();if(erst&&glAn()&&viewGet().globe==='start'&&G.items.has('profile'))setTimeout(()=>{if(!$('#layer').firstChild&&!G.focus)glOpen()},300);maybeOnboard();syncShared();setTimeout(checkDay,50);setTimeout(maybeMeet,900);helferStart();dfLoad();setTimeout(dfMaybeConsent,1200)}
 async function boot(){
   srvCheck();draw();netSync();
   const c=window.claude;
@@ -3733,16 +4006,20 @@ async function boot(){
   const [db,user]=await Promise.all([get('db'),get('user')]);
   const id=user?await Promise.race([user.id().catch(()=>null),lim(4000,null)]):null;
   if(!db||!id){G.mode='local';lsLoad();markReady();return}
-  G.db=db;G.uid=id;G.mode='db';
-  const tmo=setTimeout(()=>{G.timedOut=true;if(!G.items.size)lsMirrorLoad();banner('Der Speicher antwortet langsam. Du kannst trotzdem loslegen, alles wird nachgetragen.');markReady()},10000);
+  G.db=db;G.uid=id;G.mode='db';pendLoad();
+  // Ohne Serverstand mit der Kopie vom Gerät starten. Der Speicher versucht es im Hintergrund weiter.
+  const ohneNetz=t=>{if(G.timedOut||G.definitive)return;G.timedOut=true;if(!G.items.size)lsMirrorLoad();pendApply(G.items);banner(t);markReady()};
+  const tmo=setTimeout(()=>ohneNetz('Der Speicher antwortet langsam. Du kannst trotzdem loslegen, alles wird nachgetragen.'),10000);
   db.collection('data/users/'+id).onSnapshot(snap=>{
-    const m=new Map();snap.docs.forEach(d=>m.set(d.id,d.data()));G.items=m;if(!snap.metadata.fromCache)lsMirror();
-    if(!snap.metadata.fromCache){G.definitive=true;clearTimeout(tmo);if(G.timedOut){G.timedOut=false;banner('')}}
+    const m=new Map();snap.docs.forEach(d=>m.set(d.id,d.data()));
+    if(!snap.metadata.fromCache)G.definitive=true;
+    G.items=pendApply(m);if(!snap.metadata.fromCache)lsMirror();if(pend.size&&!pendT)pendFlush();
+    if(!snap.metadata.fromCache){clearTimeout(tmo);if(G.timedOut){G.timedOut=false;banner('')}}
     if(G.definitive||m.size)clearTimeout(tmo);
     if(G.definitive||m.size||G.timedOut)markReady();else render();
     if(G.definitive&&shSig==='')shSoon(300);
     if(G.focus&&G.tab)paintDial();
-  },()=>{clearTimeout(tmo);G.mode='local';G.db=null;lsLoad();banner('Der Cloud-Speicher ist gerade nicht erreichbar. Alles bleibt auf diesem Gerät.');markReady()});
+  },()=>{clearTimeout(tmo);ohneNetz('Der Speicher ist gerade nicht erreichbar. Du kannst trotzdem loslegen, alles wird nachgetragen.')});
   if(window.fokusShared)window.fokusShared.watch(shLoad);
   db.collection('people').onSnapshot(s=>{G.people=new Map(s.docs.map(d=>[d.id,d.data()]));if(G.tab==='partner')render()},()=>{});
   let first=true;
@@ -3752,7 +4029,7 @@ async function boot(){
     first=false;render();
   },()=>{});
 }
-if(location.protocol==='file:')Object.assign(window,{bal,bud,prof,SHOPI,tasksAll,cleanBuddy,owns,mutProf,render,bFull});
+if(location.protocol==='file:')Object.assign(window,{vorlage,bal,bud,prof,SHOPI,tasksAll,cleanBuddy,owns,mutProf,render,bFull});
 if(window.__fokusGate)window.__fokusGate.then(boot,boot);else boot();
 })();
 </script>

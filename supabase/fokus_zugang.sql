@@ -90,7 +90,7 @@ declare u uuid;
 begin
   if not public.fokus_is_admin() then raise exception 'nur für Admins'; end if;
   select id into u from auth.users where lower(email)=lower(p_email);
-  if u is null then raise exception 'Kein Konto mit dieser E-Mail. Die Person muss sich zuerst in Fokus registrieren.'; end if;
+  if u is null then raise exception 'Kein Konto mit dieser E-Mail. Die Person muss sich zuerst in Fluselo registrieren.'; end if;
   insert into public.fokus_access(uid,plan_id,status,valid_until,note,updated_at) values (u,p_plan,p_status,p_valid_until,coalesce(p_note,''),now())
   on conflict (uid) do update set plan_id=excluded.plan_id,status=excluded.status,valid_until=excluded.valid_until,note=excluded.note,updated_at=now();
 end $$;
@@ -230,7 +230,7 @@ on conflict (id) do update set name=excluded.name,description=excluded.descripti
 
 -- Push-Erinnerungen (Dezember 2026). hook_secret entsteht hier zufällig, die VAPID-Schlüssel legt fokus-push beim ersten Aufruf an.
 -- Beides steht nur in der Datenbank (fokus_intern).
--- Push-Erinnerungen für Wusel
+-- Push-Erinnerungen für Fluselo
 create extension if not exists pg_cron;
 create extension if not exists pg_net;
 create table if not exists public.fokus_intern (k text primary key, v text not null);
@@ -284,7 +284,7 @@ grant select, insert, update, delete on public.fokus_access, public.fokus_admins
 revoke all on public.fokus_access, public.fokus_admins, public.fokus_cheers, public.fokus_consents, public.fokus_items, public.fokus_people, public.fokus_usage, public.fokus_push_subs, public.fokus_reminders from anon;
 revoke insert, update, delete, truncate, references, trigger on public.fokus_plans, public.fokus_settings from anon;
 
--- Partner-Fortschritt sehen nur Leute mit gültigem Wusel-Zugang, nicht jedes DigiFit-Konto
+-- Partner-Fortschritt sehen nur Leute mit gültigem Fluselo-Zugang, nicht jedes DigiFit-Konto
 create or replace function public.fokus_is_member() returns boolean language sql stable security definer set search_path='' as
 $$ select public.fokus_is_admin() or exists(select 1 from public.fokus_access where uid = auth.uid() and status in ('trial','active') and (valid_until is null or valid_until > now())) $$;
 revoke all on function public.fokus_is_member() from public, anon;
@@ -295,7 +295,7 @@ create policy "fokus people read" on public.fokus_people for select to authentic
 drop policy if exists "fokus cheers send" on public.fokus_cheers;
 create policy "fokus cheers send" on public.fokus_cheers for insert to authenticated with check (from_uid = (select auth.uid()) and (select public.fokus_is_member()) and length(data::text) < 2000);
 
--- Löschen in Wusel entfernt nur Wusel-Daten. Das Login bleibt, weil daran auch DigiFit hängt.
+-- Löschen in Fluselo entfernt nur Fluselo-Daten. Das Login bleibt, weil daran auch DigiFit hängt.
 create or replace function public.fokus_delete_me() returns void language plpgsql security definer set search_path='' as $$
 begin
   if auth.uid() is null then raise exception 'nicht angemeldet'; end if;

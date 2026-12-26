@@ -2,7 +2,9 @@
    index.html ruft open(api) auf. Alles, was in der App etwas auslöst, läuft über data-act-Knöpfe und damit über den Klick-Verteiler in index.html.
    Gebäude, Straßen und Flächen: © OpenStreetMap-Mitwirkende, Overture Maps Foundation (ODbL). Erdbild: NASA Blue Marble. */
 import {THREE,mat,mesh,LM,PROP,einfacheFigur} from './modelle.js';
-import {becken,runde} from './bad.js';
+import {becken,fotoBecken} from './bad.js';
+import {malFigur,schatten} from './mal.js';
+import {fotoRaum} from './raum.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),{PI,sin,cos,min,max,abs,hypot,random}=Math;
 const clamp=(v,a,b)=>min(b,max(a,v)),mix=(a,b,t)=>a+(b-a)*t,step=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)};
 const damp=(a,b,k,dt)=>mix(a,b,1-Math.exp(-k*dt));
@@ -15,12 +17,12 @@ const at=(lat,lon,r=1)=>{lat*=PI/180;lon*=PI/180;return V(cos(lat)*cos(lon)*r,si
 /* Station: [Möbel, Beschriftung, data-act, weitere data-*] */
 const CITY={
  berlin:{n:'Berlin',t:'Heute',ll:[52.52,13.405],lm:'fernsehturm',s:.0068,side:1,doors:{
-  a:{n:'Fernsehturm',t:'Dein Tag',wall:'#dfe6f0',floor:'#8f9bb0',st:A=>{const t=A.next();return [t?['schreibtisch','Jetzt dran: '+kurz(t.title),'focus',{id:t.id}]:['schreibtisch','Etwas eintragen','capture'],['tafel','Dein ganzer Tag','tab',{id:'today'}],['sofa','Kopf ausleeren','capture']]}},
-  b:{n:'Rotes Rathaus',t:'Einstellungen',wall:'#efd9cd',floor:'#8a5a44',st:()=>[['pult','Einstellungen','profile'],['technik','DigiFit','digifit'],['tafel','Ansicht und Orte','glplaces']]}}},
+  a:{n:'Fernsehturm',t:'Dein Tag',wall:'#dfe6f0',floor:'#8f9bb0',st:A=>{const t=A.next();return [t?['schreibtisch','Jetzt dran: '+kurz(t.title),'focus',{id:t.id}]:['schreibtisch','Etwas eintragen','capture'],['tafel','Dein ganzer Tag','tab',{id:'today'}],...(t?[['sofa','Kopf ausleeren','capture']]:[])]}},
+  b:{n:'Rotes Rathaus',t:'Einstellungen',wall:'#efd9cd',floor:'#8a5a44',st:()=>[['pult','Einstellungen','profile'],['technik','DigiFit','digifit']]}}},
  paris:{n:'Paris',t:'Zu zweit',ll:[48.858,2.294],lm:'eiffel',s:.0074,side:-1,doors:{
   a:{n:'Eiffelturm',t:'Zu zweit',wall:'#f3dfe3',floor:'#a9795a',st:()=>[['tischzwei','Partner ansehen','tab',{id:'partner'}],['sofa','Was zu euch passt','us'],['tafel','Wochen-Check','chk',{id:'0'}],['pult','Gute Worte finden','say']]}}},
  newyork:{n:'New York',t:'Aufgaben',ll:[40.748,-73.986],lm:'empire',s:.0056,side:-1,doors:{
-  a:{n:'Empire State Building',t:'Aufgaben-Büro',wall:'#e2e4ea',floor:'#6f7687',st:A=>[...A.tasks().slice(0,2).map(t=>['schreibtisch',kurz(t.title),'focus',{id:t.id}]),['tafel','Alle Aufgaben','tab',{id:'tasks'}],['sofa','Neue Aufgabe','capture']]},
+  a:{n:'Empire State Building',t:'Aufgaben-Büro',wall:'#e2e4ea',floor:'#6f7687',st:A=>[...A.tasks().slice(0,1).map(t=>['schreibtisch','Anfangen: '+kurz(t.title),'focus',{id:t.id}]),['tafel','Alle Aufgaben','tab',{id:'tasks'}],['sofa','Neue Aufgabe','capture']]},
   b:{n:'Macy’s',t:'Laden',wall:'#f7e6d2',floor:'#c49a6c',st:()=>[['kleidung','Kleidung','glshop',{c:'look'}],['moebel','Möbel','glshop',{c:'moebel'}],['technik','Technik','glshop',{c:'technik'}],['spielzeug','Spielzeug','glshop',{c:'spiel'}]]},
   c:{n:'Public Library',t:'Wissen',wall:'#e9dcc3',floor:'#7a5236',st:()=>[['buecher','Was die Forschung sagt','know'],['sessel','15 Minuten in Ruhe lesen','glfocus',{m:15}]]}}},
  rio:{n:'Rio',t:'Freizeit',ll:[-22.912,-43.23],lm:'maracana',s:.0052,side:1,doors:{
@@ -33,7 +35,7 @@ const CITY={
   b:{n:'Zōjō-ji',t:'Ruhe',wall:'#e6dcc8',floor:'#8a6f4f',st:()=>[['kissen','Kurz durchatmen','toomuch'],['laterne','Tag abschließen','evening']]}}},
  sydney:{n:'Sydney',t:'Begleiter',ll:[-33.857,151.215],lm:'opera',s:.0072,side:-1,doors:{
   a:{n:'Opernhaus',t:'Reden',wall:'#e5dcef',floor:'#6b4a63',st:A=>A.bud()?[['mikro','Mit '+A.bud().name+' reden','buddy'],['spiegel','Aussehen ändern','hub',{t:'look'}]]:[['mikro','Begleiter kennenlernen','bset',{first:'1'}]]},
-  b:{n:'Cadmans Cottage',t:'Zuhause',wall:'#d8e8dc',floor:'#b98556',st:A=>A.bud()?[['bett','Zuhause einrichten','glhome'],['sofa','Reden','buddy'],['kleidung','Zum Laden','glshop',{c:'look'}]]:[['sofa','Begleiter kennenlernen','bset',{first:'1'}]]}}}
+  b:{n:'Cadmans Cottage',t:'Zuhause',wall:'#d8e8dc',floor:'#b98556',st:A=>A.bud()?[['bett','Zuhause einrichten','glhome'],['sofa','Reden','buddy']]:[['sofa','Begleiter kennenlernen','bset',{first:'1'}]]}}}
 };
 /* Farben: Fassaden, Dach, Boden, Straße, Hochhaus */
 const LOOK={
@@ -70,7 +72,7 @@ const CSS=`
 .gl-l.gm{background:#ffd34d;border-radius:999px}
 .gl-l.nm{pointer-events:none;min-height:0;padding:3px 10px;font-size:12px;border-radius:999px;background:rgba(18,20,31,.78);color:#fff}
 .gl-l.bb{white-space:normal;max-width:230px;font-weight:600;background:#fff;border:2px solid #12141f;border-radius:16px;padding:8px 12px;align-items:flex-start}
-.gl-l[hidden]{display:none}
+.gl-l[hidden],.gl-zoom[hidden]{display:none}
 .gl-top{position:absolute;left:0;right:0;top:0;display:flex;gap:10px;align-items:flex-start;padding:calc(12px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 12px max(12px,env(safe-area-inset-left,0px));pointer-events:none}
 .gl-top>*{pointer-events:auto}
 .gl-b{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;min-width:44px;padding:0 14px;border-radius:14px;background:rgba(255,255,255,.95);color:#12141f;font-weight:700;box-shadow:0 4px 14px rgba(5,8,20,.3);white-space:nowrap}
@@ -99,7 +101,7 @@ function mount(){
    <div class="gl-zoom"><button class="gl-b" data-gl="in" aria-label="Näher ran">+</button><button class="gl-b" data-gl="out" aria-label="Weiter weg">−</button></div>
    <div class="gl-c" hidden></div><div class="gl-msg" role="status" hidden></div><div class="gl-f"></div>`;
   document.body.append(root);cv=root.querySelector('canvas');lab=root.querySelector('.gl-lab');
-  R=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'low-power'});
+  R=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'low-power'});R.localClippingEnabled=true;
   R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.shadowMap.autoUpdate=false;
   cam=new THREE.PerspectiveCamera(42,1,.1,1000);
   cv.addEventListener('webglcontextlost',e=>{e.preventDefault();A.toast('Die 3D-Ansicht macht kurz schlapp. Ich zeige dir die normale Ansicht.');A.exit()});
@@ -111,9 +113,10 @@ function mount(){
     if(k==='+'||k==='=')zoom(.7);else if(k==='-')zoom(1.4);else turn(k==='ArrowLeft'?s:k==='ArrowRight'?-s:0,k==='ArrowUp'?s:k==='ArrowDown'?-s:0)});
   addEventListener('resize',size);new ResizeObserver(size).observe(root);
 }
-function size(){if(!root||root.hidden)return;W=root.clientWidth||innerWidth;H=root.clientHeight||innerHeight;R.setPixelRatio(min(devicePixelRatio||1,2));R.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix();dirty=true}
+function size(){if(!root||root.hidden)return;W=root.clientWidth||innerWidth;H=root.clientHeight||innerHeight;R.setPixelRatio(min(devicePixelRatio||1,2));R.setSize(W,H,false);if(mode==='room'&&Z.foto){if((W<H*.95)!==Z.hoch)raumNeu()}else{cam.aspect=W/H;cam.updateProjectionMatrix()}dirty=true}
 const touch=()=>{active=performance.now();dirty=true};
-function title(b,s,backTxt){const t=root.querySelector('.gl-ti');t.children[0].textContent=b;t.children[1].textContent=s||'';root.querySelector('[data-gl=back]').textContent=backTxt;
+function title(b,s,backTxt){const t=root.querySelector('.gl-ti');t.children[0].textContent=b;t.children[1].textContent=s||'';root.querySelector('[data-gl=back]').textContent=backTxt;root.querySelector('.gl-zoom').hidden=mode==='room'; // im Raum gibt es nichts zu zoomen
+ 
   const c=root.querySelector('.gl-c');c.hidden=mode==='space'&&S.d>8;c.innerHTML=mode==='space'?'Erdbild: NASA':'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>, Overture'}
 let msgT=0;
 function say(html,ms){const m=root.querySelector('.gl-msg');clearTimeout(msgT);m.hidden=!html;m.innerHTML=html||'';if(html&&ms)msgT=setTimeout(()=>{m.hidden=true},ms)}
@@ -126,7 +129,7 @@ function place(L){
   L.forEach((l,i)=>{if(!vis[i]){if(!l.e.hidden)l.e.hidden=true;return}
     if(l.e.hidden){l.e.hidden=false;l.w=0}if(!l.w){l.w=l.e.offsetWidth;l.h=l.e.offsetHeight}
     let x=l.x+(l.side===1?10:l.side===-1?-l.w-10:-l.w/2),y=l.y-(l.side?l.h/2:l.h)-(l.up||0);
-    if(!l.free){x=clamp(x,6,W-l.w-6);const lo=66,hi=H-(innerWidth<860?92:20)-l.h;if(l.keep)y=clamp(y,lo,hi);
+    if(!l.free){const br=innerWidth>=860;x=clamp(x,br&&l.keep?112:6,W-l.w-6);const lo=66,hi=H-(br?20:92)-l.h;if(l.keep)y=clamp(y,lo,hi);
       let hit=used.find(u=>x<u[2]&&x+l.w>u[0]&&y<u[3]&&y+l.h>u[1]);
       if(hit&&l.keep){y=hit[3]+4;hit=used.find(u=>x<u[2]&&x+l.w>u[0]&&y<u[3]&&y+l.h>u[1])}
       if(hit||(!l.keep&&y<58)){l.e.hidden=true;return}used.push([x,y,x+l.w,y+l.h])}
@@ -172,7 +175,7 @@ function tap(x,y){
     let c=null,cd=1/0;for(const k in C.box){if(!doorOn(C.id,k))continue;const h=q.intersectBox(C.box[k],tmp);if(h){const d=h.distanceTo(cam.position);if(d<cd){cd=d;c=k}}}
     const g=q.intersectPlane(new THREE.Plane(V(0,1,0),0),tmp2);if(c)return enterDoor(c);
     if(g&&hypot(g.x,g.z)<C.R){C.gT.set(g.x,0,g.z);if(fig.o)walkCity(g.x,g.z)}
-  }else{const g=q.intersectPlane(new THREE.Plane(V(0,1,0),0),tmp2);if(g&&fig.o)walkRoom(clamp(g.x,-Z.w/2+.4,Z.w/2-.4),clamp(g.z,-2.4,Z.bad?3.4:2.6))}
+  }else{const g=q.intersectPlane(new THREE.Plane(V(0,1,0),0),tmp2);if(g&&fig.o&&Z.foto)walkRoom(...Z.foto.klemm(g.x,g.z));else if(g&&fig.o)walkRoom(clamp(g.x,-Z.w/2+.4,Z.w/2-.4),clamp(g.z,-2.4,Z.bad?3.4:2.6))}
 }
 
 /* ---------- Weltall ---------- */
@@ -207,7 +210,7 @@ function buildSpace(){
   const atm=new THREE.Mesh(new THREE.SphereGeometry(1.09,64,48),new THREE.ShaderMaterial({transparent:true,side:THREE.BackSide,depthWrite:false,blending:THREE.AdditiveBlending,vertexShader:'varying vec3 n;varying vec3 p;void main(){n=normalize(normalMatrix*normal);vec4 q=modelViewMatrix*vec4(position,1.);p=normalize(q.xyz);gl_Position=projectionMatrix*q;}',fragmentShader:'varying vec3 n;varying vec3 p;void main(){float a=pow(clamp(dot(n,p),0.,1.),2.6)*2.4;gl_FragColor=vec4(.36,.62,1.,1.)*a;}'}));s.add(atm);
   for(const k in CITY){const c=CITY[k],m=LM[c.lm]();m.traverse(o=>{o.castShadow=o.receiveShadow=false});const h=new THREE.Group(),p=at(...c.ll);h.position.copy(p);h.quaternion.setFromUnitVectors(V(0,1,0),p);m.scale.multiplyScalar(c.s);h.add(m);
     const pl=mesh(new THREE.CylinderGeometry(.042,.046,.005,28),'#f5b300',0,.001,0);pl.castShadow=false;h.add(pl);s.add(h);c.g=h;
-    addLabel(S.labels,'',`${esc(c.n)}<small>${esc(c.t)}</small>`,at(...c.ll,1.03),{side:c.side,data:{gl:'city',c:k},aria:`${c.n}: ${c.t}. Reingehen`,show:()=>S.foc==='earth'&&S.d<7&&!quiz&&front(c.ll,.3)})}
+    addLabel(S.labels,'',`${esc(c.t)}<small>${esc(c.n)}</small>`,at(...c.ll,1.03),{side:c.side,data:{gl:'city',c:k},aria:`${c.t}: ${c.n}. Reingehen`,show:()=>S.foc==='earth'&&S.d<7&&!quiz&&front(c.ll,.3)})}
   /* Sonnensystem */
   sSol=new THREE.Group();s.add(sSol);
   const ph=k=>new THREE.MeshLambertMaterial({map:planetTex(k)});
@@ -268,7 +271,7 @@ function stepSpace(dt,q){
   const sg=S.foc==='sun'?1:mix(.4,1,step(6,30,S.d));S.sun.scale.setScalar(sg);sGlow.scale.setScalar(max(38*sg,S.d*.05)*(S.d<3e4?1:0)||.001);
   const u=step(14000,60000,S.d);sUni.visible=u>0;S.uniM.forEach(m=>{m.opacity=u*.9});
   const z=S.foc!=='earth'&&S.d<45?S.foc:S.d<3.2?'erde':S.d<14?'nah':S.d<1300?'sol':S.d<30000?'gal':'uni';
-  if(z!==zone){zone=z;const T={erde:['Dein Globus','Tipp auf eine Stadt'],nah:['Erde und Mond','Weiter raus geht immer'],sol:['Sonnensystem','Tipp auf einen Planeten'],gal:['Milchstraße','Irgendwo da drin sind wir'],uni:['Das Universum','Ganz schön viel Platz']}[z]||[z==='sun'?'Sonne':z==='moon'?'Mond':PL[z][4],''];title(T[0],T[1],z==='erde'?'Normale Ansicht':'Zur Erde');if(z!=='erde'&&z!=='nah'&&S.foc==='earth')say('')}
+  if(z!==zone){zone=z;const T={erde:['Dein Globus','Tipp auf eine Stadt'],nah:['Erde und Mond','Weiter raus geht immer'],sol:['Sonnensystem','Tipp auf einen Planeten'],gal:['Milchstraße','Irgendwo da drin sind wir'],uni:['Das Universum','Ganz schön viel Platz']}[z]||[z==='sun'?'Sonne':z==='moon'?'Mond':PL[z][4],''];title(T[0],T[1],z==='erde'?'Zur App':'Zur Erde');if(z!=='erde'&&z!=='nah'&&S.foc==='earth')say('')}
   if(CITY.berlin.g)for(const k in CITY)CITY[k].g.visible=S.d<20;
   if(fig.o)figGlobe(dt);games(dt);
 }
@@ -276,14 +279,20 @@ function stepSpace(dt,q){
 /* ---------- Begleiter ---------- */
 async function loadFig(){
   let b=A.bud();if(b&&mode==='room'&&Z.bad){const w=b.wear||{},t=/^bade(?!mantel)/;b={...b,wear:{...w,top:t.test(w.top)?w.top:'badeshirt',bot:t.test(w.bot)?w.bot:'badeshorts',shoes:'',head:'',neck:''},cols:{...b.cols,...(t.test(w.bot)?{}:{bot:'#f5b935'})}}}
-  const sig=b?JSON.stringify([b.look,b.wear,b.cols,b.who]):'';if(sig===fig.sig)return;fig.sig=sig;
-  if(fig.o)fig.o.object.removeFromParent();fig.o=null;if(!b)return;
+  const G=window.wuselGemalt,mal=!!(b&&G&&G.ok()&&(b.look||{}).art===2);if(mal&&Z.bad&&mode==='room')b={...b,anprobe:true};
+  const sig=b?JSON.stringify([b.look,b.wear,b.cols,b.who,mal&&G.schl(b,'')]):'';if(sig===fig.sig)return;fig.sig=sig;
+  const weg=fig.o;if(weg){weg.object.removeFromParent();if(weg.weg)weg.weg()}fig.o=null;if(!b)return;
   let o=null;
-  try{if(!window.wuselFigur3D&&window.wuselFigurLaden)await window.wuselFigurLaden();if(window.wuselFigur3D)o=await window.wuselFigur3D(THREE,b)}catch{o=null}
+  if(mal){try{o=await malFigur(G,b)}catch{o=null}if(fig.sig!==sig){if(o)o.weg();return}}
   if(fig.sig!==sig)return;fig.o=o||einfacheFigur(A.parts(b));
-  fig.o.object.traverse(m=>{if(m.isMesh){m.castShadow=false}});putFig();dirty=true;
+  if(!fig.o.gemalt)fotoreif(fig.o);fig.o.object.traverse(m=>{if(m.isMesh){m.castShadow=false}});if(Z.foto&&mode==='room'&&fig.o.licht)fig.o.licht(Z.foto.licht);putFig();dirty=true;
 }
 const figL=[];
+/* Die einfache Figur bekommt im Foto einen Schattenfleck und wird im Wasser abgeschnitten, wie die gemalte von Haus aus */
+function fotoreif(o){
+  const e=new THREE.Plane(V(0,1,0),0),ms=[],sch=schatten();o.object.traverse(m=>{if(m.isMesh){m.material=m.material.clone();ms.push(m.material)}});sch.visible=false;o.object.add(sch);
+  o.nass=y=>{const an=y!==null;e.constant=an?-y:0;ms.forEach(m=>{if(an!==!!m.clippingPlanes){m.clippingPlanes=an?[e]:null;m.needsUpdate=true}});sch.visible=!an&&!!Z.foto&&mode==='room'};
+  const alt=o.weg;o.weg=()=>{ms.forEach(m=>m.dispose());if(alt)alt()}}
 function putFig(){
   if(!fig.o)return;fig.bub='';fig.path=null;fig.ziel='';fig.spr=null;fig.y=0;fig.state='idle';const o=fig.o.object;
   if(!figL.length){addLabel(figL,'nm','',()=>fig.head,{div:1,free:1,up:4,show:()=>figVis()&&!fig.bub&&mode!=='space'});addLabel(figL,'bb','',()=>fig.head,{data:{act:'buddy'},up:6,keep:1,show:()=>figVis()&&!!fig.bub})}
@@ -293,7 +302,7 @@ function putFig(){
 }
 fig.head=V();
 const figVis=()=>!!fig.o&&A.bud()&&(mode!=='space'||(S.foc==='earth'&&S.d<6&&fig.g&&fig.g.dot(tmp2.copy(cam.position).normalize())>1/S.d+.05));
-function bubble(t,ms=5200){if(!fig.o||!t)return;fig.bub=t;fig.bubT=performance.now()+ms;figL[1].e.textContent=t;figL[1].w=0;fig.wave=2.2}
+function bubble(t,ms=5200){if(!fig.o||!t)return;fig.bub=t;fig.bubT=performance.now()+ms;figL[1].e.textContent=t;figL[1].w=0;fig.wave=2.2;if(fig.o.rede)fig.o.rede(2)}
 const water=p=>{if(!waterD)return false;const la=Math.asin(clamp(p.y,-1,1)),lo=Math.atan2(-p.z,p.x),x=((lo/PI/2+.5)*720|0)%720,y=clamp((.5-la/PI)*360|0,0,359);return waterD[(y*720+x)*4]>128};
 let boat=null;
 function walkGlobe(p){fig.path=p.normalize();fig.wait=0}
@@ -316,36 +325,37 @@ function figGlobe(dt){
   fig.state=fig.wave>0?'wave':walking&&!wasser?'walk':'idle';
 }
 function walkCity(x,z,fast){const p=route(C.graph,fig.pos.x,fig.pos.z,x,z);if(p){fig.path=p;fig.fast=!!fast;fig.wait=0}}
-function walkRoom(x,z){if(fig.spr)return;fig.path=[[x,z]];fig.fast=false;fig.ziel=''}
+function walkRoom(x,z){if(fig.spr)return;fig.path=[[x,z]];fig.fast=fig.eil=false;fig.ziel=''}
 /* Schwimmbad: vom Brett springen und Bahnen ziehen */
 function badAktion(a){
   const B=Z.bad;if(!B||!fig.o||fig.spr)return;say('');fig.wave=0;
-  if(a==='bahnen'){if(still()){fig.pos.set(0,0,.6);B.platsch(0,.6,.6);return say('Ein paar ruhige Bahnen, ganz ohne Eile.',3500)}fig.path=runde(B,2);fig.ziel='bahnen'}
-  else if(still()){fig.pos.set(Z.brett[0],0,.6);say('Platsch!',2500)}
+  if(a==='bahnen'){if(still()){fig.pos.set(B.mitte[0],0,B.mitte[1]);B.platsch(...B.mitte,.6);return say('Ein paar ruhige Bahnen, ganz ohne Eile.',3500)}fig.path=B.runde(2);fig.eil=false;fig.ziel='bahnen'}
+  else if(still()){fig.pos.set(B.mitte[0],0,B.mitte[1]);say('Platsch!',2500)}
+  else if(Z.foto){fig.path=[...B.hin(),B.bahn.p[0]];fig.ziel='sprung';fig.eil=true}
   else{fig.path=[...(B.drin(fig.pos.x,fig.pos.z)?[[Z.brett[0]+.75,B.z0+.4]]:[]),[Z.brett[0]+.75,Z.brett[1]-.2],[Z.brett[0],Z.brett[1]-.62]];fig.ziel='sprung'}
 }
 function sprung(dt){ // Leiter hoch, nach vorn, Bogen ins Wasser
-  const q=fig.spr,[x,z]=Z.brett,B=Z.bad,h=1.13*Z.bs;q.t+=dt;const t=q.t;fig.yaw=0;
-  if(t<.8){fig.pos.set(x,0,z-.62*Z.bs);fig.y=h*t/.8;return 'walk'}
-  if(t<1.5){fig.y=h;fig.pos.z=mix(z-.62*Z.bs,z+1.05*Z.bs,(t-.8)/.7);return 'walk'}
+  const q=fig.spr,B=Z.bad,[a,b,e]=B.bahn.p,h=B.bahn.h,von=(p,q,t)=>fig.pos.set(mix(p[0],q[0],t),0,mix(p[1],q[1],t));q.t+=dt;const t=q.t;fig.yaw=0;
+  if(t<.8){von(a,a,0);fig.y=h*t/.8;return 'walk'}
+  if(t<1.5){fig.y=h;von(a,b,(t-.8)/.7);return 'walk'}
   if(t<1.9){fig.y=h;return 'wave'}
-  const f=min(1,(t-1.9)/.75),e=B.y-.62*fig.sc;fig.pos.z=mix(z+1.05*Z.bs,z+2.6*Z.bs,f);fig.y=mix(h,e,f)+sin(f*PI)*.75;
+  const f=min(1,(t-1.9)/.75),tief=B.y-.62*fig.sc;von(b,e,f);fig.y=mix(h,tief,f)+sin(f*PI)*.75;
   if(f===1){fig.spr=null;B.platsch(fig.pos.x,fig.pos.z,1.5);fig.wait=5;fig.wave=1.6;say(['Platsch!','Das war schön.','Noch mal?'][random()*3|0],2500)}return 'cheer'}
 function figFloor(dt){
   const o=fig.o.object,room=mode==='room',B=room?Z.bad:null;let walking=false,nass=!!B&&B.drin(fig.pos.x,fig.pos.z);
-  if(B&&!still()&&nass&&!fig.path&&!fig.spr){fig.wait-=dt;if(fig.wait<=0){const p=runde(B,1),i=random()*p.length|0;fig.path=p.slice(i,i+10);fig.wait=5+random()*6}}
+  if(B&&!still()&&nass&&!fig.path&&!fig.spr){fig.wait-=dt;if(fig.wait<=0){const p=B.runde(1),i=random()*p.length|0;fig.path=p.slice(i,i+10);fig.wait=5+random()*6}}
   if(!fig.path&&!room&&!still()){fig.wait-=dt;if(fig.wait<=0){const n=C.graph.n;let b=null;for(let i=0;i<12;i++){const c=n[random()*n.length|0],d=hypot(c[0]-fig.pos.x,c[1]-fig.pos.z);if(d>4&&d<16){b=c;break}}if(b)walkCity(b[0],b[1]);fig.wait=3+random()*5}}
   if(fig.path&&fig.path.length){
     if(still()){const e=fig.path[fig.path.length-1];fig.pos.set(e[0],0,e[1]);fig.path=null}
-    else{walking=true;let s=dt*(nass?1.5:room?2.4:fig.fast?14:clamp(fig.sc*1.5,1.3,3.4));
+    else{walking=true;let s=dt*(fig.eil?4.5:nass?(Z.foto?2.4:1.5):room?(Z.foto&&!B?1.15:2.4):fig.fast?14:clamp(fig.sc*1.5,1.3,3.4));
       while(s>0&&fig.path.length){const [x,z]=fig.path[0],dx=x-fig.pos.x,dz=z-fig.pos.z,l=hypot(dx,dz);if(l<=s){fig.pos.set(x,0,z);fig.path.shift();s-=l}else{fig.pos.x+=dx/l*s;fig.pos.z+=dz/l*s;s=0;fig.yaw=Math.atan2(dx,dz)}}
-      if(!fig.path.length){fig.path=null;fig.wait=4+random()*6;if(fig.ziel==='sprung')fig.spr={t:0};else if(fig.ziel==='bahnen'){fig.wave=2;say('Zwei Runden geschwommen. Tut gut, oder?',3500)}fig.ziel=''}}}
+      if(!fig.path.length){fig.path=null;fig.eil=false;fig.wait=4+random()*6;if(fig.ziel==='sprung')fig.spr={t:0};else if(fig.ziel==='bahnen'){fig.wave=2;say('Zwei Runden geschwommen. Tut gut, oder?',3500)}fig.ziel=''}}}
   const sz=fig.spr?sprung(dt):'';if(!walking&&!sz)fig.yaw=Math.atan2(cam.position.x-fig.pos.x,cam.position.z-fig.pos.z);
-  fig.sc=room?(Z.hoch?1.4:1.6):clamp(cam.position.distanceTo(fig.pos)*.036,.55,3.2);
+  fig.sc=room?(Z.foto?1.62:Z.hoch?1.4:1.6):clamp(cam.position.distanceTo(fig.pos)*.036,.55,3.2);
   let d=((fig.yaw||0)-o.rotation.y)%(PI*2);if(d>PI)d-=PI*2;if(d<-PI)d+=PI*2;o.rotation.y+=still()?d:d*min(1,dt*9);
   if(B&&!sz){const n=B.drin(fig.pos.x,fig.pos.z);if(n!==nass)B.platsch(fig.pos.x,fig.pos.z,.8);else if(n&&walking&&(fig.spur=(fig.spur||0)-dt)<0){fig.spur=.45;B.platsch(fig.pos.x,fig.pos.z,.35)}nass=n;
-    const y=nass?B.y+B.welle(fig.pos.x,fig.pos.z)-(walking?.2:.6)*fig.sc:0;fig.y=still()?y:damp(fig.y,y,9,dt)}else if(!B)fig.y=0;
-  o.position.copy(fig.pos).setY(fig.y);o.scale.setScalar(fig.sc);fig.head.copy(o.position);fig.head.y+=fig.sc*(nass&&walking?.55:1.06);
+    const y=nass?B.y+B.welle(fig.pos.x,fig.pos.z)-(fig.o.gemalt?.66:walking?.2:.6)*fig.sc:0;fig.y=still()?y:damp(fig.y,y,9,dt)}else if(!B)fig.y=0;
+  o.position.copy(fig.pos).setY(fig.y);o.scale.setScalar(fig.sc);fig.head.copy(o.position);fig.head.y+=fig.sc*(nass&&walking&&!fig.o.gemalt?.55:1.06);if(fig.o.nass)fig.o.nass(B&&(nass||sz==='cheer')&&(!sz||fig.spr&&fig.spr.t>2.1)?B.y:null);
   fig.state=sz||(nass&&walking?'swim':fig.wave>0?'wave':walking?'walk':'idle');
 }
 
@@ -437,8 +447,8 @@ async function enterCity(id,door){
   mode='city';C.id=id;C.scene=o.s;C.data=o.D;C.graph=o.s.userData.graph;C.box=o.s.userData.box;C.R=o.D.r/10;C.max=C.R*(W<H?3.1:2.3);R.shadowMap.needsUpdate=true;
   const ds=o.s.userData.doors.filter(q=>doorOn(id,q[0]));let mx=0,mz=0;ds.forEach(d=>{mx+=d[1]/ds.length;mz+=d[2]/ds.length});C.gT.set(mx*.7,2,mz*.7);C.tgt.copy(C.gT);
   C.az=-.5;C.gAz=.45;C.el=1.2;C.gEl=.52;C.d=C.max;C.gD=C.R*(W<H?1.75:1.35);if(still()){C.az=C.gAz;C.el=C.gEl;C.d=C.gD}
-  ds.forEach(([k,x,z,h])=>{const q=c.doors[k];addLabel(C.labels,'',`${esc(q.n)}<small>${esc(q.t)}</small>`,V(x,min(h+1.2,h>20?13:99),z),{keep:1,up:6,data:{gl:'door',d:k},aria:`${q.n}: ${q.t}. Reingehen`})});
-  title(c.n,'Tipp auf ein Gebäude','Zum Globus');
+  ds.forEach(([k,x,z,h])=>{const q=c.doors[k];addLabel(C.labels,'',`${esc(q.t)}<small>${esc(q.n)}</small>`,V(x,min(h+1.2,h>20?13:99),z),{keep:1,up:6,data:{gl:'door',d:k},aria:`${q.t}: ${q.n}. Reingehen`})});
+  title(c.t,c.n+' · Tipp auf ein Gebäude','Zum Globus');
   const s=ds[0];if(fig.o){const p=route(C.graph,s[1]+6,s[2]+8,s[1]+6,s[2]+8)[0];fig.pos.set(p[0],0,p[1]);fig.sc=1.5;putFig()}else loadFig();
   cool=performance.now()+1300;fade(false);busy=false;zone='';touch();
   if(door)enterDoor(door);else if(fig.o&&!seen('stadt'))setTimeout(()=>mode==='city'&&bubble('Tipp auf den Boden, dann laufe ich dorthin.'),1500);
@@ -455,16 +465,20 @@ function stepCity(dt,q){
 async function enterDoor(k){
   if(busy||mode!=='city'||!doorOn(C.id,k))return;busy=true;const d=CITY[C.id].doors[k],b=C.box[k],cx=(b.min.x+b.max.x)/2,cz=(b.min.z+b.max.z)/2,h=b.max.y,back0=[C.gD,C.gEl];
   C.gT.set(cx,min(h*.35,6),cz);C.gD=max(7,(b.max.x-b.min.x)*1.1,min(h*.9,16));C.gEl=.3;if(fig.o){const p=route(C.graph,cx,cz,cx,cz);if(p){fig.pos.set(p[0][0]+1.5,0,p[0][1]+1.5);fig.wave=1.2;fig.path=null}}
-  await wait(still()?0:780);fade(true);await wait(still()?40:290);if(!on||mode!=='city'){busy=false;return}
-  C.back=back0;C.labels.forEach(l=>{l.e.hidden=true});mode='room';Z.door=k;buildRoom(d,cx,cz,h);if(d.bad)await loadFig();
-  title(d.n,d.t,'Raus nach '+CITY[C.id].n);cool=performance.now()+1200;fade(false);busy=false;touch();
-  if(fig.o){fig.pos.set(Z.w*.1,0,Z.bad?3.5:2.3);putFig();fig.o.object.rotation.y=PI;if(Z.bad)walkRoom(0,1);else walkRoom(Z.hoch?0:Z.n%2?1.35:0,Z.hoch?1.9:1.4);const L=A.roomLine(C.id+k);if(L)setTimeout(()=>{if(mode==='room'&&Z.door===k){fig.wave=2.2;say(`${esc(A.bud().name)}: ${esc(L)}`,5000)}},1000)}
+  const bild=fotoRaum(C.id+k,W<H*.95,here); // lädt schon, während die Kamera hinfährt
+  await wait(still()?0:780);fade(true);await wait(still()?40:290);const foto=await Promise.race([bild,wait(8000).then(()=>null)]);if(!on||mode!=='city'){busy=false;return}
+  C.back=back0;C.labels.forEach(l=>{l.e.hidden=true});Z.foto=foto;mode='room';Z.door=k;buildRoom(d,cx,cz,h);if(d.bad)await loadFig();
+  title(d.t,d.n,'Raus');cool=performance.now()+1200;fade(false);busy=false;touch();
+  if(fig.o){const f=Z.foto;if(f)fig.pos.set(f.tuer[0],0,f.tuer[1]);else fig.pos.set(Z.w*.1,0,Z.bad?3.5:2.3);putFig();if(fig.o.licht)fig.o.licht(f?f.licht:'#ffffff');fig.o.object.rotation.y=PI;if(f)walkRoom(...f.start);else if(Z.bad)walkRoom(0,1);else walkRoom(Z.hoch?0:Z.n%2?1.35:0,Z.hoch?1.9:1.4);const L=A.roomLine(C.id+k);if(L)setTimeout(()=>{if(mode==='room'&&Z.door===k){fig.wave=2.2;if(fig.o&&fig.o.rede)fig.o.rede(2.4);say(`${esc(A.bud().name)}: ${esc(L)}`,5000)}},1000)}
 }
 function outlook(cx,cz,h){ // Blick aus dem Fenster: echtes Bild der Stadt draußen
   const c=new THREE.PerspectiveCamera(58,2.6,.2,C.R*5),t=new THREE.WebGLRenderTarget(832,320,{samples:4,colorSpace:THREE.SRGBColorSpace}),y=C.id==='rio'?9:clamp(h*.62,1.6,21),v=V(-cx,0,-cz);if(v.length()<4)v.set(1,0,.35);v.normalize();const w=(C.box[Z.door].max.x-C.box[Z.door].min.x)*.75;
   c.position.set(cx+v.x*w,y,cz+v.z*w);c.lookAt(cx+v.x*40,y*.45,cz+v.z*40);const f=fig.o&&fig.o.object;if(f)f.visible=false;R.setRenderTarget(t);R.render(C.scene,c);R.setRenderTarget(null);if(f)f.visible=true;return t}
 function buildRoom(d,cx,cz,h){
-  clearLabels(Z.labels);if(Z.scene)free(Z.scene);if(Z.rt)Z.rt.dispose();if(Z.bad)Z.bad.weg();Z.bad=null;
+  clearLabels(Z.labels);if(Z.scene)free(Z.scene);if(Z.rt)Z.rt.dispose();if(Z.bad)Z.bad.weg();Z.bad=Z.rt=null;
+  if(Z.foto){ // Foto als Raum: Möbel sind im Bild, davor hängen nur die Schilder
+    const f=Z.foto,mal={};Z.scene=f.scene;Z.hoch=W<H*.95;Z.az=still()?0:.12;Z.gAz=0;Z.nah=still()?0:.12;if(f.bad)Z.bad=fotoBecken(f.scene,f.bad,f.auf,f.uv);
+    d.st(A).slice(0,4).forEach(([p,t,act,data])=>{const n=mal[p]=(mal[p]||0)+1;addLabel(Z.labels,'st',esc(t),f.schild(n>1?p+n:p),{keep:1,up:4,show:()=>!fig.spr,data:act?{act,...data}:data})});return}
   const s=Z.scene=new THREE.Scene(),hoch=W<H*.95,w=Z.w=hoch?5:9.4,st=d.st(A).slice(0,4);s.background=new THREE.Color(night()?'#1b2036':'#cfe0ee');Z.az=.18;Z.gAz=0;Z.hoch=hoch;Z.n=st.length;
   s.add(new THREE.HemisphereLight('#ffffff','#a89a88',2));const L=new THREE.DirectionalLight('#fff0d8',1.7);L.position.set(-4,7,6);L.castShadow=true;L.shadow.mapSize.set(1024,1024);Object.assign(L.shadow.camera,{left:-7,right:7,top:7,bottom:-7,near:1,far:22});L.shadow.bias=-.0008;L.shadow.normalBias=.03;s.add(L);
   const nb=(m)=>{m.castShadow=false;s.add(m);return m},H0=7.5,zb=-3;
@@ -474,22 +488,26 @@ function buildRoom(d,cx,cz,h){
   const wi=new THREE.Mesh(new THREE.PlaneGeometry(ww,wh),new THREE.MeshBasicMaterial({map:Z.rt.texture}));wi.position.set(0,3.28-wh/2,zb+.07);s.add(wi);[-1,0,1].forEach(q=>nb(mesh(new THREE.BoxGeometry(.05,wh,.04),'#fff',q*ww/4,3.28-wh/2,zb+.09)));
   const rug=mesh(new THREE.CylinderGeometry(1.5,1.5,.02,48),'#ffffff',0,.012,1.1,{transparent:true,opacity:.35});rug.scale.x=hoch?1.1:1.8;rug.castShadow=false;if(!d.bad)s.add(rug);
   const n=st.length,P=hoch?(n===1?[[0,-1.6]]:n===2?[[-1.15,-1.9],[1.15,-1.9]]:n===3?[[-1.2,-2.1],[1.2,-2.1],[-1.2,.35]]:[[-1.2,-2.1],[1.2,-2.1],[-1.2,.45],[1.25,.45]]):st.map((_,i)=>[(i-(n-1)/2)*(n>3?2.25:2.7),-1.75+abs(i-(n-1)/2)*.35]);
-  if(d.bad){const x=hoch?1.45:3.1;Z.bs=hoch?.86:1;Z.brett=[-x,-2.2];P.length=0;st.forEach(q=>P.push(q[0]==='sprungbrett'?Z.brett:q[0]==='liege'?[x,-2.3]:[x*.75,hoch?.2:1.2]))}
+  if(d.bad){const x=hoch?1.45:3.1;Z.bs=hoch?.86:1;Z.brett=[-x,-2.2];Z.bad.bahn={h:1.13*Z.bs,p:[-.62,1.05,2.6].map(q=>[-x,-2.2+q*Z.bs])};P.length=0;st.forEach(q=>P.push(q[0]==='sprungbrett'?Z.brett:q[0]==='liege'?[x,-2.3]:[x*.75,hoch?.2:1.2]))}
   st.forEach(([p,t,act,data,arg],i)=>{const o=PROP[p](arg);o.position.set(P[i][0],0,P[i][1]);o.rotation.y=-P[i][0]*.09;const k=hoch?.86:1;o.scale.multiplyScalar(k);s.add(o);if(p==='schwimmring')Z.bad.treib.push([o,P[i][0],P[i][1]]);if(p==='sprungbrett')o.rotation.y=0;const y=new THREE.Box3().setFromObject(o).max.y;
     addLabel(Z.labels,'st',esc(t),V(P[i][0],hoch?min(y,1.7):min(y,2.1),P[i][1]),{keep:1,up:4,show:()=>!fig.spr,data:act?{act,...data}:data})});
   if(!hoch&&!d.bad)[[-w/2+.6,-2.4],[w/2-.6,-2.4]].forEach(([x,z])=>{const q=PROP.pflanze();q.scale.setScalar(1.25);q.position.set(x,0,z);s.add(q)});
   R.shadowMap.needsUpdate=true;
 }
 function stepRoom(dt,q){
+  if(Z.foto){Z.az=q?Z.gAz:damp(Z.az,Z.gAz,4,dt);Z.nah=q?0:damp(Z.nah,0,2.2,dt);Z.foto.kamera(cam,W,H,Z.az,Z.nah,innerWidth<860?78:0);if(fig.o)figFloor(dt);if(Z.bad)Z.bad.schritt(q?0:dt);return}
   Z.az=q?Z.gAz:damp(Z.az,Z.gAz,5,dt);const d=Z.hoch?clamp(7.4/Math.sqrt(W/H/.5),6.6,9.4)+1.2:clamp(9.2*1.75/(W/H),8.2,12.5),t=V(0,Z.hoch?1.35:1.25,-.5);
   cam.up.set(0,1,0);cam.position.set(sin(Z.az)*d,Z.hoch?3.6:2.7,cos(Z.az)*d-.3);cam.near=.1;cam.far=60;cam.fov=Z.hoch?46:36;cam.updateProjectionMatrix();cam.lookAt(t);if(fig.o)figFloor(dt);if(Z.bad)Z.bad.schritt(q?0:dt)}
-function leaveRoomNow(){clearLabels(Z.labels);mode='city'}
+function leaveRoomNow(){clearLabels(Z.labels);mode='city';if(Z.foto){Z.foto.weg();Z.foto=null;cam.clearViewOffset();cam.aspect=W/H;cam.updateProjectionMatrix()}if(fig.o&&fig.o.licht)fig.o.licht('#ffffff')}
+/* Raum neu aufbauen: andere Schilder oder Handy gedreht */
+async function raumNeu(){const k=Z.door,b=C.box[k];if(Z.foto){const f=await fotoRaum(C.id+k,W<H*.95,here);if(!f||mode!=='room'||Z.door!==k)return;const neu=f.F.b!==Z.foto.F.b;if(neu)Z.foto.weg();Z.foto=f;if(neu&&fig.o){fig.path=null;fig.pos.set(f.start[0],0,f.start[1])}}
+  buildRoom(CITY[C.id].doors[k],(b.min.x+b.max.x)/2,(b.min.z+b.max.z)/2,b.max.y);if(fig.o)Z.scene.add(fig.o.object);dirty=true}
 async function back(){
   if(busy)return;say('');
   if(quiz)return endQuiz(true);
   if(mode==='space'){if(S.foc!=='earth'||S.d>3.3||S.gD>3.3){S.foc='earth';S.gD=2.9;return}return A.exit()}
   busy=true;fade(true);await wait(still()?40:290);
-  if(mode==='room'){leaveRoomNow();[C.gD,C.gEl]=C.back;const c=CITY[C.id];C.d=10;R.shadowMap.needsUpdate=true;title(c.n,'Tipp auf ein Gebäude','Zum Globus');await loadFig();
+  if(mode==='room'){leaveRoomNow();[C.gD,C.gEl]=C.back;const c=CITY[C.id];C.d=10;R.shadowMap.needsUpdate=true;title(c.t,c.n+' · Tipp auf ein Gebäude','Zum Globus');await loadFig();
     if(fig.o){const b=C.box[Z.door],p=route(C.graph,b.max.x,b.max.z,b.max.x,b.max.z)[0];fig.pos.set(p[0],0,p[1]);putFig()}}
   else{clearLabels(C.labels);mode='space';const c=CITY[C.id];S.lon=S.gLon=c.ll[1];S.lat=S.gLat=c.ll[0]-4;S.d=1.45;S.gD=2.7;S.foc='earth';zone='';fig.g=at(c.ll[0]-4,c.ll[1]+4);putFig()}
   cool=performance.now()+1100;fade(false);busy=false;touch();
@@ -528,7 +546,7 @@ function loop(t){
 function frame(dt,q){
   if(fig.wave>0)fig.wave-=dt;if(fig.bub&&performance.now()>fig.bubT)fig.bub='';
   if(mode==='space')stepSpace(dt,q);else if(mode==='city')stepCity(dt,q);else stepRoom(dt,q);
-  if(fig.o)fig.o.update(q?0:dt,fig.state);
+  if(fig.o){cam.updateMatrixWorld();fig.o.update(q?0:dt,fig.state,cam,mode==='room'&&!!Z.foto)}
   R.render(mode==='space'?S.scene:mode==='city'?C.scene:Z.scene,cam);
   if(mode==='space'){place(S.labels);place(gameL)}else place(mode==='city'?C.labels:Z.labels);if(figL.length)place(figL);
 }
@@ -541,10 +559,10 @@ export async function open(api){
 }
 export function close(){on=false;cancelAnimationFrame(raf);endQuiz();say('');if(mode==='room')leaveRoomNow();clearLabels(C.labels);mode='space';if(fig.o)putFig();root.hidden=true}
 /* Nach Änderungen in der App: Figur und Raum-Schilder auffrischen */
-export function refresh(){if(!on)return;loadFig();dirty=true;touch();if(mode==='room'){const d=CITY[C.id].doors[Z.door],sig=JSON.stringify(d.st(A));if(Z.sig&&Z.sig!==sig){const b=C.box[Z.door];buildRoom(d,(b.min.x+b.max.x)/2,(b.min.z+b.max.z)/2,b.max.y);if(fig.o)Z.scene.add(fig.o.object)}Z.sig=sig}else Z.sig=''}
+export function refresh(){if(!on)return;loadFig();dirty=true;touch();if(mode==='room'){const d=CITY[C.id].doors[Z.door],sig=JSON.stringify(d.st(A));if(Z.sig&&Z.sig!==sig)raumNeu();Z.sig=sig}else Z.sig=''}
 export const go=(c,d)=>{if(mode==='space'){S.foc='earth'}if(mode==='city'&&C.id===c&&d)return enterDoor(d);enterCity(c,d)};
 export const goBack=()=>back();
 export const places=()=>Object.entries(CITY).map(([k,c])=>({k,n:c.n,t:c.t,doors:Object.entries(c.doors).filter(([d])=>doorOn(k,d)).map(([d,x])=>({d,n:x.n,t:x.t}))}));
 export {startQuiz,bubble};
 /* nur zum Testen */
-export const _t={S,C,Z,fig,frame,get mode(){return mode},get busy(){return busy},stop(){cancelAnimationFrame(raf)},get gList(){return gList},R,cam};
+export const _t={S,C,Z,fig,frame,get mode(){return mode},get busy(){return busy},stop(){cancelAnimationFrame(raf)},get gList(){return gList},R,get cam(){return cam}};
