@@ -220,7 +220,7 @@ textarea.inp{padding:12px 14px;min-height:112px;resize:vertical;line-height:1.5}
 @keyframes fi{from{opacity:0}}@keyframes up{from{transform:translateY(40px);opacity:0}}
 #view{overflow-x:clip}.task{position:relative}.task-h{touch-action:pan-y}.task.swiping{transition:none}.task.swipe-back{transition:transform .2s}
 .toast .undo{margin-left:12px;background:none;border:0;color:inherit;font:inherit;text-decoration:underline;cursor:pointer;padding:0}
-.toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:90;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:600;box-shadow:var(--shadow);max-width:min(92vw,420px);animation:tp .3s}
+.toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:90;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:600;box-shadow:var(--shadow);width:max-content;max-width:min(92vw,420px);animation:tp .3s}
 @keyframes tp{from{opacity:0;transform:translate(-50%,12px)}}
 .pop{position:fixed;z-index:95;pointer-events:none;font-family:var(--f-display);font-weight:800;font-size:26px;color:var(--ink);text-shadow:0 0 0 var(--bg),0 2px 10px var(--bg)}
 .bit{position:fixed;z-index:95;width:9px;height:9px;border-radius:3px;pointer-events:none}
@@ -438,6 +438,12 @@ body.play-off .b-shopcard{display:none}
 .ein-o b{display:block;font-size:16px;line-height:1.3}.ein-o small{color:var(--mute);font-size:13.5px}
 .ein-v{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--surface);color:var(--ink);flex:none}
 .sheet h2:focus{outline:none}
+/* Erster Start: ganze Seite statt Fenster, damit dahinter nichts ablenkt */
+.ein-voll{background:var(--bg);align-items:stretch}.ein-voll .sheet{background:none;border-radius:0;max-height:none;display:flex;flex-direction:column;padding-top:calc(24px + env(safe-area-inset-top,0px));animation:none}
+.ein-voll .sheet::before,.ein-voll .sheet::after{content:'';margin:auto}.ein-voll .sheet>*{flex:none}.ein-voll .ein-o,.ein-voll .inp,.ein-voll .btn:not(.pri):not(.ghost){background:var(--surface)}
+.ein-voll .brand{margin-bottom:22px}
+.erste h2{font-size:24px}.erste p{color:var(--mute);margin:6px 0 14px}.erste form{display:grid;gap:10px}.erste .inp{min-height:52px;font-size:16px}
+.erste .row{flex-wrap:wrap;gap:4px 8px;margin-top:10px;justify-content:center}
 @media (prefers-reduced-motion:reduce){.blink,.b-idle{animation:none}}
 @media (prefers-reduced-motion:reduce){.b-av.talk,.dots i{animation:none}.t-hole{transition:none}}
 /* Globus-Ansicht: Die Seiten der App öffnen sich als Fenster über der Welt (siehe globus/) */
@@ -916,6 +922,23 @@ function taskCard(t){
     </div>${body}</article>`;
 }
 
+/* Nie zwei Angebote auf einmal: das wichtigste zuerst, das nächste erst, wenn dieses beantwortet ist */
+const angebot=()=>neuHtml()||einOffer()||pushOffer();
+/* Leerer Tag: ein Feld, eine Sache. Alles andere ist nur ein kleiner Link. */
+function ersteKarte(){
+  const all=tasksAll(),spaeter=holListe().length,neu=!all.length;
+  return `<section class="card erste" aria-label="Erste Aufgabe"><h2>${neu?'Was liegt dir auf dem Kopf?':'Heute ist noch frei.'}</h2><p>${neu?'Eine Sache reicht. Zum Beispiel „Mama anrufen um 18 Uhr“.':'Magst du dir eine Sache vornehmen? Du musst nicht.'}</p>
+    <form data-form="erste"><label class="sr" for="erste-t">Aufgabe</label><input class="inp" id="erste-t" name="t" maxlength="140" placeholder="Eine Sache" autocomplete="off" enterkeyhint="done" value="${esc(G.erste||'')}"><button class="btn pri big" type="submit">Eintragen</button></form>
+    <div class="row">${spaeter?`<button class="btn sm ghost" data-act="holsheet">Aus „Später“ holen (${spaeter})</button>`:''}<button class="btn sm ghost" data-act="capture">Mehrere auf einmal</button>${neu&&prof().onb!=='seeded'?'<button class="btn sm ghost" data-act="seed">Mit Beispielen ausprobieren</button>':''}</div></section>`;
+}
+const holListe=()=>tasksAll().filter(t=>t.plan==='later'&&!t.done&&!t.repeat).sort((a,b)=>(a.due||'9').localeCompare(b.due||'9')||(b.created||0)-(a.created||0));
+function holSheet(){
+  const l=holListe();if(!l.length)return;
+  sheet(`<h2>Was magst du heute machen?</h2><p style="color:var(--mute);margin-bottom:12px">Such dir eine Sache aus. Der Rest wartet weiter.</p>
+   <div class="stack" style="gap:8px">${l.slice(0,8).map(t=>`<button class="ein-o" data-act="holen" data-id="${t.id}"><span class="grow"><b>${esc(t.title)}</b><small>${t.mins} Min.${t.due?' · geplant für '+esc(new Date(t.due+'T12:00').toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'numeric'})):''}</small></span></button>`).join('')}</div>
+   <div class="row" style="margin-top:16px"><button class="btn" data-act="close">Doch nicht</button>${l.length>8?`<button class="btn ghost grow" data-act="filter" data-id="later">Alle ${l.length} ansehen</button>`:''}</div>`);
+}
+
 function todayView(){
   const p=prof(),tt=todayTasks(),open=tt.filter(t=>!t.done),done=tt.length-open.length;
   const dd=dayRec(dayKey()),pct=Math.min(100,Math.round(dd.xp/(p.goal||100)*100)),e=energyLvl(),nx=pickNext();
@@ -935,7 +958,7 @@ function todayView(){
   }else if(tt.length){
     hero=`<section class="card now c2"><span class="eyebrow">Heute</span><h2>Alles für heute erledigt.</h2><p style="color:var(--mute)">Du hast ${done} Dinge geschafft. ${play()==='off'?'Der Rest des Tages gehört dir.</p>':'Gönn dir was aus deinem Belohnungs-Menü.</p><div class="row" style="margin-top:14px"><button class="btn ink" data-act="tab" data-id="rewards">Zu den Belohnungen</button></div>'}</section>`;
   }else{
-    hero=`<section class="card empty"><b>Noch nichts geplant.</b>Kipp alles raus, was dir im Kopf rumschwirrt. Sortieren kommt danach.<div class="row" style="justify-content:center;margin-top:14px;flex-wrap:wrap"><button class="btn pri" data-act="capture">${ico('plus','s')}Gedanken ausleeren</button>${tasksAll().length||G.items.has('profile')&&p.onb==='seeded'?'':'<button class="btn" data-act="seed">Beispiel-Tag laden</button>'}</div></section>`;
+    hero=ersteKarte();
   }
   const sl=tt.filter(t=>toMin(t.slot)!=null).sort((a,b)=>toMin(a.slot)-toMin(b.slot)),ns2=tt.filter(t=>toMin(t.slot)==null);
   let tl='',marked=false;
@@ -948,16 +971,15 @@ function todayView(){
   const eve=(hour()>=17||hour()<SH())&&done>0&&!dd.wrapped?eveningCard(done):'';
   return `<header class="greet"><div class="row" style="align-items:center"><span class="eyebrow grow">${esc(dateStr())}</span><button class="btn sm ghost" data-act="toomuch" style="margin-right:6px">Zu viel?</button><button class="avatar c${p.hue||0}" data-act="profile" aria-label="Profil und Einstellungen">${esc((p.name||'Ich').slice(0,1).toUpperCase())}</button></div>
       <h1>${hello()}${p.name?', '+esc(p.name):''}.</h1></header>
-    ${e&&!G.eEdit?`<section aria-label="Energie" class="e-mini"><span>Akku heute: ${bat(e)} <b>${lab[e-1]}</b></span><button class="btn sm ghost" data-act="eedit">Ändern</button></section>`:`<section aria-label="Energie"><span class="lbl" style="margin-top:0">Wie viel Akku hast du gerade?</span>${(()=>{const s=dfOk();return s&&s.form_suggestion?`<p class="df-hint" style="color:var(--mute);font-size:14px;margin:0 0 8px">Laut DigiFit: ${esc(dfLine())}. Vorschlag: <b style="color:var(--ink)">${lab[s.form_suggestion-1]}</b>. Du entscheidest.</p>`:''})()}
+    ${!tt.length&&!e?''/* ohne Aufgabe gibt es für den Akku noch nichts zu tun */:e&&!G.eEdit?`<section aria-label="Energie" class="e-mini"><span>Akku heute: ${bat(e)} <b>${lab[e-1]}</b></span><button class="btn sm ghost" data-act="eedit">Ändern</button></section>`:`<section aria-label="Energie"><span class="lbl" style="margin-top:0">Wie viel Akku hast du gerade?</span>${(()=>{const s=dfOk();return s&&s.form_suggestion?`<p class="df-hint" style="color:var(--mute);font-size:14px;margin:0 0 8px">Laut DigiFit: ${esc(dfLine())}. Vorschlag: <b style="color:var(--ink)">${lab[s.form_suggestion-1]}</b>. Du entscheidest.</p>`:''})()}
       <div class="energy">${[1,2,3,4].map(n=>`<button data-act="energy" data-id="${n}" aria-pressed="${e===n}">${bat(n)}${lab[n-1]}</button>`).join('')}</div></section>`}
     ${hero}
-    ${einOffer()}
+    ${angebot()}
     ${shHome()}
     ${eve}
 
     ${tt.length?`<div class="h-sec calm-hide"><h2>Dein Tag</h2><div class="row" style="gap:8px">${G.sample&&open.length>0?`<button class="btn sm ai" data-act="aiplan">${ico('spark','s')}Tag planen</button>`:''}<button class="btn sm" data-act="capture">${ico('plus','s')}Neu</button></div></div><div class="tl calm-hide">${tl}</div>`:''}
-    ${neuHtml()}
-    ${(()=>{const o=einOffer()?'':pushOffer();return o&&!buddyOn()?o:o+buddyHome()})()/* nie zwei Angebote auf einmal */}
+    ${angebot()&&!buddyOn()?'':buddyHome()}
     <section class="card stats c0 calm-hide"><div class="ring" style="--p:${pct}"><b class="mono">${pct}%</b></div>
       <div class="stack" style="gap:10px"><div><div class="eyebrow">Tagesziel</div><div style="font-weight:700;font-size:17px"><span class="mono">${dd.xp}</span> von ${p.goal||100} Punkten</div></div>
       <div><div class="bar c1" style="--p:${tt.length?Math.round(done/tt.length*100):0}"><i></i></div><div class="eyebrow" style="margin-top:6px">${done} von ${tt.length} Aufgaben</div></div></div></section>
@@ -970,10 +992,10 @@ function tasksView(){
   const list=f==='today'?today:f==='later'?later:done.slice(0,40);
   const seg=[['today','Heute',today.length],['later','Später',later.length],['done','Erledigt',done.length]];
   return `<header class="greet"><span class="eyebrow">Alles an einem Ort</span><h1>Aufgaben</h1></header>
-    <div class="seg" role="group" aria-label="Filter">${seg.map(([k,n,c])=>`<button data-act="filter" data-id="${k}" aria-pressed="${f===k}">${n} <span class="mono" style="opacity:.6">${c}</span></button>`).join('')}</div>
-    ${list.length?list.map(t=>taskCard(t)).join(''):`<div class="card empty"><b>${f==='done'?'Noch nichts abgehakt.':f==='later'?'Hier liegt nichts.':'Heute ist leer.'}</b>${f==='done'?'Die erste Aufgabe ist die schwerste.':'Gedanken, die später dran sind, landen hier.'}<div class="row" style="justify-content:center;margin-top:14px"><button class="btn pri" data-act="capture">${ico('plus','s')}Aufgabe festhalten</button></div></div>`}
+    ${all.length?`<div class="seg" role="group" aria-label="Filter">${seg.map(([k,n,c])=>`<button data-act="filter" data-id="${k}" aria-pressed="${f===k}">${n} <span class="mono" style="opacity:.6">${c}</span></button>`).join('')}</div>`:''}
+    ${list.length?list.map(t=>taskCard(t)).join(''):`<div class="card empty"><b>${!all.length?'Noch keine Aufgaben.':f==='done'?'Noch nichts abgehakt.':f==='later'?'Hier liegt nichts.':'Für heute steht nichts an.'}</b>${!all.length?'Schreib auf, was dir im Kopf rumschwirrt. Eine Sache reicht.':f==='done'?'Was du abhakst, sammelt sich hier.':f==='later'?'Was heute nicht dran ist, kannst du hier ablegen.':'Du kannst dir etwas vornehmen oder es einfach dabei lassen.'}${all.length&&f==='done'?'':`<div class="row" style="justify-content:center;margin-top:14px"><button class="btn pri" data-act="capture">${ico('plus','s')}Aufgabe festhalten</button></div>`}</div>`}
     ${f==='today'&&today.length&&later.length?`<button class="btn ghost" data-act="filter" data-id="later">${later.length} Aufgaben liegen im Später-Fach</button>`:''}
-    <button class="btn" data-act="routine">${ico('clock','s')}Routine anlegen</button>`;
+    ${f==='done'?'':`<button class="btn" data-act="routine">${ico('clock','s')}Routine anlegen</button>`}`;
 }
 
 const BADGES=[
@@ -1355,6 +1377,7 @@ function draw(){
 /* ---------- Sheets ---------- */
 function sheet(html){
   if(G.swap){G.swap=false;const s=$('#layer .sheet');if(s){aiAbort();s.innerHTML=html;s.scrollTop=0;return}}
+  const alt=$('.toast');if(alt)alt.classList.add('top'); // sonst liegt die Meldung über den Knöpfen
   if(!$('#layer .sheet')){const a=document.activeElement;G.opener=a&&a!==document.body?a:null}
   $('#layer').innerHTML=`<div class="scrim" data-act="scrim"><div class="sheet" role="dialog" aria-modal="true" tabindex="-1">${html}</div></div>`;
   const sh=$('#layer .sheet'),h=sh.querySelector('h2');if(h){h.id='sheet-h';sh.setAttribute('aria-labelledby','sheet-h')}
@@ -1386,15 +1409,16 @@ function captureSheet(){
   G.form={plan:'today',mins:15,prio:'mid'};
   sheet(`<h2>Alles raus aus dem Kopf</h2>
     <textarea class="inp" id="cap-t" placeholder="${G.sample?'Schreib oder sprich einfach drauf los. Claude sortiert.':'Eine Sache pro Zeile&#10;z. B. Steuerunterlagen sortieren'}" aria-label="Aufgaben"></textarea>
-    <small id="cap-when" style="display:block;min-height:18px;margin-top:6px;color:var(--mute)">Tipp: „Mama anrufen morgen 18 Uhr“ – Fluselo erkennt Tag und Uhrzeit.</small>
+    <small id="cap-when" style="display:block;min-height:18px;margin-top:6px;color:var(--mute)">Tag und Uhrzeit kannst du mitschreiben: „Mama anrufen morgen 18 Uhr“.</small>
     <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">${G.dict?`<button class="btn sm" id="mic" data-act="mic">${ico('mic','s')}Einsprechen</button>`:''}${G.sample&&G.imgOK?`<label class="btn sm" style="cursor:pointer">${ico('spark','s')}Foto von Zettel oder Brief<input type="file" id="cap-ph" accept="image/*" class="sr"></label>`:''}</div>
     <p id="ph-st" class="f-hint" aria-live="polite" hidden></p>
     ${G.sample?`<label class="row" style="margin-top:14px;cursor:pointer"><input type="checkbox" id="cap-ai" checked style="width:20px;height:20px;flex:none"><span><b>Claude sortiert und zerlegt</b><br><small style="color:var(--mute)">Aus deinem Text werden Aufgaben mit Dauer, Wichtigkeit, Tag und Mini-Schritten.</small></span></label>`:''}
     <div id="cap-manual" ${G.sample?'hidden':''}>
       <span class="lbl">Wann</span>${seg3('plan',[['today','Heute'],['later','Später']],'today')}
-      <span class="lbl">Wie lange ungefähr, in Minuten</span>${chipRow('mins',[5,15,25,45,60],15)}
+      <details class="so"><summary>Dauer, Uhrzeit, Wichtigkeit</summary>
+      <span class="lbl" style="margin-top:0">Wie lange ungefähr, in Minuten</span>${chipRow('mins',[5,15,25,45,60],15)}
       <span class="lbl">Uhrzeit (nur für heute)</span><div class="chips" data-grp="slot">${[['','Ohne'],['in60','In 1 Std.'],['12:00','12:00'],['15:00','15:00'],['18:00','18:00'],['20:00','20:00']].map(([v,l])=>`<button class="chip" data-act="pick3" data-k="slot" data-v="${v}" aria-pressed="${v===''}">${l}</button>`).join('')}</div>
-      <span class="lbl">Wie wichtig</span>${seg3('prio',[['low','Nebensache'],['mid','Normal'],['high','Wichtig']],'mid')}
+      <span class="lbl">Wie wichtig</span>${seg3('prio',[['low','Nebensache'],['mid','Normal'],['high','Wichtig']],'mid')}<div style="height:14px"></div></details>
     </div>
     <div class="row" style="margin-top:20px"><button class="btn" data-act="close">Abbrechen</button><button class="btn pri grow" data-act="capsave">Festhalten</button></div>`);
 }
@@ -1453,15 +1477,18 @@ function parseWhen(txt){
 function whenLabel(w){if(!w.found)return '';const um=w.slot?' um '+w.slot:'';if(w.repeat)return (w.repeat==='weekly'?'jeden '+WD[w.repDay]:w.repeat==='daily'?'jeden Tag':'jeden Werktag')+um;
   const k=dayKey(w.day),d0=dayKey(),t=new Date(nowD());t.setDate(t.getDate()+1);
   const dl=k===d0?'heute':k===dayKey(t)?'morgen':w.day.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'numeric',...(w.day-nowD()>180*864e5&&w.day.getFullYear()!==nowD().getFullYear()?{year:'numeric'}:{})});return dl+um}
-document.addEventListener('input',e=>{if(e.target.id!=='cap-t')return;const el=$('#cap-when');if(!el)return;
+document.addEventListener('input',e=>{if(e.target.id==='erste-t'){G.erste=e.target.value;return}if(e.target.id!=='cap-t')return;const el=$('#cap-when');if(!el)return;
   const ls=e.target.value.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,12).map(l=>[l,parseWhen(l)]).filter(x=>x[1].found);
-  el.textContent=ls.length?'Erkannt: '+ls.slice(0,3).map(([l,w])=>`${w.title} → ${whenLabel(w)}`).join(' · ')+(ls.length>3?' …':''):'Tipp: „Mama anrufen morgen 18 Uhr“ – Fluselo erkennt Tag und Uhrzeit.'});
+  el.textContent=ls.length?'Erkannt: '+ls.slice(0,3).map(([l,w])=>`${w.title} → ${whenLabel(w)}`).join(' · ')+(ls.length>3?' …':''):'Tag und Uhrzeit kannst du mitschreiben: „Mama anrufen morgen 18 Uhr“.'});
 function capSave(){
   const hasWhen=($('#cap-t').value||'').split('\n').some(l=>l.trim()&&parseWhen(l).found);
   if(!hasWhen&&$('#cap-ai')?.checked&&G.sample&&($('#cap-t').value||'').trim()){smartCapture();return}
   const lines=($('#cap-t').value||'').split('\n').map(s=>s.trim()).filter(Boolean).slice(0,12);
   if(!lines.length){toast('Schreib erst etwas rein.');return}
-  const ai=false,f=G.form;
+  closeSheet();festhalten(lines,G.form);
+}
+/* Zeilen eintragen, aus dem Plus-Fenster und aus dem Feld auf „Heute“ */
+function festhalten(lines,f){
   let slot=f.plan==='today'&&typeof f.slot==='string'?f.slot:'';
   if(slot==='in60'){const d=new Date(Date.now()+36e5),m=Math.ceil(d.getMinutes()/5)*5;d.setMinutes(m,0,0);slot=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
   if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(slot))slot='';
@@ -1471,12 +1498,11 @@ function capSave(){
     if(w.found){const k=dayKey(w.day);if(k<=today)return newTask({title:w.title.slice(0,140),plan:'today',mins:f.mins,prio:f.prio,slot:w.slot});
       return newTask({title:w.title.slice(0,140),plan:'later',mins:f.mins,prio:f.prio,slot:'',due:k,dueSlot:w.slot})}
     return newTask({title:t.slice(0,140),plan:f.plan,mins:f.mins,prio:f.prio,slot:i===0?slot:''})});
-  award(Math.min(10,lines.length*2));syncShared();closeSheet();
+  award(Math.min(10,lines.length*2));syncShared();
   const w1=lines.length===1?parseWhen(lines[0]):null;
   toast(w1&&w1.found?`Festgehalten für ${whenLabel(w1)}.${w1.slot&&localStorage.getItem(PUSH_LS)==='1'?' Ich erinnere dich.':''}`:lines.length===1?'Festgehalten. Dein Kopf ist leichter.':lines.length+' Dinge festgehalten. Dein Kopf ist leichter.');
   render();
   if(w1&&w1.found&&w1.slot)toastUndo(`Festgehalten für ${whenLabel(w1)}.${localStorage.getItem(PUSH_LS)==='1'?' Ich erinnere dich.':''}`,()=>calSheet(ids[0]),'In den Kalender');
-  if(ai)ids.forEach(id=>splitTask(id));
 }
 function editSheet(id){
   const t=G.items.get(id);if(!t)return;G.form={id,mins:t.mins,prio:t.prio,plan:t.plan,repeat:t.repeat||''};
@@ -3271,7 +3297,7 @@ const BL={
   flirty:['Eine leere Liste ist ein Versprechen{n}. Erzähl mir, was dich beschäftigt, ich höre gern zu.','Noch alles offen. Sag mir, was dir im Kopf rumgeht, dann machen wir daraus einen Plan, der sich sehen lassen kann.'],
   calm:['Noch nichts da. Lass alles raus, was in deinem Kopf ist. Ordnen können wir danach.','Atme aus, dann aufschreiben, was da ist. Ordnen kommt später.'],
   hype:['Leeres Blatt{n}! Kipp alles aus dem Kopf, ich bin bereit!','Frischer Start! Raus mit allem, was im Kopf spukt, ich sortiere mit!'],
-  dry:['Keine Aufgaben geplant. Mit „Gedanken ausleeren“ trägst du alles ein.','Liste leer. Erst sammeln, dann sortieren.']},
+  dry:['Keine Aufgaben geplant. Mit dem Plus trägst du alles ein.','Liste leer. Erst sammeln, dann sortieren.']},
  done:{
   warm:['Alles erledigt{n}. Das war richtig viel. Gönn dir jetzt was Schönes.','Du hast heute durchgezogen. Ich freu mich mit dir, auch wenn es sich vielleicht klein anfühlt.'],
   cheeky:['Alles erledigt{n}? Wer bist du und was hast du mit dem Chaos gemacht? Gönn dir was.','Liste leer, Respekt. Jetzt bitte nichts Neues anfangen, sondern die Belohnung abholen.'],
@@ -3402,19 +3428,12 @@ function bno(){
 
 /* ---------- Rundgang mit dem Buddy ---------- */
 function tourSteps(){
-  const p=prof(),b=bud(),calm=!!p.calm,S=[];
+  const S=[];
   S.push({tab:'today',sel:null,k:'intro'});
-  S.push({tab:'today',sel:'.energy',t:'Hier sagst du mir, wie viel Akku du gerade hast. Bei wenig Akku schlage ich dir kleinere Sachen vor. Das ist keine Prüfung, nur ein Hinweis.'});
-  S.push({tab:'today',sel:'.now,.card.empty',t:'Das ist deine Jetzt-Karte: genau eine Sache statt eines ganzen Bergs. „Los geht’s“ startet einen Timer, dessen Scheibe sichtbar kleiner wird.'});
-  S.push({tab:'today',sel:'.nav .fab',t:'Mit dem Plus kippst du alles aus dem Kopf. Tippen oder sprechen, ganz ungeordnet. Sortieren und Zerlegen kommt danach.'});
-  S.push({tab:'today',sel:'[data-act=toomuch]',t:'Wenn gerade alles zu viel ist: Hier drücken. Dann wird es ruhig, mit Atemkreis und genau einem winzigen Schritt.'});
-  if(!calm)S.push({tab:'today',sel:'.tl,.h-sec',t:'Das ist dein Tag als Zeitleiste. Du siehst, was wann dran ist, und wann der nächste Termin wartet.'});
-  S.push({tab:'tasks',sel:'.seg',t:'Hier liegt alles: Heute, Später und Erledigt. Später ist dein Parkplatz. Nichts geht verloren.'});
-  S.push({tab:'tasks',sel:'[data-act=routine]',t:'Für Dinge, die immer wiederkommen, legst du eine Routine an, zum Beispiel Morgenroutine oder Abendroutine.'});
-  if(p.play!=='off')S.push({tab:'rewards',sel:'#view > :nth-child(2)',t:'Für Erledigtes gibt es Punkte. Davon holst du dir Belohnungen, die du dir selbst ausdenkst. Magst du das nicht? Dann schalte es in den Einstellungen ganz aus.'});
-  S.push({tab:'partner',sel:'#view > :nth-child(2)',t:'Hier kannst du mit einer Person zusammenarbeiten: Fortschritt teilen, Aufmunterungen schicken, gemeinsam fokussieren. Nur wenn du magst.'});
-  S.push({tab:'today',sel:'.card.buddy .avbtn',t:'Das bin ich. '+(G.sample?'Tipp mich an, dann reden wir. ':'Tipp mich an, wenn du nicht weiterkommst. ')+(TE.an('zuhause')?'Unter „Zuhause“ siehst du meine Wohnung. ':'')+'Unter „Aussehen“ gestaltest du mich von Kopf bis Fuß.'});
-  S.push({tab:'today',sel:'.avatar[data-act=profile]',t:'Hier stellst du alles ein: Töne, Ruhe-Modus, Spielelemente, Tagesbeginn. ADHS ist bei jedem anders, also mach es so, wie es für dich passt. Auch mich kannst du hier anpassen.'});
+  S.push({tab:'today',sel:'.now,.erste',t:todayTasks().length?'Hier steht immer nur eine Sache statt eines ganzen Bergs. „Los geht’s“ startet einen Timer, dessen Scheibe sichtbar kleiner wird.':'Hier schreibst du eine Sache rein. Danach steht hier immer nur das, was als Nächstes dran ist.'});
+  S.push({tab:'today',sel:'.nav .fab',t:'Mit dem Plus kippst du alles aus dem Kopf, ganz ungeordnet. Alles landet unter „Aufgaben“, nichts geht verloren.'});
+  S.push({tab:'today',sel:'[data-act=toomuch]',t:'Wenn gerade alles zu viel ist: hier drücken. Dann wird es ruhig, mit Atemkreis und genau einem winzigen Schritt.'});
+  S.push({tab:'today',sel:'.avatar[data-act=profile]',t:'Hier stellst du alles so ein, wie es für dich passt: Aussehen, Töne, Punkte, Erinnerungen und auch mich.'});
   S.push({tab:'today',sel:null,k:'outro'});
   return S;
 }
@@ -3431,7 +3450,7 @@ function tourShow(){
     el=[...document.querySelectorAll(s.sel)].find(e=>{const r=e.getBoundingClientRect();return r.width>4&&r.height>4})||null;
     if(el&&!el.closest('.nav')&&el.id!=='bfab')el.scrollIntoView({block:'center'});
   }
-  const base=s.k==='intro'?bLine('hello')+' Ich zeige dir in einer Minute, wie alles hier funktioniert. Du kannst jederzeit abbrechen.'
+  const base=s.k==='intro'?bLine('hello')+' Ich zeige dir kurz die vier wichtigsten Stellen. Du kannst jederzeit abbrechen.'
     :s.k==='outro'?(s.sel?'Und ich bin immer hier unten. Tipp mich an, wenn du '+(G.sample?'reden willst, ':'')+'nicht weiterkommst oder den Rundgang noch einmal sehen möchtest.':'Mich findest du auf der Startseite und auf den anderen Seiten unten rechts. Tipp mich an, wenn du '+(G.sample?'reden willst oder ':'')+'nicht weiterkommst.'):s.t;
   const q=s.k==='intro'?'':TQ[bSet(b)][T.i%4];
   T.text=base+(q?' '+q:'');
@@ -3611,7 +3630,9 @@ function teileSave(){
 }
 document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.teil==='helfer')document.querySelectorAll('#layer [data-h]').forEach(x=>{x.disabled=!e.target.checked})});
 
-/* ---------- Sanfter Einstieg: vier kurze Fragen, eine pro Seite ---------- */
+/* ---------- Sanfter Einstieg: eine kurze Frage pro Seite ----------
+   Beim ersten Start nur die drei, die sofort etwas ändern. „Was passt zu dir?“ und die Übersicht am Ende kommen erst beim
+   erneuten Durchgehen im Profil dazu (und unter „Was zu euch passt“ im Partner-Bereich). */
 const bHat=b=>!!b&&(b.on!==false||!!b.met);
 const EIN=[
  {k:'tick',f:'Was passt zu dir?',s:'Nur ein Startpunkt, keine Schublade. Dein Partner und der KI-Helfer erfahren das nicht, außer du erlaubst es später.',
@@ -3623,6 +3644,7 @@ const EIN=[
   o:()=>[['full','Punkte und kleine Feiern','Mit Konfetti, Stufen und Belohnungen'],['quiet','Punkte, aber leise','Sammeln ohne Trubel'],['sinn','Sinn und Ruhe','Ein klares Wofür statt Punkte, auch beim KI-Helfer'],['off','Einfach abhaken','Ganz ohne Punkte']],v:a=>['infj','both'].includes(a.tick)?'sinn':a.bild==='still'?'quiet':'full'},
  {k:'helfer',f:'Magst du einen KI-Helfer?',s:'Er redet mit dir, wenn du feststeckst, und hilft beim ersten Schritt.',so:'Eine Figur, die dir die App zeigt, dir Mut macht und beim ersten Schritt hilft.',
   o:()=>{const b=bud();return (bHat(b)?[['da','Ja, '+b.name,'',b]]:[['f','Mia','',newBuddy('f')],['m','Ben','',newBuddy('m')],['x','Robin','',newBuddy('x')]]).concat([['ohne','Ohne Helfer','Geht genauso gut']])},v:()=>'',egal:'Später entscheiden'}];
+const einQ=()=>G.ein&&G.ein.first?EIN.slice(1):EIN;
 const viewStill=()=>{const v=viewGet();return v.color==='soft'&&v.motion==='still'};
 function einstieg(first){
   const p=prof(),b=bud();
@@ -3634,24 +3656,26 @@ const einVor=q=>q.v(G.ein.a);
 const einWert=q=>G.ein.a[q.k]||einVor(q);
 function einName(){const i=$('#ein-n');if(i&&G.ein)G.ein.a.name=i.value.trim().slice(0,24)}
 function einGo(i){
-  const E=G.ein;if(!E)return;einName();const a=E.a,n=EIN.length;
-  const bar=`<div class="ein-p" role="img" aria-label="Schritt ${i+1} von ${n}">${EIN.map((_,j)=>`<i class="${j<=i?'on':''}"></i>`).join('')}</div>`;
+  const E=G.ein;if(!E)return;einName();const a=E.a,Q=einQ(),n=Q.length;
+  if(E.first&&i>=n)return einFertig();
+  const bar=`<div class="ein-p" role="img" aria-label="Schritt ${i+1} von ${n}">${Q.map((_,j)=>`<i class="${j<=i?'on':''}"></i>`).join('')}</div>`;
   let h;
-  if(i<0)h=`<h2>${E.first?'Willkommen bei Fluselo':'Fluselo neu einstellen'}</h2><p style="color:var(--mute)">Eine Sache nach der anderen. Vier kurze Fragen, dann passt sich Fluselo dir an. Du kannst später alles ändern.</p>
+  if(i<0)h=`${E.first?'<span class="brand"><i></i>Fluselo</span>':''}<h2>${E.first?'Schön, dass du da bist.':'Fluselo neu einstellen'}</h2><p style="color:var(--mute)">${E.first?'Drei':'Vier'} kurze Fragen, dann passt sich Fluselo dir an. Du kannst später alles ändern.</p>
     <label class="lbl" for="ein-n">Wie sollen wir dich nennen? (freiwillig)</label><input class="inp" id="ein-n" value="${esc(a.name)}" maxlength="24" placeholder="Dein Name" autocomplete="given-name">
-    <div class="row" style="margin-top:20px"><button class="btn" data-act="${E.first?'einskip':'close'}">${E.first?'Überspringen':'Abbrechen'}</button><button class="btn pri grow" data-act="eingo" data-i="0">Weiter</button></div>`;
-  else if(i<n){const q=EIN[i],vor=einVor(q);
+    <div class="row" style="margin-top:20px"><button class="btn" data-act="${E.first?'einskip':'close'}">${E.first?'Ohne Fragen starten':'Abbrechen'}</button><button class="btn pri grow" data-act="eingo" data-i="0">Weiter</button></div>`;
+  else if(i<n){const q=Q[i],vor=einVor(q);
     {const qs=kiN((!G.sample&&q.so)||q.s||'');h=`${bar}<h2>${kiN(q.f)}</h2>${qs?`<p style="color:var(--mute);font-size:14px;margin-bottom:12px">${qs}</p>`:''}
     <div class="stack" style="gap:8px">${q.o().map(([v,t,s,b])=>`<button class="ein-o" data-act="einw" data-k="${q.k}" data-v="${v}" aria-pressed="${a[q.k]===v}">${b?bAv(b,42):''}<span class="grow"><b>${esc(t)}</b>${s?`<small>${esc(kiN(s))}</small>`:''}</span>${v===vor?'<span class="ein-v">Vorschlag</span>':''}</button>`).join('')}</div>
     <div class="row" style="margin-top:16px"><button class="btn" data-act="eingo" data-i="${i-1}">Zurück</button><button class="btn ghost grow" data-act="einw" data-k="${q.k}" data-v="">${q.k==='helfer'&&!E.first?'So lassen':q.egal||'Vorschlag nehmen'}</button></div>`}}
-  else{const nm=q=>{const x=q.o().find(o=>o[0]===einWert(q));return x?x[1]:''},aus=TE.alle().filter(t=>E.first||!TE.gewaehlt(t.id)).map(t=>t.name);
+  else{const nm=q=>{const x=q.o().find(o=>o[0]===einWert(q));return x?x[1]:''},aus=TE.alle().filter(t=>!TE.gewaehlt(t.id)).map(t=>t.name);
     h=`${bar}<h2>So startet Fluselo für dich</h2><div class="stack" style="gap:2px">${[['Bildschirm',nm(EIN[1]),1],['Antrieb',nm(EIN[2]),2],[kiN('KI-Helfer'),nm(EIN[3])||'Entscheidest du später',3]].map(([l,t,j])=>`<div class="tz" style="cursor:default"><span class="grow"><small>${l}</small><b>${esc(t)}</b></span><button class="btn sm" data-act="eingo" data-i="${j}" aria-label="${l} ändern">Ändern</button></div>`).join('')}</div>
     ${aus.length?`<p style="color:var(--mute);font-size:14px;margin-top:14px">Noch aus, damit es ruhig bleibt: ${esc(aus.join(', '))}. Einschalten kannst du das im Profil, oben rechts.</p>`:''}
     <div class="row" style="margin-top:20px"><button class="btn" data-act="eingo" data-i="${n-1}">Zurück</button><button class="btn pri grow" data-act="einok">Los geht’s</button></div>`}
   E.i=i;G.swap=!!$('#layer .sheet');sheet(h);G.swap=false;
+  const scr=$('#layer .scrim');if(scr)scr.classList.toggle('ein-voll',!!E.first);
   const H=$('#layer .sheet h2');if(H){H.id='sheet-h';H.closest('.sheet').setAttribute('aria-labelledby','sheet-h');if(i>=0){H.tabIndex=-1;H.focus({preventScroll:true})}}
 }
-function einPick(k,v){const E=G.ein;if(!E)return;const i=EIN.findIndex(q=>q.k===k);if(i!==E.i)return;
+function einPick(k,v){const E=G.ein;if(!E)return;const i=einQ().findIndex(q=>q.k===k);if(i!==E.i)return;
   if(v||k!=='helfer'||E.first)E.a[k]=v;einGo(i+1)}
 function einFertig(){
   const E=G.ein;if(!E)return;const a=E.a,bild=einWert(EIN[1]),an=einWert(EIN[2]),h=a.helfer;
@@ -3679,7 +3703,7 @@ function einOffer(){
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-act]');if(!el)return;
   const a=el.dataset.act,id=el.dataset.id,f=G.focus;
-  if(a==='scrim'){if(e.target===el)closeSheet();return}
+  if(a==='scrim'){if(e.target===el&&!el.classList.contains('ein-voll'))closeSheet();return}
   switch(a){
     case 'globus':glOpen();break;
     case 'glback':glWin(false);break;
@@ -3717,7 +3741,7 @@ document.addEventListener('click',e=>{
     case 'evclose':{const n=$('#ev-note');if(n){const v=n.value.trim().slice(0,500);mutDay(d=>{if(v)d.note=v;else delete d.note})}closeSheet();break}
     case 'eedit':G.eEdit=true;render();break;
     case 'view':setView(el.dataset.k,el.dataset.v);break;
-    case 'filter':G.filter=id;G.tab='tasks';if(G.globe)glWin(true);render();break;
+    case 'filter':if($('#layer').firstChild)closeSheet();G.filter=id;G.tab='tasks';if(G.globe)glWin(true);render();break;
     case 'redeem':{const r=(prof().rewards||[]).find(x=>x.id===id);if(r&&bal()>=r.cost){mutProf(p=>{p.spent+=r.cost;p.redeemed=(p.redeemed||0)+1});burst(e.clientX,e.clientY,30);tone([784,988,1175],.12,.09);toast('Verdient. Genieß: '+r.name);render()}break}
     case 'rmreward':mutProf(p=>{p.rewards=p.rewards.filter(r=>r.id!==id)});render();break;
     case 'addreward':rewardSheet();break;
@@ -3754,6 +3778,8 @@ document.addEventListener('click',e=>{
     case 'profsave':profSave(G.form.first);break;
     case 'hue':G.form.hue=+el.dataset.v;el.parentElement.querySelectorAll('button').forEach(b=>{b.style.boxShadow=b===el?'0 0 0 3px var(--surface),0 0 0 6px var(--ink)':'none'});break;
     case 'seed':seedExamples();render();break;
+    case 'holsheet':holSheet();break;
+    case 'holen':if(G.items.has(id))edit(id,o=>{o.plan='today';o.slot='';delete o.due;delete o.dueSlot});closeSheet();syncShared();render();toast('Ist für heute vorgemerkt.');break;
     case 'aistop':aiAbort();closeSheet();break;
     case 'aiplan':aiPlanDay();break;
     case 'planok':planOk();break;
@@ -3855,7 +3881,10 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('submit',e=>{
   const fm=e.target.closest('[data-form]');if(!fm)return;e.preventDefault();
-  if(fm.dataset.form==='addstep'){
+  if(fm.dataset.form==='erste'){
+    const v=fm.t.value.trim();if(!v){toast('Schreib erst etwas rein.');return}
+    G.erste='';fm.t.value='';fm.t.blur();festhalten([v],{plan:'today',mins:15,prio:'mid'});
+  }else if(fm.dataset.form==='addstep'){
     const v=fm.s.value.trim();if(!v)return;const id=fm.dataset.id;
     edit(id,o=>{o.steps=[...(o.steps||[]),{t:v.slice(0,90),d:false}]});G.refocus='#ns-'+id;render();
   }else if(fm.dataset.form==='park'){
@@ -3871,7 +3900,7 @@ document.addEventListener('submit',e=>{
 });
 document.addEventListener('keydown',e=>{
   if(G.tour){if(e.key==='Escape')tourEnd();else if(e.key==='ArrowRight')tourNext();else if(e.key==='ArrowLeft')tourPrev();return}
-  if(e.key==='Escape'){if($('#layer').firstChild)closeSheet();else if(G.globe&&!G.focus){if(document.documentElement.classList.contains('gl-win'))glWin(false);else GL.goBack()}}});
+  if(e.key==='Escape'){if($('#layer .ein-voll'))return;if($('#layer').firstChild)closeSheet();else if(G.globe&&!G.focus){if(document.documentElement.classList.contains('gl-win'))glWin(false);else GL.goBack()}}});
 document.addEventListener('change',e=>{if(e.target.id==='us-ai'){const c=e.target.checked;mutProf(p=>{p.us={...cleanUs(p.us),ai:c}});toast(c?'Dein KI-Helfer weiß jetzt Bescheid.':'Dein KI-Helfer bekommt das nicht.');return}if(e.target.id==='us-share'){const c=e.target.checked;mutProf(p=>{p.us={...cleanUs(p.us),share:c}});toast(c?'Dein Partner kann das jetzt sehen.':'Bleibt nur bei dir.');return}if(e.target.id==='cap-ai'){const m=$('#cap-manual');if(m)m.hidden=e.target.checked}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkDay();render();if(G.focus&&G.focus.running)onTick()}});
 setInterval(()=>{checkDay();const a=document.activeElement;if(G.ready&&!G.focus&&!(a&&/INPUT|TEXTAREA/.test(a.tagName)&&$('#view').contains(a)))render()},60000);
