@@ -100,12 +100,12 @@ claude-header{--claude-color:var(--ink);--claude-background:var(--surface);--cla
 /* Heute */
 .greet h1{font-size:clamp(28px,6vw,40px);line-height:1.05;margin-top:2px;text-wrap:balance}
 .greet p{color:var(--mute);margin-top:6px}
-.drive-sinn .xpp,.drive-sinn .task .xp{display:none}.social-off #nav-partner{visibility:hidden;pointer-events:none}
+.drive-sinn .xpp,.drive-sinn .task .xp{display:none}
 .why-l{font-style:italic}.ev-q{font-weight:700;margin:14px 0 8px}
 .e-mini{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;color:var(--mute);margin-top:-6px}.e-mini b{color:var(--ink)}.e-mini>span{display:flex;align-items:center;gap:6px}.e-mini .bat{margin:0}
 /* Ansicht: Schriftgröße, gedämpfte Farben, weniger Bewegung */
 html.v-big .app,html.v-big #layer,html.v-big .focus{zoom:1.12}html.v-xl .app,html.v-xl #layer,html.v-xl .focus{zoom:1.25}
-html.v-soft .main,html.v-soft .nav,html.v-soft #layer .sheet,html.v-soft .focus,html.v-soft #bfab{filter:saturate(.45)}
+html.v-soft .main,html.v-soft .nav,html.v-soft #layer .sheet,html.v-soft .focus{filter:saturate(.45)}
 html.v-still *,html.v-still *::before,html.v-still *::after{animation:none!important;transition:none!important}html.v-still .pop,html.v-still .bit{display:none!important}
 .energy{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .energy button{padding:10px 4px;border-radius:14px;background:var(--surface);box-shadow:var(--shadow);font-weight:600;font-size:12.5px;display:flex;flex-direction:column;align-items:center;gap:6px;border:2px solid transparent}
@@ -114,9 +114,10 @@ html.v-still *,html.v-still *::before,html.v-still *::after{animation:none!impor
 .bat i{flex:1;border-radius:1px;background:var(--line)}
 .bat i.on{background:var(--mint)}
 .now{position:relative;overflow:hidden;background:var(--ct);padding:22px}
-.now::after{content:"";position:absolute;right:20px;top:20px;width:44px;height:44px;border-radius:50%;background:conic-gradient(var(--c) 0 62%,var(--surface) 0);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c) 30%,transparent)}
+.now::after{content:"";position:absolute;right:20px;top:14px;width:28px;height:28px;border-radius:50%;background:conic-gradient(var(--c) 0 62%,var(--surface) 0);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c) 30%,transparent)}
 .now h2{font-size:clamp(24px,5.4vw,32px);line-height:1.08;margin:8px 0 6px}
 .now .step{margin:10px 0 18px;padding:10px 14px;border-radius:12px;background:var(--surface);font-weight:600;display:flex;gap:10px;align-items:center}
+.now-l{display:flex;gap:18px;margin-top:8px}.now-l button{min-height:40px;font-size:14px;font-weight:600;color:var(--mute);text-decoration:underline;text-underline-offset:3px}
 .now .meta{display:flex;gap:8px;flex-wrap:wrap;color:var(--mute);font-weight:600;font-size:13px}
 .pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;background:var(--surface);font-size:12px;font-weight:700}
 .pill.hi{background:var(--c);color:var(--on)}
@@ -181,6 +182,7 @@ textarea.inp{padding:12px 14px;min-height:112px;resize:vertical;line-height:1.5}
 .dur button[aria-pressed="true"]{border-color:var(--ink)}
 
 /* Belohnungen */
+.rw-st{width:100%;text-align:left}.rw-st[aria-expanded=true]>.ico{transform:rotate(180deg)}
 .lvl{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center}
 .lvl-n{width:84px;height:84px;border-radius:26px;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-family:var(--f-display);font-weight:800;font-size:38px;transform:rotate(-6deg)}
 .week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
@@ -303,10 +305,10 @@ button.b-av{padding:0}
 .b-prev{display:flex;gap:14px;align-items:flex-start;margin:4px 0 6px}
 .b-prev .b-av{--s:84px}
 .b-adult{background:var(--surface2);border-radius:var(--r-s);padding:12px 14px;margin-top:10px;display:flex;flex-direction:column;gap:10px}
-.b-fab{position:fixed;right:max(14px,env(safe-area-inset-right,0px));bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:25;width:58px;height:58px;border-radius:50%;padding:0;background:var(--surface);box-shadow:0 0 0 3px var(--ink),var(--shadow);overflow:hidden}
-.b-fab .b-av{--s:58px;box-shadow:none}
+@media (max-width:520px){#admin-btn{display:none}}
+.b-fab{flex:none;width:44px;height:44px;margin:3px;border-radius:50%;padding:0;background:var(--surface);box-shadow:0 0 0 3px var(--ink);overflow:hidden}
+.b-fab .b-av{--s:44px;box-shadow:none}
 .b-fab:active{transform:scale(.94)}
-@media (min-width:860px){.b-fab{bottom:24px;right:24px}}
 .tour{position:fixed;inset:0;z-index:97;display:none}
 .tour.on{display:block}
 .t-dim{position:absolute;inset:0;background:rgba(10,12,20,.62)}
@@ -428,6 +430,7 @@ body.play-off .b-shopcard{display:none}
 /* Was Fluselo zeigt, erste Fragen */
 .tz{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);cursor:pointer}
 .tz small{display:block;color:var(--mute);font-size:13px}
+.p-z{width:100%;text-align:left;padding:14px 0}.p-z .ico{transform:rotate(-90deg);color:var(--mute);flex:none}.p-kopf{margin-bottom:12px}.p-kopf .ico{transform:rotate(90deg)}
 .tz input{appearance:none;-webkit-appearance:none;width:48px;height:28px;border-radius:14px;background:var(--mute);position:relative;flex:none;margin:0;cursor:pointer;transition:background .15s}
 .tz input::before{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--surface);transition:left .15s}
 .tz input:checked{background:var(--mint)}.tz input:checked::before{left:23px}
@@ -493,7 +496,7 @@ html.gl .gl-bar b{font-family:var(--f-display);font-size:18px}
   </nav>
   <main class="main">
     <div class="top">
-      <claude-header><span class="brand"><i></i>Fluselo</span><span class="row" style="gap:8px"><a class="btn sm" id="admin-btn" href="admin.html" hidden>Adminbereich</a><button class="btn sm" id="gl-btn" data-act="globus" hidden><svg class="ico s"><use href="#i-globe"/></svg>Globus</button></span></claude-header>
+      <claude-header><span class="brand"><i></i>Fluselo</span><span class="row" style="gap:8px"><a class="btn sm" id="admin-btn" href="admin.html" hidden>Adminbereich</a><button class="btn sm" id="gl-btn" data-act="globus" hidden><svg class="ico s"><use href="#i-globe"/></svg>Globus</button><button class="b-fab" id="bfab" data-act="buddy" hidden></button></span></claude-header>
     </div>
     <div class="gl-bar" id="gl-bar"><b></b><button class="btn sm" data-act="glback">Zurück zum Globus</button></div>
     <div id="net"></div>
@@ -503,7 +506,6 @@ html.gl .gl-bar b{font-family:var(--f-display);font-size:18px}
 </div>
 <div class="focus" id="focus" role="dialog" aria-modal="true" aria-label="Fokus-Modus"></div>
 <div id="layer"></div>
-<button class="b-fab" id="bfab" data-act="buddy" hidden></button>
 <div class="tour" id="tour"></div>
 <script>
 (()=>{
@@ -522,7 +524,7 @@ const toMin=h=>{const m=/^(\d{1,2}):(\d{2})$/.exec(h||'');return m?(+m[1])*60+(+
 
 /* ---------- Zustand ---------- */
 const G={items:new Map(),tab:'today',ready:false,definitive:false,mode:'local',uid:null,db:null,sample:null,dict:null,
-  open:new Set(),filter:'today',skip:0,people:new Map(),cheers:[],cheersFresh:new Set(),demo:false,focus:null,busy:new Set(),sound:true,onb:false,refocus:null};
+  open:new Set(),more:new Set(),filter:'today',skip:0,people:new Map(),cheers:[],cheersFresh:new Set(),demo:false,focus:null,busy:new Set(),sound:true,onb:false,refocus:null};
 try{G.sound=localStorage.getItem('fokus.sound')!=='0'}catch{}
 const DEF={kind:'profile',name:'',xp:0,spent:0,stats:{done:0,focusMin:0,parked:0,cheers:0,early:0},rewards:[],redeemed:0,partnerId:'',share:true,goal:100,energy:null,hue:0,cheerSeen:0,streakBest:0,calm:true,teile:{}};
 const prof=()=>G.items.get('profile')||DEF;
@@ -891,21 +893,23 @@ function pickNext(){
 function taskCard(t){
   const open=G.open.has(t.id),steps=t.steps||[],sd=steps.filter(s=>s.d).length,m=toMin(t.slot);
   const slot=m!=null?`${t.slot}–${hm(m+t.mins)}`:'';
-  const busy=G.busy.has(t.id);
+  const busy=G.busy.has(t.id),mehr=G.more.has(t.id);
   const body=open?`<div class="task-b">
     ${t.iff?`<div class="iff">${ico('bolt','s')}${esc(iffText(t))}</div>`:''}
     ${steps.map((s,i)=>`<button class="s-row ${s.d?'d':''}" data-act="step" data-id="${t.id}" data-i="${i}"><span class="sb">${ico('check')}</span><span class="tx">${esc(s.t)}</span></button>`).join('')}
     <form data-form="addstep" data-id="${t.id}" class="row"><input class="inp" name="s" id="ns-${t.id}" placeholder="Nächster Mini-Schritt" aria-label="Neuer Schritt" autocomplete="off"><button class="btn sm" type="submit">Dazu</button></form>
     <div class="chips">
-      <button class="btn sm" data-act="split" data-id="${t.id}" ${busy?'disabled':''}>${ico('spark','s')}${busy?'Claude denkt nach …':G.sample?'In Mini-Schritte zerlegen':'Mini-Schritte'}</button>
-      ${steps.some(s=>!s.d)?`<button class="btn sm" data-act="shrink" data-id="${t.id}" ${busy?'disabled':''}>Noch kleiner</button>`:''}
-      ${t.done?'':`<button class="btn sm" data-act="stuck" data-id="${t.id}">Hängt es?</button>`}
-      ${t.done?'':`<button class="btn sm pri" data-act="focus" data-id="${t.id}">${ico('timer','s')}Fokus</button>`}
-      ${shCan()&&!t.done&&!t.repeat?`<button class="btn sm" data-act="shshare" data-id="${t.id}">${ico('users','s')}Zu zweit machen</button>`:''}
-      ${t.done?'':`<button class="btn sm" data-act="cal" data-id="${t.id}">${ico('cal','s')}In den Kalender</button>`}
+      ${t.done?'':`<button class="btn sm pri" data-act="focus" data-id="${t.id}">${ico('timer','s')}Fokus</button>
+      <button class="btn sm" data-act="stuck" data-id="${t.id}">Hängt es?</button>
+      <button class="btn sm ghost" data-act="mehr" data-id="${t.id}" aria-expanded="${mehr}">${mehr?'Weniger':'Mehr'}</button>`}
+    </div>
+    ${busy?'<small role="status" style="color:var(--mute)">Claude denkt nach …</small>':''}
+    ${mehr||t.done?`<div class="chips">
       <button class="btn sm" data-act="edit" data-id="${t.id}">Bearbeiten</button>
-      <button class="btn sm ghost" data-act="rm" data-id="${t.id}" aria-label="Aufgabe löschen">${ico('trash','s')}</button>
-    </div></div>`:'';
+      ${t.done?'':`<button class="btn sm" data-act="cal" data-id="${t.id}">${ico('cal','s')}In den Kalender</button>`}
+      ${shCan()&&!t.done&&!t.repeat?`<button class="btn sm" data-act="shshare" data-id="${t.id}">${ico('users','s')}Zu zweit machen</button>`:''}
+      <button class="btn sm ghost" data-act="rm" data-id="${t.id}">${ico('trash','s')}Löschen</button>
+    </div>`:''}</div>`:'';
   return `<article class="task c${(t.color||0)%5} ${t.done?'done':''}">
     <div class="task-h">
       <button class="chk" data-act="done" data-id="${t.id}" aria-label="${t.done?'Wieder öffnen':'Als erledigt abhaken'}">${ico('check')}</button>
@@ -926,12 +930,12 @@ function todayView(){
     const ns=(nx.steps||[]).find(s=>!s.d);
     hero=`<section class="card now c${(nx.color||0)%5}" aria-label="Jetzt dran">
       <span class="eyebrow">Jetzt dran</span><h2>${esc(nx.title)}</h2>
-      <div class="meta"><span class="pill">${ico('clock','s')}${nx.mins} Min.</span>${nx.prio==='high'?'<span class="pill hi">Wichtig</span>':''}<span class="pill xpp">+${xpFor(nx)} Punkte</span></div>
+      <div class="meta"><span class="pill">${ico('clock','s')}${nx.mins} Min.</span>${nx.prio==='high'?'<span class="pill hi">Wichtig</span>':''}${prof().calm?'':`<span class="pill xpp">+${xpFor(nx)} Punkte</span>`}</div>
       <div class="step">${ico('target')}<span>${ns?'Erster Schritt: '+esc(ns.t):vorlage(nx.title).passt?'Zum Reinkommen: '+esc(vorlage(nx.title).start):'Fang einfach mit zwei Minuten an.'}</span></div>
       ${prof().drive==='sinn'?(nx.why?`<div class="step">${ico('star')}<span class="why-l">Wofür: ${esc(nx.why)}</span></div>`:`<button class="btn sm ghost" data-act="edit" data-id="${nx.id}" style="align-self:flex-start">${ico('star','s')}Wofür mache ich das?</button>`):''}
       ${nx.iff?`<div class="step">${ico('bolt')}<span>${esc(iffText(nx))}</span></div>`:''}
       <div class="row" style="flex-wrap:wrap"><button class="btn pri big" data-act="focus" data-id="${nx.id}">${ico('play')}Los geht’s</button>
-      ${open.length>1?`<button class="btn" data-act="skip">Etwas anderes</button>`:''}<button class="btn ghost" data-act="stuck" data-id="${nx.id}">Hängt es?</button><button class="btn ghost" data-act="why" aria-expanded="${!!G.why}">Warum jetzt?</button></div>${G.why?`<p class="why">${esc(whyNow(nx))}</p>`:''}</section>`;
+      ${open.length>1?`<button class="btn" data-act="skip">Etwas anderes</button>`:''}</div><div class="now-l"><button data-act="stuck" data-id="${nx.id}">Hängt es?</button>${prof().calm?'':`<button data-act="why" aria-expanded="${!!G.why}">Warum jetzt?</button>`}</div>${G.why&&!prof().calm?`<p class="why">${esc(whyNow(nx))}</p>`:''}</section>`;
   }else if(tt.length){
     hero=`<section class="card now c2"><span class="eyebrow">Heute</span><h2>Alles für heute erledigt.</h2><p style="color:var(--mute)">Du hast ${done} Dinge geschafft. ${play()==='off'?'Der Rest des Tages gehört dir.</p>':'Gönn dir was aus deinem Belohnungs-Menü.</p><div class="row" style="margin-top:14px"><button class="btn ink" data-act="tab" data-id="rewards">Zu den Belohnungen</button></div>'}</section>`;
   }else{
@@ -987,24 +991,26 @@ const BADGES=[
  {n:'Teamplayer',d:'3 Aufmunterungen senden',ic:'heart',c:2,cur:p=>p.stats.cheers,max:3}];
 
 function rewardsView(){
-  const p=prof(),l=lvlOf(p.xp),lo=50*(l-1)*(l-1),hi=50*l*l,pct=Math.round((p.xp-lo)/(hi-lo)*100),s=streak(),mehr=!p.calm||G.showRw;
+  const p=prof(),l=lvlOf(p.xp),lo=50*(l-1)*(l-1),hi=50*l*l,pct=Math.round((p.xp-lo)/(hi-lo)*100),s=streak(),mehr=!!G.showRw;
   const days=[];for(let i=6;i>=0;i--){const d=nowD();d.setDate(d.getDate()-i);const x=(G.items.get('d_'+dayKey(d))||{xp:0}).xp;days.push({l:['So','Mo','Di','Mi','Do','Fr','Sa'][d.getDay()],h:x>=(p.goal||100)?3:x>=(p.goal||100)/2?2:x>0?1:0,t:i===0})}
   const rws=(p.rewards||[]).slice().sort((a,b)=>a.cost-b.cost);
-  return `<header class="greet"><span class="eyebrow">Dopamin-Menü</span><h1>Belohnungen</h1></header>${buddyShopCard()}
-    <section class="card lvl"><div class="lvl-n">${l}</div><div class="stack" style="gap:8px"><div><div class="eyebrow">Stufe ${l}</div><h2 style="font-size:24px">${esc(lvName(l))}</h2></div>
-      <div class="bar c0" style="--p:${pct}"><i></i></div><div class="eyebrow">noch <span class="mono">${hi-p.xp}</span> Punkte bis Stufe ${l+1}</div></div></section>
-    ${mehr?weekChart():''}
-    <section class="card streak-card"><div class="row" style="align-items:flex-end;justify-content:space-between;margin-bottom:14px"><div><div class="eyebrow">Serie</div><div class="streak">${ico('flame')}${s}</div></div>
-      <div style="text-align:right;color:var(--mute);font-size:13px;max-width:190px">${s?'Ein freier Tag pro Woche unterbricht deine Serie nicht. Kein Druck.':'Heute etwas abhaken startet deine Serie.'}</div></div>
-      <div class="week">${days.map(d=>`<div class="h${d.h} ${d.t?'today':''}">${d.l}</div>`).join('')}</div></section>
-    ${G.sample?`<button class="btn ai" data-act="review">${ico('spark','s')}Wochenrückblick mit Claude</button>`:''}
-    <div class="h-sec"><h2>Dein Belohnungs-Menü</h2><span class="mono" style="font-weight:500">${bal()} Punkte frei</span></div>
+  return `<header class="greet"><span class="eyebrow">Dopamin-Menü</span><h1>Belohnungen</h1></header>
+    <div class="h-sec"><h2>Das kannst du dir holen</h2><span class="mono" style="font-weight:500">${bal()} Punkte frei</span></div>
     ${rws.length?rws.map(r=>`<div class="rw"><div class="grow"><b>${esc(r.name)}</b><div class="price" style="color:var(--mute)">${r.cost} Punkte</div></div>
       <button class="btn sm ${bal()>=r.cost?'pri':''}" data-act="redeem" data-id="${r.id}" ${bal()>=r.cost?'':'disabled'}>Einlösen</button>
       <button class="btn sm ghost" data-act="rmreward" data-id="${r.id}" aria-label="${esc(r.name)} entfernen">${ico('x','s')}</button></div>`).join(''):'<div class="card empty"><b>Noch nichts auf der Karte.</b>Schreib auf, worauf du dich freust.</div>'}
     <button class="btn" data-act="addreward">${ico('plus','s')}Eigene Belohnung hinzufügen</button>
-    ${mehr?'<div class="h-sec"><h2>Abzeichen</h2></div>':'<button class="btn ghost" data-act="showrw">Woche und Abzeichen zeigen</button>'}
-    <div class="badges"${mehr?'':' hidden'}>${BADGES.map(b=>{const c=Math.min(b.max,b.cur(p)),ok=c>=b.max;return `<div class="bd c${b.c} ${ok?'':'lock'}"><span class="gl">${ico(b.ic)}</span><b>${b.n}</b><small>${ok?'Geschafft':b.d}</small>${ok?'':`<div class="bar" style="--p:${Math.round(c/b.max*100)}"><i></i></div>`}</div>`}).join('')}</div>`;
+    ${buddyShopCard()}
+    <button class="rw rw-st" data-act="showrw" aria-expanded="${mehr}"><span class="grow"><b>Stufe ${l} · ${esc(lvName(l))}${play()==='off'?'':` · Serie ${s}`}</b><br><small style="color:var(--mute)">${mehr?'Zuklappen':'Woche und Abzeichen ansehen'}</small></span>${ico('chev')}</button>
+    ${mehr?`<section class="card lvl"><div class="lvl-n">${l}</div><div class="stack" style="gap:8px"><div><div class="eyebrow">Stufe ${l}</div><h2 style="font-size:24px">${esc(lvName(l))}</h2></div>
+      <div class="bar c0" style="--p:${pct}"><i></i></div><div class="eyebrow">noch <span class="mono">${hi-p.xp}</span> Punkte bis Stufe ${l+1}</div></div></section>
+    ${weekChart()}
+    <section class="card streak-card"><div class="row" style="align-items:flex-end;justify-content:space-between;margin-bottom:14px"><div><div class="eyebrow">Serie</div><div class="streak">${ico('flame')}${s}</div></div>
+      <div style="text-align:right;color:var(--mute);font-size:13px;max-width:190px">${s?'Ein freier Tag pro Woche unterbricht deine Serie nicht. Kein Druck.':'Heute etwas abhaken startet deine Serie.'}</div></div>
+      <div class="week">${days.map(d=>`<div class="h${d.h} ${d.t?'today':''}">${d.l}</div>`).join('')}</div></section>
+    ${G.sample?`<button class="btn ai" data-act="review">${ico('spark','s')}Wochenrückblick mit Claude</button>`:''}
+    <div class="h-sec"><h2>Abzeichen</h2></div>
+    <div class="badges">${BADGES.map(b=>{const c=Math.min(b.max,b.cur(p)),ok=c>=b.max;return `<div class="bd c${b.c} ${ok?'':'lock'}"><span class="gl">${ico(b.ic)}</span><b>${b.n}</b><small>${ok?'Geschafft':b.d}</small>${ok?'':`<div class="bar" style="--p:${Math.round(c/b.max*100)}"><i></i></div>`}</div>`}).join('')}</div>`:''}`;
 }
 
 function partnerView(){
@@ -1184,7 +1190,7 @@ function inviteCard(){
 }
 async function invNew(fresh){try{G.inv=await window.fokusShared.inviteNew(!!fresh);render()}catch{toast('Das hat gerade nicht geklappt.');shLoad()}}
 async function invSend(){
-  const v=G.inv;if(!v)return;const text=`Magst du dich in Fluselo mit mir verbinden?\n\n1. Tippe auf den Link.\n2. Melde dich an. Neu dort? Dann leg dir ein kostenloses Konto an.\n3. Tippe auf „Verbinden“.\n\nFragt Fluselo nach einem Code? Dann tippe unten auf „Partner“ und gib ihn ein: ${invFmt(v.code)}`,url=invLink(v.code);
+  const v=G.inv;if(!v)return;const text=`Magst du dich in Fluselo mit mir verbinden?\n\n1. Tippe auf den Link.\n2. Melde dich an. Neu dort? Dann leg dir ein kostenloses Konto an.\n3. Tippe auf „Verbinden“.\n\nFragt Fluselo nach einem Code? Dann tippe auf der Startseite oben rechts auf den runden Knopf, dann auf „Partner“, und gib ihn ein: ${invFmt(v.code)}`,url=invLink(v.code);
   if(navigator.share){try{await navigator.share({title:'Fluselo',text,url});return}catch(e){if(e&&e.name==='AbortError')return}}
   try{await navigator.clipboard.writeText(text+'\n'+url);toast('Kopiert. Jetzt kannst du sie einfügen und schicken.')}catch{toast('Kopieren klappt hier nicht. Schreib den Code einfach ab.')}
 }
@@ -1337,11 +1343,13 @@ ${v.slice(0,1000)}
 /* ---------- Zeichnen ---------- */
 let rq=0;
 function render(){if(rq)return;rq=requestAnimationFrame(()=>{rq=0;draw()})}
+/* Der Partner-Tab erscheint erst, wenn es dort etwas zu sehen gibt. Einladen geht übers Profil. */
+const partnerDa=()=>{const p=prof();return G.tab==='partner'||p.social==='an'||p.social!=='off'&&!!(p.partnerId||G.demo||G.inv||G.sh.paired||G.sh.list.length)};
 function draw(){
   const v=$('#view');
   document.querySelectorAll('#nav [data-act="tab"]').forEach(b=>{if(b.dataset.id===G.tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   const unread=G.cheers.filter(c=>c.at>(prof().cheerSeen||0)).length;
-  const np=$('#nav-partner'),old=np.querySelector('.dot');if(old)old.remove();
+  const np=$('#nav-partner'),old=np.querySelector('.dot');if(old)old.remove();np.style.display=partnerDa()?'':'none';
   if(unread&&G.tab!=='partner')np.insertAdjacentHTML('beforeend',`<span class="dot">${unread}</span>`);
   if(!G.ready){v.innerHTML='<div class="skel"></div><div class="skel"></div><div class="skel"></div>';return}
   applyStyle();buddyFab();TE.pruefe();
@@ -1369,6 +1377,7 @@ const chipRow=(grp,vals,cur,suffix='')=>`<div class="chips" data-grp="${grp}">${
 function pick3(el){
   const k=el.dataset.k,v=el.dataset.v;G.form[k]=isNaN(v)||v===''?v:+v;
   el.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===el)));
+  if(G.form.prof)profSet(k,v);
 }
 
 let dictOff=[];
@@ -1516,32 +1525,57 @@ function rewardSheet(){
    <div class="row" style="margin-top:20px"><button class="btn" data-act="close">Abbrechen</button><button class="btn pri grow" data-act="rwsave">Hinzufügen</button></div>`);
 }
 const HUES=['--red','--blue','--mint','--sun','--lilac'];
-function profileSheet(first){
-  const p=prof();G.form={drive:p.drive||'',social:p.social||'',hue:p.hue||0,goal:p.goal||100,sound:G.sound,first:!!first,calm:p.calm?1:0,play:p.play||'full',tone:p.tone||'soft',dayStart:p.dayStart||0,preset:'play',span:p.span||0,bd:p.bd||'quiet',noise:p.noise||'off',walk:HF&&buddyOn()?HF.freqOf(bud(),!!p.calm):''};
-  sheet(`<h2>${first?'Willkommen bei Fluselo':'Profil'}</h2>
-   ${first?'<p style="color:var(--mute);margin-bottom:6px">Eine Sache nach der anderen. Ohne Strafpunkte, ohne Schuldgefühl.</p>':''}
-   <label class="lbl" for="p-n">Wie sollen wir dich nennen?</label><input class="inp" id="p-n" value="${esc(p.name)}" maxlength="24" placeholder="Dein Name">
-   ${first?'':teileHtml()}
-   ${first?'':`<span class="lbl">Deine Farbe</span><div class="chips" data-grp="hue">${HUES.map((h,i)=>`<button class="avatar c${i}" style="width:44px;height:44px;box-shadow:${i===(p.hue||0)?'0 0 0 3px var(--surface),0 0 0 6px var(--ink)':'none'}" data-act="hue" data-v="${i}" aria-label="Farbe ${i+1}"></button>`).join('')}</div>
-   <span class="lbl">Tagesziel in Punkten</span>${chipRow('goal',[50,100,150,250],p.goal||100)}
-   <span class="lbl">Töne</span>${seg3('sound',[['1','An'],['0','Aus']],G.sound?'1':'0')}`}
-   ${first?`<small style="color:var(--mute);display:block;margin-top:8px">Mehr brauchst du nicht. Farben, Töne und alles andere findest du später unter deinem Profil.</small>`:`<span class="lbl">Startbildschirm</span>${seg3('calm',[['0','Voll'],['1','Ruhig']],p.calm?1:0)}
-   <span class="lbl">Was dich antreibt</span>${seg3('drive',[['','Erfolge sammeln'],['sinn','Sinn und Ruhe']],p.drive||'')}<small style="color:var(--mute)">„Sinn und Ruhe“ passt zu Menschen, die eher nach dem Warum fragen als nach Punkten, zum Beispiel vielen INFJ. Mit ADHS zusammen hilft ein klares Warum oft beim Anfangen: Wofür-Notiz bei Aufgaben, Abendfrage zum Nachdenken, keine Punkte-Zahlen.</small>
-   <span class="lbl">Partner-Bereich</span>${seg3('social',[['','Zeigen'],['off','Ausblenden']],p.social||'')}
+/* Übersicht mit fünf Bereichen. Jede Änderung gilt sofort, einen Speichern-Knopf gibt es nicht. */
+const PROF_T=()=>[['look','Name & Aussehen','Startbildschirm, Farben, Schrift, Töne'],['helfer',buddyOn()?esc(bud().name)+' & Extras':'Helfer & Extras','Wer dir hilft und was Fluselo zeigt'],['fokus','Fokus & Antrieb','Timer, Punkte, Tagesbeginn'],['termine','Erinnerungen & Kalender','Damit nichts untergeht'],['konto','Konto & Daten','Sichern, DigiFit, Abmelden']];
+const mut=t=>`<small style="color:var(--mute);display:block;margin-top:6px">${t}</small>`;
+const PROF_S={
+  look:p=>`<label class="lbl" for="p-n">Wie sollen wir dich nennen?</label><input class="inp" id="p-n" value="${esc(p.name)}" maxlength="24" placeholder="Dein Name" autocomplete="given-name">
+   <span class="lbl">Deine Farbe</span><div class="chips" data-grp="hue">${HUES.map((h,i)=>`<button class="avatar c${i}" style="width:44px;height:44px;box-shadow:${i===(p.hue||0)?HUE_AN:'none'}" data-act="hue" data-v="${i}" aria-label="Farbe ${i+1}" aria-pressed="${i===(p.hue||0)}"></button>`).join('')}</div>
+   <span class="lbl">Startbildschirm</span>${seg3('calm',[['0','Voll'],['1','Ruhig']],p.calm?1:0)}
    <span class="lbl">Ansicht auf diesem Gerät</span>${viewHtml()}
-   <span class="lbl">Spielelemente</span>${seg3('play',[['full','Voll'],['quiet','Leise'],['off','Aus']],p.play||'full')}
-   ${G.sample?`<span class="lbl">Claudes Ton</span>${seg3('tone',[['soft','Sanft'],['direct','Direkt'],['fun','Locker']],p.tone||'soft')}`:''}
-   <span class="lbl">Buddy</span><div class="chips"><button class="btn sm" data-act="bset">${buddyOn()?'Anpassen':'Einschalten'}</button>${buddyOn()?'<button class="btn sm" data-act="tour">Rundgang</button>':''}</div>${buddyOn()&&HF?`<small style="color:var(--mute);display:block;margin:10px 0 6px">${esc(bud().name)} läuft durchs Bild, winkt und sagt kurz was</small>${seg3('walk',HF.FREQ,HF.freqOf(bud(),!!p.calm))}<div class="chips" style="margin-top:8px"><button class="btn sm" data-act="hfcome">Jetzt vorbeikommen</button></div><small style="color:var(--mute);display:block;margin-top:6px">Beim Tippen, im Fokus und bei „Ganz ruhig“ kommt niemand vorbei.</small>`:''}
-   <span class="lbl">Mein Tag beginnt um</span>${seg3('dayStart',[['0','Mitternacht'],['3','3 Uhr'],['5','5 Uhr']],p.dayStart||0)}<small style="color:var(--mute)">Nachteule? Dann zählt die Nacht noch zum alten Tag.</small>
-   <span class="lbl">Meine Fokus-Länge</span>${seg3('span',[['0','Auto'],['10','10'],['15','15'],['25','25'],['45','45']],p.span||0)}<small style="color:var(--mute)">Wie lange du meist am Stück dranbleibst, in Minuten. Der Timer startet damit.</small>
+   <span class="lbl">Töne</span>${seg3('sound',[['1','An'],['0','Aus']],G.sound?'1':'0')}
+   <span class="lbl">Partner-Tab unten zeigen</span>${seg3('social',[['','Wenn verbunden'],['an','Immer'],['off','Nie']],p.social||'')}`,
+  helfer:p=>`${teileHtml()}
+   ${buddyOn()?`<span class="lbl">${esc(bud().name)}</span><div class="chips"><button class="btn sm" data-act="bset">Anpassen</button><button class="btn sm" data-act="tour">Rundgang</button></div>${HF?`${mut(esc(bud().name)+' läuft durchs Bild, winkt und sagt kurz was')}<div style="margin-top:6px">${seg3('walk',HF.FREQ,HF.freqOf(bud(),!!p.calm))}</div><div class="chips" style="margin-top:8px"><button class="btn sm" data-act="hfcome">Jetzt vorbeikommen</button></div>${mut('Beim Tippen, im Fokus und bei „Ganz ruhig“ kommt niemand vorbei.')}`:''}`:''}
+   ${G.sample?`<span class="lbl">Claudes Ton</span>${seg3('tone',[['soft','Sanft'],['direct','Direkt'],['fun','Locker']],p.tone||'soft')}`:''}`,
+  fokus:p=>`<span class="lbl">Meine Fokus-Länge</span>${seg3('span',[['0','Auto'],['10','10'],['15','15'],['25','25'],['45','45']],p.span||0)}${mut('Wie lange du meist am Stück dranbleibst, in Minuten. Der Timer startet damit.')}
    <span class="lbl">Begleiter im Fokus</span>${seg3('bd',[['off','Aus'],['quiet','Still dabei'],['talk','Mit Sätzen']],p.bd||'quiet')}
-   <span class="lbl">Rauschen im Fokus</span>${seg3('noise',[['off','Aus'],['white','Weiß'],['pink','Rosa']],p.noise||'off')}<small style="color:var(--mute)">Hilft manchen, anderen nicht. Leise lassen und ausprobieren.</small>`}
-   ${first?`<label class="row" style="margin-top:18px;cursor:pointer"><input type="checkbox" id="p-seed" checked style="width:20px;height:20px"><span>Mit einem Beispiel-Tag starten (ein paar Aufgaben und Belohnungen, alles änderbar)</span></label>`:''}
-   ${first?'':`<span class="lbl">DigiFit</span>${dfBlock()}`}${first?'':`<span class="lbl">Erinnerungen</span><div id="push-box">${pushBoxHtml(null)}</div><span class="lbl">Automatischer Kalender</span><div id="cal-box">${calBoxHtml()}</div>`}${first?'':`<span class="lbl">Daten</span><div class="chips"><button class="btn sm" data-act="exp">Sichern</button><button class="btn sm" data-act="imp">Wiederherstellen</button></div>${accountBlock()}
-   <span class="lbl">Hintergrund</span><div class="chips"><button class="btn sm" data-act="know">Was die Forschung sagt</button></div>
-   <p style="color:var(--mute);font-size:13px;margin-top:14px">Fluselo ersetzt keine Behandlung. Wenn es dir sehr schlecht geht: Telefonseelsorge 0800 111 0 111 (kostenlos, rund um die Uhr) oder Notruf 112.</p>`}
-   <div class="row" style="margin-top:20px">${first?'':'<button class="btn" data-act="close">Abbrechen</button>'}<button class="btn pri grow" data-act="profsave">${first?'Los geht’s':'Speichern'}</button></div>`);
+   <span class="lbl">Rauschen im Fokus</span>${seg3('noise',[['off','Aus'],['white','Weiß'],['pink','Rosa']],p.noise||'off')}${mut('Hilft manchen, anderen nicht. Leise lassen und ausprobieren.')}
+   <span class="lbl">Was dich antreibt</span>${seg3('drive',[['','Erfolge sammeln'],['sinn','Sinn und Ruhe']],p.drive||'')}${mut('„Sinn und Ruhe“ zeigt dir ein klares Wofür statt Punkte-Zahlen. Das passt oft zu Menschen, die eher nach dem Warum fragen, zum Beispiel vielen INFJ.')}
+   <span class="lbl">Spielelemente</span>${seg3('play',[['full','Voll'],['quiet','Leise'],['off','Aus']],p.play||'full')}
+   <span class="lbl">Tagesziel in Punkten</span>${chipRow('goal',[50,100,150,250],p.goal||100)}
+   <span class="lbl">Mein Tag beginnt um</span>${seg3('dayStart',[['0','Mitternacht'],['3','3 Uhr'],['5','5 Uhr']],p.dayStart||0)}${mut('Nachteule? Dann zählt die Nacht noch zum alten Tag.')}`,
+  termine:()=>`<span class="lbl">Erinnerungen</span><div id="push-box">${pushBoxHtml(null)}</div><span class="lbl">Automatischer Kalender</span><div id="cal-box">${calBoxHtml()}</div>`,
+  konto:()=>`<span class="lbl">Daten</span><div class="chips"><button class="btn sm" data-act="exp">Sichern</button><button class="btn sm" data-act="imp">Wiederherstellen</button></div>${accountBlock()}
+   <span class="lbl">DigiFit</span>${dfBlock()}
+   <span class="lbl">Hintergrund</span><div class="chips"><button class="btn sm" data-act="know">Was die Forschung sagt</button></div>`};
+const HUE_AN='0 0 0 3px var(--surface),0 0 0 6px var(--ink)';
+function profileSheet(sec){
+  const p=prof(),T=PROF_T(),x=T.find(t=>t[0]===sec),von=$('#layer .sheet')&&G.form&&G.form.prof;G.form={prof:x?sec:'start'};
+  G.swap=!!$('#layer .sheet');
+  sheet(x?`<div class="row p-kopf"><button class="btn sm" data-act="profile" aria-label="Zurück zum Profil">${ico('chev','s')}Profil</button></div><h2>${x[1]}</h2>${PROF_S[sec](p)}
+   <div class="row" style="margin-top:22px"><button class="btn grow" data-act="close">Fertig</button></div>`
+  :`<h2>Profil</h2><div>${T.map(([k,n,t])=>`<button class="tz p-z" data-act="profile" data-id="${k}"><span class="grow"><b>${n}</b><small>${t}</small></span>${ico('chev','s')}</button>`).join('')}<button class="tz p-z" data-act="tab" data-id="partner"><span class="grow"><b>Partner</b><small>${p.partnerId?'Euer Fortschritt und gemeinsame Aufgaben':'Einladen und zu zweit dranbleiben'}</small></span>${ico('chev','s')}</button></div>
+   <div class="chips" style="margin-top:14px"><button class="btn sm" data-act="ein">Startfragen noch mal durchgehen</button></div>
+   <p style="color:var(--mute);font-size:13px;margin-top:14px">Fluselo ersetzt keine Behandlung. Wenn es dir sehr schlecht geht: Telefonseelsorge 0800 111 0 111 (kostenlos, rund um die Uhr) oder Notruf 112.</p>
+   <div class="row" style="margin-top:18px"><button class="btn grow" data-act="close">Schließen</button></div>`);
+  G.swap=false;
+  const sh=$('#layer .sheet'),h=sh.querySelector('h2');h.id='sheet-h';sh.setAttribute('aria-labelledby','sheet-h');
+  const f=x?h:von&&sh.querySelector(`.p-z[data-id="${von}"]`);if(x)h.tabIndex=-1;if(f)f.focus({preventScroll:true});
 }
+function profSet(k,v){
+  if(k==='sound'){G.sound=String(v)!=='0';try{localStorage.setItem('fokus.sound',G.sound?'1':'0')}catch{}return}
+  mutProf(p=>{
+    if(k==='calm')p.calm=!!+v;
+    else if(['goal','dayStart','span','hue'].includes(k))p[k]=+v||0;
+    else if(k==='walk'){if(p.buddy)p.buddy.walk=v}
+    else if(['drive','social','play','tone','bd','noise'].includes(k))p[k]=v;
+  });
+  if(HF)HF.plan();syncShared();render();
+}
+/* Name: kurz nach dem Tippen sichern, auch wenn das Fenster dann schon zu ist */
+let nameT=0;
+document.addEventListener('input',e=>{if(e.target.id!=='p-n')return;const v=e.target.value.trim().slice(0,24);clearTimeout(nameT);nameT=setTimeout(()=>{mutProf(p=>{p.name=v});syncShared();render()},400)});
 /* ---------- Push-Erinnerungen ---------- */
 const PUSH_LS='wusel.push',LEAD_LS='wusel.lead';
 const pushLead=()=>{const r=localStorage.getItem(LEAD_LS),v=+r;return r!==null&&[0,5,10,15].includes(v)?v:5};
@@ -1551,7 +1585,7 @@ function pushBoxHtml(st){
   if(sup==='needs-install')return `<p style="font-size:14px;margin:0 0 8px">Auf dem iPhone kommen Erinnerungen nur, wenn Fluselo auf dem Home-Bildschirm liegt. Die Anleitung zeigt dir jeden Schritt.</p><div class="chips"><a class="btn sm" href="installieren.html" style="text-decoration:none">So geht’s</a></div>`;
   if(sup!=='ok')return '<small style="color:var(--mute)">Dieser Browser kann leider keine Erinnerungen anzeigen.</small>';
   if(st===null){setTimeout(fillPushBox,0);return '<small style="color:var(--mute)">Einen Moment …</small>'}
-  if(st==='denied'){const ende='Komm zurück zu Fluselo, öffne dein Profil neu und tippe auf <b>„Erinnerungen einschalten“</b>.';
+  if(st==='denied'){const ende='Komm zurück zu Fluselo, öffne im Profil <b>„Erinnerungen & Kalender“</b> und tippe auf <b>„Erinnerungen einschalten“</b>.';
     return `<p style="font-size:14px;margin:0">Dein Gerät lässt gerade keine Nachrichten von Fluselo durch. Das kannst du ändern:</p>`+(isIosDev
       ?soGehts('denied','So erlaubst du sie',['Öffne die <b>Einstellungen</b> auf deinem iPhone (das graue Zahnrad).','Tippe auf <b>„Mitteilungen“</b>.','Such in der Liste <b>„Fluselo“</b> und tippe darauf.','Schalte <b>„Mitteilungen erlauben“</b> ein.',ende],true)
       :isAndroid&&(NAT||appModus())
@@ -1639,7 +1673,7 @@ function calBoxHtml(){
      +soGehts('kapple2','Es passiert nichts? Dann so',[kopie,'Öffne die App <b>Kalender</b> und tippe unten auf <b>„Kalender“</b>.','Tippe auf <b>„Kalender hinzufügen“</b> und dann auf <b>„Kalenderabo hinzufügen“</b>.','Halte den Finger auf das Feld und tippe auf <b>„Einsetzen“</b>.','Tippe auf <b>„Suchen“</b> oder <b>„Abonnieren“</b> und bestätige, bis „Fluselo“ in deiner Liste steht.'])
     :soGehts('kapple','Apple Kalender auf dem Mac',['Klicke oben auf <b>„Apple Kalender“</b>. Fragt der Browser nach, erlaube das Öffnen.','Die App Kalender geht auf. Klicke auf <b>„Abonnieren“</b> und dann auf <b>„OK“</b>.','Fertig. Links in der Liste steht jetzt „Fluselo“.']);
   const google=amHandy?soGehts('kgoogle','Google Kalender (einmal am Computer)',[
-      'Google erlaubt das leider nicht am Handy. Setz dich dafür kurz an einen <b>Computer</b>.',`Öffne dort im Browser <b style="overflow-wrap:anywhere">${esc(adresse())}</b> und melde dich mit demselben Konto an.`,'Klicke oben rechts auf den <b>runden Knopf mit deinem Buchstaben</b>. Das ist dein Profil.','Geh runter bis <b>„Automatischer Kalender“</b> und klicke auf <b>„Google Kalender“</b>.','Google fragt, ob du den Kalender hinzufügen willst. Klicke auf <b>„Hinzufügen“</b>.','Fertig. Auf dem Handy erscheint „Fluselo“ von selbst in der Google-Kalender-App. Falls nicht: dort oben links auf <b>☰</b> tippen und bei „Fluselo“ den Haken setzen.'],!isIosDev)
+      'Google erlaubt das leider nicht am Handy. Setz dich dafür kurz an einen <b>Computer</b>.',`Öffne dort im Browser <b style="overflow-wrap:anywhere">${esc(adresse())}</b> und melde dich mit demselben Konto an.`,'Klicke oben rechts auf den <b>runden Knopf mit deinem Buchstaben</b>. Das ist dein Profil.','Klicke auf <b>„Erinnerungen & Kalender“</b> und dann auf <b>„Google Kalender“</b>.','Google fragt, ob du den Kalender hinzufügen willst. Klicke auf <b>„Hinzufügen“</b>.','Fertig. Auf dem Handy erscheint „Fluselo“ von selbst in der Google-Kalender-App. Falls nicht: dort oben links auf <b>☰</b> tippen und bei „Fluselo“ den Haken setzen.'],!isIosDev)
     :soGehts('kgoogle','Google Kalender',['Klicke oben auf <b>„Google Kalender“</b>. Es öffnet sich ein neuer Tab. Melde dich bei Google an, falls du gefragt wirst.','Google fragt, ob du den Kalender hinzufügen willst. Klicke auf <b>„Hinzufügen“</b>.','Schau links unter <b>„Weitere Kalender“</b>. Steht dort „Fluselo“? Dann bist du fertig.','Auf dem Handy erscheint er von selbst in der Google-Kalender-App. Falls nicht: dort oben links auf <b>☰</b> tippen und bei „Fluselo“ den Haken setzen.'],!isApple)
      +soGehts('kgoogle2','Google fragt nichts? Dann so',[kopie,'Öffne <b>calendar.google.com</b>.','Klicke links neben „Weitere Kalender“ auf das <b>Plus</b> und dann auf <b>„Per URL“</b>.','Füge den Link ein und klicke auf <b>„Kalender hinzufügen“</b>.']);
   return `<p style="font-size:14px;margin:0 0 8px">Fast fertig. Verbinde jetzt einmal deinen Kalender. Hast du das schon gemacht, musst du nichts mehr tun.</p>
@@ -1734,17 +1768,6 @@ async function pushAct(a,id){const P=window.fokusPush;if(!P)return;
     else if(a==='pushtest'){await P.test();toast('Gleich kommt eine Test-Nachricht. Du kannst die App dafür schließen.')}
   }catch(e){const c=e&&e.code;toast(c==='denied'?'Ohne deine Erlaubnis kann Fluselo keine Erinnerungen schicken.':c==='needs-install'?'Leg Fluselo erst auf den Home-Bildschirm.':'Das hat gerade nicht geklappt. Versuch es gleich noch mal.')}
   fillPushBox();
-}
-function profSave(first){
-  const f=G.form,name=($('#p-n').value||'').trim().slice(0,24),seed=$('#p-seed')?.checked;
-  G.sound=String(f.sound)!=='0';try{localStorage.setItem('fokus.sound',G.sound?'1':'0')}catch{}
-  mutProf(p=>{p.name=name;p.hue=f.hue;p.goal=f.goal;
-    if(first){const m=f.preset==='min'?{play:'off',calm:true}:f.preset==='calm'?{play:'quiet',calm:true}:{play:'full',calm:false};p.play=m.play;p.calm=m.calm;p.lastOpen=dayKey()}
-    else{p.drive=f.drive==='sinn'?'sinn':'';p.social=f.social==='off'?'off':'';p.calm=!!+f.calm;p.play=f.play||'full';p.tone=f.tone||'soft';p.dayStart=+f.dayStart||0;p.span=+f.span||0;p.bd=f.bd||'quiet';p.noise=f.noise||'off';if(p.buddy&&f.walk)p.buddy.walk=f.walk}});if(HF)HF.plan();
-  if(first&&seed)seedExamples();
-  const kennenlernen=teileSave();
-  closeSheet();syncShared();render();
-  if(kennenlernen)buddySetup(true);
 }
 function seedExamples(){
   const ex=[
@@ -2185,7 +2208,6 @@ function applyStyle(){
   document.body.classList.toggle('play-quiet',pl==='quiet');
   document.body.classList.toggle('play-off',pl==='off');
   document.body.classList.toggle('drive-sinn',p.drive==='sinn');
-  document.body.classList.toggle('social-off',p.social==='off');
   const v=$('#view');if(v)v.classList.toggle('calm',!!p.calm&&!G.showTl);
 }
 
@@ -2228,7 +2250,7 @@ function cleanItem(k,v){
       calm:!!v.calm,play:['full','quiet','off'].includes(v.play)?v.play:'full',tone:['soft','direct','fun'].includes(v.tone)?v.tone:'soft',
       dayStart:[0,3,5].includes(+v.dayStart)?+v.dayStart:0,span:[0,10,15,25,45].includes(+v.span)?+v.span:0,bd:['off','quiet','talk'].includes(v.bd)?v.bd:'quiet',noise:['off','white','pink'].includes(v.noise)?v.noise:'off'};
     if(v.us)pr.us=cleanUs(v.us);
-    if(v.drive==='sinn')pr.drive='sinn';if(v.social==='off')pr.social='off';
+    if(v.drive==='sinn')pr.drive='sinn';if(['off','an'].includes(v.social))pr.social=v.social;
     if(v.teile)pr.teile=cleanTeile(v.teile);
     if(v.einst)pr.einst=1;
     if(v.buddy&&typeof v.buddy==='object')pr.buddy=cleanBuddy(v.buddy);
@@ -2287,7 +2309,8 @@ const STUCK=[
 function stuckSheet(id){
   const t=G.items.get(id);if(!t)return;
   const html=`<h2>Was hängt gerade?</h2><p style="color:var(--mute)">${esc(t.title)}</p>
-   <div class="stack" style="gap:8px;margin-top:12px">${STUCK.map(s=>`<button class="rw" data-act="stuckpick" data-k="${s.k}" data-id="${id}" style="text-align:left"><span class="grow">${esc(s.t)}</span>${ico('chev')}</button>`).join('')}</div>
+   ${t.done?'':`<div class="chips" style="margin-top:12px"><button class="btn sm pri" data-act="stuckgo" data-a="split" data-id="${id}">${ico('spark','s')}In Mini-Schritte zerlegen</button>${(t.steps||[]).some(s=>!s.d)?`<button class="btn sm" data-act="stuckgo" data-a="shrink" data-id="${id}">Schritt noch kleiner</button>`:''}</div>`}
+   <span class="lbl">Oder sag, woran es liegt</span><div class="stack" style="gap:8px">${STUCK.map(s=>`<button class="rw" data-act="stuckpick" data-k="${s.k}" data-id="${id}" style="text-align:left"><span class="grow">${esc(s.t)}</span>${ico('chev')}</button>`).join('')}</div>
    <div class="row" style="margin-top:16px"><button class="btn grow" data-act="close">Zurück</button></div>`;
   const sh=$('#layer .sheet');if(sh)sh.innerHTML=html;else sheet(html);
 }
@@ -2764,7 +2787,7 @@ function openHome(){
    ${isReal(b)?GM.raumHtml(b,bLine(bCat(),{t:nx?nx.title:''}))+(TE.an('mimik')?GM.kameraHtml():''):`<div class="room">${roomSvg(b)}<div class="bub room-bub" aria-live="polite">${esc(bLine(bCat(),{t:nx?nx.title:''}))}</div></div>`}
    <div class="row" style="justify-content:space-between;align-items:center;margin-top:12px">${balChip()}${TE.an('laden')?'<button class="btn sm pri" data-act="hub" data-t="shop">Laden öffnen</button>':''}</div>
    ${mine.length?`<span class="lbl">Deine Sachen (antippen zum Aufstellen oder Wegräumen)</span><div class="chips">${mine.map(it=>`<button class="chip" data-act="buse" data-id="${it.id}" aria-pressed="${R[it.slot]===it.id}">${esc(it.n)}</button>`).join('')}</div>`
-     :`<p style="color:var(--mute);font-size:14px;margin-top:12px">Noch ziemlich leer hier. ${!TE.an('laden')?'Möbel gibt es im Laden. Den kannst du im Profil unter „Was Fluselo zeigt“ einschalten.':play()==='off'?'Im Laden ist alles frei.':'Mit Punkten aus erledigten Aufgaben kannst du im Laden Möbel, Technik, Spielzeug und Kleidung holen.'}</p>`}`);
+     :`<p style="color:var(--mute);font-size:14px;margin-top:12px">Noch ziemlich leer hier. ${!TE.an('laden')?'Möbel gibt es im Laden. Den kannst du im Profil beim Helfer unter „Was Fluselo zeigt“ einschalten.':play()==='off'?'Im Laden ist alles frei.':'Mit Punkten aus erledigten Aufgaben kannst du im Laden Möbel, Technik, Spielzeug und Kleidung holen.'}</p>`}`);
   if(isReal(b))GM.raumAn(b);
 }
 function openShop(cat){
@@ -2853,7 +2876,7 @@ function buddySetup(first,o){
   const verhalten=`${G.tts?`<span class="lbl">Stimme zum Vorlesen</span>${bOpts('voice',VOICE_N)}${window.fokusStimme?`<span class="lbl">Natürliche Stimmen</span>${bOpts('voice',NATUR)}<div class="b-adult" id="b-natur" hidden><span><b>Kurz fragen:</b> Für diese Stimmen geht der vorgelesene Text an ElevenLabs in den USA und kann dort gespeichert werden. Darin können Angaben zu deiner Gesundheit stecken. Willst du das nicht mehr, wähl einfach wieder eine andere Stimme und speichere.</span><button class="btn sm" data-act="bnatur">Zustimmen und anhören</button></div>`:''}<div class="chips" style="margin-top:8px"><button class="btn sm" data-act="bvoice">${ico('vol','s')}Probe hören</button></div>`:''}
      ${G.tts&&G.sample?`<span class="lbl">Antworten automatisch vorlesen</span>${bOpts('talk',[['0','Aus'],['1','An']])}`:''}
      ${G.sample?`<span class="lbl">Aufgaben aus dem Gespräch</span>${bOpts('auto',[['0','Erst fragen'],['1','Direkt eintragen']])}`:''}
-     ${HF?`<span class="lbl">Läuft durchs Bild</span>${bOpts('walk',HF.FREQ)}`:''}<span class="lbl">Knopf unten rechts</span>${bOpts('fab',[['1','An'],['0','Aus']])}`;
+     ${HF?`<span class="lbl">Läuft durchs Bild</span>${bOpts('walk',HF.FREQ)}`:''}<span class="lbl">Knopf oben rechts</span>${bOpts('fab',[['1','An'],['0','Aus']])}`;
   const kopf=cur&&cur.on!==false&&!first?hubHead('look'):`<h2>${first?'Lern deinen Buddy kennen':'Buddy anpassen'}</h2>`;
   const fuss=`<p style="color:var(--mute);font-size:13px;margin-top:14px">${G.sample?'Dein Buddy ist eine KI. Sie':'Dein Buddy ist eine Figur aus der App. Er'} ersetzt keine Freunde, keine Therapie und keine ärztliche Hilfe.</p>
    <div class="row${mal?' gm-fuss':''}" style="margin-top:16px;flex-wrap:wrap">${first?'<button class="btn" data-act="bno">Ohne Buddy</button>':'<button class="btn" data-act="close">Abbrechen</button>'}<button class="btn pri grow" data-act="bsave">${first?'Kennenlernen':'Speichern'}</button></div>
@@ -3366,7 +3389,7 @@ function buddyFab(){
   const el=$('#bfab');if(!el)return;const b=bud();
   if(!(G.ready&&buddyOn()&&b.fab!==false)||G.tab==='today'){el.hidden=true;fabSig='';return}
   const sig=isReal(b)?GM.schl(b,'k'):JSON.stringify([b.look,b.name]);el.hidden=false;
-  if(sig!==fabSig){fabSig=sig;el.innerHTML=bAv(b,58);el.setAttribute('aria-label',G.sample?'Mit '+b.name+' reden':b.name+' um Hilfe bitten')}
+  if(sig!==fabSig){fabSig=sig;el.innerHTML=bAv(b,44);el.setAttribute('aria-label',G.sample?'Mit '+b.name+' reden':b.name+' um Hilfe bitten')}
 }
 /* ---------- Helfer läuft durchs Bild (helfer.js) ---------- */
 function helferStart(){
@@ -3412,7 +3435,7 @@ function tourSteps(){
   S.push({tab:'tasks',sel:'.seg',t:'Hier liegt alles: Heute, Später und Erledigt. Später ist dein Parkplatz. Nichts geht verloren.'});
   S.push({tab:'tasks',sel:'[data-act=routine]',t:'Für Dinge, die immer wiederkommen, legst du eine Routine an, zum Beispiel Morgenroutine oder Abendroutine.'});
   if(p.play!=='off')S.push({tab:'rewards',sel:'#view > :nth-child(2)',t:'Für Erledigtes gibt es Punkte. Davon holst du dir Belohnungen, die du dir selbst ausdenkst. Magst du das nicht? Dann schalte es in den Einstellungen ganz aus.'});
-  S.push({tab:'partner',sel:'#view > :nth-child(2)',t:'Hier kannst du mit einer Person zusammenarbeiten: Fortschritt teilen, Aufmunterungen schicken, gemeinsam fokussieren. Nur wenn du magst.'});
+  S.push({tab:'partner',sel:'#view > :nth-child(2)',t:'Hier kannst du mit einer Person zusammenarbeiten: Fortschritt teilen, Aufmunterungen schicken, gemeinsam fokussieren. Nur wenn du magst. Du findest das im Profil unter „Partner“.'});
   S.push({tab:'today',sel:'.card.buddy .avbtn',t:'Das bin ich. '+(G.sample?'Tipp mich an, dann reden wir. ':'Tipp mich an, wenn du nicht weiterkommst. ')+(TE.an('zuhause')?'Unter „Zuhause“ siehst du meine Wohnung. ':'')+'Unter „Aussehen“ gestaltest du mich von Kopf bis Fuß.'});
   S.push({tab:'today',sel:'.avatar[data-act=profile]',t:'Hier stellst du alles ein: Töne, Ruhe-Modus, Spielelemente, Tagesbeginn. ADHS ist bei jedem anders, also mach es so, wie es für dich passt. Auch mich kannst du hier anpassen.'});
   S.push({tab:'today',sel:null,k:'outro'});
@@ -3432,7 +3455,7 @@ function tourShow(){
     if(el&&!el.closest('.nav')&&el.id!=='bfab')el.scrollIntoView({block:'center'});
   }
   const base=s.k==='intro'?bLine('hello')+' Ich zeige dir in einer Minute, wie alles hier funktioniert. Du kannst jederzeit abbrechen.'
-    :s.k==='outro'?(s.sel?'Und ich bin immer hier unten. Tipp mich an, wenn du '+(G.sample?'reden willst, ':'')+'nicht weiterkommst oder den Rundgang noch einmal sehen möchtest.':'Mich findest du auf der Startseite und auf den anderen Seiten unten rechts. Tipp mich an, wenn du '+(G.sample?'reden willst oder ':'')+'nicht weiterkommst.'):s.t;
+    :s.k==='outro'?(s.sel?'Und ich bin immer für dich da. Tipp mich an, wenn du '+(G.sample?'reden willst, ':'')+'nicht weiterkommst oder den Rundgang noch einmal sehen möchtest.':'Mich findest du auf der Startseite und auf den anderen Seiten oben rechts. Tipp mich an, wenn du '+(G.sample?'reden willst oder ':'')+'nicht weiterkommst.'):s.t;
   const q=s.k==='intro'?'':TQ[bSet(b)][T.i%4];
   T.text=base+(q?' '+q:'');
   const r=el?el.getBoundingClientRect():null,root=$('#tour');
@@ -3598,18 +3621,17 @@ const kiN=s=>G.sample?s:s.replace(/KI-Helfer/g,'Helfer');
 function teileHtml(){
   const on=buddyOn(),row=(id,n,t,c,d,h)=>`<label class="tz"><span class="grow"><b>${esc(n)}</b><small>${esc(t)}</small></span><input type="checkbox" role="switch" data-teil="${id}"${h?' data-h="1"':''}${c?' checked':''}${d?' disabled':''}></label>`;
   return `<span class="lbl">Was Fluselo zeigt</span>${row('helfer',kiN('KI-Helfer'),G.sample?'Redet mit dir und hilft beim Anfangen':'Macht dir Mut und hilft beim Anfangen',on)}${TE.alle().map(t=>row(t.id,t.name,t.text,TE.gewaehlt(t.id),t.helfer&&!on,t.helfer)).join('')}
-   <small style="color:var(--mute);display:block;margin:8px 0">Nichts geht verloren, wenn du etwas ausschaltest.</small><button class="btn sm" data-act="ein">Startfragen noch mal durchgehen</button>`;
+   <small style="color:var(--mute);display:block;margin:8px 0">Nichts geht verloren, wenn du etwas ausschaltest.</small>`;
 }
-/* Gibt true zurück, wenn der Helfer zum ersten Mal eingeschaltet wurde */
-function teileSave(){
-  const box=[...document.querySelectorAll('#layer [data-teil]')];if(!box.length)return false;
-  const o={};let h=null;box.forEach(x=>{if(x.dataset.teil==='helfer')h=x.checked;else o[x.dataset.teil]=x.checked});
-  teileFest(o);
-  if(h===buddyOn())return false;
-  if(h&&!(bud()&&bud().met))return true;
-  mutProf(p=>{p.buddy.on=h});return false;
-}
-document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.teil==='helfer')document.querySelectorAll('#layer [data-h]').forEach(x=>{x.disabled=!e.target.checked})});
+/* Schalter wirken sofort. Beim allerersten Einschalten lernt man den Helfer erst kennen. */
+document.addEventListener('change',e=>{
+  const id=e.target.dataset&&e.target.dataset.teil,an=e.target.checked;if(!id)return;
+  if(id!=='helfer'){teileFest({[id]:an});render();return}
+  if(an&&!(bud()&&bud().met)){buddySetup(true);return}
+  if(an!==buddyOn())mutProf(p=>{p.buddy.on=an});
+  if(HF)HF.plan();render();reSheet(()=>profileSheet('helfer'));
+  const x=$('#layer [data-teil=helfer]');if(x)x.focus({preventScroll:true});
+});
 
 /* ---------- Sanfter Einstieg: vier kurze Fragen, eine pro Seite ---------- */
 const bHat=b=>!!b&&(b.on!==false||!!b.met);
@@ -3704,7 +3726,8 @@ document.addEventListener('click',e=>{
     case 'pick3':pick3(el);break;
     case 'capsave':capSave();break;
     case 'done':toggleTask(id,e);break;
-    case 'toggle':G.open.has(id)?G.open.delete(id):G.open.add(id);render();break;
+    case 'toggle':G.more.delete(id);G.open.has(id)?G.open.delete(id):G.open.add(id);render();break;
+    case 'mehr':G.more.has(id)?G.more.delete(id):G.more.add(id);render();break;
     case 'step':toggleStep(id,+el.dataset.i,e);break;
     case 'split':splitTask(id);break;
     case 'focus':openFocus(id);break;
@@ -3750,9 +3773,8 @@ document.addEventListener('click',e=>{
     case 'saycopy':navigator.clipboard.writeText($('#say-r').textContent).then(()=>toast('Kopiert.'),()=>toast('Kopieren klappt hier nicht. Markier den Text einfach.'));break;
     case 'join':openFocus(null,{join:+id});break;
     case 'share':mutProf(p=>{p.share=id==='1'});lastSig='';syncShared();render();break;
-    case 'profile':profileSheet(false);break;
-    case 'profsave':profSave(G.form.first);break;
-    case 'hue':G.form.hue=+el.dataset.v;el.parentElement.querySelectorAll('button').forEach(b=>{b.style.boxShadow=b===el?'0 0 0 3px var(--surface),0 0 0 6px var(--ink)':'none'});break;
+    case 'profile':profileSheet(id);break;
+    case 'hue':profSet('hue',el.dataset.v);el.parentElement.querySelectorAll('button').forEach(b=>{b.style.boxShadow=b===el?HUE_AN:'none';b.setAttribute('aria-pressed',String(b===el))});break;
     case 'seed':seedExamples();render();break;
     case 'aistop':aiAbort();closeSheet();break;
     case 'aiplan':aiPlanDay();break;
@@ -3770,7 +3792,7 @@ document.addEventListener('click',e=>{
     case 'ctoggle':carryToggle(el);break;
     case 'carryok':carryOk();break;
     case 'evening':eveningSheet();break;
-    case 'showrw':G.showRw=true;render();break;
+    case 'showrw':G.showRw=!G.showRw;render();break;
     case 'showtl':G.showTl=true;render();break;
     case 'movego':G.imp=altItems();importDo();try{localStorage.removeItem(ALT_LS)}catch{}break;
     case 'movenew':closeSheet();einstieg(true);break;
@@ -3793,7 +3815,7 @@ document.addEventListener('click',e=>{
     case 'iffai':iffAi();break;
     case 'fbd':{const o={off:'quiet',quiet:'talk',talk:'off'};mutProf(p=>{p.bd=o[p.bd||'quiet']});drawFocus();break}
     case 'fnoise':{const o={off:'white',white:'pink',pink:'off'};mutProf(p=>{p.noise=o[p.noise||'off']});noiseSync();drawFocus();break}
-    case 'hfcome':{const w=G.form&&G.form.walk;if(w)mutProf(p=>{if(p.buddy)p.buddy.walk=w});closeSheet();if(document.documentElement.classList.contains('v-still'))toast('„Ganz ruhig“ ist an, darum erscheint dein Buddy ohne Laufen.');if(HF){HF.plan();HF.come()}break}
+    case 'hfcome':{closeSheet();if(document.documentElement.classList.contains('v-still'))toast('„Ganz ruhig“ ist an, darum erscheint dein Buddy ohne Laufen.');if(HF){HF.plan();HF.come()}break}
     case 'buddy':openCoach();break;
     case 'bq':openCoach();coachSend(el.dataset.text);break;
     case 'bset':buddySetup(el.dataset.first==='1'||!buddyOn());break;
