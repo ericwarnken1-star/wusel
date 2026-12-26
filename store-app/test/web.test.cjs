@@ -39,7 +39,7 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     const S=await seite(br,{profile:PROF,t_a:TASK('Abhaken'),t_b:TASK('Löschen')});await S.los();await S.p.waitForSelector('.now');
     await S.netz(false);await S.neu('Offline notiert');
     await S.p.locator('#nav [data-id=tasks]').click();await S.p.locator('[data-act=done][data-id=t_a]').click();
-    await S.p.locator('.open-btn[data-id=t_b]').click();await S.p.locator('[data-act=rm][data-id=t_b]').click();await S.p.locator('[data-act=rmok]').click();await S.p.waitForTimeout(300);
+    await S.p.locator('.open-btn[data-id=t_b]').click();await S.p.locator('[data-act=mehr][data-id=t_b]').click();await S.p.locator('[data-act=rm][data-id=t_b]').click();await S.p.locator('[data-act=rmok]').click();await S.p.waitForTimeout(300);
     assert.deepEqual(S.titel(),['Abhaken','Löschen']);assert.match(await S.p.innerText('#banner'),/nachgetragen/);
     await S.netz(true);assert.deepEqual(S.titel(),['Abhaken','Offline notiert']);assert.equal(S.db.get('t_a').done,true);assert(S.db.get('profile').xp>0);
     assert.equal(await S.da('Offline notiert'),1);assert.equal(await S.rest(),0);assert.equal(await S.p.innerText('#banner'),'');assert.deepEqual(S.fehler,[]);await S.c.close()});
@@ -108,15 +108,60 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     for(const [g,userAgent] of Object.entries(UA)){
       const pc=g==='computer',S=await seite(br,{profile:PROF},{userAgent,...(pc?{viewport:{width:1280,height:860},isMobile:false,hasTouch:false}:{})}),foto=async n=>process.env.FOTO&&S.p.screenshot({path:`${process.env.FOTO}/${g}-${n}.png`});
       await S.p.addInitScript(()=>Object.defineProperty(Notification,'permission',{get:()=>'denied'}));await S.los();await S.p.waitForSelector('[data-act=profile]');await S.p.waitForTimeout(400);
-      await S.p.locator('[data-act=profile]').first().click();await S.p.waitForSelector('#cal-box .so');const box=S.p.locator('#cal-box');
+      await S.p.locator('[data-act=profile]').first().click();await S.p.click('.p-z[data-id=termine]');await S.p.waitForSelector('#cal-box .so');const box=S.p.locator('#cal-box');
       const offen=await box.locator('details[open] summary').allInnerTexts();assert.deepEqual(offen,[g==='iphone'?'Apple Kalender auf dem iPhone':g==='android'?'Google Kalender (einmal am Computer)':'Google Kalender']);
       assert.equal(await box.locator('a',{hasText:'Google Kalender'}).count(),pc?1:0);assert.equal(await box.locator('a[href^="webcal:"]').count(),g==='iphone'?1:0);
       await box.scrollIntoViewIfNeeded();await foto('kalender');
       assert.match(await S.p.innerText('#push-box'),g==='iphone'?/Mitteilungen erlauben/:/Symbol links neben der Adresse/);
       await S.p.locator('#push-box').scrollIntoViewIfNeeded();await foto('erinnerung');
-      await S.p.locator('[data-so=df] summary').click();assert.equal(await S.p.locator('[data-so=df][open] li').count(),7);await S.p.locator('[data-so=df]').scrollIntoViewIfNeeded();await foto('digifit');
-      await S.p.locator('[data-act=close]').last().click();await S.p.locator('#nav-partner').click();await S.p.waitForSelector('[data-so=inv][open]');await foto('partner');
-      await S.p.locator('[data-so=code] summary').click();await S.p.waitForTimeout(100);await S.p.locator('#nav [data-id=tasks]').click();await S.p.locator('#nav-partner').click();await S.p.waitForSelector('[data-so=code][open]');
+      await S.p.click('.p-kopf [data-act=profile]');await S.p.click('.p-z[data-id=konto]');await S.p.locator('[data-so=df] summary').click();assert.equal(await S.p.locator('[data-so=df][open] li').count(),7);await S.p.locator('[data-so=df]').scrollIntoViewIfNeeded();await foto('digifit');
+      await S.p.click('.p-kopf [data-act=profile]');assert.equal(await S.p.locator('#nav-partner:visible').count(),0);await S.p.click('.p-z[data-id=partner]');await S.p.waitForSelector('[data-so=inv][open]');await foto('partner');
+      await S.p.locator('[data-so=code] summary').click();await S.p.waitForTimeout(100);await S.p.locator('#nav [data-id=today]').click();await S.p.click('.avatar[data-act=profile]');await S.p.click('.p-z[data-id=partner]');await S.p.waitForSelector('[data-so=code][open]');
       assert(await S.p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.deepEqual(S.fehler,[]);await S.c.close()}});
+  await t('Profil: fünf Bereiche, jede Änderung ist sofort gespeichert',async()=>{
+    const S=await seite(br,{profile:PROF,t_a:TASK('Bericht')}),P=()=>S.db.get('profile'),p=S.p,foto=async n=>process.env.FOTO&&(await p.waitForTimeout(350),await p.screenshot({path:`${process.env.FOTO}/profil-${n}.png`}));
+    const auf=async k=>{await p.click(`.p-z[data-id=${k}]`);await p.waitForSelector('.p-kopf')},zu=()=>p.click('.p-kopf [data-act=profile]'),wahl=async(k,v)=>{await p.click(`#layer [data-k="${k}"][data-v="${v}"]`)};
+    await S.los();await p.waitForSelector('.now');await p.click('.avatar[data-act=profile]');assert.equal(await p.locator('.p-z').count(),6);assert.match(await p.innerText('.sheet'),/0800 111 0 111/);await foto('start');
+    await auf('look');await foto('look');await p.fill('#p-n','Alex');await wahl('calm',0);await p.click('#layer [data-act=hue][data-v="2"]');await wahl('sound',0);await wahl('social','off');await zu();
+    await auf('fokus');await foto('fokus');for(const [k,v] of [['span',25],['bd','talk'],['noise','pink'],['drive','sinn'],['play','quiet'],['goal',150],['dayStart',3]])await wahl(k,v);await zu();
+    await auf('termine');await foto('termine');await zu();await auf('konto');await foto('konto');assert.equal(await p.locator('#layer [data-act=signout]').count(),1);await zu();
+    await auf('helfer');await foto('helfer');await p.click('#layer [data-teil=welt]');await p.keyboard.press('Escape');await p.waitForTimeout(900);
+    const {name,calm,hue,social,span,bd,noise,drive,play,goal,dayStart,teile}=P();assert.deepEqual({name,calm,hue,social,span,bd,noise,drive,play,goal,dayStart,welt:teile.welt},{name:'Alex',calm:false,hue:2,social:'off',span:25,bd:'talk',noise:'pink',drive:'sinn',play:'quiet',goal:150,dayStart:3,welt:true});
+    assert.equal(await p.evaluate(()=>localStorage.getItem('fokus.sound')),'0');
+    // Name tippen und sofort schließen darf nichts verlieren
+    await p.click('.avatar[data-act=profile]');await auf('look');await p.fill('#p-n','Kim');await p.keyboard.press('Escape');await p.waitForTimeout(1200);assert.equal(P().name,'Kim');
+    assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('Helfer: erstes Einschalten stellt ihn vor, danach reicht der Schalter',async()=>{
+    const S=await seite(br,{profile:PROF,t_a:TASK('Bericht')}),p=S.p,sch='#layer [data-teil=helfer]';await S.los();await p.waitForSelector('.now');
+    const auf=async()=>{await p.click('.avatar[data-act=profile]');await p.click('.p-z[data-id=helfer]')};
+    await auf();await p.click(sch);await p.waitForSelector('#b-n');await p.locator('[data-act=bsave]').click();await p.waitForTimeout(900);assert.equal(S.db.get('profile').buddy.on,true);
+    if(await p.locator('[data-act=tend]').count())await p.locator('[data-act=tend]').first().click();if(await p.locator('#layer [data-act=close]').count())await p.keyboard.press('Escape');
+    await p.click('#nav [data-id=tasks]');await p.waitForSelector('#bfab:visible');await p.waitForTimeout(300);if(process.env.FOTO)await p.screenshot({path:process.env.FOTO+'/helfer-knopf.png'});
+    const box=await p.locator('#bfab').boundingBox(),v=await p.locator('#view').boundingBox();assert(box.y+box.height<=v.y,'Helfer liegt über dem Inhalt');
+    await p.click('#nav [data-id=today]');await auf();await p.click(sch);await p.waitForTimeout(900);assert.equal(S.db.get('profile').buddy.on,false);assert.equal(await p.locator('#layer [data-act=bset]').count(),0);
+    await p.click(sch);await p.waitForTimeout(900);assert.equal(S.db.get('profile').buddy.on,true);assert.equal(await p.locator('#layer [data-act=bset]').count(),1);assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('Aufgabe: wenige Knöpfe, der Rest hinter „Mehr“ und „Hängt es?“',async()=>{
+    const S=await seite(br,{profile:PROF,t_a:TASK('Steuerunterlagen endlich fertig sortieren')}),p=S.p,kn=async()=>{await p.waitForTimeout(150);return p.locator('.task-b .chips button').allInnerTexts()};await S.los();await p.waitForSelector('.now');
+    const [k,h]=await p.evaluate(()=>{const n=document.querySelector('.now'),c=getComputedStyle(n,'::after');return [n.getBoundingClientRect().top+parseFloat(c.top)+parseFloat(c.height),n.querySelector('h2').getBoundingClientRect().top]});assert(k<=h,'Kreis '+k+' liegt über dem Titel '+h);
+    if(process.env.FOTO)await p.screenshot({path:process.env.FOTO+'/jetzt.png'});
+    await p.click('#nav [data-id=tasks]');await p.click('.open-btn');assert.deepEqual(await kn(),['Fokus','Hängt es?','Mehr']);if(process.env.FOTO)await p.screenshot({path:process.env.FOTO+'/aufgabe-zu.png'});
+    await p.click('[data-act=mehr]');assert.deepEqual(await kn(),['Fokus','Hängt es?','Weniger','Bearbeiten','In den Kalender','Löschen']);if(process.env.FOTO)await p.screenshot({path:process.env.FOTO+'/aufgabe-mehr.png'});
+    await p.click('.task-b [data-act=stuck]');if(process.env.FOTO){await p.waitForTimeout(350);await p.screenshot({path:process.env.FOTO+'/haengt.png'})}
+    await p.click('#layer .chips [data-a=split]');await p.waitForTimeout(900);assert(S.db.get('t_a').steps.length>1);const vor=S.db.get('t_a').steps[0].t;
+    await p.click('.task-b [data-act=stuck]');await p.click('#layer .chips [data-a=shrink]');await p.waitForTimeout(900);assert.notEqual(S.db.get('t_a').steps[0].t,vor);
+    await p.click('.task .chk');await p.click('[data-act=filter][data-id=done]');await p.waitForTimeout(300);if(!await p.locator('.task-b').count())await p.click('.open-btn');assert.deepEqual(await kn(),['Bearbeiten','Löschen']);
+    assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('Startkarte, Belohnungen und Partner-Tab bleiben schlank',async()=>{
+    const rw=[{id:'r1',name:'Kaffee',cost:40}],S=await seite(br,{profile:{...PROF,calm:true,xp:60,rewards:rw},t_a:TASK('Bericht'),t_b:TASK('Einkaufen')}),p=S.p,foto=async n=>process.env.FOTO&&(await p.waitForTimeout(300),await p.screenshot({path:`${process.env.FOTO}/${n}.png`}));
+    await S.los();await p.waitForSelector('.now');await p.waitForTimeout(300);assert.deepEqual((await p.locator('.now button').allInnerTexts()).map(x=>x.trim()),['Los geht’s','Etwas anderes','Hängt es?']);assert.equal(await p.locator('.now .xpp').count(),0);await foto('jetzt-ruhig');
+    assert.equal(await p.locator('#nav-partner:visible').count(),0);await p.click('#nav [data-id=rewards]');await p.waitForTimeout(200);
+    const [e,st]=await p.evaluate(()=>['[data-act=redeem]','[data-act=showrw]'].map(q=>document.querySelector(q).getBoundingClientRect().top));assert(e<st);assert.equal(await p.locator('.badges').count(),0);await foto('belohnung');
+    await p.click('[data-act=showrw]');await p.waitForSelector('.badges');await foto('belohnung-auf');await p.click('[data-act=showrw]');await p.waitForTimeout(200);assert.equal(await p.locator('.badges').count(),0);
+    await p.click('[data-act=redeem]');await p.waitForTimeout(900);assert.equal(S.db.get('profile').spent,40);
+    // Partner: übers Profil hin, mit Verbindung (hier Demo) bleibt der Tab stehen
+    await p.click('#nav [data-id=today]');await p.click('.avatar[data-act=profile]');await foto('profil-start');await p.click('.p-z[data-id=partner]');await p.waitForSelector('#inv-in');assert.equal(await p.locator('#nav-partner:visible').count(),1);
+    await p.click('#nav [data-id=tasks]');await p.waitForTimeout(200);assert.equal(await p.locator('#nav-partner:visible').count(),0);
+    await p.click('#nav [data-id=today]');await p.click('.avatar[data-act=profile]');await p.click('.p-z[data-id=partner]');await p.click('[data-act=demo]');await p.click('#nav [data-id=tasks]');await p.waitForTimeout(200);assert.equal(await p.locator('#nav-partner:visible').count(),1);
+    assert.deepEqual(S.fehler,[]);await S.c.close()});
   await br.close();srv.close();console.log(n+' Tests ok')
 })().catch(e=>{console.error(e);process.exit(1)});
