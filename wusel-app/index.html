@@ -127,6 +127,7 @@ html.v-still *,html.v-still *::before,html.v-still *::after{animation:none!impor
 .bar{height:10px;border-radius:6px;background:var(--surface2);overflow:hidden}
 .bar i{display:block;height:100%;width:calc(var(--p,0)*1%);background:var(--c,var(--red));border-radius:6px;transition:width .5s}
 .tl{display:flex;flex-direction:column;gap:8px}
+.tl-h{font-size:13px;font-weight:600;color:var(--mute);margin:8px 0 0 50px}.tl-m{align-self:flex-start;margin-left:42px}
 .tl-item{display:grid;grid-template-columns:42px minmax(0,1fr);gap:8px;align-items:stretch}
 .tl-time{font-family:var(--f-mono);font-size:12px;color:var(--mute);padding-top:14px;text-align:right}
 .tl-now{display:grid;grid-template-columns:42px minmax(0,1fr);gap:8px;align-items:center}
@@ -166,7 +167,9 @@ textarea.inp{padding:12px 14px;min-height:112px;resize:vertical;line-height:1.5}
 .focus-in{width:100%;max-width:460px;display:flex;flex-direction:column;align-items:center;gap:16px;margin:auto 0}
 .f-top{width:100%;display:flex;justify-content:space-between;align-items:center}
 .f-title{font-family:var(--f-display);font-weight:700;font-size:clamp(22px,5vw,30px);text-align:center;line-height:1.1;text-wrap:balance}
-.dial{position:relative;width:min(78vw,340px);aspect-ratio:1}
+.dial{position:relative;width:min(78vw,340px,44vh);aspect-ratio:1}
+.f-run .dial{width:min(64vw,300px,34vh)}.f-min{margin:-6px 0 -4px}
+@media (max-height:720px){.focus-in{gap:10px}.dial{width:min(70vw,34vh)}.f-run .dial{width:min(60vw,30vh)}.f-title{font-size:21px}}
 .dial svg{width:100%;height:100%;display:block;overflow:visible}
 .dial .face{fill:var(--surface);stroke:var(--line);stroke-width:1.5}
 .dial .tick{stroke:var(--mute);stroke-width:1.4;stroke-linecap:round}
@@ -255,8 +258,8 @@ body.play-off #nav [data-id="rewards"]{display:none}
 .ev-t{font-size:17px;line-height:1.5;white-space:pre-wrap;min-height:3em;margin-top:6px}
 
 .f-hint{color:var(--mute);font-size:14px;text-align:center;max-width:320px;line-height:1.4}
-.bd{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute)}
-.bd i{width:9px;height:9px;border-radius:50%;background:var(--mint);animation:bdp 2.4s ease-in-out infinite}
+.dabei{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute)}
+.dabei i{width:9px;height:9px;border-radius:50%;background:var(--mint);animation:bdp 2.4s ease-in-out infinite}
 @keyframes bdp{50%{opacity:.35;transform:scale(.75)}}
 .f-next{font-size:13px;font-weight:600;background:var(--surface);border-radius:999px;padding:6px 14px;text-align:center}
 .f-next.soon{background:var(--sun);color:#12141F}
@@ -264,7 +267,7 @@ body.play-off #nav [data-id="rewards"]{display:none}
 .breath{display:grid;place-items:center;height:150px;margin:6px 0}
 .breath i{width:70px;height:70px;border-radius:50%;background:var(--blue);opacity:.8;animation:brth 10s ease-in-out infinite}
 @keyframes brth{0%{transform:scale(1)}40%{transform:scale(1.9)}100%{transform:scale(1)}}
-@media (prefers-reduced-motion:reduce){.bd i,.breath i{animation:none}}
+@media (prefers-reduced-motion:reduce){.dabei i,.breath i{animation:none}}
 .iff{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;padding:2px 0 8px}
 .kb{background:var(--surface2);border-radius:var(--r-s);padding:14px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 .kb h3{font-size:16px;font-family:var(--f-display)}
@@ -300,6 +303,8 @@ button.b-av{padding:0}
 .bm .bub{padding:9px 13px;font-size:15px;box-shadow:2px 2px 0 var(--ink)}
 .bm .bub::before{top:12px}
 .chat .bm{align-self:flex-start}
+.qm summary{list-style:none;cursor:pointer}.qm summary::-webkit-details-marker{display:none}.qm[open]{width:100%}.qm[open] summary{display:none}
+.c-note{color:var(--mute);font-size:13px;line-height:1.45;margin-top:12px}.c-note a{color:inherit;white-space:nowrap}
 .sw{width:42px;height:42px;border-radius:50%;border:2px solid var(--line);flex:none;position:relative}
 .sw[aria-pressed="true"]{box-shadow:0 0 0 3px var(--surface),0 0 0 5px var(--ink)}
 .b-prev{display:flex;gap:14px;align-items:flex-start;margin:4px 0 6px}
@@ -445,6 +450,7 @@ body.play-off .b-shopcard{display:none}
 @media (prefers-reduced-motion:reduce){.b-av.talk,.dots i{animation:none}.t-hole{transition:none}}
 /* Globus-Ansicht: Die Seiten der App öffnen sich als Fenster über der Welt (siehe globus/) */
 .gl-bar{display:none}
+.orte{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:12px}.orte button{text-align:left;background:var(--surface2);border-radius:14px;padding:10px 14px;min-height:56px;min-width:0}.orte b,.orte small{display:block;line-height:1.3}.orte small{color:var(--mute);font-size:12.5px;margin-top:2px}
 html.gl body{overflow:hidden}
 html.gl .main{display:none}
 html.gl #bfab,html.gl .hf{display:none!important}
@@ -890,7 +896,7 @@ function pickNext(){
   return c[G.skip%c.length];
 }
 
-function taskCard(t){
+function taskCard(t,tl){
   const open=G.open.has(t.id),steps=t.steps||[],sd=steps.filter(s=>s.d).length,m=toMin(t.slot);
   const slot=m!=null?`${t.slot}–${hm(m+t.mins)}`:'';
   const busy=G.busy.has(t.id),mehr=G.more.has(t.id);
@@ -914,7 +920,7 @@ function taskCard(t){
     <div class="task-h">
       <button class="chk" data-act="done" data-id="${t.id}" aria-label="${t.done?'Wieder öffnen':'Als erledigt abhaken'}">${ico('check')}</button>
       <div class="grow" data-act="toggle" data-id="${t.id}"><div class="t-title">${esc(t.title)}</div>
-        <div class="t-meta"><span>${t.mins} Min.</span>${steps.length?`<span>${sd}/${steps.length} Schritte</span>`:''}${t.prio==='high'?'<span style="color:var(--ink)">Wichtig</span>':''}${slot?`<span class="mono">${slot}</span>`:''}${t.due&&t.plan!=='today'?`<span>📅 ${esc(new Date(t.due+'T12:00').toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'numeric'}))}${t.dueSlot?' '+esc(t.dueSlot):''}</span>`:''}${t.example?'<span>Beispiel</span>':''}${t.parked?'<span>Geparkt</span>':''}${t.repeat?`<span>${repLabel(t)}</span>`:''}${t.plan==='later'&&!t.parked&&!t.repeat?'<span>Später</span>':''}${t.plan==='later'&&t.repeat?'<span>Heute frei</span>':''}</div></div>
+        <div class="t-meta"><span>${t.mins} Min.</span>${steps.length?`<span>${sd}/${steps.length} Schritte</span>`:''}${t.prio==='high'?'<span style="color:var(--ink)">Wichtig</span>':''}${slot&&!tl?`<span class="mono">${slot}</span>`:''}${t.due&&t.plan!=='today'?`<span>📅 ${esc(new Date(t.due+'T12:00').toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'numeric'}))}${t.dueSlot?' '+esc(t.dueSlot):''}</span>`:''}${t.example?'<span>Beispiel</span>':''}${t.parked?'<span>Geparkt</span>':''}${t.repeat?`<span>${repLabel(t)}</span>`:''}${t.plan==='later'&&!t.parked&&!t.repeat?'<span>Später</span>':''}${t.plan==='later'&&t.repeat?'<span>Heute frei</span>':''}</div></div>
       <span class="xp">+${xpFor(t)}</span>
       <button class="open-btn" data-act="toggle" data-id="${t.id}" aria-expanded="${open}" aria-label="Details ${open?'schließen':'öffnen'}">${ico('chev')}</button>
     </div>${body}</article>`;
@@ -941,14 +947,16 @@ function todayView(){
   }else{
     hero=`<section class="card empty"><b>Noch nichts geplant.</b>Kipp alles raus, was dir im Kopf rumschwirrt. Sortieren kommt danach.<div class="row" style="justify-content:center;margin-top:14px;flex-wrap:wrap"><button class="btn pri" data-act="capture">${ico('plus','s')}Gedanken ausleeren</button>${tasksAll().length||G.items.has('profile')&&p.onb==='seeded'?'':'<button class="btn" data-act="seed">Beispiel-Tag laden</button>'}</div></section>`;
   }
-  const sl=tt.filter(t=>toMin(t.slot)!=null).sort((a,b)=>toMin(a.slot)-toMin(b.slot)),ns2=tt.filter(t=>toMin(t.slot)==null);
+  /* Zeitleiste: links die Uhrzeit, dann was ohne Uhrzeit offen ist. Erledigtes ist eingeklappt. */
+  const mitZeit=open.filter(t=>toMin(t.slot)!=null).sort((a,b)=>toMin(a.slot)-toMin(b.slot)),ohne=open.filter(t=>toMin(t.slot)==null),kurz=ohne.length>4&&!G.tlAll;
+  const tlItem=t=>`<div class="tl-item" data-open="${!t.done&&toMin(t.slot)!=null?1:0}"><div class="tl-time">${toMin(t.slot)!=null?t.slot:''}${gripHtml(t)}</div>${taskCard(t,true)}</div>`,jetzt=`<div class="tl-now"><span>${hm(nowMin())}</span><i></i></div>`;
   let tl='',marked=false;
-  sl.forEach(t=>{
-    if(!marked&&toMin(t.slot)>tlNow()){tl+=`<div class="tl-now"><span>${hm(nowMin())}</span><i></i></div>`;marked=true}
-    tl+=`<div class="tl-item" data-open="${t.done?0:1}"><div class="tl-time">${t.slot}${gripHtml(t)}</div>${taskCard(t)}</div>`;
-  });
-  if(!marked&&sl.length)tl+=`<div class="tl-now"><span>${hm(nowMin())}</span><i></i></div>`;
-  ns2.forEach(t=>{tl+=`<div class="tl-item"><div class="tl-time">·${gripHtml(t)}</div>${taskCard(t)}</div>`});
+  mitZeit.forEach(t=>{if(!marked&&toMin(t.slot)>tlNow()){tl+=jetzt;marked=true}tl+=tlItem(t)});
+  if(!marked&&mitZeit.length)tl+=jetzt;
+  if(mitZeit.length&&ohne.length)tl+='<div class="tl-h">Ohne Uhrzeit</div>';
+  tl+=(kurz?ohne.slice(0,3):ohne).map(tlItem).join('');
+  if(kurz)tl+=`<button class="btn sm ghost tl-m" data-act="tlall">Noch ${ohne.length-3} zeigen</button>`;
+  if(done)tl+=`<button class="btn sm ghost tl-m" data-act="tldone" aria-expanded="${!!G.tlDone}">${ico('check','s')}${done} geschafft${G.tlDone?'':' · ansehen'}</button>`+(G.tlDone?tt.filter(t=>t.done).map(tlItem).join(''):'');
   const eve=(hour()>=17||hour()<SH())&&done>0&&!dd.wrapped?eveningCard(done):'';
   return `<header class="greet"><div class="row" style="align-items:center"><span class="eyebrow grow">${esc(dateStr())}</span><button class="btn sm ghost" data-act="toomuch" style="margin-right:6px">Zu viel?</button><button class="avatar c${p.hue||0}" data-act="profile" aria-label="Profil und Einstellungen">${esc((p.name||'Ich').slice(0,1).toUpperCase())}</button></div>
       <h1>${hello()}${p.name?', '+esc(p.name):''}.</h1></header>
@@ -1366,7 +1374,7 @@ function sheet(html){
   if(!$('#layer .sheet')){const a=document.activeElement;G.opener=a&&a!==document.body?a:null}
   $('#layer').innerHTML=`<div class="scrim" data-act="scrim"><div class="sheet" role="dialog" aria-modal="true" tabindex="-1">${html}</div></div>`;
   const sh=$('#layer .sheet'),h=sh.querySelector('h2');if(h){h.id='sheet-h';sh.setAttribute('aria-labelledby','sheet-h')}
-  const f=[...document.querySelectorAll('#layer input:not([type=checkbox]):not([type=file]):not([type=range]):not([type=color]):not(.sr),#layer textarea')].find(x=>!x.closest('.gm-p'));setTimeout(()=>{if(!sh.isConnected)return;if(f&&f.isConnected)f.focus();else sh.focus()},60);
+  const f=[...document.querySelectorAll('#layer input:not([type=checkbox]):not([type=file]):not([type=range]):not([type=color]):not(.sr),#layer textarea')].find(x=>!x.closest('.gm-p,[data-ruhig]'));setTimeout(()=>{if(!sh.isConnected)return;if(f&&f.isConnected)f.focus();else sh.focus()},60);
 }
 function closeSheet(){aiAbort();const had=!!$('#layer').firstChild;$('#layer').innerHTML='';if(had&&G.globe&&GL)GL.refresh();stopDict();const o=G.opener;G.opener=null;if(o&&o.isConnected)try{o.focus()}catch{}}
 document.addEventListener('keydown',e=>{if(e.key!=='Tab')return;const sh=$('#layer .sheet');if(!sh)return;
@@ -1658,6 +1666,7 @@ function gcalUrl(ev){
 }
 /* Automatischer Kalender: privater Link, den Apple oder Google abonniert */
 const CAL_LS='wusel.cal',calAuto=()=>{try{return localStorage.getItem(CAL_LS)==='1'}catch{return false}};
+const CAL_OK='wusel.calok',calFertig=v=>{try{if(v===undefined)return localStorage.getItem(CAL_OK)==='1';if(v)localStorage.setItem(CAL_OK,'1');else localStorage.removeItem(CAL_OK)}catch{}return false}; // hat jemand „Ist verbunden“ getippt?
 let calSt; // undefined = noch nicht geladen, null = aus
 function calBoxHtml(){
   if(!window.fokusCal||G.mode!=='db')return '<small style="color:var(--mute)">Den automatischen Kalender gibt es nur mit Konto.</small>';
@@ -1676,12 +1685,13 @@ function calBoxHtml(){
       'Google erlaubt das leider nicht am Handy. Setz dich dafür kurz an einen <b>Computer</b>.',`Öffne dort im Browser <b style="overflow-wrap:anywhere">${esc(adresse())}</b> und melde dich mit demselben Konto an.`,'Klicke oben rechts auf den <b>runden Knopf mit deinem Buchstaben</b>. Das ist dein Profil.','Klicke auf <b>„Erinnerungen & Kalender“</b> und dann auf <b>„Google Kalender“</b>.','Google fragt, ob du den Kalender hinzufügen willst. Klicke auf <b>„Hinzufügen“</b>.','Fertig. Auf dem Handy erscheint „Fluselo“ von selbst in der Google-Kalender-App. Falls nicht: dort oben links auf <b>☰</b> tippen und bei „Fluselo“ den Haken setzen.'],!isIosDev)
     :soGehts('kgoogle','Google Kalender',['Klicke oben auf <b>„Google Kalender“</b>. Es öffnet sich ein neuer Tab. Melde dich bei Google an, falls du gefragt wirst.','Google fragt, ob du den Kalender hinzufügen willst. Klicke auf <b>„Hinzufügen“</b>.','Schau links unter <b>„Weitere Kalender“</b>. Steht dort „Fluselo“? Dann bist du fertig.','Auf dem Handy erscheint er von selbst in der Google-Kalender-App. Falls nicht: dort oben links auf <b>☰</b> tippen und bei „Fluselo“ den Haken setzen.'],!isApple)
      +soGehts('kgoogle2','Google fragt nichts? Dann so',[kopie,'Öffne <b>calendar.google.com</b>.','Klicke links neben „Weitere Kalender“ auf das <b>Plus</b> und dann auf <b>„Per URL“</b>.','Füge den Link ein und klicke auf <b>„Kalender hinzufügen“</b>.']);
-  return `<p style="font-size:14px;margin:0 0 8px">Fast fertig. Verbinde jetzt einmal deinen Kalender. Hast du das schon gemacht, musst du nichts mehr tun.</p>
+  const mehr=`<details class="so" data-so="kein"${soAuf.kein?' open':''}><summary>Einstellungen</summary><small style="color:var(--mute);display:block;margin-bottom:6px">Was im Kalender steht</small><div class="chips"><button class="btn sm${calSt.neutral?'':' ink'}" data-act="calauto" data-id="on" aria-pressed="${!calSt.neutral}">Echte Titel</button><button class="btn sm${calSt.neutral?' ink':''}" data-act="calauto" data-id="onneutral" aria-pressed="${calSt.neutral}">Nur „Fluselo-Zeit“</button></div>
+   <p style="margin:12px 0 8px">Wer den Link hat, sieht diese Termine, also gib ihn nicht weiter. Ein neuer Link macht den alten ungültig.</p><div class="chips" style="padding-bottom:14px"><button class="btn sm" data-act="calauto" data-id="new">Neuer Link</button><button class="btn sm" data-act="calauto" data-id="off">Ausschalten</button></div></details>`;
+  if(calFertig())return `<p style="font-size:14px;margin:0 0 8px"><b>Dein Kalender ist verbunden.</b> Neue Termine landen von selbst dort. Bei Google dauert das oft Stunden, manchmal einen Tag.</p><button class="btn sm" data-act="calauto" data-id="wieder">Anleitung noch mal zeigen</button>${mehr}`;
+  return `<p style="font-size:14px;margin:0 0 8px">Fast fertig. Verbinde jetzt einmal deinen Kalender.</p>
    <div class="chips">${isApple?knopf(w,'Apple Kalender'):''}${amHandy?'':knopf(g,'Google Kalender')}<button class="btn sm" data-act="calauto" data-id="copy">Link kopieren</button></div>
    ${isApple?apple+google:google}
-   <small style="color:var(--mute);display:block;margin-top:10px">Bei Google dauern Änderungen oft Stunden, manchmal einen Tag. Wer den Link hat, sieht diese Termine, also gib ihn nicht weiter.</small>
-   <div class="chips" style="margin-top:8px"><button class="btn sm${calSt.neutral?'':' ink'}" data-act="calauto" data-id="on" aria-pressed="${!calSt.neutral}">Echte Titel</button><button class="btn sm${calSt.neutral?' ink':''}" data-act="calauto" data-id="onneutral" aria-pressed="${calSt.neutral}">Nur „Fluselo-Zeit“</button></div>
-   <div class="chips" style="margin-top:8px"><button class="btn sm ghost" data-act="calauto" data-id="new">Neuer Link</button><button class="btn sm ghost" data-act="calauto" data-id="off">Ausschalten</button></div>`;
+   <button class="btn sm ink" style="margin-top:12px" data-act="calauto" data-id="fertig">${ico('check','s')}Ist verbunden</button>${mehr}`;
 }
 function calDraw(){try{if(calSt)localStorage.setItem(CAL_LS,'1');else if(calSt===null)localStorage.removeItem(CAL_LS)}catch{}const b=$('#cal-box');if(b)b.innerHTML=calBoxHtml()}
 async function calLoad(){try{calSt=await window.fokusCal.get()}catch{calSt=false}calDraw()}
@@ -1689,11 +1699,12 @@ let calBusy=false;
 async function calAct(k){
   const C=window.fokusCal;if(!C||calBusy)return;
   if(k==='copy'){try{await navigator.clipboard.writeText(calSt.url);toast('Link kopiert.')}catch{toast('Kopieren klappt hier nicht.')}return}
+  if(k==='fertig'||k==='wieder'){calFertig(k==='fertig');calDraw();return}
   calBusy=true;
   try{
     if(k==='load'){await calLoad();return}
-    if(k==='off'){calSt=await C.off();toast('Ausgeschaltet. Lösch „Fluselo“ auch in deiner Kalender-App, dann ist alles weg.')}
-    else if(k==='new'){calSt=await C.set(calSt.neutral,true);toast('Neuer Link ist da, der alte gilt nicht mehr. Verbinde deinen Kalender neu.')}
+    if(k==='off'){calSt=await C.off();calFertig(false);toast('Ausgeschaltet. Lösch „Fluselo“ auch in deiner Kalender-App, dann ist alles weg.')}
+    else if(k==='new'){calSt=await C.set(calSt.neutral,true);calFertig(false);toast('Neuer Link ist da, der alte gilt nicht mehr. Verbinde deinen Kalender neu.')}
     else{const was=!!calSt;calSt=await C.set(k==='onneutral');toast(was?'Gespeichert. Dein Kalender zieht bald nach.':'Fast fertig. Verbinde jetzt noch deinen Kalender.')}
     calDraw();
   }catch{toast('Das hat gerade nicht geklappt. Versuch es gleich noch mal.')}
@@ -1706,12 +1717,12 @@ function calSheet(id){
   const next=new Date(Date.now()+36e5),slot=toMin(t.slot)!=null?t.slot:toMin(t.dueSlot)!=null?t.dueSlot:pad(next.getHours())+':00';
   const on=localStorage.getItem(PUSH_LS)==='1',L=pushLead();
   const go=`<button class="btn ${isApple?'':'pri'} grow" data-act="calgo" data-id="google">Google Kalender</button>`,ap=`<button class="btn ${isApple?'pri':''} grow" data-act="calgo" data-id="ics">${isApple?'Apple Kalender':'Anderer Kalender'}</button>`;
-  sheet(`<h2>In den Kalender</h2>
-    <label class="lbl" for="k-t" style="margin-top:0">So heißt es im Kalender</label><input class="inp" id="k-t" value="${esc(t.title)}" maxlength="140">
-    <small style="color:var(--mute);display:block;margin-top:6px">Teilst du deinen Kalender? Dann nimm hier ruhig einen neutralen Namen. In Fluselo bleibt alles, wie es ist.</small>
+  sheet(`<h2>In den Kalender</h2><div data-ruhig>
+    <p style="margin:0">${esc(t.title)} <span style="color:var(--mute)">· ${t.mins} Min.</span></p>
     <div class="row" style="gap:10px;align-items:flex-end">${t.repeat?`<div class="grow"><span class="lbl">Wann</span><p style="margin:0;padding:10px 0">${repLabel(t)}</p></div>`:`<div class="grow"><label class="lbl" for="k-d">Tag</label><input class="inp" id="k-d" type="date" min="${dk}" value="${day}"></div>`}
     <div class="grow"><label class="lbl" for="k-s">Uhrzeit</label><input class="inp" id="k-s" type="time" value="${esc(slot)}"></div></div>
-    <small style="color:var(--mute);display:block;margin-top:8px">${t.mins} Minuten. Fluselo merkt sich die Zeit auch.${on?' Erinnern übernimmt Fluselo.':''}${calAuto()?' Dein automatischer Kalender übernimmt Aufgaben mit Zeit schon von selbst. Hier entsteht ein zusätzlicher Eintrag.':''}</small>
+    ${calAuto()?'<small style="color:var(--mute);display:block;margin-top:8px">Dein automatischer Kalender übernimmt Aufgaben mit Zeit schon von selbst. Hier entsteht ein zusätzlicher Eintrag.</small>':''}
+    <details class="so" data-so="kname"${soAuf.kname?' open':''} style="margin-top:14px"><summary>Im Kalender anders nennen</summary><input class="inp" id="k-t" value="${esc(t.title)}" maxlength="140" aria-label="Name im Kalender"><p style="margin-top:8px">Gut, wenn andere deinen Kalender sehen. In Fluselo bleibt alles, wie es ist.</p></details></div>
     ${soGehts('termin','So geht’s, Schritt für Schritt',['Prüf oben Tag und Uhrzeit.',`${amHandy?'Tippe':'Klicke'} unten auf deinen Kalender.`,'Der Termin öffnet sich fertig ausgefüllt. '+(isIosDev?'Bei Apple tippst du auf <b>„Hinzufügen“</b>, bei Google auf <b>„Speichern“</b>.':isApple?'Bei Apple öffnest du die geladene Datei und klickst auf <b>„OK“</b>, bei Google auf <b>„Speichern“</b>.':NAT?`Tippe dort auf <b>„Speichern“</b>.`:'Bei Google wählst du <b>„Speichern“</b>. Bei „Anderer Kalender“ wird eine Datei geladen: Öffne sie, dann fragt dein Kalender nach.')])}
     <div class="row" style="margin-top:20px;flex-wrap:wrap">${isApple?ap+go:go+ap}</div>
     <div class="row" style="margin-top:8px;justify-content:center"><button class="btn ghost" data-act="close">Abbrechen</button></div>
@@ -1802,7 +1813,7 @@ function openFocus(id,opts={}){
   const t=id?G.items.get(id):null;if(id&&!t)return;
   const base=[10,15,25,45,60].find(m=>m>=Math.min(60,t?t.mins:25))||25,sp=prof().span|0;
   const mins=opts.mins||(opts.join?Math.max(1,Math.ceil((opts.join-Date.now())/60000)):(sp?Math.min(sp,base):base));
-  G.focus={id,phase:opts.phase||'work',total:mins*60,left:mins*60,running:false,setup:!opts.join&&!opts.auto,ended:false,focused:0,last:0,endAt:0,tip:Math.floor(Math.random()*MOVES.length)};
+  G.fMehr=false;G.focus={id,phase:opts.phase||'work',total:mins*60,left:mins*60,running:false,setup:!opts.join&&!opts.auto,ended:false,focused:0,last:0,endAt:0,tip:Math.floor(Math.random()*MOVES.length)};
   if(opts.join||opts.auto)startFocus();else drawFocus();
   $('#focus').classList.add('on');document.body.style.overflow='hidden';
 }
@@ -1858,24 +1869,28 @@ function drawFocus(){
   const t=f.id?G.items.get(f.id):null,ns=t&&(t.steps||[]).findIndex(s=>!s.d),brk=f.phase==='break';
   el.className='focus on '+(brk?'c2':'c'+((t?.color||0)%5));
   const title=brk?'Kurze Pause':t?esc(t.title):'Freier Fokus';
+  const nz=prof().noise||'off',laut=`<button class="btn sm" data-act="fnoise">${ico(nz==='off'?'mute':'vol','s')}Rauschen: ${NZL[nz]}</button>`;
+  /* Alles, was man beim Arbeiten selten braucht, liegt hinter einem Knopf */
+  const mehr=(name,html)=>`<button class="btn sm ghost f-min" data-act="fmehr" aria-expanded="${!!G.fMehr}">${G.fMehr?'Weniger':name}</button>${G.fMehr?`<div class="f-opts">${html}</div>`:''}`;
   let mid;
   if(f.setup){
     mid=`<div class="dial">${dialSvg()}</div><div class="f-time" id="ftime">${mmss(f.left)}</div>
-     <div class="dur" role="group" aria-label="Dauer">${[10,15,25,45,60].map(m=>`<button data-act="fdur" data-id="${m}" aria-pressed="${f.total===m*60}">${m}</button>`).join('')}</div>
-     <div class="f-opts"><button class="btn sm" data-act="fbd">${ico('users','s')}Begleiter: ${BDL[prof().bd||'quiet']}</button><button class="btn sm" data-act="fnoise">${ico((prof().noise||'off')==='off'?'mute':'vol','s')}Rauschen: ${NZL[prof().noise||'off']}</button>${focAskHtml()}</div>
-     <button class="btn pri big" style="width:100%" data-act="fstart">${ico('play')}Start</button>`;
+     <div class="dur" role="group" aria-label="Dauer in Minuten">${[10,15,25,45,60].map(m=>`<button data-act="fdur" data-id="${m}" aria-pressed="${f.total===m*60}">${m}</button>`).join('')}</div>
+     <button class="btn pri big" style="width:100%" data-act="fstart">${ico('play')}Start</button>
+     ${mehr('Rauschen und Begleiter',`<button class="btn sm" data-act="fbd">${ico('users','s')}Begleiter: ${BDL[prof().bd||'quiet']}</button>${laut}`)}${focAskHtml()}`;
   }else if(f.ended){
     mid=`<div class="dial">${dialSvg()}</div><div class="f-time">Zeit um</div>${brk?'':'<p class="f-hint">Kurz zum Körper: trinken, aufs Klo, strecken? Dann entscheidest du, ob es weitergeht.</p>'}
      <div class="f-row">${brk?`<button class="btn pri big" data-act="fwork">Weiter arbeiten</button>`:`${t&&!t.done?`<button class="btn pri big" data-act="fdone">${ico('check')}Aufgabe erledigt</button>`:''}<button class="btn" data-act="fplus" data-id="10">Noch 10 Min.</button><button class="btn" data-act="fbreak">5 Min. Pause</button>`}</div>`;
   }else{
-    mid=`<div class="dial">${dialSvg()}</div><div class="f-time" id="ftime">${mmss(f.running?(f.endAt-Date.now())/1000:f.left)}</div>${focusExtras(f,brk)}
-     ${!brk&&t&&ns>=0?`<button class="f-step" style="text-align:left" data-act="fstep"><span class="s-row d" style="min-height:0;width:auto"><span class="sb" style="border-color:var(--ink);color:transparent;background:none"></span></span><span class="grow">${esc(t.steps[ns].t)}</span><span class="pill">Geschafft</span></button>`:''}
-     <div class="f-row"><button class="btn ink big" data-act="fpause" style="min-width:150px">${ico(f.running?'pause':'play')}${f.running?'Pause':'Weiter'}</button><button class="btn" data-act="fplus" data-id="5">+5 Min.</button>
-     ${brk?'<button class="btn" data-act="fwork">Pause beenden</button>':`${t&&!t.done?`<button class="btn" data-act="fdone">${ico('check','s')}Fertig</button>`:''}`}</div>
-     ${!brk&&(G.sample||(t&&ns>=0))?`<div class="f-row">${t&&ns>=0?`<button class="btn sm" data-act="fshrink">${ico('spark','s')}Schritt noch kleiner</button>`:''}${G.sample?`<button class="btn sm" data-act="coach">${ico('spark','s')}Coach</button>`:''}</div>`:''}
-     ${brk?'':`<form class="park" data-form="park"><input class="inp" name="p" placeholder="Ablenkung? Hier parken" aria-label="Gedanken parken" autocomplete="off" maxlength="120"><button class="btn" type="submit" aria-label="Parken">${ico('park','s')}</button></form>`}`;
+    const zeit=`<div class="dial">${dialSvg()}</div><div class="f-time" id="ftime">${mmss(f.running?(f.endAt-Date.now())/1000:f.left)}</div>${focusExtras(f,brk)}`;
+    if(brk)mid=`${zeit}<div class="f-row">${f.running?'':`<button class="btn ink big" data-act="fpause">${ico('play')}Weiter</button>`}<button class="btn pri big" data-act="fwork">Weiter arbeiten</button><button class="btn" data-act="fplus" data-id="5">+5 Min.</button></div>`;
+    else mid=`${zeit}
+     ${t&&ns>=0?`<button class="f-step" style="text-align:left" data-act="fstep"><span class="s-row d" style="min-height:0;width:auto"><span class="sb" style="border-color:var(--ink);color:transparent;background:none"></span></span><span class="grow">${esc(t.steps[ns].t)}</span></button>`:''}
+     <div class="f-row"><button class="btn ink big" data-act="fpause" style="min-width:150px">${ico(f.running?'pause':'play')}${f.running?'Pause':'Weiter'}</button>${t&&!t.done?`<button class="btn big" data-act="fdone">${ico('check','s')}Fertig</button>`:''}</div>
+     <form class="park" data-form="park"><input class="inp" name="p" placeholder="Ablenkung? Hier parken" aria-label="Gedanken parken" autocomplete="off" maxlength="120"><button class="btn" type="submit" aria-label="Parken">${ico('park','s')}</button></form>
+     ${mehr('Mehr',`${t&&ns>=0?`<button class="btn sm" data-act="fshrink">${ico('spark','s')}Schritt noch kleiner</button>`:''}<button class="btn sm" data-act="fplus" data-id="5">+5 Min.</button>${laut}${G.sample?`<button class="btn sm" data-act="coach">${ico('spark','s')}Coach</button>`:''}${focAskHtml()}`)}`;
   }
-  el.innerHTML=`<div class="focus-in"><div class="f-top"><button class="btn sm" data-act="fclose">${ico('x','s')}${f.setup?'Abbrechen':'Beenden'}</button><span class="eyebrow">${brk?'Pause':'Fokus'}</span>
+  el.innerHTML=`<div class="focus-in${f.setup||f.ended||brk?'':' f-run'}"><div class="f-top"><button class="btn sm" data-act="fclose">${ico('x','s')}${f.setup?'Abbrechen':'Beenden'}</button><span class="eyebrow">${brk?'Pause':f.setup||f.ended||f.running?'Fokus':'Pausiert'}</span>
     <button class="btn sm ghost" data-act="fsound" aria-label="Ton ${G.sound?'ausschalten':'einschalten'}">${ico(G.sound?'vol':'mute','s')}</button></div>
     <h2 class="f-title">${title}</h2>${mid}</div>`;
   paintDial();noiseSync();
@@ -2186,8 +2201,8 @@ async function glOpen(){
 function glExit(){if(!G.globe)return;G.globe=false;document.documentElement.classList.remove('gl','gl-win');if(GL)GL.close();render();scrollTo(0,0);const b=$('#gl-btn');if(b)b.focus({preventScroll:true})}
 function glPlaces(){
   if(!GL)return;const v=viewGet(),seg=(act,items,cur)=>`<div class="seg">${items.map(([val,l])=>`<button data-act="${act}" data-v="${val}" aria-pressed="${cur===val}">${l}</button>`).join('')}</div>`;
-  sheet(`<h2>Alle Orte</h2><div class="stack" style="gap:14px">${GL.places().map(c=>`<div><b>${esc(c.n)}</b> <span style="color:var(--mute)">${esc(c.t)}</span><div class="chips" style="margin-top:6px">${c.doors.map(d=>`<button class="chip" data-act="glgo" data-c="${c.k}" data-d="${d.d}">${esc(d.n)}: ${esc(d.t)}</button>`).join('')}<button class="chip" data-act="glgo" data-c="${c.k}">Stadt ansehen</button></div></div>`).join('')}</div>
-   ${play()==='off'?'':`<span class="lbl">Minispiele auf dem Globus</span>${seg('glgames',[['1','An'],['','Aus']],glGames()?'1':'')}`}<span class="lbl">Beim Start</span>${seg('glstart',[['','Normale Ansicht'],['start','Globus']],v.globe||'')}
+  sheet(`<h2>Wohin?</h2><div class="orte">${GL.places().flatMap(c=>c.doors.map(d=>`<button data-act="glgo" data-c="${c.k}" data-d="${d.d}"><b>${esc(d.t)}</b><small>${esc(d.n)}, ${esc(c.n)}</small></button>`)).join('')}</div>
+   <details class="so" data-so="glset"${soAuf.glset?' open':''} style="margin-top:14px"><summary>Einstellungen für den Globus</summary>${play()==='off'?'':`<span class="lbl" style="margin-top:0">Minispiele auf dem Globus</span>${seg('glgames',[['1','An'],['','Aus']],glGames()?'1':'')}`}<span class="lbl">Fluselo startet mit</span><div style="padding-bottom:14px">${seg('glstart',[['','Normale Ansicht'],['start','Globus']],v.globe||'')}</div></details>
    <div class="row" style="margin-top:20px"><button class="btn grow" data-act="close">Schließen</button></div>`);
 }
 /* Laden und Zuhause sind Extras. Wer sie auf dem Globus betritt, solange sie aus sind, wird gefragt. */
@@ -2374,9 +2389,8 @@ function nextSlot(excludeId){
 }
 function focusExtras(f,brk){
   if(brk)return `<p class="f-hint" id="ftip">${esc(MOVES[(f.tip||0)%MOVES.length])}</p>`;
-  const b=bdLine(f),nz=prof().noise||'off';
-  return `${b?`<div class="bd"><i></i><span id="bdl">${esc(b)}</span></div>`:''}<div class="f-next" id="fnext" hidden></div>
-   <div class="f-opts"><button class="btn sm" data-act="fnoise">${ico(nz==='off'?'mute':'vol','s')}Rauschen: ${NZL[nz]}</button>${focAskHtml()}</div>`;
+  const b=bdLine(f);
+  return `${b?`<div class="dabei"><i></i><span id="bdl">${esc(b)}</span></div>`:''}<div class="f-next" id="fnext" hidden></div>`;
 }
 function paintExtras(f){
   const l=$('#bdl');if(l){const t=bdLine(f);if(t&&l.textContent!==t)l.textContent=t}
@@ -3512,8 +3526,15 @@ const chatHtml=()=>{
   const b=buddyOn()?bud():null,T=G.coach.turns,last=T[T.length-1];
   const hi=b&&!T.length?`<div class="bm">${bAv(b,36)}<div class="bub">${esc(b.greet?bFill(b.greet,null,b):bLine('chat'))}</div></div>`:'';
   return hi+T.map((m,i)=>m.role==='tasks'?bxHtml(m,i):bmsg(m,b)).join('')+
-    (last&&(last.role==='assistant'||last.role==='tasks')&&!last.err&&!C_busy()?`<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm pri" data-act="coachfocus">${ico('timer','s')}Fokus starten</button>${G.tts?`<button class="btn sm" data-act="speak">${ico('vol','s')}Vorlesen</button>`:''}${b&&last.role==='assistant'&&!T.some((m,i)=>m.role==='tasks'&&i>=T.length-3)?`<button class="btn sm" data-act="bxmake">${ico('list','s')}Daraus Aufgaben machen</button>`:''}${last.role==='assistant'&&window.fokusMelden?'<button class="btn sm ghost" data-act="aimeld">Antwort melden</button>':''}</div>`:'');
+    (last&&(last.role==='assistant'||last.role==='tasks')&&!last.err&&!C_busy()?chatWeg(b,T,last):'');
 };
+/* Unter der letzten Antwort: was jetzt hilft. Vorlesen und Melden liegen hinter „Mehr“. */
+function chatWeg(b,T,last){
+  const auf=b&&last.role==='assistant'&&!T.some((m,i)=>m.role==='tasks'&&i>=T.length-3),an=G.chatMehr;
+  const extra=(G.tts?`<button class="btn sm" data-act="speak">${ico('vol','s')}Vorlesen</button>`:'')+(last.role==='assistant'&&window.fokusMelden?'<button class="btn sm" data-act="aimeld">Antwort melden</button>':'');
+  return `<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm pri" data-act="coachfocus">${ico('timer','s')}Fokus starten</button>${auf?`<button class="btn sm" data-act="bxmake">${ico('list','s')}Aufgaben daraus</button>`:''}${extra?`<button class="btn sm ghost" data-act="chatmehr" aria-expanded="${!!an}">${an?'Weniger':'Mehr'}</button>${an?extra:''}`:''}</div>`;
+}
+function chatDraw(){const c=$('#chat');if(c){c.innerHTML=chatHtml();c.scrollTop=c.scrollHeight}}
 /* KI-Antwort melden: landet in der Verwaltung */
 const MELD=[['verletzend','Verletzend oder abwertend'],['gefaehrlich','Gefährlicher Rat'],['sexuell','Sexuell oder unpassend'],['falsch','Einfach falsch'],['anderes','Etwas anderes']];
 function meldSheet(){
@@ -3533,23 +3554,25 @@ window.fluseloZurueck=()=>{ // Zurück-Taste der Handy-App
 function openHilfe(){
   const b=buddyOn()?bud():null,nx=pickNext();
   sheet(`${b?hubHead('chat'):'<h2>Nicht in Gang gekommen?</h2>'}
-   ${b?`<div class="bm" style="margin-top:12px">${bAv(b,36,null,'talk')}<div class="bub">${esc(bLine(bCat(),{t:nx?nx.title:''}))}</div></div>`:''}
-   <div class="stack" style="gap:8px;margin-top:14px"><button class="btn pri" data-act="tm" data-v="step">Der kleinste nächste Schritt</button>${nx?`<button class="btn" data-act="stuckgo" data-a="five" data-id="${nx.id}">Fünf Minuten anfangen</button>`:'<button class="btn" data-act="capture">Kopf ausleeren</button>'}<button class="btn" data-act="toomuch">Alles ist zu viel</button>${b?'<button class="btn" data-act="tour">Rundgang durch die App</button>':''}</div>
-   <p style="color:var(--mute);font-size:13px;margin-top:14px">Fluselo ersetzt keine ärztliche oder therapeutische Hilfe. Wenn es dir sehr schlecht geht: Telefonseelsorge 0800 111 0 111 (kostenlos, rund um die Uhr) oder Notruf 112.</p>`);
+   ${b?`<p style="margin:14px 0 0;line-height:1.45">${esc(bLine(bCat(),{t:nx?nx.title:''}))}</p>`:''}
+   <div class="stack" style="gap:8px;margin-top:14px"><button class="btn pri" data-act="tm" data-v="step">Der kleinste nächste Schritt</button>${nx?`<button class="btn" data-act="stuckgo" data-a="five" data-id="${nx.id}">Fünf Minuten anfangen</button>`:'<button class="btn" data-act="capture">Kopf ausleeren</button>'}<button class="btn" data-act="toomuch">Alles ist zu viel</button></div>
+   <p class="c-note">Fluselo ersetzt keine Therapie. In einer Krise: Telefonseelsorge <a href="tel:08001110111">0800 111 0 111</a> (kostenlos, rund um die Uhr) oder <a href="tel:112">112</a>.</p>${b?'<button class="btn sm ghost" data-act="tour">Rundgang durch die App</button>':''}`);
 }
 function openCoach(){
   if(!G.sample)return openHilfe();
   const b=buddyOn()?bud():null,online=navigator.onLine!==false;
-  const Q=(buddyOn()?['Ich erzähl dir, was ansteht']:[]).concat(['Ich komme nicht in Gang','Alles ist zu viel','Ich bin abgelenkt','Womit fange ich an?','Ich mache mir Vorwürfe']);
-  const head=b?hubHead('chat'):'<h2>Fokus-Coach</h2>';
-  const note=b?`${esc(b.name)} ist eine KI (Claude) und sieht deine heutigen Aufgaben und deinen Akku-Stand. Das ersetzt weder Freunde noch ärztliche oder therapeutische Hilfe. Wenn es dir sehr schlecht geht: Telefonseelsorge 0800 111 0 111 (kostenlos, rund um die Uhr) oder Notruf 112.`:'Claude sieht deine heutigen Aufgaben und deinen Akku-Stand. Das ersetzt keine ärztliche oder therapeutische Hilfe.';
-  const form=online?`<form data-form="coach" class="row" style="margin-top:12px"><input class="inp" id="coach-in" name="m" placeholder="${b?'Schreib '+esc(b.name)+' …':'Was ist gerade los?'}" autocomplete="off" maxlength="600" aria-label="Nachricht"><button class="btn" type="button" id="bmic" data-act="bmic" aria-label="Einsprechen" aria-pressed="false" ${G.dict?'':'hidden'}>${ico('mic','s')}</button><button class="btn pri" type="submit" aria-label="Senden">${ico('play','s')}</button></form>`
-    :`<p class="offl" style="margin-top:12px">Du bist gerade offline. Zum Reden braucht ${b?esc(b.name):'der Coach'} Internet. Die Knöpfe unten gehen trotzdem.</p>`;
-  sheet(`${head}<p style="color:var(--mute);font-size:13px">${note}</p>
+  const Q=['Ich komme nicht in Gang','Womit fange ich an?','Alles ist zu viel'],Q2=(b?['Ich erzähl dir, was ansteht']:[]).concat(['Ich bin abgelenkt','Ich mache mir Vorwürfe']);
+  const qb=q=>`<button class="chip" data-act="coachq" data-text="${esc(q)}">${esc(q)}</button>`;
+  const head=b?hubHead('chat'):'<h2>Fokus-Coach</h2>',wer=b?esc(b.name):'Der Coach',leer=!G.coach.turns.length;G.chatMehr=false;
+  /* Auf dem Handy erst die Vorschläge zeigen, statt sie gleich mit der Tastatur zu verdecken */
+  const form=online?`<form data-form="coach" class="row" style="margin-top:12px"${amHandy&&leer?' data-ruhig':''}><input class="inp" id="coach-in" name="m" placeholder="${b?'Schreib '+esc(b.name)+' …':'Was ist gerade los?'}" autocomplete="off" maxlength="600" aria-label="Nachricht"><button class="btn" type="button" id="bmic" data-act="bmic" aria-label="Einsprechen" aria-pressed="false" ${G.dict?'':'hidden'}>${ico('mic','s')}</button><button class="btn pri" type="submit" aria-label="Senden">${ico('play','s')}</button></form>`
+    :`<p class="offl" style="margin-top:12px">Du bist gerade offline. Zum Reden braucht ${b?esc(b.name):'der Coach'} Internet. Der Rest von Fluselo geht trotzdem.</p>`;
+  sheet(`${head}
     <div class="chat" id="chat" aria-live="polite">${chatHtml()}</div>
-    ${G.coach.turns.length||!online?'':`<div class="chips" id="coach-q">${Q.map(q=>`<button class="chip" data-act="coachq" data-text="${esc(q)}">${esc(q)}</button>`).join('')}</div>`}
+    ${!leer||!online?'':`<div class="chips" id="coach-q">${Q.map(qb).join('')}<details class="qm"><summary class="chip">Mehr</summary><div class="chips">${Q2.map(qb).join('')}</div></details></div>`}
     ${form}
-    ${b?`<div class="chips" style="margin-top:12px"><button class="chip" data-act="tour">Rundgang</button><button class="chip" data-act="toomuch">Zu viel?</button>${G.tts?`<button class="chip" data-act="btalk" aria-pressed="${!!b.talk}">Antworten vorlesen</button>`:''}</div>`:''}`);
+    <p class="c-note">${wer} ist eine KI und ersetzt keine Therapie. In einer Krise: Telefonseelsorge <a href="tel:08001110111">0800 111 0 111</a> oder <a href="tel:112">112</a>.</p>
+    <details class="so" data-so="chat"${soAuf.chat?' open':''}><summary>Was ${wer} sieht und kann</summary><p>${wer} läuft mit Claude und sieht deine heutigen Aufgaben und deinen Akku-Stand. Das ersetzt weder Freunde noch ärztliche oder therapeutische Hilfe. Die Telefonseelsorge ist kostenlos und rund um die Uhr da.</p>${b?`<div class="chips" style="padding-bottom:14px">${G.tts?`<button class="chip" data-act="btalk" aria-pressed="${!!b.talk}">Antworten vorlesen</button>`:''}<button class="chip" data-act="toomuch">Zu viel?</button><button class="chip" data-act="tour">Rundgang</button></div>`:''}</details>`);
   const c=$('#chat');if(c)c.scrollTop=c.scrollHeight;
 }
 async function coachSend(text){
@@ -3794,6 +3817,10 @@ document.addEventListener('click',e=>{
     case 'evening':eveningSheet();break;
     case 'showrw':G.showRw=!G.showRw;render();break;
     case 'showtl':G.showTl=true;render();break;
+    case 'tlall':G.tlAll=true;render();break;
+    case 'tldone':G.tlDone=!G.tlDone;render();break;
+    case 'fmehr':G.fMehr=!G.fMehr;drawFocus();break;
+    case 'chatmehr':G.chatMehr=!G.chatMehr;chatDraw();break;
     case 'movego':G.imp=altItems();importDo();try{localStorage.removeItem(ALT_LS)}catch{}break;
     case 'movenew':closeSheet();einstieg(true);break;
     case 'ein':einstieg(false);break;
