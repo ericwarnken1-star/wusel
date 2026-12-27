@@ -2651,9 +2651,10 @@ const ASTAND={offen:'Noch offen',weg:'Nicht erreicht',warte:'Warteliste',voll:'K
 let hilfeRam=null,hilfeAuf='';
 /* Gehört wie der DigiFit-Code zu einem Konto: Meldet sich jemand anderes an, ist nichts mehr davon da */
 function hilfeDat(){
+  const u=G.uid||(window.fokusAccount||{}).uid||''; // G.uid fehlt beim Start noch kurz
   let d=hilfeRam;try{const s=localStorage.getItem(HILFE_LS);if(s)d=JSON.parse(s)}catch{}
-  if(d&&d.u!==(G.uid||'')){d=hilfeRam=null;try{localStorage.removeItem(HILFE_LS)}catch{}}
-  return {u:G.uid||'',ziel:'',kasse:'',notiz:'',log:[],...d};
+  if(d&&d.u!==u){d=hilfeRam=null;if(u)try{localStorage.removeItem(HILFE_LS)}catch{}}
+  return {u,ziel:'',kasse:'',notiz:'',log:[],...d};
 }
 function hilfeMerk(fn){const d=hilfeDat();fn(d);try{localStorage.setItem(HILFE_LS,JSON.stringify(d));hilfeRam=null}catch{hilfeRam=d}}
 const fragtKasse=(d,k)=>k==='DE'&&!!d.ziel&&!!LAND.DE.weg[d.ziel].g;
