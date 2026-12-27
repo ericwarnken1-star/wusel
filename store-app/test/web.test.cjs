@@ -1,8 +1,10 @@
 /* Webseite mit nachgestelltem Server: Offline-Änderungen und Datumserkennung. node test/web.test.cjs */
 const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path'),assert=require('assert');
 const W=path.join(__dirname,'../../wusel-app');
-const MIME={html:'text/html',js:'text/javascript',css:'text/css',json:'application/json',png:'image/png',webp:'image/webp',woff2:'font/woff2'};
-const srv=http.createServer((q,r)=>fs.readFile(path.join(W,decodeURIComponent(q.url.split('?')[0].replace(/\/$/,'/index.html'))),(e,d)=>{if(e){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':MIME[q.url.split('?')[0].split('.').pop()]||(q.url.startsWith('/?')||q.url==='/'?'text/html':'application/octet-stream')});r.end(d)}));
+const MIME={html:'text/html',js:'text/javascript',mjs:'text/javascript',wasm:'application/wasm',css:'text/css',json:'application/json',png:'image/png',webp:'image/webp',woff2:'font/woff2'};
+// Dieselbe Schutzschicht wie online. Was sie blockt, zählt als Fehler.
+const CSP=/Content-Security-Policy: (.+)/.exec(fs.readFileSync(path.join(W,'_headers'),'utf8'))[1];
+const srv=http.createServer((q,r)=>fs.readFile(path.join(W,decodeURIComponent(q.url.split('?')[0].replace(/\/$/,'/index.html'))),(e,d)=>{if(e){r.writeHead(404);return r.end()}r.writeHead(200,{'content-security-policy':CSP,'content-type':MIME[q.url.split('?')[0].split('.').pop()]||(q.url.startsWith('/?')||q.url==='/'?'text/html':'application/octet-stream')});r.end(d)}));
 const UID='11111111-1111-4111-8111-111111111111',b=o=>Buffer.from(JSON.stringify(o)).toString('base64url');
 const JWT=b({alg:'HS256',typ:'JWT'})+'.'+b({sub:UID,exp:4102444800,role:'authenticated'})+'.x',USER={id:UID,email:'test@example.org',aud:'authenticated',role:'authenticated'};
 const ACC={ok:true,ki:false,abo:false,status:'active',plan:'gratis',plan_name:'Kostenlos',admin:false,valid_until:null,live:false};
@@ -10,7 +12,7 @@ const PROF={kind:'profile',name:'Test',xp:0,spent:0,goal:100,stats:{done:0,focus
 const TASK=t=>({kind:'task',title:t,steps:[],prio:'mid',mins:15,slot:'',plan:'today',done:false,created:1});
 async function seite(br,items,opt={}){
   const S={off:false,rem:new Map(),db:new Map(Object.entries(items))},c=await br.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true,locale:'de-DE',timezoneId:'Europe/Berlin',serviceWorkers:'block',...opt}),p=await c.newPage();
-  p.setDefaultTimeout(8000);S.p=p;S.c=c;S.fehler=[];p.on('pageerror',e=>S.fehler.push(e.message));
+  p.setDefaultTimeout(8000);S.p=p;S.c=c;S.fehler=[];p.on('pageerror',e=>S.fehler.push(e.message));p.on('console',m=>{if(/Content Security Policy/i.test(m.text()))S.fehler.push(m.text())});
   await c.route(/supabase\.co/,async r=>{const q=r.request(),u=new URL(q.url()),k=u.pathname.split('/').pop(),h={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'};
     if(S.off||/realtime/.test(u.pathname))return r.abort();if(q.method()==='OPTIONS')return r.fulfill({status:200,headers:h});
     const j=o=>r.fulfill({status:200,headers:h,json:o});
@@ -50,6 +52,11 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     assert.deepEqual(S.titel(),['Abhaken','Löschen']);assert.match(await S.p.innerText('#banner'),/nachgetragen/);
     await S.netz(true);assert.deepEqual(S.titel(),['Abhaken','Offline notiert']);assert.equal(S.db.get('t_a').done,true);assert(S.db.get('profile').xp>0);
     assert.equal(await S.da('Offline notiert'),1);assert.equal(await S.rest(),0);assert.equal(await S.p.innerText('#banner'),'');assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('Kamera-Mimik: läuft ganz auf dem Gerät und meldet nichts an Google',async()=>{
+    const S=await seite(br,{profile:PROF}),fremd=[];S.p.on('request',r=>{if(!/localhost|supabase\.co|^(data|blob):/.test(r.url()))fremd.push(r.url())});await S.los();await S.p.waitForSelector('.now, .empty, #view h1');
+    await S.p.evaluate(async()=>{const P='./figur/mimik/',V=await import(P+'vision_bundle.mjs'),m=await V.FaceLandmarker.createFromOptions({wasmLoaderPath:P+'vision_wasm_internal.js',wasmBinaryPath:P+'vision_wasm_internal.wasm'},{baseOptions:{modelAssetPath:P+'face_landmarker.task'},runningMode:'VIDEO',numFaces:1,outputFaceBlendshapes:true});
+      const c=document.createElement('canvas');c.width=c.height=64;c.getContext('2d').fillRect(0,0,64,64);m.detectForVideo(c,performance.now());m.close()});
+    await S.p.waitForTimeout(500);assert.deepEqual(fremd,[]);assert.deepEqual(S.fehler,[]);await S.c.close()});
   await t('Offline neu geladen: letzter Stand ist da, alles wird nachgetragen',async()=>{
     const S=await seite(br,{profile:PROF,t_a:TASK('Vorher da')});await S.los();await S.p.waitForSelector('.now');await S.p.waitForTimeout(600);
     await S.netz(false);await S.neu('Vor dem Neuladen');await S.los();await S.p.waitForSelector('.now',{timeout:40000});
