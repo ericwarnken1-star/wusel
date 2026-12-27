@@ -15,7 +15,7 @@ async function seite(br,items,opt={}){
     if(S.off||/realtime/.test(u.pathname))return r.abort();if(q.method()==='OPTIONS')return r.fulfill({status:200,headers:h});
     const j=o=>r.fulfill({status:200,headers:h,json:o});
     if(k==='token')return j({access_token:JWT,refresh_token:'r2',expires_in:3600,expires_at:4102444800,token_type:'bearer',user:USER});if(k==='logout'){S.logout=u.searchParams.get('scope');return j({})}
-    if(k==='fokus_my_access')return j(ACC);if(k==='fokus_my_partner')return j(S.partner?S.partner.uid:null);if(k==='fokus_people'){if(q.method()==='POST')S.pub=[JSON.parse(q.postData())].flat()[0].data;return j(S.partner?[S.partner]:[])}if(k==='fokus_cal')return j({token:'abc',neutral:false,tz:'Europe/Berlin'});if(k==='fokus_invite_new')return j({code:'ABCDEFGH',expires_at:'2099-01-01T00:00:00Z'});
+    if(k==='fokus_my_access')return j(ACC);if(k==='fokus_partner_stand')return j({uid:S.partner?S.partner.uid:null,name:S.partner?S.partner.data.name:null,style:null,invite:null});if(k==='fokus_people'){if(q.method()==='POST')S.pub=[JSON.parse(q.postData())].flat()[0].data;return j(S.partner?[S.partner]:[])}if(k==='fokus_cal')return j({token:'abc',neutral:false,tz:'Europe/Berlin'});if(k==='fokus_invite_new')return j({code:'ABCDEFGH',expires_at:'2099-01-01T00:00:00Z'});
     if(k==='fokus_items'){
       if(q.method()==='GET'){const o=+u.searchParams.get('offset')||0; // wie der echte Server: nie mehr als 1000 Zeilen auf einmal
         return j([...S.db].sort(([x],[y])=>x<y?-1:1).slice(o,o+Math.min(1000,+u.searchParams.get('limit')||1000)).map(([id,data])=>({owner:UID,id,data})))}

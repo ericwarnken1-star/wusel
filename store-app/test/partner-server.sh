@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Startet einen echten Supabase-Server auf diesem Rechner (Docker) und spielt unsere SQL-Dateien ein.
+# Nur für partner.test.cjs, das Live-Projekt wird nicht angefasst.
+#   store-app/test/partner-server.sh        starten oder SQL neu einspielen
+#   store-app/test/partner-server.sh stop   beenden und alles wegwerfen
+set -euo pipefail
+SQL="$(cd "$(dirname "$0")/../../supabase" && pwd)"
+D="${FLUSELO_TESTSERVER:-/tmp/fluselo-testserver}"
+SB="npx --yes supabase@3"
+mkdir -p "$D"; cd "$D"
+if [ "${1:-}" = stop ]; then $SB stop --no-backup; exit; fi
+if [ ! -e supabase/config.jsonc ]; then
+  $SB init --force >/dev/null
+  # Wie live: E-Mail bestätigen, und die Hauptadresse gehört einer anderen App (DigiFit). Dazu keine Bremse für viele Testkonten.
+  sed -i -E 's/"enable_confirmations": false/"enable_confirmations": true/; s#"site_url": "[^"]*"#"site_url": "http://digifit.localhost:3000"#; s#"additional_redirect_urls": \[[^]]*\]#"additional_redirect_urls": ["http://localhost:4173/**"]#; s/"(email_sent|sign_in_sign_ups|token_verifications|token_refresh)": [0-9]+/"\1": 5000/' supabase/config.jsonc
+fi
+$SB status >/dev/null 2>&1 || $SB start -x studio,storage-api,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta >/dev/null
+$SB status -o json 2>/dev/null > status.json
+DB="$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -1)"
+# Der Minutentakt für Mitteilungen bleibt aus, damit nichts an den echten Server geht
+for f in fokus fokus_zugang fokus_gemeinsam fokus_einladung fokus_meldungen fokus_kostenlos fokus_kalender fokus_stimme fokus_partner; do
+  sed -e 's#https://lysvcbekyxsykoyhclse.supabase.co#http://127.0.0.1:1#' -e '/^select cron\./d' "$SQL/$f.sql" |
+    sed -E 's/^create policy ("[^"]+") on (public\.fokus_(push_subs|reminders)) /drop policy if exists \1 on \2; &/' |
+    docker exec -i "$DB" psql -U postgres -q -v ON_ERROR_STOP=1 2>&1 | grep -v NOTICE || true
+done
+docker exec "$DB" psql -U postgres -qc "notify pgrst,'reload schema'"
+echo "Testserver läuft. Jetzt: node store-app/test/partner.test.cjs"

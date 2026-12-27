@@ -32,7 +32,7 @@ async function seite(br,{plat,acc,login=true,ja=false,items=[],neu='v1.0.0',gros
     if(k==='fokus_settings')return j(/object/.test(q.headers().accept)?{key:'contact',value:''}:[]);
     if(k==='fokus_consents'&&q.method()==='GET')return j(ja?[{kind:'ki'}]:[]);
     if(k==='fokus-stimme'){const w=stimme(JSON.parse(q.postData()));return w===200?r.fulfill({status:200,headers:{...h,'content-type':'audio/wav'},body:WAV}):r.fulfill({status:w,headers:h,json:{code:w===429?'limit':'upstream'}})}
-    if(k==='fokus_my_partner')return j(null);return j([])});
+    if(k==='fokus_partner_stand')return j({uid:null});return j([])});
   await c.route(/api\.github\.com/,r=>r.fulfill({json:{tag_name:neu}}));
   await p.addInitScript(bruecke,{PL,plat});
   if(login)await p.addInitScript(([s])=>{if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('sb-lysvcbekyxsykoyhclse-auth-token',s)}},[JSON.stringify({access_token:JWT,refresh_token:'r',expires_at:Math.floor(Date.now()/1000)+3600,expires_in:3600,token_type:'bearer',user:USER})]);
