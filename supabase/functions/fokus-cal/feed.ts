@@ -1,7 +1,7 @@
 // Baut aus den Fluselo-Aufgaben einen Kalender (ICS). Reine Logik ohne Datenbank, damit sie sich testen lässt.
 export type Task = {
   kind?: string; title?: string; slot?: string; plan?: string; due?: string; dueSlot?: string; mins?: number;
-  done?: boolean; doneAt?: number; repeat?: string; repDay?: number; lastReset?: string; example?: boolean;
+  done?: boolean; doneAt?: number; repeat?: string; repDay?: number; repTag?: number; frist?: boolean; lastReset?: string; example?: boolean;
 };
 export const DAYS = 60; // so weit reichen Routinen voraus
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -22,7 +22,7 @@ export function localToUtc(day: string, min: number, tz: string) {
 const keyOf = (wallMs: number) => { const d = new Date(wallMs); return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`; };
 const addDays = (k: string, n: number) => { const [y, m, d] = k.split("-").map(Number); return keyOf(Date.UTC(y, m - 1, d + n)); };
 const weekday = (k: string) => new Date(k + "T00:00:00Z").getUTCDay();
-const isDue = (t: Task, k: string) => { const w = weekday(k); return t.repeat === "daily" || (t.repeat === "weekdays" && w >= 1 && w <= 5) || (t.repeat === "weekly" && w === (t.repDay ?? 1)); };
+const isDue = (t: Task, k: string) => { const w = weekday(k); return t.repeat === "daily" || (t.repeat === "weekdays" && w >= 1 && w <= 5) || (t.repeat === "weekly" && w === (t.repDay ?? 1)) || (t.repeat === "monthly" && +k.slice(8) === Math.min(t.repTag || 1, new Date(Date.UTC(+k.slice(0, 4), +k.slice(5, 7), 0)).getUTCDate())); };
 
 type Ev = { uid: string; title: string; day: string; min: number | null; mins: number };
 /** dayStart: Uhrzeit, ab der in Fluselo der neue Tag zählt. ohneZeit: auch Aufgaben und Routinen ohne Uhrzeit, ganztägig */
@@ -33,6 +33,9 @@ export function events(items: { id: string; data: Task }[], now: number, tz: str
     const mins = Math.min(600, Math.max(5, Number(t.mins) || 15));
     const add = (day: string, min: number | null, done = false) => out.push({ uid: `${id}-${day}`, title: (done ? "✓ " : "") + t.title, day, min, mins });
     const slot = toMin(t.slot);
+    // Eine Frist steht immer an ihrem letzten Tag, auch wenn die Aufgabe schon auf „Heute“ liegt
+    if (t.frist && !t.repeat && !t.done && /^\d{4}-\d{2}-\d{2}$/.test(t.due || "") && t.due! >= today)
+      out.push({ uid: `${id}-frist-${t.due}`, title: "Frist: " + t.title, day: t.due!, min: toMin(t.dueSlot), mins });
     if (t.repeat) {
       if (slot === null && !ohneZeit) continue;
       if (t.lastReset === today ? t.plan === "today" : isDue(t, today)) add(today, slot, t.lastReset === today && !!t.done);
@@ -41,7 +44,7 @@ export function events(items: { id: string; data: Task }[], now: number, tz: str
       if (slot === null && !ohneZeit) continue;
       if (!t.done) add(today, slot);
       else if (t.doneAt && keyOf(wall(t.doneAt, tz) - dayStart * 36e5) === today) add(today, slot, true);
-    } else if (!t.done && /^\d{4}-\d{2}-\d{2}$/.test(t.due || "") && t.due! >= today) add(t.due!, toMin(t.dueSlot));
+    } else if (!t.done && !t.frist && /^\d{4}-\d{2}-\d{2}$/.test(t.due || "") && t.due! >= today) add(t.due!, toMin(t.dueSlot));
   }
   return out;
 }

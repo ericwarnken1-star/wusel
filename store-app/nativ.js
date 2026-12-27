@@ -115,8 +115,8 @@ window.FLUSELO_NATIV={
   ios,web:WEB,push,dict:dict(),tts:tts(),
   // ev: {title,start,mins,rule,alarm} wie in index.html. Das Handy zeigt sein eigenes Kalender-Fenster.
   async kalender(ev){
-    const TAG={MO:1,TU:2,WE:3,TH:4,FR:5,SA:6,SU:7},by=/BYDAY=([A-Z,]+)/.exec(ev.rule||'');
-    const recurrence=ev.rule?{frequency:/DAILY/.test(ev.rule)?'daily':'weekly',interval:1,...(by?{byWeekDay:by[1].split(',').map(d=>TAG[d])}:{})}:undefined;
+    const TAG={MO:1,TU:2,WE:3,TH:4,FR:5,SA:6,SU:7},by=/BYDAY=([A-Z,]+)/.exec(ev.rule||''),bm=/BYMONTHDAY=([\d,]+)/.exec(ev.rule||'');
+    const recurrence=ev.rule?{frequency:/DAILY/.test(ev.rule)?'daily':bm?'monthly':'weekly',interval:1,...(bm?{byMonthDay:[+bm[1].split(',').pop()]}:{}),...(by?{byWeekDay:by[1].split(',').map(d=>TAG[d])}:{})}:undefined;
     const r=await Cal.createEventWithPrompt({title:ev.title,startDate:ev.start,endDate:ev.start+ev.mins*6e4,...(ev.alarm!=null?{alerts:[-ev.alarm]}:{}),...(recurrence?{recurrence}:{})});
     return ios?!!(r&&r.id):true},
   // beim Abmelden: keine Aufgabentitel mehr auf dem Sperrbildschirm
