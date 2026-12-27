@@ -21,4 +21,9 @@ const rest=['index.html','impressum.html','datenschutz.html','agb.html'].filter(
 if(rest.length)throw new Error('Noch Links auf entfernte Seiten in '+rest);
 // Nur für test/erinnern-emulator.sh: plant beim ersten Start Probe-Erinnerungen
 if(process.env.PROBE){copyFileSync(join(hier,'test/erinnern-probe.js'),join(aus,'probe.js'));ersetze('index.html',[['<script src="shim.js"></script>','<script src="shim.js"></script><script src="probe.js"></script>']])}
+// iPhone-Kalender: Ohne Leserecht kennt die App die Nummer des neuen Termins nicht. Das Plugin meldet dann bei „Gespeichert“ dasselbe wie bei „Abgebrochen“.
+const kal=join(hier,'node_modules/@ebarooni/capacitor-calendar/ios/Plugin/Implementation/CapacitorCalendar.swift');let k=readFileSync(kal,'utf8');
+if(!k.includes('"gespeichert"')){for(const [a,b] of [['.saved','identifier ?? "gespeichert"'],['.canceled, .cancelled, .deleted','nil']]){
+  const von=`case ${a}:\n            createEventWithPromptContinuation?.resume(returning: CreateEventWithPromptResult(id: `;if(!k.includes(von+'identifier)'))throw new Error('Kalender-Plugin sieht anders aus, bitte „'+a+'“ prüfen');k=k.replace(von+'identifier)',von+b+')')}
+  writeFileSync(kal,k)}
 console.log('www/ ist fertig');

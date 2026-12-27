@@ -164,6 +164,8 @@ html.v-still *,html.v-still *::before,html.v-still *::after{animation:none!impor
 .s-row .sb .ico{width:14px;height:14px;stroke-width:3.4}
 .inp{width:100%;min-height:46px;font-size:max(16px,1em);border-radius:12px;border:2px solid var(--line);background:var(--surface2);padding:0 14px;outline:none}
 .inp:focus{border-color:var(--blue)}
+/* Das iPhone rechnet bei Datum und Uhrzeit den Innenabstand obendrauf, dann liegen die Felder übereinander */
+@supports (-webkit-touch-callout:none){input[type=date].inp,input[type=time].inp{-webkit-appearance:none;appearance:none;min-width:0}}
 textarea.inp{padding:12px 14px;min-height:112px;resize:vertical;line-height:1.5}
 .seg{display:flex;gap:6px;background:var(--surface2);padding:4px;border-radius:14px}
 .seg button{flex:1;min-height:40px;border-radius:11px;font-weight:700;color:var(--mute)}
@@ -4395,6 +4397,9 @@ function tourEnd(){
   const b=bud();if(b&&!b.tourDone)mutProf(p=>{p.buddy.tourDone=true});
 }
 addEventListener('resize',()=>{if(G.tour)tourShow()});
+// Geht in der App die Tastatur auf, wird das Fenster niedriger. Das Feld, in das man gerade schreibt, soll dabei zu sehen bleiben.
+addEventListener('resize',()=>setTimeout(()=>{const a=document.activeElement;if(!a||!a.matches('textarea,input:not([type=range],[type=checkbox],[type=color])'))return;
+  const r=a.getBoundingClientRect();if(r.bottom>innerHeight-6||r.top<0)a.scrollIntoView({block:'center'})},120));
 
 /* ---------- Gespräch mit dem Buddy ---------- */
 const VIBE_TXT={

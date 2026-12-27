@@ -77,7 +77,8 @@ async function pruef(name,f){
 }
 const merke=t=>{hinweis.push(t);console.log('  · '+t)};
 
-adb('root');await warte(3000);adb('wait-for-device');
+// Direkt nach dem Start nimmt der Emulator das manchmal noch nicht an
+await bis(()=>{adb('wait-for-device');return adb('root')},90e3,'Emulator nimmt Befehle an');await warte(3000);adb('wait-for-device');
 const sizeX=+(sh('wm size').match(/(\d+)x\d+/)||[0,1080])[1];
 sh('settings put global hide_error_dialogs 1');sh('settings put secure show_ime_with_hard_keyboard 1');sh('settings put system screen_off_timeout 1800000');sh('svc power stayon true');sh('wm dismiss-keyguard');sh('logcat -G 16M');sh('logcat -c');
 console.log('Android '+sh('getprop ro.build.version.release').trim()+', Webansicht '+((sh('dumpsys webviewupdate').match(/Current WebView package[^)]*\)/)||[''])[0]));
