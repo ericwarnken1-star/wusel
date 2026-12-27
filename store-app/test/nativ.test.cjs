@@ -4,7 +4,7 @@ const W=path.join(__dirname,'../www'),FOTO=process.argv[2];
 const MIME={html:'text/html',js:'text/javascript',mjs:'text/javascript',css:'text/css',json:'application/json',png:'image/png',webp:'image/webp',woff2:'font/woff2',wasm:'application/wasm'};
 const srv=http.createServer((q,r)=>{const f=path.join(W,decodeURIComponent(q.url.split('?')[0].replace(/\/$/,'/index.html')));
   fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':MIME[f.split('.').pop()]||'application/octet-stream'});r.end(d)})});
-const PL={LocalNotifications:['checkPermissions','requestPermissions','createChannel','schedule','getPending','cancel','registerActionTypes','listChannels','getDeliveredNotifications','removeDeliveredNotifications','removeAllDeliveredNotifications'],Share:['share'],Filesystem:['writeFile'],Browser:['open'],App:['getInfo','minimizeApp'],CapacitorCalendar:['createEventWithPrompt'],SpeechRecognition:['requestPermissions','available','start','stop','isListening'],TextToSpeech:['speak','stop','getSupportedVoices'],Haptics:['notification']};
+const PL={LocalNotifications:['checkPermissions','requestPermissions','createChannel','schedule','getPending','cancel','registerActionTypes','listChannels','getDeliveredNotifications','removeDeliveredNotifications','removeAllDeliveredNotifications'],Share:['share'],Filesystem:['writeFile'],Browser:['open'],App:['getInfo','minimizeApp'],CapacitorCalendar:['createEventWithPrompt'],SpeechRecognition:['requestPermissions','available','start','stop','isListening'],TextToSpeech:['speak','stop','getSupportedVoices'],Haptics:['notification'],KeepAwake:['keepAwake','allowSleep']};
 function bruecke({PL,plat}){
   const log=window.__log=[],pend=new Map(),hoerer=window.__hoerer={};let ok='prompt';const kam=n=>!!n&&Date.parse(n.schedule.at)<=Date.now();
   if(plat==='ios')window.webkit={messageHandlers:{bridge:{postMessage(){}}}};else window.androidBridge={};
@@ -121,6 +121,11 @@ if(require.main===module)(async()=>{
     await k('focus',{id:'t_1'});await zur();assert.equal(await hat('#focus.on'),0);assert.equal(await raus(),0);
     await k('focus',{id:'t_1'});await k('fstart');await zur();assert.equal(await hat('#focus.on'),1);assert.equal(await raus(),1);await k('fclose');
     await zur();assert.equal(await raus(),2);assert.deepEqual(s.fehler,[]);await s.c.close()});
+  for(const plat of ['android','ios'])await t('Bildschirm bleibt nur an, solange der Fokus-Timer läuft: '+plat,async()=>{
+    const s=await seite(br,{plat,acc:OK,items:alles}),{p}=s;await p.waitForFunction(()=>!document.querySelector('#gate')&&document.querySelector('#nav'));await p.waitForTimeout(800);
+    const k=(a,o={})=>p.evaluate(([a,o])=>{const b=document.createElement('button');b.dataset.act=a;Object.assign(b.dataset,o);document.body.append(b);b.click();b.remove()},[a,o]),an=()=>p.evaluate(()=>(window.__log.filter(x=>x[0].startsWith('KeepAwake.')).pop()||[])[0]==='KeepAwake.keepAwake');
+    assert.equal(await an(),false);await k('focus',{});assert.equal(await an(),false);await k('fstart');assert.equal(await an(),true);await k('fpause');assert.equal(await an(),false);await k('fpause');assert.equal(await an(),true);
+    await k('fclose');assert.equal(await an(),false);assert.deepEqual(s.fehler,[]);await s.c.close()});
   await t('Plus-Fenster: Text bleibt nach Zurück und Neustart, „Abbrechen“ und „Festhalten“ räumen ihn weg',async()=>{
     const s=await seite(br,{plat:'android',acc:OK,items:alles}),{p}=s,k=drueck(p),da=()=>p.waitForFunction(()=>!document.querySelector('#gate')&&document.querySelector('#nav')),wert=async()=>{await k('capture');return p.inputValue('#cap-t')};await da();await p.waitForTimeout(1200);
     await k('capture');await p.fill('#cap-t','Halber Gedanke');await p.evaluate(()=>window.__hoerer['App.backButton'].forEach(f=>f({})));assert.equal(await wert(),'Halber Gedanke');
