@@ -1,4 +1,4 @@
-// Fokus KI-Proxy: hält den Anthropic-Schlüssel geheim. Nur Admins und Konten mit einem gültigen Paket, das KI enthält (fokus_ki_ok), mit Tageslimit je Paket.
+// Fokus KI-Proxy: hält den Anthropic-Schlüssel geheim. Nur Admins und Konten mit einem gültigen Paket, das KI enthält, nach Zustimmung und mit Tageslimit je Paket (fokus_ki_nehmen).
 import { createClient } from "jsr:@supabase/supabase-js@2";
 const MODELS: Record<string, string> = { quick: "claude-haiku-5-5", default: "claude-sonnet-5-5", complex: "claude-sonnet-5-5" };
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
@@ -14,16 +14,6 @@ Deno.serve(async (req) => {
   const { data: u } = await admin.auth.getUser(token);
   const uid = u?.user?.id;
   if (!uid) return j({ code: "not_granted", message: "Bitte anmelden." }, 401);
-  const { data: isAdmin } = await admin.from("fokus_admins").select("uid").eq("uid", uid).maybeSingle();
-  const { data: acc } = await admin.from("fokus_access").select("fokus_plans(ai_per_day)").eq("uid", uid).maybeSingle();
-  const { data: kiOk, error: kiErr } = await admin.rpc("fokus_ki_ok", { p_uid: uid });
-  if (kiErr) { console.error("fokus-ai zugang", kiErr.message); return j({ code: "error", message: "Fehler" }, 500); }
-  if (kiOk !== true) return j({ code: "not_granted", message: "KI ist für dieses Konto nicht freigeschaltet." }, 403);
-  const day = new Date().toISOString().slice(0, 10);
-  const { data: use } = await admin.from("fokus_usage").select("ai_calls").eq("uid", uid).eq("day", day).maybeSingle();
-  const lim = (acc as any)?.fokus_plans?.ai_per_day;
-  if (!isAdmin && lim != null && (use?.ai_calls ?? 0) >= lim) return j({ code: "rate_limited", message: "Tageslimit für KI erreicht." }, 429);
-  await admin.from("fokus_usage").upsert({ uid, day, ai_calls: (use?.ai_calls ?? 0) + 1 });
   let body: any;
   try { body = await req.json(); } catch { return j({ error: "bad json" }, 400); }
   const turns = Array.isArray(body.messages) ? body.messages : [];
@@ -43,6 +33,11 @@ Deno.serve(async (req) => {
     return { role, content };
   });
   if (size > 120000) return j({ error: "too long" }, 413);
+  // Zugang prüfen und zählen in einem Schritt (supabase/fokus_sicherheit.sql), sonst kämen gleichzeitige Anfragen am Tageslimit vorbei
+  const { data: st, error: stErr } = await admin.rpc("fokus_ki_nehmen", { p_uid: uid });
+  if (stErr) { console.error("fokus-ai zugang", stErr.message); return j({ code: "error", message: "Fehler" }, 500); }
+  if (st === "limit") return j({ code: "rate_limited", message: "Tageslimit für KI erreicht." }, 429);
+  if (st !== "ok") return j({ code: "not_granted", message: st === "zustimmung" ? "Bitte stimme der KI-Nutzung zuerst zu." : "KI ist für dieses Konto nicht freigeschaltet." }, 403);
   const r = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },

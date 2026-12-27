@@ -61,9 +61,8 @@ jobs:
         with: { name: 'handy-android-${{ matrix.api }}', path: 'store-app/fotos/', if-no-files-found: ignore }
   # Dauert rund 40 Minuten. Ein laufender Check wird deshalb nicht abgebrochen, der nächste wartet.
   iphone:
-    strategy: { fail-fast: false, matrix: { mac: [macos-26-intel, macos-26] } }
-    concurrency: { group: 'handy-iphone-${{ matrix.mac }}-${{ github.ref }}', cancel-in-progress: false }
-    runs-on: ${{ matrix.mac }}
+    concurrency: { group: 'handy-iphone-${{ github.ref }}', cancel-in-progress: false }
+    runs-on: macos-26-intel # die ARM-Macs wären schneller, dort ist bei GitHub aber selten einer frei
     timeout-minutes: 100
     env: { ALT: v1.0.1 } # der Stand, der bei Apple liegt
     steps:
@@ -90,6 +89,8 @@ jobs:
         run: |
           set -eo pipefail; mkdir -p app
           baue(){ (cd "$1" && npm ci && node bauen.mjs && npx cap sync ios); node store-app/test/handy-einbauen.mjs "$1"
+            # Das Laden der Pakete von GitHub bricht manchmal ab
+            for i in 1 2 3; do (cd "$1" && xcodebuild -resolvePackageDependencies -project ios/App/App.xcodeproj -scheme App -derivedDataPath bau | tail -1) && break; sleep 10; done
             (cd "$1" && xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=$(uname -m) \
               -derivedDataPath bau MARKETING_VERSION=$3 CODE_SIGNING_ALLOWED=NO build | tail -4)
             cp -R "$1/bau/Build/Products/Debug-iphonesimulator/App.app" "app/$2.app"
@@ -104,4 +105,4 @@ jobs:
           node store-app/test/handy-iphone.mjs "$ID" app/neu.app app/alt.app || { e=$?; echo '--- Bediener'; grep -iE 'error|fail' bediener.txt | tail -20; tail -15 bediener.txt; exit $e; }
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: 'handy-${{ matrix.mac }}', path: 'fotos/', if-no-files-found: ignore }
+        with: { name: handy-iphone, path: 'fotos/', if-no-files-found: ignore }

@@ -832,8 +832,7 @@ function toggleStep(id,i,ev){
   if(!was){award(3,ev?.clientX,ev?.clientY);tone([880],.08,.05)}else award(-3);
   syncShared();G.refocus=null;render();
 }
-function newTask(o){
-  const id='t_'+uid8();
+function newTask(o,id='t_'+uid8()){
   put(id,{kind:'task',title:'',steps:[],prio:'mid',mins:15,slot:'',plan:'today',done:false,color:Math.floor(Math.random()*5),created:Date.now(),...o});
   return id;
 }
@@ -908,11 +907,17 @@ async function splitTask(id){
 /* ---------- Teilen mit dem Partner ---------- */
 function myPublic(){
   const p=prof(),tt=todayTasks(),tage=aktiveTage(); // streak: für ältere App-Versionen beim Partner
-  return {name:p.name||'Ich',hue:p.hue||0,day:dayKey(),done:tt.filter(t=>t.done).length,total:tt.length,xp:dayRec(dayKey()).xp,level:lvlOf(p.xp),streak:tage,tage,
+  return {name:p.name||'',hue:p.hue||0,day:dayKey(),done:tt.filter(t=>t.done).length,total:tt.length,xp:dayRec(dayKey()).xp,level:lvlOf(p.xp),streak:tage,tage,
     focusUntil:G.focus&&G.focus.running?G.focus.endAt:0};
 }
 // Kommt von einem anderen Konto: Zahlen müssen wirklich Zahlen sein, bevor sie in der Ansicht landen
-const vonPartner=d=>{const o={...d};['hue','done','total','xp','level','tage','focusUntil','at'].forEach(k=>{o[k]=+o[k]||0});return o};
+// „Ich“ schrieben ältere App-Versionen, wenn jemand keinen Namen eingetragen hat
+const vonPartner=d=>{const o={...d};['hue','done','total','xp','level','tage','focusUntil','at'].forEach(k=>{o[k]=+o[k]||0});o.name=typeof o.name==='string'&&o.name!=='Ich'?o.name.slice(0,24):'';return o};
+const vonGruss=(id,d)=>{d=d||{};return {id,from:d.from,name:typeof d.name==='string'?d.name.slice(0,24):'',text:typeof d.text==='string'?d.text.slice(0,80):'',at:+d.at||0}};
+// Nach dem Trennen sieht man nichts mehr voneinander, auch keine alten Grüße
+const gruesse=()=>G.cheers.filter(c=>c.from===prof().partnerId);
+const grussNeu=()=>gruesse().filter(c=>c.at>(prof().cheerSeen||0)).length;
+const grussGelesen=()=>{if(grussNeu()){mutProf(p=>{p.cheerSeen=Math.max(Date.now(),...gruesse().map(c=>c.at))});if(window.fokusShared&&!G.demo)window.fokusShared.gelesen()}};
 let lastSig='',syncT;
 function syncShared(){clearTimeout(syncT);syncT=setTimeout(doSync,800)}
 async function doSync(){
@@ -927,9 +932,9 @@ async function doSync(){
 async function sendCheer(toId,text){
   if(G.demo&&toId==='demo'){toast('Sarah hat deine Nachricht bekommen (Demo).');mutProf(p=>{p.stats.cheers++});award(5);render();return}
   if(!G.db||!G.uid)return;
-  try{await G.db.collection('cheers').add({to:toId,from:G.uid,name:prof().name||'Jemand',text,at:Date.now()});
+  try{await G.db.collection('cheers').add({to:toId,from:G.uid,name:prof().name||'',text,at:Date.now()});
     mutProf(p=>{p.stats.cheers++});award(5);toast('Gesendet.')}
-  catch(e){toast('Das Senden hat nicht geklappt.')}
+  catch(e){toast(e&&e.message==='slow_down'?'Das waren viele Grüße auf einmal. In einer Stunde geht es weiter.':'Das Senden hat nicht geklappt.')}
 }
 
 /* ---------- Ansichten ---------- */
@@ -1137,68 +1142,98 @@ function rewardsView(){
 function partnerView(){
   const p=prof(),can=!!(G.db&&G.uid);
   // Verbunden, aber ohne geteilten Fortschritt: Aufgaben und Aufmuntern gehen trotzdem
-  let partner=G.demo?{...DEMO,day:dayKey()}:(p.partnerId?G.people.get(p.partnerId)||(G.sh.paired?{name:G.sh.name||'Dein Partner',off:true}:null):null);
-  const pid=G.demo?'demo':p.partnerId;
+  let partner=G.demo?{...DEMO,day:dayKey()}:(p.partnerId?G.people.get(p.partnerId)||(G.sh.paired?{off:true}:null):null);
+  const pid=G.demo?'demo':p.partnerId,nm=shOther();
   let main='';
   if(!can&&!G.demo){
-    main=`<div class="card empty"><b>Der Partner-Modus braucht die Claude-Ansicht.</b>Hier läuft die App nur lokal auf diesem Gerät. Wenn du sie in Claude öffnest und teilst, seht ihr gegenseitig euren Fortschritt.<div class="row" style="justify-content:center;margin-top:14px"><button class="btn" data-act="demo">Demo mit Sarah ansehen</button></div></div>`;
+    main=`<div class="card empty"><b>Gerade keine Verbindung.</b>Sobald du angemeldet und online bist, seht ihr hier euren Fortschritt.<div class="row" style="justify-content:center;margin-top:14px"><button class="btn" data-act="demo">Demo mit Sarah ansehen</button></div></div>`;
   }else if(!partner){
     main=inviteCard();
   }else{
-    const today=partner.day===dayKey(),pd=today?partner.done:0,pt=today?partner.total:0,focusing=partner.focusUntil>Date.now(),mine=myPublic();
+    const today=partner.day===dayKey(),pd=today?partner.done:0,pt=today?partner.total:0,focusing=partner.focusUntil>Date.now(),mine=myPublic(),alle=mine.total+pt;
     const left=focusing?Math.ceil((partner.focusUntil-Date.now())/60000):0;
     const status=partner.off?'<span class="live"><i></i>Fortschritt privat</span>':focusing?`<span class="live f"><i></i>Im Fokus, noch ${left} Min.</span>`:`<span class="live o"><i></i>${esc(ago(partner.at||0))}</span>`;
+    const feed=G.demo?[]:gruesse().sort((a,b)=>b.at-a.at).slice(0,3);
     main=`<section class="card stack c${(partner.hue||0)%5}">
-      <div class="row" style="flex-wrap:wrap"><span class="avatar">${esc((partner.name||'?').slice(0,1).toUpperCase())}</span><div style="flex:1 1 150px;min-width:0"><h2 style="font-size:22px">${esc(partner.name||'Partner')}</h2><div class="eyebrow">Stufe ${partner.level||1}${partner.tage?` · <span style="white-space:nowrap">${tageTxt(partner.tage)}</span>`:''}</div></div>${status}</div>
-      <div class="stats"><div class="ring" style="--p:${pt?Math.round(pd/pt*100):0}"><b class="mono">${today?pd+'/'+pt:'–'}</b></div><div><div class="eyebrow">Heute</div><div style="font-weight:700;font-size:17px">${today?`<span class="mono">${partner.xp}</span> Punkte`:partner.off?'Privat':'Noch keine Neuigkeiten'}</div><div style="color:var(--mute);font-size:13px">${today?'Aufgaben erledigt':partner.off?'Teilt gerade keinen Fortschritt':'Ruhige Tage gehören dazu.'}</div></div></div>
+      <div class="row" style="flex-wrap:wrap"><span class="avatar">${esc((G.demo?'S':shName()||'?').slice(0,1).toUpperCase())}</span><div style="flex:1 1 150px;min-width:0"><h2 style="font-size:22px">${esc(nm)}</h2>${partner.off?'':`<div class="eyebrow">Stufe ${partner.level||1}${partner.tage?` · <span style="white-space:nowrap">${tageTxt(partner.tage)}</span>`:''}</div>`}</div>${status}</div>
+      ${partner.off?`<p style="color:var(--mute)">Hier steht gerade kein Fortschritt. Gemeinsame Aufgaben und Grüße gehen trotzdem.</p>`:today&&pt?`<div class="stats"><div class="ring" style="--p:${pt?Math.round(pd/pt*100):0}"><b class="mono">${pd}/${pt}</b></div><div><div class="eyebrow">Heute</div><div style="font-weight:700;font-size:17px"><span class="mono">${partner.xp}</span> Punkte</div><div style="color:var(--mute);font-size:13px">Aufgaben erledigt</div></div></div>`:`<p style="color:var(--mute)">${today?'Heute steht noch nichts an.':'Heute noch keine Neuigkeiten.'} Ruhige Tage gehören dazu.</p>`}
       ${focusing?`<button class="btn pri big" data-act="join" data-id="${partner.focusUntil}">${ico('users')}Mitfokussieren, ${left} Min.</button>`:''}
+      ${today&&alle?`<div><div class="duo"><i style="flex:${mine.done};--c:var(--red)"></i><i style="flex:${pd};--c:var(--blue)"></i><i style="flex:${Math.max(alle-mine.done-pd,0)};--c:transparent"></i></div>
+      <div style="font-size:14px;margin-top:8px">Zusammen heute: <b><span class="mono">${mine.done+pd}</span> von <span class="mono">${alle}</span></b> geschafft</div></div>`:''}
     </section>
-    <section class="card stack"><div class="eyebrow">Gemeinsam heute</div>
-      <div class="duo"><i style="flex:${Math.max(mine.done,.001)};--c:var(--red)"></i><i style="flex:${Math.max(pd,.001)};--c:var(--blue)"></i><i style="flex:${Math.max(mine.total+pt-mine.done-pd,.001)};--c:transparent"></i></div>
-      <div style="font-weight:700;font-size:17px"><span class="mono">${mine.done+pd}</span> von <span class="mono">${mine.total+pt}</span> Aufgaben geschafft</div></section>
+    ${feed.length?`<section class="stack" style="gap:8px"><div class="h-sec"><h2>Für dich</h2></div>${feed.map(c=>`<div class="cheer ${G.cheersFresh.has(c.id)?'new':''}">${ico('heart')}<div class="grow"><b>${esc(c.text)}</b><div class="eyebrow">${esc(ago(c.at))}</div></div></div>`).join('')}</section>`:''}
     ${sharedSection()}
-    <section class="stack"><div class="h-sec"><h2>Aufmuntern</h2></div><div class="chips">${['Du schaffst das','Stark gemacht','Mach mal Pause','Ich bin dabei','Stolz auf dich','Trink was','Nur zwei Minuten'].map(t=>`<button class="chip" data-act="cheer" data-id="${esc(pid)}" data-text="${t}">${ico('heart','s')}${t}</button>`).join('')}</div>
-      <form class="row" data-form="cheerx" data-id="${esc(pid)}" style="gap:8px;margin-top:10px"><label class="sr" for="cx-in">Eigene Nachricht</label><input class="inp grow" id="cx-in" name="c" maxlength="80" placeholder="Eigene kurze Nachricht" autocomplete="off"><button class="btn pri" type="submit">Senden</button></form></section>
-    <button class="btn ghost" data-act="unpair">${G.demo?'Demo beenden':'Verbindung trennen'}</button>`;
+    <section class="stack"><div class="h-sec"><h2>Aufmuntern</h2></div><div class="chips">${['Du schaffst das','Stark gemacht','Fangen wir zusammen an?','Mach mal Pause','Stolz auf dich','Trink was','Nur zwei Minuten'].map(t=>`<button class="chip" data-act="cheer" data-id="${esc(pid)}" data-text="${t}">${ico('heart','s')}${t}</button>`).join('')}</div>
+      <form class="row" data-form="cheerx" data-id="${esc(pid)}" style="gap:8px;margin-top:10px"><label class="sr" for="cx-in">Eigene Nachricht</label><input class="inp grow" id="cx-in" name="c" maxlength="80" placeholder="Eigene kurze Nachricht" autocomplete="off"><button class="btn pri" type="submit">Senden</button></form></section>`;
   }
-  const feed=G.cheers.slice().sort((a,b)=>b.at-a.at).slice(0,8);
+  const an=(act,wert,t)=>`<div class="seg" role="group" aria-label="${t}"><button data-act="${act}" data-id="1" aria-pressed="${wert}">An</button><button data-act="${act}" data-id="0" aria-pressed="${!wert}">Aus</button></div>`;
   return `<header class="greet"><span class="eyebrow">Body-Doubling</span><h1>Zu zweit</h1><p>Ihr seht euren Fortschritt und was ihr bewusst teilt. Alle anderen Aufgaben bleiben bei dir.</p></header>${main}${partner?'':sharedSection()}${usCard()}
-    ${feed.length?`<div class="h-sec"><h2>Für dich</h2></div><div class="stack" style="gap:8px">${feed.map(c=>`<div class="cheer ${G.cheersFresh.has(c.id)?'new':''}">${ico('heart')}<div class="grow"><b>${esc(c.name||'Jemand')}</b>: ${esc(c.text)}<div class="eyebrow">${esc(ago(c.at))}</div></div></div>`).join('')}</div>`:''}
-    ${can?`<section class="card stack"><div class="row"><div class="grow"><b>Meinen Fortschritt teilen</b><div style="color:var(--mute);font-size:13px">Name, Stufe, aktive Tage, erledigte Anzahl und Fokus-Status.</div></div></div>
-      <div class="seg"><button data-act="share" data-id="1" aria-pressed="${p.share!==false}">An</button><button data-act="share" data-id="0" aria-pressed="${p.share===false}">Aus</button></div></section>`:''}`;
+    ${partner?`<section class="card stack">${can&&!G.demo?`<div><b>Meinen Fortschritt teilen</b><div style="color:var(--mute);font-size:13px">Stufe, aktive Tage, erledigte Anzahl und ob du im Fokus bist. Nie, was du machst.</div></div>${an('share',p.share!==false,'Meinen Fortschritt teilen')}
+      ${!NAT&&pushAn()?`<div><b>Grüße als Mitteilung</b><div style="color:var(--mute);font-size:13px">Kommen auch an, wenn Fluselo zu ist.</div></div>${an('ppush',p.partnerPush!==false,'Grüße als Mitteilung')}`:''}`:''}
+      <button class="btn ghost" data-act="unpair">${G.demo?'Demo beenden':'Verbindung trennen'}</button></section>`:''}`;
 }
 
 /* ---------- Zu zweit: gemeinsame Aufgaben (nur bewusst Geteiltes) ---------- */
-G.sh={ok:false,paired:false,list:[],style:null,pid:''};
+G.sh={ok:false,paired:false,list:[],style:null,pid:'',name:''};
 const DEMOSH=()=>[{id:'demo1',creator:'demo',partner:'me',title:'Wocheneinkauf',mins:45,done_at:null,steps:[{id:'a',t:'Kühlschrank checken',d:true,by:'demo',who:'demo'},{id:'b',t:'Einkaufsliste tippen',d:false,by:null,who:null},{id:'c',t:'Tüten einpacken',d:false,by:null,who:null}]}];
 const shMe=()=>G.demo?'me':G.uid;
 const shList=()=>G.demo?(G.demoSh=G.demoSh||DEMOSH()):G.sh.list;
-const shOther=()=>G.demo?'Sarah':((G.people.get(prof().partnerId)||{}).name||G.sh.name||'Partner');
+const shName=()=>(G.people.get(prof().partnerId)||{}).name||G.sh.name||'';
+const shOther=()=>G.demo?'Sarah':shName()||'Dein Partner';
+const shBei=()=>G.demo?'Sarah':shName()||'deinem Partner'; // nach „mit“, „bei“ und „von“
 const shLive=t=>G.demo||(G.sh.paired&&(t.creator===G.uid?t.partner:t.creator)===prof().partnerId);
 const shCan=()=>!G.demo&&G.sh.ok&&G.sh.paired&&!!prof().partnerId;
 let shSig='',shBusy=false,shAgain=false;
+/* shStand ist der letzte Stand vom Server, shQ sind Tipps, die er noch nicht hat (Funkloch im Supermarkt).
+   Angezeigt wird immer beides zusammen. Beides liegt auch auf dem Gerät und verschwindet beim Abmelden. */
+const SH_LS=LS+'.sh';let shStand=[],shQ=[],shNr=0,shSendet=false,shWarn=false;
+const shNach=l=>{const c=cl(l);shQ.forEach(a=>{const t=c.find(x=>x.id===a.id);if(t)shApply(t,a.act,a.step,a.val)});return c};
+function shMerk(){try{G.sh.paired||shQ.length?localStorage.setItem(SH_LS,JSON.stringify({u:G.uid,pid:G.sh.pid,name:G.sh.name,list:shStand,q:shQ})):localStorage.removeItem(SH_LS)}catch{}}
+function shHol(){try{const m=JSON.parse(localStorage.getItem(SH_LS)||'null');if(!m||m.u!==G.uid)return;
+  if(Array.isArray(m.q))shQ=m.q;if(m.pid&&Array.isArray(m.list)){shStand=m.list;G.sh={...G.sh,ok:true,paired:true,pid:m.pid,name:m.name||'',list:shNach(shStand)}}}catch{}}
 async function shLoad(){
   const S=window.fokusShared;if(!S||G.mode!=='db'||!G.definitive)return;
-  if(shBusy){shAgain=true;return}shBusy=true;
+  if(shBusy){shAgain=true;return}shBusy=true;const nr=shNr;
   try{
-    const r=await S.load(),pid=r.partner||'';
+    const r=await S.load(),pid=r.partner;
+    if(nr!==shNr)shAgain=true; // inzwischen kam ein eigener Tipp an, dieser Stand ist schon überholt
     // Wer verbunden ist, weiß nur der Server. Das Profil merkt es sich für die Anzeige.
-    if(G.items.has('profile')){
+    else if(G.items.has('profile')){
       const was=prof().partnerId||'',fresh=pid&&pid!==was;
       if(pid!==was)mutProf(p=>{p.partnerId=pid});
       if(pid&&!G.people.has(pid))try{const d=await G.db.doc('people/'+pid).get();if(d.exists)G.people.set(pid,vonPartner(d.data()))}catch{}
-      if(fresh){G.inv=null;G.demo=false;shSig='';syncShared();tone([660,880],.12,.07);toast(`Du bist jetzt mit ${shOther()} verbunden.`)}
+      if(r.ok)shStand=r.list;
+      G.sh={ok:r.ok,paired:!!pid,style:r.style,name:r.name,list:shNach(shStand),pid};G.inv=pid?null:r.invite;
+      if(fresh){G.demo=false;shSig='';syncShared();tone([660,880],.12,.07);toast(`Du bist jetzt mit ${shBei()} verbunden.`)}
       if(was&&!pid){G.people.delete(was);shSig=''}
-      G.sh={ok:r.ok,paired:!!pid,style:r.style,name:G.sh.name,list:r.ok?r.list:G.sh.list,pid};
-      const sig=JSON.stringify(G.sh);if(sig!==shSig){shSig=sig;shPay();render()}
+      const heim=await shHeim();
+      if(was&&!pid)toast('Ihr seid nicht mehr verbunden.'+(heim?' Was du geteilt hast, liegt wieder nur bei dir.':''));
+      shMerk();const sig=JSON.stringify([G.sh,G.inv]);if(sig!==shSig){shSig=sig;shPay();render()}
     }
   }catch{}
   finally{shBusy=false;if(shAgain){shAgain=false;shLoad()}}
+  if(shQ.length)shSend();
 }
-let shT;const shSoon=(ms=2000)=>{clearTimeout(shT);shT=setTimeout(shLoad,ms)};
+/* Aus einer geteilten Aufgabe wird wieder eine eigene, mit Uhrzeit, Farbe und Wenn-dann-Plan von vorher */
+const shEigen=(t,id)=>{const o=(G.items.get('sx_'+t.id)||{}).task||{},dn=!!t.done_at;
+  return newTask({...o,title:t.title,mins:t.mins,plan:o.plan||'today',done:dn,...(dn?{doneAt:Date.parse(t.done_at),xpGot:xpFor({mins:t.mins})}:{}),...(t.einkauf?{einkauf:true}:{}),steps:t.steps.map(s=>({t:s.t,d:s.d}))},id)};
+/* Getrennt oder neu verbunden: Was ich mit der anderen Person geteilt hatte, kommt von selbst zurück in meine Aufgaben.
+   Die Kennung hängt an der geteilten Aufgabe, damit zwei Geräte sie nicht doppelt anlegen. */
+async function shHeim(){
+  const weg=shStand.filter(t=>t.creator===G.uid&&t.partner!==G.sh.pid);let n=0;
+  for(const t of weg){
+    if(t.done_at)shPay([t]);
+    const id='t_'+t.id.replace(/-/g,'').slice(0,12);if(!G.items.has(id))shEigen(t,id);
+    try{await window.fokusShared.remove(t.id)}catch{break} // beim nächsten Laden weiter
+    del('sx_'+t.id);shStand=shStand.filter(x=>x!==t);n++;
+  }
+  if(weg.length)G.sh.list=shNach(shStand);
+  return n;
+}
+let fokT,shT;const shSoon=(ms=2000)=>{clearTimeout(shT);shT=setTimeout(shLoad,ms)};
 // Fertig heißt fertig für beide: jede Person bekommt die Punkte genau einmal
-function shPay(){
-  G.sh.list.filter(t=>t.done_at&&!(G.items.get('sx_'+t.id)||{}).paid).forEach(t=>{
+function shPay(l=shStand){
+  l.filter(t=>t.done_at&&!(G.items.get('sx_'+t.id)||{}).paid).forEach(t=>{
     put('sx_'+t.id,{...(G.items.get('sx_'+t.id)||{}),kind:'sx',paid:true});
     mutProf(p=>{p.stats.done++});mutDay(d=>{d.done++});award(xpFor({mins:t.mins}));
     toast(t.done_by===G.uid?'Zusammen geschafft. Punkte für euch beide.':`${shOther()} hat „${t.title}“ abgehakt. Punkte für euch beide.`);
@@ -1208,33 +1243,57 @@ function shApply(t,act,step,val){
   const me=shMe(),s=t.steps.find(x=>x.id===step);
   if(act==='step'&&s){s.d=val==='1';s.by=s.d?me:null}
   else if(act==='claim'&&s){if(val==='1'&&!s.who)s.who=me;else if(val==='0'&&s.who===me)s.who=null}
-  else if(act==='add')t.steps.push({id:'n'+uid8(),t:val,d:false,by:null,who:null});
+  else if(act==='add'){if(!t.steps.some(s=>s.id===step))t.steps.push({id:step,t:val,d:false,by:null,who:null})}
   else if(act==='done'){t.done_at=val==='1'?new Date().toISOString():null;t.done_by=val==='1'?me:null}
 }
-async function shAct(id,act,step,val){
+function shAct(id,act,step,val){
   const t=shList().find(x=>x.id===id);if(!t)return;
+  if(act==='add')step='n'+uid8();
   shApply(t,act,step,val);
   if(act==='step'&&val==='1')tone([880],.08,.05);
   if(act==='done'&&val==='1'){chime();burst(innerWidth/2,innerHeight/2)}
   render();if(G.demo)return;
-  try{await window.fokusShared.act(id,act,step,val)}catch{toast('Das kam nicht an. Ich zeige dir wieder den letzten Stand.')}
+  shQ.push({id,act,step,val});shMerk();shSend();
+}
+/* Einer nach dem anderen, in der Reihenfolge der Tipps. Ohne Netz bleibt alles liegen und geht später raus. */
+async function shSend(){
+  if(shSendet||!window.fokusShared)return;shSendet=true;
+  try{
+    while(shQ.length){
+      const a=shQ[0];
+      try{await window.fokusShared.act(a.id,a.act,a.step,a.val)}
+      catch(e){
+        // Nur eine echte Absage vom Server zählt (Aufgabe weg, getrennt). Alles andere ist ein Funkloch.
+        if(!/^(P0|2|42)/.test(e&&e.code||'')){if(!shWarn){shWarn=true;toast('Gerade kein Netz. Ich trage es nach, sobald es geht.')}return}
+        toast('Diese Aufgabe gibt es nicht mehr. Ich zeige dir den aktuellen Stand.');
+      }
+      shQ.shift();shNr++;shWarn=false;shMerk();
+    }
+  }finally{shSendet=false}
   shSig='';shLoad();
 }
-async function shNew(title,mins,steps){
-  if(G.demo){shList().unshift({id:'demo'+uid8(),creator:'me',partner:'demo',title,mins:mins||15,done_at:null,steps:(steps||[]).map(s=>({id:uid8(),t:s.t,d:!!s.d,by:null,who:null}))});render();return 'demo'}
-  return window.fokusShared.create(prof().partnerId,title,mins||15,steps||[]);
+async function shNew(title,mins,steps,einkauf){
+  if(G.demo){shList().unshift({id:'demo'+uid8(),creator:'me',partner:'demo',title,mins:mins||15,done_at:null,einkauf:!!einkauf,steps:(steps||[]).map(s=>({id:uid8(),t:s.t,d:!!s.d,by:null,who:null}))});render();return 'demo'}
+  return window.fokusShared.create(prof().partnerId,title,mins||15,steps||[],einkauf);
+}
+/* „Einkaufen: Milch, Brot“ kommt auf die gemeinsame Einkaufsliste, alles andere wird eine eigene gemeinsame Aufgabe */
+async function shNeu(v){
+  const e=einkaufAus(v);if(!e)return shNew(v.slice(0,140),15,[]);
+  const l=shList().find(t=>t.einkauf&&!t.done_at&&shLive(t));
+  if(!l)return shNew('Einkaufen',25,e.map(x=>({t:x.slice(0,90)})),true);
+  e.forEach(x=>shAct(l.id,'add',null,x.slice(0,90)));G.open.add('sh'+l.id);
 }
 function shareSheet(id){
   const t=G.items.get(id);if(!t||!shCan())return;const n=esc(shOther()),st=t.steps||[];
   sheet(`<h2>Zu zweit machen?</h2><p>${n} sieht dann von dieser Aufgabe:</p>
-   <div class="card stack" style="background:var(--surface2);box-shadow:none;gap:6px;margin-top:10px"><b>${esc(t.title)}</b><small>${t.mins} Min.</small>${st.map(s=>`<small>${s.d?'✓':'·'} ${esc(s.t)}</small>`).join('')}</div>
-   <p style="color:var(--mute);font-size:14px;margin-top:10px">Deine anderen Aufgaben bleiben privat.${t.iff?' Dein Wenn-dann-Plan auch.':''} Ihr könnt beide Schritte abhaken und ergänzen. Zurückholen kannst du sie jederzeit.${toMin(t.slot)!=null||t.due?' Uhrzeit und Erinnerung pausieren, solange sie geteilt ist.':''}</p>
+   <div class="card stack" style="background:var(--surface2);box-shadow:none;gap:6px;margin-top:10px"><b>${esc(t.title)}</b><small>${t.mins} Min.</small>${st.slice(0,8).map(s=>`<small>${s.d?'✓':'·'} ${esc(s.t)}</small>`).join('')}${st.length>8?`<small>und ${st.length-8} weitere</small>`:''}</div>
+   <p style="color:var(--mute);font-size:14px;margin-top:10px">Deine anderen Aufgaben bleiben privat.${t.iff?' Dein Wenn-dann-Plan auch.':''} Ihr könnt beide abhaken und ergänzen. Zurückholen kannst du sie jederzeit.${toMin(t.slot)!=null||t.due?' Uhrzeit und Erinnerung pausieren, solange sie geteilt ist.':''}</p>
    <div class="row" style="margin-top:18px"><button class="btn" data-act="close">Privat lassen</button><button class="btn pri grow" data-act="shgo" data-id="${id}">Teilen</button></div>`);
 }
 async function shareGo(id,btn){
   const t=G.items.get(id);if(!t||!shCan()||btn.disabled)return;btn.disabled=true;
   try{
-    const nid=await shNew(t.title,t.mins,t.steps);
+    const nid=await shNew(t.title,t.mins,t.steps,t.einkauf);
     // Das Original (mit Uhrzeit, Farbe, Wenn-dann-Plan) bleibt privat aufgehoben, falls du sie zurückholst
     put('sx_'+nid,{kind:'sx',task:cl(t)});del(id);G.open.delete(id);G.open.add('sh'+nid);
     closeSheet();G.tab='partner';syncShared();render();shLoad();toast('Jetzt gehört sie euch beiden.');
@@ -1242,32 +1301,32 @@ async function shareGo(id,btn){
 }
 function unshareSheet(id){
   const t=shList().find(x=>x.id===id);if(!t)return;
-  sheet(`<h2>Wieder privat machen?</h2><p style="color:var(--mute)">„${esc(t.title)}“ verschwindet bei ${esc(shOther())} und liegt wieder nur bei dir. Eure Schritte bleiben erhalten.</p>
+  sheet(`<h2>Wieder privat machen?</h2><p style="color:var(--mute)">„${esc(t.title)}“ verschwindet bei ${esc(shBei())} und liegt wieder nur bei dir. Eure Schritte bleiben erhalten.</p>
    <div class="row" style="margin-top:18px"><button class="btn" data-act="close">Geteilt lassen</button><button class="btn ink grow" data-act="shbackgo" data-id="${id}">Zurückholen</button></div>`);
 }
 async function unshareGo(id,btn){
   const t=shList().find(x=>x.id===id);if(!t||btn.disabled)return;btn.disabled=true;
   if(!G.demo){try{await window.fokusShared.remove(id)}catch{btn.disabled=false;toast('Das hat gerade nicht geklappt.');return}
-    const o=(G.items.get('sx_'+id)||{}).task||{};
-    newTask({...o,title:t.title,mins:t.mins,plan:o.plan||'today',done:false,steps:t.steps.map(s=>({t:s.t,d:s.d}))});del('sx_'+id);
-    G.sh.list=G.sh.list.filter(x=>x.id!==id);
+    shEigen(t);del('sx_'+id);shWeg(id);
   }else G.demoSh=shList().filter(x=>x.id!==id);
   closeSheet();syncShared();render();toast('Liegt wieder nur bei dir.');
 }
+const shWeg=id=>{shQ=shQ.filter(a=>a.id!==id);shStand=shStand.filter(x=>x.id!==id);G.sh.list=G.sh.list.filter(x=>x.id!==id);shNr++;shMerk()};
 async function shRemove(id){
   if(G.demo)G.demoSh=shList().filter(x=>x.id!==id);
-  else{try{await window.fokusShared.remove(id)}catch{toast('Das hat gerade nicht geklappt.');return}G.sh.list=G.sh.list.filter(x=>x.id!==id)}
+  else{try{await window.fokusShared.remove(id)}catch{toast('Das hat gerade nicht geklappt.');return}shWeg(id)}
   render();
 }
 function shCard(t){
   const me=shMe(),open=G.open.has('sh'+t.id),sd=t.steps.filter(s=>s.d).length,live=shLive(t),mine=t.creator===me,dn=!!t.done_at,o=esc(shOther());
-  const who=s=>s.d?(s.by?`<small>${s.by===me?'du':o}</small>`:''):!s.who?`<button class="btn sm" data-act="shclaim" data-id="${t.id}" data-s="${esc(s.id)}" data-v="1">Mach ich</button>`:s.who===me?`<button class="btn sm ink" data-act="shclaim" data-id="${t.id}" data-s="${esc(s.id)}" data-v="0" aria-label="Doch nicht übernehmen">Du</button>`:`<span class="pill">${o}</span>`;
+  const st=t.einkauf?[...t.steps].sort((a,b)=>a.d-b.d):t.steps; // auf der Einkaufsliste nimmt jeder, was er gerade findet
+  const who=s=>s.d?(s.by?`<small>${s.by===me?'du':o}</small>`:''):!s.who?t.einkauf?'':`<button class="btn sm" data-act="shclaim" data-id="${t.id}" data-s="${esc(s.id)}" data-v="1">Mach ich</button>`:s.who===me?`<button class="btn sm ink" data-act="shclaim" data-id="${t.id}" data-s="${esc(s.id)}" data-v="0" aria-label="Doch nicht übernehmen">Du</button>`:`<span class="pill">${o}</span>`;
   return `<article class="task c${(t.title.length)%5} ${dn?'done':''}"><div class="task-h">
     <button class="chk" data-act="shdone" data-id="${t.id}" data-v="${dn?0:1}" aria-label="${dn?'Wieder öffnen':'Als erledigt abhaken'}">${ico('check')}</button>
-    <div class="grow" data-act="toggle" data-id="sh${t.id}"><div class="t-title">${esc(t.title)}</div><div class="t-meta"><span>${t.mins} Min.</span>${t.steps.length?`<span>${sd}/${t.steps.length} Schritte</span>`:''}${live?'<span>Zu zweit</span>':'<span>Gerade nur bei dir</span>'}</div></div>
+    <div class="grow" data-act="toggle" data-id="sh${t.id}"><div class="t-title">${esc(t.title)}</div><div class="t-meta"><span>${t.mins} Min.</span>${t.steps.length?`<span>${sd}/${t.steps.length} ${t.einkauf?'Sachen':'Schritte'}</span>`:''}${live?'<span>Zu zweit</span>':'<span>Gerade nur bei dir</span>'}</div></div>
     <button class="open-btn" data-act="toggle" data-id="sh${t.id}" aria-expanded="${open}" aria-label="Details ${open?'schließen':'öffnen'}">${ico('chev')}</button></div>
-    ${open?`<div class="task-b">${t.steps.map(s=>`<div class="row" style="gap:8px"><button class="s-row grow ${s.d?'d':''}" data-act="shstep" data-id="${t.id}" data-s="${esc(s.id)}" data-v="${s.d?0:1}" aria-pressed="${!!s.d}"><span class="sb">${ico('check')}</span><span class="tx">${esc(s.t)}</span></button>${dn?'':who(s)}</div>`).join('')}
-      ${dn?'':`<form data-form="shadd" data-id="${t.id}" class="row"><input class="inp" name="s" id="shs-${t.id}" maxlength="90" placeholder="Nächster Mini-Schritt" aria-label="Neuer gemeinsamer Schritt" autocomplete="off"><button class="btn sm" type="submit">Dazu</button></form>`}
+    ${open?`<div class="task-b">${st.map(s=>`<div class="row" style="gap:8px"><button class="s-row grow ${s.d?'d':''}" data-act="shstep" data-id="${t.id}" data-s="${esc(s.id)}" data-v="${s.d?0:1}" aria-pressed="${!!s.d}"><span class="sb">${ico('check')}</span><span class="tx">${esc(s.t)}</span></button>${dn?'':who(s)}</div>`).join('')}
+      ${dn?'':`<form data-form="shadd" data-id="${t.id}" class="row"><input class="inp" name="s" id="shs-${t.id}" maxlength="90" placeholder="${t.einkauf?'Was fehlt noch?':'Nächster Mini-Schritt'}" aria-label="${t.einkauf?'Noch etwas auf die gemeinsame Liste':'Neuer gemeinsamer Schritt'}" autocomplete="off"><button class="btn sm" type="submit">Dazu</button></form>`}
       ${mine?`<div class="chips">${dn?`<button class="btn sm ghost" data-act="shrm" data-id="${t.id}">Aus der Liste nehmen</button>`:`<button class="btn sm ghost" data-act="shback" data-id="${t.id}">Wieder privat machen</button>`}</div>`:''}</div>`:''}</article>`;
 }
 function sharedSection(){
@@ -1276,75 +1335,100 @@ function sharedSection(){
   return `<section class="stack" style="gap:10px"><div class="h-sec"><h2>Gemeinsame Aufgaben</h2></div>
    ${on?`<form class="row" data-form="shnew" style="gap:8px"><label class="sr" for="shn-in">Neue gemeinsame Aufgabe</label><input class="inp grow" id="shn-in" name="t" maxlength="140" placeholder="Was wollt ihr zusammen schaffen?" autocomplete="off"><button class="btn pri" type="submit">Dazu</button></form>`:''}
    ${open.map(shCard).join('')}${done.map(shCard).join('')}
-   ${on&&!all.length?'<p style="color:var(--mute);font-size:14px">Oder öffne eine deiner Aufgaben und tippe auf „Zu zweit machen“. Nur diese wird geteilt.</p>':''}</section>`;
+   ${on&&!all.length?'<p style="color:var(--mute);font-size:14px">„Einkaufen: Milch, Brot“ wird eure gemeinsame Einkaufsliste. Oder öffne eine deiner Aufgaben und tippe auf „Mehr“ und „Zu zweit machen“.</p>':''}</section>`;
 }
-const shHome=()=>{const n=shCan()?G.sh.list.filter(t=>!t.done_at&&shLive(t)).length:0;return n?`<button class="rw" data-act="tab" data-id="partner" style="text-align:left;width:100%">${ico('users')}<span class="grow"><b>Zu zweit</b><br><small style="color:var(--mute)">${n===1?'Eine gemeinsame Aufgabe':n+' gemeinsame Aufgaben'} mit ${esc(shOther())}</small></span><span class="btn sm">Ansehen</span></button>`:''};
+// Startseite: gemeinsame Aufgaben, und wenn dein Partner gerade im Fokus ist, ein Knopf zum Mitmachen
+const shFok=()=>{const p=!G.demo&&G.sh.paired&&G.people.get(prof().partnerId);return p&&p.focusUntil>Date.now()?p.focusUntil:0};
+const shHome=()=>{const n=shCan()?G.sh.list.filter(t=>!t.done_at&&shLive(t)).length:0,f=shFok(),z=(act,id,a,b,k)=>`<button class="rw" data-act="${act}" data-id="${id}" style="text-align:left;width:100%">${ico('users')}<span class="grow"><b>${a}</b><br><small style="color:var(--mute)">${b}</small></span><span class="btn sm">${k}</span></button>`;
+  return (f?z('join',f,esc(shOther())+' ist gerade im Fokus',`Noch ${Math.ceil((f-Date.now())/60000)} Min., jeder an seiner Sache`,'Mitmachen'):'')+(n?z('tab','partner','Zu zweit',`${n===1?'Eine gemeinsame Aufgabe':n+' gemeinsame Aufgaben'} mit ${esc(shBei())}`,'Ansehen'):'')};
 
 /* ---------- Partner per Einladungscode ---------- */
 const INV_LS='wusel.einladung';
-G.inv=null;let invPending='';
-try{invPending=localStorage.getItem(INV_LS)||'';const m=/[#&]partner=([A-Za-z0-9-]{8,9})/.exec(location.hash);if(m){invPending=m[1];localStorage.setItem(INV_LS,invPending);history.replaceState(null,'',location.pathname+location.search)}}catch{}
-const invDrop=()=>{invPending='';try{localStorage.removeItem(INV_LS)}catch{}};
+G.inv=null;let invStumm='',invRuhe=0,invWarn=false; // invStumm: in dieser Sitzung schon gezeigt, invRuhe: nach einem Funkloch kurz warten
+/* Der Link kann auch kommen, während Fluselo schon offen ist. Dann ändert sich nur das Ende der Adresse. */
+function invLink1(){try{const m=/[#&]partner=([A-Za-z0-9-]{8,9})/.exec(location.hash);if(m){invStumm='';invRuhe=0;invWarn=false;localStorage.setItem(INV_LS,m[1]);history.replaceState(null,'',location.pathname+location.search);return true}}catch{}return false}
+invLink1();addEventListener('hashchange',()=>{if(invLink1())invMaybe()});
+const invOffen=()=>{try{return localStorage.getItem(INV_LS)||''}catch{return ''}};
+const invDrop=()=>{try{localStorage.removeItem(INV_LS)}catch{}if(window.fokusShared&&window.fokusShared.inviteDone)window.fokusShared.inviteDone()};
 const invFmt=c=>c.slice(0,4)+'-'+c.slice(4);
 const NAT=window.FLUSELO_NATIV||null; // nur in der Handy-App gesetzt
 const invLink=c=>(NAT?NAT.web:location.origin+location.pathname.replace(/index\.html$/,''))+'#partner='+c;
 const adresse=()=>invLink('').replace(/^https?:\/\/|\/?#partner=$/g,'');
+const invGilt=()=>G.inv&&new Date(G.inv.expires_at)>new Date()?G.inv:null;
+// Ohne Namen stünde bei der anderen Person nur „Mit dieser Person verbinden?“
+const invName=(id,t)=>prof().name?'':`<div><label class="lbl" for="${id}" style="margin-top:0">${t}</label><input class="inp" id="${id}" maxlength="24" placeholder="Dein Name" autocomplete="given-name"></div>`;
+function invNameLies(id){const i=document.getElementById(id),v=i?i.value.trim().slice(0,24):'';if(v&&v!==prof().name){mutProf(p=>{p.name=v});syncShared()}}
 function inviteCard(){
-  const v=G.inv&&new Date(G.inv.expires_at)>new Date()?G.inv:null;
+  const v=invGilt();
   return `<section class="card stack"><h2 style="font-size:21px">Partner einladen</h2>
-    ${v?`<p style="color:var(--mute)">Schick den Code der Person, mit der du dich verbinden willst. Er gilt für eine Person und bis ${esc(new Date(v.expires_at).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'}))}.</p>
-      <div class="mono" id="inv-c" style="font-size:30px;font-weight:500;letter-spacing:.06em;text-align:center;padding:14px;border-radius:14px;background:var(--surface2);user-select:all">${esc(invFmt(v.code))}</div>
-      <button class="btn pri" data-act="invsend">Einladung schicken</button>
-      <div class="chips"><button class="btn sm" data-act="invnew" data-v="1">Neuer Code</button><button class="btn sm ghost" data-act="invcancel">Einladung zurückziehen</button></div>`
-     :`<p style="color:var(--mute)">Dich sieht nur, wer deinen Code einlöst. Sonst niemand.</p><button class="btn pri" data-act="invnew">Code erstellen</button>`}
+    ${v?`<p style="color:var(--mute)">Deine Einladung ist offen, bis ${esc(new Date(v.expires_at).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'}))}. Sobald dein Partner zusagt, siehst du es hier.</p>
+      <div><div class="mono" id="inv-c" style="font-size:30px;font-weight:500;letter-spacing:.06em;text-align:center;padding:14px;border-radius:14px;background:var(--surface2);user-select:all">${esc(invFmt(v.code))}</div>
+      <small style="display:block;text-align:center;color:var(--mute);margin-top:6px">Sitzt ihr nebeneinander? Dann reicht auch dieser Code.</small></div>`
+     :'<p style="color:var(--mute)">Dich sieht nur, wer deine Einladung annimmt. Sonst niemand.</p>'}
+    ${invName('inv-n','Wie heißt du? Dann weiß dein Partner, dass du es bist.')}
+    <button class="btn pri" data-act="invsend">Einladung schicken</button>
+    ${v?'<div class="chips"><button class="btn sm" data-act="invnew" data-v="1">Neuer Code</button><button class="btn sm ghost" data-act="invcancel">Einladung zurückziehen</button></div>':''}
     ${soGehts('inv','So geht’s, Schritt für Schritt',[
-      ...(v?[]:['Tippe auf <b>„Code erstellen“</b>.']),
       'Tippe auf <b>„Einladung schicken“</b>.',
-      'Wähle aus, wie du sie schickst, zum Beispiel WhatsApp. Such deinen Partner aus und schick die Nachricht ab.',
-      'Dein Partner tippt in der Nachricht auf den <b>Link</b>, meldet sich an und tippt auf <b>„Verbinden“</b>.',
-      'Fertig. Hier siehst du dann den Namen deines Partners. Du musst nichts mehr tun.'],true)}
+      'Such deinen Partner aus, zum Beispiel in WhatsApp, und schick die Nachricht ab.',
+      'Dein Partner tippt auf den <b>Link</b>, meldet sich an und tippt auf <b>„Verbinden“</b>. Fertig.'],true)}
     </section><section class="card stack"><h2 style="font-size:21px">Ich habe einen Code</h2>
     <form class="row" data-form="inv" style="gap:8px"><label class="sr" for="inv-in">Einladungscode</label><input class="inp grow mono" id="inv-in" name="c" maxlength="12" placeholder="ABCD-EFGH" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn pri" type="submit">Weiter</button></form>
     ${soGehts('code','So geht’s, Schritt für Schritt',['Tippe den Code oben ein. Er steht in der Nachricht von deinem Partner und hat 8 Zeichen.','Tippe auf <b>„Weiter“</b>.','Du siehst, wer dich einlädt. Passt der Name? Dann tippe auf <b>„Verbinden“</b>. Fertig.'])}</section>
-    <p style="color:var(--mute);font-size:13px">Dein Partner braucht ein eigenes, kostenloses Fluselo-Konto. Neue Konten werden erst von Hand freigeschaltet. Steht dort „Fast geschafft“, heißt es kurz warten. Der Code funktioniert danach auch noch, solange er gültig ist.</p>
+    <p style="color:var(--mute);font-size:13px">Dein Partner braucht ein eigenes, kostenloses Fluselo-Konto. Mit deiner Einladung geht das ohne Wartezeit.</p>
     <button class="btn" data-act="demo">Demo mit Sarah ansehen</button>`;
 }
-async function invNew(fresh){try{G.inv=await window.fokusShared.inviteNew(!!fresh);render()}catch{toast('Das hat gerade nicht geklappt.');shLoad()}}
-async function invSend(){
-  const v=G.inv;if(!v)return;const text=`Magst du dich in Fluselo mit mir verbinden?\n\n1. Tippe auf den Link.\n2. Melde dich an. Neu dort? Dann leg dir ein kostenloses Konto an.\n3. Tippe auf „Verbinden“.\n\nFragt Fluselo nach einem Code? Dann tippe auf der Startseite oben rechts auf den runden Knopf, dann auf „Partner“, und gib ihn ein: ${invFmt(v.code)}`,url=invLink(v.code);
-  if(navigator.share){try{await navigator.share({title:'Fluselo',text,url});return}catch(e){if(e&&e.name==='AbortError')return}}
+async function invNew(fresh){try{G.inv=await window.fokusShared.inviteNew(!!fresh);render();return true}catch{toast('Das hat gerade nicht geklappt. Versuch es gleich noch mal.');shLoad();return false}}
+// Ein Tipp für alles: Code holen, falls es noch keinen gibt, dann gleich das Teilen-Menü
+async function invSend(btn){
+  if(btn.disabled)return;invNameLies('inv-n');const neu=!invGilt();
+  if(neu){btn.disabled=true;const ok=await invNew(false);btn.disabled=false;if(!ok)return}
+  const v=G.inv,text=`Magst du dich in Fluselo mit mir verbinden? Tippe auf den Link und dann auf „Verbinden“. Neu dort? Dann legst du dir vorher ein kostenloses Konto an.\n\nFalls Fluselo nach einem Code fragt: ${invFmt(v.code)}`,url=invLink(v.code);
+  if(navigator.share){try{await navigator.share({title:'Fluselo',text,url});return}catch(e){if(e&&e.name==='AbortError')return;
+    // Manche Handys öffnen das Menü nur direkt nach einem Tipp, und das Holen des Codes hat zu lange gedauert
+    if(neu&&e&&e.name==='NotAllowedError'){toast('Deine Einladung ist fertig. Tipp noch mal auf „Einladung schicken“.');return}}}
   try{await navigator.clipboard.writeText(text+'\n'+url);toast('Kopiert. Jetzt kannst du sie einfügen und schicken.')}catch{toast('Kopieren klappt hier nicht. Schreib den Code einfach ab.')}
 }
-const INV_ERR={invalid:'Der Code passt nicht oder gilt nicht mehr. Lass dir einfach einen neuen schicken.',own:'Das ist dein eigener Code. Schick ihn deinem Partner.',already_paired:'Du bist schon verbunden. Trenne die Verbindung zuerst.',slow_down:'Das waren viele Versuche. Probier es in einer Stunde noch mal.',no_access:'Dein Konto ist noch nicht freigeschaltet.'};
+const INV_ERR={invalid:'Der Code passt nicht oder gilt nicht mehr. Lass dir einfach einen neuen schicken.',own:'Das ist dein eigener Code. Schick ihn deinem Partner.',slow_down:'Das waren viele Versuche. Probier es in einer Stunde noch mal.',no_access:'Dein Konto ist noch nicht freigeschaltet.'};
+// Schon verbunden, zum Beispiel weil der Link ein zweites Mal angetippt wurde
+function invSchon(){closeSheet();G.tab='partner';render();toast(prof().partnerId?`Du bist schon mit ${shBei()} verbunden.`:'Du bist schon verbunden.');shLoad()}
 async function invCheck(code){
   try{const r=await window.fokusShared.inviteUse(code,false);
+    if(r.s==='already_paired'){invDrop();invSchon();return}
     if(r.s!=='found'){invDrop();toast(INV_ERR[r.s]||'Das hat gerade nicht geklappt.');return}
-    const n=esc(r.name||'dieser Person');
+    invStumm=code;const n=esc(r.name||'dieser Person');
     sheet(`<h2>Mit ${n} verbinden?</h2><p>Ihr seht dann voneinander:</p><p style="margin-top:8px">· Name, Stufe und aktive Tage<br>· wie viele Aufgaben heute geschafft sind<br>· ob jemand gerade im Fokus ist</p>
      <p style="color:var(--mute);font-size:14px;margin-top:10px">Aufgabentitel bleiben privat, außer du machst eine Aufgabe „zu zweit“. Trennen kannst du jederzeit.</p>
+     ${prof().name?'':`<div style="margin-top:14px">${invName('inv-n2',`Wie heißt du? So sieht dich ${esc(r.name||'dein Partner')}.`)}</div>`}
      <div class="row" style="margin-top:18px"><button class="btn" data-act="invno">Nein danke</button><button class="btn pri grow" data-act="invok" data-id="${esc(code)}">Verbinden</button></div>`);
-  }catch{toast('Das hat gerade nicht geklappt. Versuch es gleich noch mal.')}
+  }catch{invRuhe=Date.now()+15e3;
+    if(code!==invOffen())toast('Das hat gerade nicht geklappt. Versuch es gleich noch mal.');
+    else if(!invWarn){invWarn=true;toast('Gerade keine Verbindung. Deine Einladung geht nicht verloren, ich versuche es gleich noch mal.')}}
 }
 async function invOk(code,btn){
-  if(btn.disabled)return;btn.disabled=true;
-  try{const r=await window.fokusShared.inviteUse(code,true);invDrop();closeSheet();
+  if(btn.disabled)return;btn.disabled=true;invNameLies('inv-n2');
+  try{const r=await window.fokusShared.inviteUse(code,true);
+    if(r.s==='already_paired'){invDrop();invSchon();return}
+    invDrop();closeSheet();
     if(r.s!=='paired'){toast(INV_ERR[r.s]||'Das hat gerade nicht geklappt.');return}
     G.sh.name=r.name||'';G.tab='partner';render();shLoad();
   }catch{btn.disabled=false;toast('Das hat gerade nicht geklappt. Versuch es gleich noch mal.')}
 }
 function unpairSheet(){
-  const n=esc(shOther());
-  sheet(`<h2>Verbindung trennen?</h2><p style="color:var(--mute)">Ihr seht dann nichts mehr voneinander. Aufgaben, die du geteilt hast, bleiben bei dir. Aufgaben von ${n} verschwinden bei dir. Wieder verbinden geht mit einem neuen Code.</p>
+  sheet(`<h2>Verbindung trennen?</h2><p style="color:var(--mute)">Ihr seht dann nichts mehr voneinander. Was du geteilt hast, liegt wieder nur bei dir. Aufgaben von ${esc(shBei())} verschwinden hier. Wieder verbinden geht mit einer neuen Einladung.</p>
    <div class="row" style="margin-top:18px"><button class="btn" data-act="close">Verbunden bleiben</button><button class="btn ink grow" data-act="unpairgo">Trennen</button></div>`);
 }
 async function unpairGo(btn){
   if(btn.disabled)return;btn.disabled=true;
   try{await window.fokusShared.unpair()}catch{btn.disabled=false;toast('Das hat gerade nicht geklappt. Ihr seid noch verbunden.');return}
-  const old=prof().partnerId;mutProf(p=>{p.partnerId=''});G.people.delete(old);G.sh={...G.sh,paired:false,style:null,name:'',pid:''};shSig='';closeSheet();render();shLoad();toast('Getrennt.');
+  const old=prof().partnerId;mutProf(p=>{p.partnerId=''});G.people.delete(old);
+  // Was von der anderen Person kam, ist sofort weg. Eigenes holt shLoad zurück in die Aufgaben.
+  shQ=shQ.filter(a=>shStand.some(t=>t.id===a.id&&t.creator===G.uid));shStand=shStand.filter(t=>t.creator===G.uid);shNr++;
+  G.sh={...G.sh,paired:false,style:null,name:'',pid:'',list:shNach(shStand)};shMerk();shSig='';closeSheet();render();shLoad();toast('Getrennt.');
 }
 // Link geöffnet: wartet, bis angemeldet, Profil angelegt und kein anderes Fenster offen ist
-function invMaybe(){if(invPending&&G.mode==='db'&&G.definitive&&G.items.has('profile')&&!G.focus&&!G.tour&&!$('#layer').firstChild&&!dfPending&&window.fokusShared){const c=invPending;invDrop();invCheck(c)}}
-setInterval(()=>{invMaybe();if(G.inv&&G.tab==='partner'&&!prof().partnerId&&!document.hidden)shLoad()},4000);
+function invMaybe(){const c=invOffen();if(c&&c!==invStumm&&Date.now()>invRuhe&&!document.hidden&&G.mode==='db'&&G.definitive&&G.items.has('profile')&&!G.focus&&!G.tour&&!$('#layer').firstChild&&!dfPending&&window.fokusShared){invRuhe=Date.now()+3e3;invCheck(c)}}
+setInterval(()=>{invMaybe();if(invGilt()&&G.tab==='partner'&&!prof().partnerId&&!document.hidden)shLoad()},4000);
 
 /* ---------- Für euch beide: Beziehung ---------- */
 const HELP2=()=>`<p style="color:var(--mute);font-size:13px;margin-top:14px">Fluselo ist keine Paartherapie. Wenn es dir sehr schlecht geht: ${krise()}. Wenn du Angst hast oder dir jemand wehtut: ${LAND[landNow()].gewalt}.</p>`;
@@ -1471,7 +1555,7 @@ const partnerDa=()=>{const p=prof();return G.tab==='partner'||p.social==='an'||p
 function draw(){
   const v=$('#view');
   document.querySelectorAll('#nav [data-act="tab"]').forEach(b=>{if(b.dataset.id===G.tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
-  const unread=G.cheers.filter(c=>c.at>(prof().cheerSeen||0)).length;
+  const unread=grussNeu();
   const np=$('#nav-partner'),old=np.querySelector('.dot');if(old)old.remove();np.style.display=partnerDa()?'':'none';
   if(unread&&G.tab!=='partner')np.insertAdjacentHTML('beforeend',`<span class="dot">${unread}</span>`);
   if(!G.ready){v.innerHTML='<p class="sr">Fluselo lädt</p><div class="skel"></div><div class="skel"></div><div class="skel"></div>';return}
@@ -2865,7 +2949,7 @@ function cleanItem(k,v){
       calm:!!v.calm,play:['full','quiet','off'].includes(v.play)?v.play:'full',tone:['soft','direct','fun'].includes(v.tone)?v.tone:'soft',
       dayStart:[0,3,5].includes(+v.dayStart)?+v.dayStart:0,span:[0,10,15,25,45].includes(+v.span)?+v.span:0,bd:['off','quiet','talk'].includes(v.bd)?v.bd:'quiet',noise:['off','white','pink'].includes(v.noise)?v.noise:'off'};
     if(v.us)pr.us=cleanUs(v.us);
-    if(v.drive==='sinn')pr.drive='sinn';if(['off','an'].includes(v.social))pr.social=v.social;if(v.spaeter==='off')pr.spaeter='off';
+    if(v.partnerPush===false)pr.partnerPush=false;if(v.drive==='sinn')pr.drive='sinn';if(['off','an'].includes(v.social))pr.social=v.social;if(v.spaeter==='off')pr.spaeter='off';
     if(v.teile)pr.teile=cleanTeile(v.teile);
     if(v.einst)pr.einst=1;if(v.erin)pr.erin=cleanErin(v.erin);
     if(v.buddy&&typeof v.buddy==='object')pr.buddy=cleanBuddy(v.buddy);
@@ -4068,7 +4152,7 @@ function delSheet(){
   const ab=!!(window.fokusAccount.access||{}).abo;
   sheet(`<h2>Konto löschen</h2><p>Alles in Fluselo wird sofort und endgültig gelöscht: Aufgaben, Buddy, Wohnung, Verlauf. Dein Login nutzt du auch für DigiFit. Was soll weg?</p>
    <label class="row" style="margin-top:12px;cursor:pointer;align-items:flex-start"><input type="radio" name="del-w" value="alles" checked style="width:20px;height:20px;flex:none"><span><b>Das ganze Konto.</b> Auch Login und alle DigiFit-Daten. ${ab?'Ein laufendes Abo endet damit.':''}</span></label>
-   <label class="row" style="margin-top:10px;cursor:pointer;align-items:flex-start"><input type="radio" name="del-w" value="fluselo" style="width:20px;height:20px;flex:none"><span><b>Nur Fluselo.</b> Login und DigiFit bleiben. ${ab?'Ein laufendes Abo kündige bitte vorher über „Verträge hier kündigen“.':''}</span></label><p style="color:var(--mute)">Tipp: Vorher unter Daten „Sichern“ eine Kopie machen.</p>
+   <label class="row" style="margin-top:10px;cursor:pointer;align-items:flex-start"><input type="radio" name="del-w" value="fluselo" style="width:20px;height:20px;flex:none"><span><b>Nur Fluselo.</b> Login und DigiFit bleiben. ${ab?'Ein laufendes Abo endet damit.':''}</span></label><p style="color:var(--mute)">Tipp: Vorher unter Daten „Sichern“ eine Kopie machen.</p>
    <label class="lbl" for="del-in">Zum Bestätigen LÖSCHEN eintippen</label><input class="inp" id="del-in" autocomplete="off">
    <div class="row" style="margin-top:18px"><button class="btn" data-act="close">Abbrechen</button><button class="btn pri grow" data-act="delgo">Endgültig löschen</button></div><p id="del-st" class="f-hint" aria-live="polite"></p>`);
 }
@@ -4471,7 +4555,7 @@ function wrapSample(s){
   return f;
 }
 addEventListener('offline',netSync);
-addEventListener('online',()=>{netSync();pendWait=0;pendFlush();toast('Wieder online.');syncShared();render()});
+addEventListener('online',()=>{netSync();pendWait=0;pendFlush();shLoad();invRuhe=0;toast('Wieder online.');syncShared();render()});
 
 /* ---------- Schlichter Standard: Extras sind aus, bis man sie einschaltet (teile.js) ---------- */
 const TE=window.wuselTeile;
@@ -4590,7 +4674,7 @@ document.addEventListener('click',e=>{
     case 'glgames':TEILE.setze('spiele',!!el.dataset.v);glPlaces();break;
     case 'digifit':dfSheet();break;
     case 'tab':spLeer();G.tab=id;closeSheet();if(G.globe)glWin(true);
-      if(id==='partner'&&G.cheers.some(c=>c.at>(prof().cheerSeen||0))){mutProf(p=>{p.cheerSeen=Date.now()});setTimeout(()=>{G.cheersFresh.clear()},100)}
+      if(id==='partner'&&grussNeu()){grussGelesen();setTimeout(()=>{G.cheersFresh.clear()},100)}
       render();scrollTo(0,0);break;
     case 'capture':captureSheet(id==='einkauf'?id:'today');break;
     case 'wegset':wegSet(+el.dataset.v);break;
@@ -4626,9 +4710,9 @@ document.addEventListener('click',e=>{
     case 'unpair':if(G.demo){G.demo=false;G.demoSh=null;render()}else unpairSheet();break;
     case 'unpairgo':unpairGo(el);break;
     case 'invnew':invNew(el.dataset.v);break;
-    case 'invsend':invSend();break;
+    case 'invsend':invSend(el);break;
     case 'invcancel':window.fokusShared.inviteCancel().then(()=>{G.inv=null;render();toast('Zurückgezogen. Der Code gilt nicht mehr.')},()=>toast('Das hat gerade nicht geklappt.'));break;
-    case 'invno':closeSheet();break;
+    case 'invno':invDrop();closeSheet();break;
     case 'invok':invOk(id,el);break;
     case 'cheer':sendCheer(id,el.dataset.text);break;
     case 'shshare':shareSheet(id);break;
@@ -4649,6 +4733,7 @@ document.addEventListener('click',e=>{
     case 'saycopy':navigator.clipboard.writeText($('#say-r').textContent).then(()=>toast('Kopiert.'),()=>toast('Kopieren klappt hier nicht. Markier den Text einfach.'));break;
     case 'join':openFocus(null,{join:+id});break;
     case 'share':mutProf(p=>{p.share=id==='1'});lastSig='';syncShared();render();break;
+    case 'ppush':mutProf(p=>{p.partnerPush=id==='1'});render();toast(id==='1'?`Grüße von ${shBei()} kommen jetzt auch als Mitteilung.`:'Grüße siehst du jetzt nur noch hier.');break;
     case 'profile':profileSheet(id);break;
     case 'hue':profSet('hue',el.dataset.v);el.parentElement.querySelectorAll('button').forEach(b=>{b.style.boxShadow=b===el?HUE_AN:'none';b.setAttribute('aria-pressed',String(b===el))});break;
     case 'seed':seedExamples();render();break;
@@ -4806,9 +4891,9 @@ document.addEventListener('submit',e=>{
   }else if(fm.dataset.form==='coach'){coachSend(fm.m.value)}
   else if(fm.dataset.form==='cheerx'){const v=fm.c.value.replace(/[<>]/g,'').trim().slice(0,80);if(!v)return;sendCheer(fm.dataset.id,v);fm.c.value=''}
   else if(fm.dataset.form==='shnew'){const v=fm.t.value.trim();if(!v||fm.dataset.b)return;fm.dataset.b='1';fm.t.value='';
-    shNew(v.slice(0,140),15,[]).then(()=>shLoad(),()=>{const i=$('#shn-in');if(i&&!i.value)i.value=v;delete fm.dataset.b;toast('Das hat gerade nicht geklappt.')}).then(()=>{delete fm.dataset.b})}
+    shNeu(v).then(()=>shLoad(),()=>{const i=$('#shn-in');if(i&&!i.value)i.value=v;delete fm.dataset.b;toast('Das hat gerade nicht geklappt.')}).then(()=>{delete fm.dataset.b})}
   else if(fm.dataset.form==='inv'){const v=fm.c.value.trim();if(v)invCheck(v)}
-  else if(fm.dataset.form==='shadd'){const v=fm.s.value.trim();if(!v)return;fm.s.value='';G.refocus='#shs-'+fm.dataset.id;shAct(fm.dataset.id,'add',null,v.slice(0,90))}
+  else if(fm.dataset.form==='shadd'){const v=fm.s.value.trim();if(!v)return;fm.s.value='';G.refocus='#shs-'+fm.dataset.id;const t=shList().find(x=>x.id===fm.dataset.id);(t&&t.einkauf?sachen(v):[v]).forEach(x=>shAct(fm.dataset.id,'add',null,x.slice(0,90)))}
   else if(fm.dataset.form==='fun'){funGo(fm.dataset.id,fm.f.value)}
 });
 document.addEventListener('keydown',e=>{
@@ -4847,7 +4932,7 @@ async function boot(){
   const [db,user]=await Promise.all([get('db'),get('user')]);
   const id=user?await Promise.race([user.id().catch(()=>null),lim(4000,null)]):null;
   if(!db||!id){G.mode='local';lsLoad();markReady();return}
-  G.db=db;G.uid=id;G.mode='db';dfMeins();pendLoad();
+  G.db=db;G.uid=id;G.mode='db';dfMeins();pendLoad();shHol();
   // Ohne Serverstand mit der Kopie vom Gerät starten. Der Speicher versucht es im Hintergrund weiter.
   const ohneNetz=t=>{if(G.timedOut||G.definitive)return;G.timedOut=true;G.vorab=false;if(!G.items.size)lsMirrorLoad();pendApply(G.items);if(navigator.onLine!==false)banner(t);markReady()};
   const tmo=setTimeout(()=>ohneNetz('Der Speicher antwortet langsam. Du kannst trotzdem loslegen, alles wird nachgetragen.'),navigator.onLine===false||(window.fokusAccount||{}).ohneNetz?1200:10000);
@@ -4865,11 +4950,16 @@ async function boot(){
     if(G.focus&&G.tab)paintDial();
   },()=>{clearTimeout(tmo);ohneNetz('Der Speicher ist gerade nicht erreichbar. Du kannst trotzdem loslegen, alles wird nachgetragen.')});
   if(window.fokusShared)window.fokusShared.watch(shLoad);
-  db.collection('people').onSnapshot(s=>{G.people=new Map(s.docs.map(d=>[d.id,vonPartner(d.data())]));if(G.tab==='partner')render()},()=>{});
+  db.collection('people').onSnapshot(s=>{const f=shFok();G.people=new Map(s.docs.map(d=>[d.id,vonPartner(d.data())]));
+    // Taucht jemand Neues auf oder fehlt jemand, hat sich an der Verbindung etwas geändert
+    const da=[...G.people.keys()].find(k=>k!==id)||'';if(da!==(G.sh.pid||''))shSoon(200);
+    if(shFok()!==f){clearTimeout(fokT);if(shFok())fokT=setTimeout(render,shFok()-Date.now()+500)}
+    if(G.tab==='partner'||G.tab==='today'&&shFok()!==f)render()},()=>{});
   let first=true;
   db.collection('cheers').where('to','==',id).limit(40).onSnapshot(s=>{
-    G.cheers=s.docs.map(d=>({id:d.id,...d.data()}));
-    if(!first)s.docChanges().forEach(ch=>{if(ch.type==='added'){const d=ch.doc.data();G.cheersFresh.add(ch.doc.id);toast((d.name||'Jemand')+': '+d.text);tone([784,988],.12,.07)}});
+    G.cheers=s.docs.map(d=>vonGruss(d.id,d.data())).filter(c=>c.text);
+    if(!first)s.docChanges().forEach(ch=>{if(ch.type==='added'){const d=vonGruss(ch.doc.id,ch.doc.data());if(!d.text)return;G.cheersFresh.add(d.id);toast((d.name||'Dein Partner')+': '+d.text);tone([784,988],.12,.07)}});
+    if(G.tab==='partner'&&!document.hidden)grussGelesen();
     first=false;render();
   },()=>{});
 }

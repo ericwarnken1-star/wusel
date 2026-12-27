@@ -24,6 +24,12 @@ function route(path){
   if(p[0]==='cheers')return {t:'fokus_cheers',key:'id',filter:q=>q,row:(id,data)=>({to_uid:data.to,data})};
   throw new Error('unknown path '+path);
 }
+/* Eigene Einträge: Der Server meldet im privaten Kanal des Kontos nur, dass es Neues gibt, nie was (supabase/fokus_sicherheit.sql).
+   Dazu braucht die Leitung die Anmeldung. Fehlt sie noch, weil gerade kein Netz da ist, geht es los, sobald sie erneuert ist. */
+function eigenerKanal(neu){
+  const ch=sb.channel('fokus:'+uid,{config:{private:true}}).on('broadcast',{event:'neu'},neu);let an=false;
+  const {data:{subscription}}=sb.auth.onAuthStateChange((_,s)=>{if(!s||an)return;an=true;sb.realtime.setAuth(s.access_token);ch.subscribe()});
+  return ()=>{subscription.unsubscribe();sb.removeChannel(ch)}}
 const snapDoc=(id,data)=>({id,exists:true,data:()=>Object.freeze({...data})});
 function collection(path,wh,lim){
   const r=route(path);
@@ -38,12 +44,13 @@ function collection(path,wh,lim){
       const run=async()=>{if(!alive)return;try{const s=await fetchSnap();const ids=new Set(s.docs.map(d=>d.id));
         const ch=first?[]:s.docs.filter(d=>!prev.has(d.id)).map(d=>({type:'added',doc:d}));s.docChanges=()=>ch;prev=ids;first=false;next(s)}catch(e){if(first&&err)err(e)}};
       run();
-      const ch=sb.channel('f-'+r.t+'-'+Math.random().toString(36).slice(2)).on('postgres_changes',{event:'*',schema:'public',table:r.t},()=>{clearTimeout(t);t=setTimeout(run,250)}).subscribe();
+      const neu=()=>{clearTimeout(t);t=setTimeout(run,250)};
+      const weg=r.t==='fokus_items'?eigenerKanal(neu):(ch=>()=>sb.removeChannel(ch))(sb.channel('f-'+r.t+'-'+Math.random().toString(36).slice(2)).on('postgres_changes',{event:'*',schema:'public',table:r.t},neu).subscribe());
       const poll=setInterval(run,30000);
       const vis=()=>{if(document.visibilityState==='visible')run()};document.addEventListener('visibilitychange',vis);
       // Netz wieder da: gleich abgleichen, sonst wartet offline Notiertes bis zu einer halben Minute
       addEventListener('online',run);
-      return ()=>{alive=false;clearInterval(poll);document.removeEventListener('visibilitychange',vis);removeEventListener('online',run);sb.removeChannel(ch)};
+      return ()=>{alive=false;clearInterval(poll);document.removeEventListener('visibilitychange',vis);removeEventListener('online',run);weg()};
     }
   };
   // Der Server gibt höchstens 1000 Zeilen auf einmal heraus. Aufgaben und Tage deshalb seitenweise holen, sonst fehlen irgendwann welche.
@@ -205,7 +212,11 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 /* Anmeldung: immer nur eine Sache pro Seite. Wer auf diesem Gerät schon einmal angemeldet war, landet direkt bei „Anmelden“. */
 const KONTO_M='fluselo.konto';
 const kontoDa=()=>{try{return !!(localStorage.getItem(KONTO_M)||localStorage.getItem('fokus.v1.m'))}catch{return false}};
-const eingeladen=()=>{try{return !!localStorage.getItem('wusel.einladung')||/[#&]partner=/.test(location.hash)}catch{return false}};
+/* Einladung vom Partner: aus dem Link, sonst vom Gerät, sonst vom Konto. Beim Anlegen kommt der Code mit ans Konto,
+   weil sich der Link in der Bestätigungs-Mail oft in einem anderen Browser öffnet als der Einladungslink. */
+const EINL_M='wusel.einladung';let einlKonto='';
+const eingeladen=()=>{try{const m=/[#&]partner=([A-Za-z0-9-]{8,9})/.exec(location.hash);return m?m[1]:localStorage.getItem(EINL_M)||einlKonto}catch{return einlKonto}};
+const einlMerk=c=>{try{localStorage.setItem(EINL_M,c)}catch{}};
 const authFehler=e=>{const c=e&&e.code||'',m=e&&e.message||'',st=e&&e.status;
   if(c==='email_not_confirmed'||/not confirmed/i.test(m))return 'unbestaetigt';
   if(c==='invalid_credentials'||/invalid login/i.test(m))return 'E-Mail und Passwort passen nicht zusammen. Schau noch mal drüber oder setz dein Passwort zurück.';
@@ -244,7 +255,7 @@ function loginUi(){return new Promise(async resolve=>{
       if(pw.length<8){msg('Das Passwort braucht mindestens 8 Zeichen.');$('#g-pw').focus();return}
       if(!$('#g-agb').checked||!$('#g-art9').checked){msg('Bitte setz beide Häkchen, sonst darf Fluselo nichts für dich speichern.');$($('#g-agb').checked?'#g-art9':'#g-agb').focus();return}
       try{localStorage.setItem('fokus.consent',LEGAL_V)}catch{}
-      const {data,error}=await sb.auth.signUp({email:mail,password:pw,options:{emailRedirectTo:seite(),data:{consent:LEGAL_V}}});
+      const {data,error}=await sb.auth.signUp({email:mail,password:pw,options:{emailRedirectTo:seite(),data:{consent:LEGAL_V,...(eingeladen()?{einladung:eingeladen()}:{})}}});
       if(error)msg(authFehler(error));else if(!data.session)await zeig('post')},
     async weg(){const {error}=await sb.auth.resetPasswordForEmail(mail,{redirectTo:seite()});msg(error?authFehler(error):'Wenn es ein Konto gibt, kommt gleich eine Mail. Schau auch im Spam-Ordner.')}
   };
@@ -277,8 +288,12 @@ async function paywallUi(acc){
   const {data:set}=await sb.from('fokus_settings').select('*').eq('key','contact').maybeSingle();
   const contact=set&&set.value?String(set.value):'';
   const {data:{user}}=await sb.auth.getUser();
-  if(acc&&acc.status==='pending'){const g=await shell(`<h1>Fast geschafft</h1><p>Dein Konto ist angelegt und wartet auf Freischaltung. Du bekommst Bescheid, sobald es losgehen kann. Schau dann einfach wieder rein.</p>${contact?'<p><small>Fragen? '+esc(contact)+'</small></p>':''}<button class="alt" id="g-re">Neu prüfen</button><button class="alt" id="g-out">Abmelden</button><button class="link" id="g-del">Konto löschen</button>${legal}`);
-    g.querySelector('#g-re').addEventListener('click',()=>location.reload());g.querySelector('#g-out').addEventListener('click',()=>window.fokusAccount.signOut());g.querySelector('#g-del').addEventListener('click',delUi);return}
+  if(acc&&acc.status==='pending'){const g=await shell(`<h1>Fast geschafft</h1><p>Dein Konto ist angelegt und wartet auf Freischaltung. Du bekommst Bescheid, sobald es losgehen kann. Schau dann einfach wieder rein.</p>
+    <form id="g-einl"><label>Hat dich jemand eingeladen? Dann geht es sofort los.<input id="g-code" type="text" maxlength="12" placeholder="Code, zum Beispiel ABCD-EFGH" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><div class="msg" role="status" id="g-msg"></div><button type="submit">Mit Code starten</button></form>${contact?'<p><small>Fragen? '+esc(contact)+'</small></p>':''}<button class="alt" id="g-re">Neu prüfen</button><button class="alt" id="g-out">Abmelden</button><button class="link" id="g-del">Konto löschen</button>${legal}`);
+    g.querySelector('#g-re').addEventListener('click',()=>location.reload());g.querySelector('#g-out').addEventListener('click',()=>window.fokusAccount.signOut());g.querySelector('#g-del').addEventListener('click',delUi);
+    g.querySelector('#g-einl').addEventListener('submit',async e=>{e.preventDefault();const c=g.querySelector('#g-code').value.trim(),b=e.target.querySelector('button');if(!c||b.disabled)return;b.disabled=true;
+      const x=await mitCode(c);if(x==='ok'){location.reload();return}b.disabled=false;
+      g.querySelector('#g-msg').textContent={invalid:'Der Code passt nicht oder gilt nicht mehr. Lass dir einfach einen neuen schicken.',slow_down:'Das waren viele Versuche. Probier es in einer Stunde noch mal.',voll:'Über diese Person sind gerade schon viele dazugekommen. Dein Konto wird von Hand freigeschaltet.'}[x]||'Das hat gerade nicht geklappt. Versuch es gleich noch mal.'});return}
   // Solange nichts verkauft wird, und in der Handy-App immer (Store-Regeln): keine Preise und keine Kauf-Links.
   if(NAT||!(acc&&acc.live)){const g=await shell(`<h1>Dein Zugang</h1><p>Für dieses Konto ist Fluselo gerade nicht freigeschaltet. Deine Daten bleiben gespeichert.</p>${contact?'<p><small>Fragen? '+esc(contact)+'</small></p>':''}<button class="alt" id="g-re">Neu prüfen</button><button class="alt" id="g-out">Abmelden</button><button class="link" id="g-del">Konto löschen</button>${legal}`);
     g.querySelector('#g-re').addEventListener('click',()=>location.reload());g.querySelector('#g-out').addEventListener('click',()=>window.fokusAccount.signOut());g.querySelector('#g-del').addEventListener('click',delUi);return}
@@ -342,6 +357,9 @@ async function checkAccess(){
   if(alt){ACC=alt;return alt}
   return {ok:navigator.onLine===false,offline:true}
 }
+/* Mit einem gültigen Partner-Code entfällt das Warten auf die Freischaltung (supabase/fokus_partner.sql).
+   Der Code bleibt gemerkt, die App fragt danach „Mit … verbinden?“. */
+async function mitCode(c){try{const {data,error}=await sb.rpc('fokus_invite_join',{p_code:c});if(error)throw error;if(data==='ok')einlMerk(c);return data}catch{return ''}}
 async function gate(){
   if(!sb){await shell('<h1>Fluselo</h1><p>Die Verbindung zum Server ist nicht eingerichtet (config.js).</p>');return new Promise(()=>{})}
   const wacht=()=>sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&!raus)location.reload()});
@@ -355,7 +373,9 @@ async function gate(){
   // Der Link aus „Passwort vergessen?“ meldet gleich an, das neue Passwort muss trotzdem noch gesetzt werden
   if(LINK.neuesPw){await newPwUi();return new Promise(()=>{})}
   try{const v=localStorage.getItem('fokus.consent');if(v&&ohneNetz)throw 0;if(v)await sb.from('fokus_consents').upsert([{uid,kind:'agb_datenschutz',version:v},{uid,kind:'art9',version:v}]);localStorage.removeItem('fokus.consent')}catch{}
-  const acc=await checkAccess();
+  try{einlKonto=session&&session.user&&session.user.user_metadata.einladung||(uid&&!ohneNetz&&(await sb.auth.getSession()).data.session?.user.user_metadata.einladung)||'';if(einlKonto&&!localStorage.getItem(EINL_M))einlMerk(einlKonto)}catch{}
+  let acc=await checkAccess();
+  if(acc&&acc.status==='pending'&&!acc.offline&&eingeladen()&&await mitCode(eingeladen())==='ok')acc=await checkAccess();
   if(!acc||!acc.ok){await paywallUi(acc);return new Promise(()=>{})}
   await kiPruefen(acc);
   if(G2)G2.remove();document.documentElement.style.overflow='';
@@ -381,7 +401,7 @@ window.fokusAccount={
   get kiWahl(){return ACC&&ACC.ki&&!ACC.admin?{an:kiAn}:null},
   async kiSetzen(an){await kiSetzen(an);location.reload()},
   get isAdmin(){return !!(ACC&&ACC.admin)},
-  async signOut(){await abmelden();try{await caches.delete('wusel-ics')}catch{}try{['fokus.acc',KI_M,STIMME_M,'fokus.v1.m','fokus.v1.mu','wusel.push','wusel.pushask','wusel.calok','wusel.digifit.sum','fluselo.hilfe','fluselo.sanft','fluselo.entwurf'].forEach(k=>localStorage.removeItem(k))}catch{}location.reload()},
+  async signOut(){await abmelden();try{await caches.delete('wusel-ics')}catch{}try{['fokus.acc',KI_M,STIMME_M,'fokus.v1.m','fokus.v1.mu','fokus.v1.sh',EINL_M,'wusel.push','wusel.pushask','wusel.calok','wusel.digifit.sum','fluselo.hilfe','fluselo.sanft','fluselo.entwurf'].forEach(k=>localStorage.removeItem(k))}catch{}location.reload()},
   async cancel(){const {data:{session}}=await sb.auth.getSession();const r=await fetch(CFG.url+'/functions/v1/fokus-cancel',{method:'POST',headers:{'Content-Type':'application/json',apikey:CFG.key,Authorization:'Bearer '+(session&&session.access_token)},body:'{}'});const o=await r.json().catch(()=>({}));if(!r.ok)throw o;return o},
   async email(){const {data:{user}}=await sb.auth.getUser();return user&&user.email||''},
   async deleteMe(){return this.weg('fokus_delete_me')},
@@ -396,15 +416,20 @@ const rpc=async(n,a)=>{const {data,error}=await sb.rpc(n,a);if(error)throw error
 window.fokusShared={
   // ok=false: Tabelle gibt es in diesem Projekt (noch) nicht, die App blendet den Bereich aus
   async load(){
-    const partner=await rpc('fokus_my_partner',{});
-    const {data,error}=await sb.from('fokus_shared').select('*').order('created_at',{ascending:false}).limit(200);
-    if(error){if(['PGRST205','42P01','42501'].includes(error.code))return {ok:false,partner,style:null,list:[]};throw error}
-    return {ok:true,partner,style:partner?await rpc('fokus_partner_style',{p_other:partner}):null,list:data||[]}},
+    const p=await rpc('fokus_partner_stand',{})||{},o={partner:p.uid||'',name:p.name||'',style:p.style||null,invite:p.invite||null};
+    // Offene zuerst, sonst fallen sie nach vielen gemeinsamen Aufgaben hinten aus der Liste
+    const {data,error}=await sb.from('fokus_shared').select('*').order('done_at',{ascending:false,nullsFirst:true}).order('created_at',{ascending:false}).limit(200);
+    if(error){if(['PGRST205','42P01','42501'].includes(error.code))return {...o,ok:false,list:[]};throw error}
+    return {...o,ok:true,list:data||[]}},
   inviteNew:fresh=>rpc('fokus_invite_new',{p_new:fresh}),
   inviteCancel:()=>rpc('fokus_invite_cancel',{}),
   inviteUse:(code,ok)=>rpc('fokus_invite_use',{p_code:code,p_ok:ok}),
+  // Einladung erledigt (angenommen, abgelehnt oder ungültig): auch am Konto vergessen
+  inviteDone(){if(einlKonto){einlKonto='';sb.auth.updateUser({data:{einladung:null}}).catch(()=>{})}},
   unpair:()=>rpc('fokus_unpair',{}),
-  create:(partner,title,mins,steps)=>rpc('fokus_shared_new',{p_partner:partner,p_title:title,p_mins:mins,p_steps:steps}),
+  create:(partner,title,mins,steps,einkauf)=>rpc('fokus_shared_new',{p_partner:partner,p_title:title,p_mins:mins,p_steps:steps,p_einkauf:!!einkauf}),
+  // Grüße, die man gerade in der App gelesen hat, müssen nicht noch als Mitteilung aufs Gerät
+  gelesen(){sb.from('fokus_reminders').delete().eq('uid',uid).eq('key','partner_gruss').is('sent_at',null).then(()=>{},()=>{})},
   act:(id,act,step,val)=>rpc('fokus_shared_act',{p_id:id,p_act:act,p_step:step??null,p_val:val??null}),
   async remove(id){const {error}=await sb.from('fokus_shared').delete().eq('id',id);if(error)throw error},
   watch(cb){let t;const go=()=>{clearTimeout(t);t=setTimeout(cb,300)};

@@ -36,6 +36,8 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild -version
+          # Das Laden der Pakete von GitHub bricht manchmal ab
+          for i in 1 2 3; do xcodebuild -resolvePackageDependencies -project ios/App/App.xcodeproj -scheme App -derivedDataPath bau | tail -1 && break; sleep 10; done
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath bau CODE_SIGNING_ALLOWED=NO build | tail -60
       - name: Im Simulator starten

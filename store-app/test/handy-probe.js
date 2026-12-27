@@ -29,7 +29,8 @@ window.fetch=async(ein,o={})=>{
     if(m==='GET')return j(Object.entries(db).filter(([i])=>!id||i===id).sort((a,c)=>a[0]<c[0]?-1:1).map(([i,data])=>({owner:UID,id:i,data})));
     if(m==='DELETE')delete db[id];else for(const z of [].concat(JSON.parse(body)))db[z.id]=z.data;
     L.setItem('probe.db',JSON.stringify(db));return new Response(null,{status:m==='DELETE'?204:201})}
-  if(k==='fokus_consents'&&m==='GET')return j(L.getItem('probe.ki')?[{kind:'ki'}]:[]);
+  // Die Zustimmung zu den Gesundheitsangaben (art9) liegt vor, sonst fragt die App beim Start erst danach
+  if(k==='fokus_consents'&&m==='GET')return j(u.searchParams.get('kind')==='eq.art9'?[{kind:'art9'}]:L.getItem('probe.ki')?[{kind:'ki'}]:[]);
   if(k==='fokus-ai')return j({text:/"json"|JSON/.test(body)?'{"tasks":["Rechnung bezahlen","Müll rausbringen"]}':'Fang mit einem kleinen Schritt an.'});
   if(k==='fokus_erinnern')return j({geraete:0});if(k==='fokus_my_partner'||k==='fokus_cal')return j(null);
   if(k==='fokus_invite_new')return j({code:'ABCDEFGH',expires_at:new Date(Date.now()+5*864e5).toISOString()});
