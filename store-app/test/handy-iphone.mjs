@@ -58,7 +58,9 @@ async function lebt(){
   if(await js('1',12e3).catch(()=>0))return;merke('Die App antwortet nicht');foto('antwortet-nicht');last();
   await starte().catch(e=>merke('Neustart: '+e.message))}
 async function pruef(name,f){if(NUR&&!NUR.test(name))return;try{if(!/^Update|Absturz/.test(name))await lebt();await js('PROBE_FEHLER.splice(0).length',5000).catch(()=>{});await f();const e=await js('PROBE_FEHLER.splice(0)',8000).catch(()=>[]);if(e.length)throw new Error('JavaScript-Fehler: '+e.join(' | '));gut++;console.log('✓ '+name)}
-  catch(e){schlecht.push(name);console.log('✗ '+name+'\n    '+String(e&&e.message||e).split('\n').slice(0,6).join('\n    '));foto('FEHLER-'+name.replace(/[^a-zA-Z0-9]+/g,'-').slice(0,40));await js(`localStorage.removeItem('probe.aus');dispatchEvent(new Event('online'))`,5000).catch(()=>{})}}
+  catch(e){schlecht.push(name);console.log('✗ '+name+'\n    '+String(e&&e.message||e).split('\n').slice(0,6).join('\n    '));foto('FEHLER-'+name.replace(/[^a-zA-Z0-9]+/g,'-').slice(0,40));await js(`localStorage.removeItem('probe.aus');dispatchEvent(new Event('online'))`,5000).catch(()=>{})
+   // Was noch über der App liegt, soll die nächste Prüfung nicht stören
+   if(!/Absturz/.test(name))await starte().catch(e=>merke('Neustart: '+e.message))}}
 
 await bis(()=>existsSync(D+'bereit'),400e3,'Bediener läuft');
 if(ALT&&(!NUR||NUR.test('Update')))await pruef('Update von der alten Version: nichts geht verloren',async()=>{
@@ -88,7 +90,9 @@ await pruef('Mikrofon: fragt nach, hört zu, lässt sich stoppen',async()=>{
   if(/Ich höre zu/.test(t)){await tipp('#mic');await bis(async()=>/Einsprechen/.test(await js(`document.querySelector('#mic').innerText`)),5e3,'Stopp wirkt')}else assert.match(t,/Einsprechen/)});
 await pruef('Foto vom Zettel: Auswahl öffnet sich, Bild kommt an',async()=>{
   await heute();await js(`localStorage['probe.ki']='1'`);if(!await js(`!!window.claude&&fokusAccount.access.ki`)){await starte();await starte()}await plus();await tastaturZu();await tipp('#layer label:has(input[type=file])');await warte(1500);foto('foto-auswahl');
-  await knopf('Photo Library|Fotomediathek|Fotos?');await warte(4000);foto('foto-mediathek');await finger('tipp',{x:70,y:420});await warte(1500);if(await sieht('Add|Hinzufügen|Done|Fertig'))await knopf('Add|Hinzufügen|Done|Fertig');await bis(async()=>/Rechnung bezahlen/.test(await js(`(document.querySelector('#cap-t')||{}).value||''`)),15e3,'Aufgaben aus dem Foto');await heute()});
+  await knopf('Photo Library|Fotomediathek|Fotos?');
+  // Die Mediathek braucht hier unterschiedlich lange. Tippen, bis sie das Bild genommen hat und wieder zu ist.
+  const drin=()=>js(`/Rechnung bezahlen/.test((document.querySelector('#cap-t')||{}).value||'')`);for(let i=0;i<12&&!await drin();i++){await warte(4000);if(i===1)foto('foto-mediathek');if(!await drin())await finger('tipp',{x:70,y:520})}await bis(drin,15e3,'Aufgaben aus dem Foto');foto('foto-aufgaben');await heute()});
 await pruef('Kamera-Mimik: Erkennung lädt aus der App',async()=>{merke('Kamera: '+await js(`navigator.mediaDevices?navigator.mediaDevices.getUserMedia({video:true}).then(s=>{s.getTracks().forEach(t=>t.stop());return 'da'},e=>e.name):'keine Schnittstelle'`,8000).catch(()=>'fragt nach Erlaubnis'));if(await sieht(DARF,'com.apple.springboard'))await knopf(DARF,{app:'com.apple.springboard'});
   assert.equal(await js(`(async()=>{const V=await import(new URL('figur/mimik/vision_bundle.mjs',document.baseURI).href),P=new URL('figur/mimik/',document.baseURI).href;const m=await V.FaceLandmarker.createFromOptions({wasmLoaderPath:P+'vision_wasm_internal.js',wasmBinaryPath:P+'vision_wasm_internal.wasm'},{baseOptions:{modelAssetPath:P+'face_landmarker.task'},runningMode:'VIDEO',numFaces:1,outputFaceBlendshapes:true});m.close();return 'geladen'})()`,60e3),'geladen')});
 await pruef('Links, Teilen, Kopieren',async()=>{
