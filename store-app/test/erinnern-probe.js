@@ -1,7 +1,8 @@
 /* Nur im Probe-Bau (PROBE=1 node bauen.mjs): plant beim ersten Start echte Erinnerungen und schreibt ins Protokoll, wann sie kommen sollen. */
 (async()=>{
   const P=window.FLUSELO_NATIV.push,sag=(w,x)=>console.log('PROBE '+w+' '+JSON.stringify(x));
-  // Wird ein Knopf gedrückt, während die App zu ist, liegt das beim Start hier
+  // Knopf gedrückt, während die App zu war: Die App bekommt es direkt (fluseloErinnerung) oder findet es beim Start in „offen“
+  let f;Object.defineProperty(window,'fluseloErinnerung',{configurable:true,get:()=>f,set:g=>{f=(...a)=>{sag('knopf',a);return g(...a)}}});
   let n=0;const t=setInterval(()=>{if(window.FLUSELO_NATIV.offen){sag('knopf',window.FLUSELO_NATIV.offen);clearInterval(t)}else if(++n>60)clearInterval(t)},500);
   if(localStorage.getItem('probe'))return;localStorage.setItem('probe','1');
   try{

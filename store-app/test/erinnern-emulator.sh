@@ -48,7 +48,7 @@ aus # Der Wecker hat den Prozess kurz geweckt
 p=$(mitte knopf "In 10 Min. nochmal"); [ -n "$p" ] || { q=$(mitte auf "Probe B"); [ -n "$q" ] && adb shell input tap $q; sleep 2; p=$(mitte knopf "In 10 Min. nochmal"); }
 adb exec-out screencap -p > fotos/meldung.png
 if [ -n "$p" ]; then adb shell input tap $p; for i in $(seq 20); do K=$(sagt knopf); [ -n "$K" ] && break; sleep 2; done
-  case "$K" in *nochmal*) echo "✓ Knopf öffnet die App und wird erkannt: $K";; *) echo "✗ Knopf kam nicht in der App an"; fehler=1;; esac
+  case "$K" in *nochmal*) echo "✓ Knopf öffnet die App und wird erkannt: $K";; *) echo "✗ Knopf kam nicht in der App an"; adb logcat -d | grep -E "START u0.*$APP|PROBE|Displayed $APP" | tail -12 | cut -c1-300; fehler=1;; esac
 else echo "✗ Knopf ist nicht zu sehen"; grep -oE 'text="[^"]+"' fotos/m.xml | sort -u | head -30; fehler=1; fi
 pruefe "Probe C" 60 "nach dem Knopf"
 adb reboot; adb wait-for-device; for i in $(seq 90); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 2; done; adb shell input keyevent 82
