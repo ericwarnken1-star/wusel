@@ -110,7 +110,9 @@ const T={
   const a=await konto('Anna'),b=await konto('Ben');await paar(a,b);const A=await geraet(a);await A.los();await A.sagt(/verbunden/);
   const g=(t,x={})=>b.neu('fokus_cheers',{to_uid:a.uid,data:{text:t,name:'Ben',at:1,from:a.uid,...x}}),rem=()=>sql(`select coalesce(string_agg(key||':'||title||':'||body,'|' order by key),'') from fokus_reminders where uid='${a.uid}'`);
   assert.equal((await g('Stark gemacht')).s,201);await A.sagt(/Ben: Stark gemacht/);assert.equal(await A.p.innerText('#nav-partner .dot'),'1');assert.equal(rem(),'','Ohne Mitteilungen wird nichts abgelegt');
-  sql(`insert into fokus_push_subs(uid,endpoint,p256dh,auth) values('${a.uid}','https://example.org/${a.uid}','x','y')`);await g('Eins');await g('Zwei');assert.equal(rem(),'partner_gruss:Ben:Zwei');
+  sql(`insert into fokus_push_subs(uid,endpoint,p256dh,auth) values('${a.uid}','https://example.org/${a.uid}','x','y')`);await g('Eins');
+  // Auch nach vielen verschickten Grüßen kommt der nächste noch an
+  sql(`update fokus_reminders set sent_at=now(),versuche=12 where uid='${a.uid}'`);await g('Zwei');assert.equal(rem(),'partner_gruss:Ben:Zwei');assert.equal(sql(`select versuche||' '||(sent_at is null) from fokus_reminders where uid='${a.uid}'`),'0 true');
   await bis(async()=>await A.p.innerText('#nav-partner .dot')==='3','Drei ungelesen');await A.tab();await A.sieht(/Für dich[\s\S]*Zwei/);await bis(()=>rem()==='','Gelesen heißt keine Mitteilung mehr');await A.foto('10-gruesse');
   await g('Während ich hinschaue');await A.sieht(/Während ich hinschaue/);await A.p.click('#nav [data-id=today]');await warte(500);assert.equal(await A.p.locator('#nav-partner .dot').count(),0,'Schon gesehen');
   await a.api('fokus_items?id=eq.profile',{method:'PATCH',body:JSON.stringify({data:{...a.item('profile'),partnerPush:false}})});sql(`delete from fokus_reminders where uid='${a.uid}'`);await g('Leise');assert.equal(rem(),'','Abgeschaltet');

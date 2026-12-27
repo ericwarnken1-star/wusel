@@ -18,7 +18,8 @@ $SB status >/dev/null 2>&1 || $SB start -x studio,storage-api,imgproxy,edge-runt
 $SB status -o json 2>/dev/null > status.json
 DB="$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -1)"
 # Der Minutentakt für Mitteilungen bleibt aus, damit nichts an den echten Server geht
-for f in fokus fokus_zugang fokus_gemeinsam fokus_einladung fokus_meldungen fokus_kostenlos fokus_kalender fokus_stimme fokus_partner; do
+for f in fokus fokus_zugang fokus_gemeinsam fokus_einladung fokus_meldungen fokus_kostenlos fokus_kalender fokus_stimme fokus_erinnern fokus_partner; do
+  [ -e "$SQL/$f.sql" ] || continue
   sed -e 's#https://lysvcbekyxsykoyhclse.supabase.co#http://127.0.0.1:1#' -e '/^select cron\./d' "$SQL/$f.sql" |
     sed -E 's/^create policy ("[^"]+") on (public\.fokus_(push_subs|reminders)) /drop policy if exists \1 on \2; &/' |
     docker exec -i "$DB" psql -U postgres -q -v ON_ERROR_STOP=1 2>&1 | grep -v NOTICE || true

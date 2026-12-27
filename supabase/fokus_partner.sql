@@ -11,14 +11,19 @@ $$;
 
 -- Mitteilung vom Partner aufs Gerät, auch wenn Fluselo zu ist. Den Versand übernimmt fokus-push mit den Erinnerungen.
 -- Nur mit eingeschalteten Mitteilungen, abschaltbar im Partner-Bereich. Je Sorte höchstens eine offene, die neueste gewinnt.
+-- versuche zählt jeden Versand mit (fokus_erinnern.sql) und fängt deshalb bei jeder neuen Mitteilung wieder bei 0 an.
+-- Klappt das Eintragen nicht, kommt der Gruß trotzdem in der App an.
+alter table public.fokus_reminders add column if not exists versuche smallint not null default 0;
 create or replace function public.fokus_partner_push(p_to uuid, p_key text, p_title text, p_body text) returns void
-language sql security definer set search_path='' as $$
+language plpgsql security definer set search_path='' as $$
+begin
   insert into public.fokus_reminders(uid,key,at,title,body)
   select p_to,'partner_'||p_key,now(),coalesce(nullif(btrim(p_title),''),'Dein Partner'),p_body
   where exists(select 1 from public.fokus_push_subs where uid=p_to)
     and not exists(select 1 from public.fokus_items where owner=p_to and id='profile' and data->'partnerPush'='false'::jsonb)
-  on conflict (uid,key) do update set at=excluded.at,title=excluded.title,body=excluded.body,sent_at=null
-$$;
+  on conflict (uid,key) do update set at=excluded.at,title=excluded.title,body=excluded.body,sent_at=null,versuche=0;
+exception when others then raise warning 'fokus_partner_push: %', sqlerrm;
+end $$;
 
 -- Grüße: höchstens 30 pro Stunde. Absender und Zeit setzt der Server, Name und Text sind immer kurzer Text.
 create or replace function public.fokus_cheers_neu() returns trigger
