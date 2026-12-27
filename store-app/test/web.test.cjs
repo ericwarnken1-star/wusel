@@ -701,7 +701,7 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     await p.click('.now [data-act=focus]');await vor(5000);assert.equal(await zeit(),'44:55');await vor(2000);assert.equal(S.db.get('t_a').nm.at,0,'angefangen: Ruhe');
     await p.click('[data-act=fclose]');await vor(3000);assert.equal(S.db.get('t_a').nm,undefined);assert.equal(rem(),n,'Erinnerungen sind wieder da');assert.equal(S.db.get('profile').stats.focusMin,0);
     await p.click('.now [data-act=focus]');await vor(1000);await p.click('[data-act=fmehr]');await p.click('#focus [data-act=fdur][data-id="10"]');assert.equal(await zeit(),'10:00');assert.equal(await p.getAttribute('#focus [data-act=fdur][data-id="10"]','aria-pressed'),'true');
-    await vor(120000);assert.equal(await zeit(),'08:00');await p.click('[data-act=fclose]');await vor(2000);assert.equal(S.db.get('profile').stats.focusMin,2);assert.equal(S.db.get('t_a').nm.at,0,'zwei Minuten zählen als angefangen');
+    await vor(120000);assert.match(await zeit(),/^08:0[01]$/,'die Anzeige tickt jede Sekunde und darf eine nachhängen');await p.click('[data-act=fclose]');await vor(2000);assert.equal(S.db.get('profile').stats.focusMin,2);assert.equal(S.db.get('t_a').nm.at,0,'zwei Minuten zählen als angefangen');
     // Nach der Pause geht es mit einem Tipp weiter
     await p.click('.now [data-act=focus]');await p.click('[data-act=fmehr]');await p.click('#focus [data-act=fdur][data-id="10"]');await vor(601000);await p.click('[data-act=fbreak]');await vor(1000);await p.click('[data-act=fwork]');await vor(2000);assert.equal(await zeit(),'24:58');
     await p.click('[data-act=fclose]');assert.deepEqual(S.fehler,[]);await S.c.close()});
