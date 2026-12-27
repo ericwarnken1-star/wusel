@@ -146,7 +146,7 @@ const termine={
     const ok=await kalDarf();if(ok)localStorage.setItem(KAL,'1');return ok},
   aus(){try{localStorage.removeItem(KAL);localStorage.removeItem(KALW)}catch{}},
   // Fluselos eigenes Abo bleibt draußen, sonst stünde jede Aufgabe doppelt da. Was in der Kalender-App ausgeblendet ist, erst mal auch.
-  async liste(){const w=kalWahl();return (await Cal.listCalendars()).result.map(k=>({id:String(k.id),name:k.title||'Kalender',an:w[k.id]??(k.title!=='Fluselo'&&k.visible!==false)}))},
+  async liste(){const w=kalWahl();return (await Cal.listCalendars()).calendars.map(k=>({id:String(k.id),name:k.title||'Kalender',an:w[k.id]??(k.title!=='Fluselo'&&k.visible!==false)}))},
   waehle(id){const w=kalWahl();return this.liste().then(l=>{const k=l.find(k=>k.id===id);if(k){w[id]=!k.an;localStorage.setItem(KALW,JSON.stringify(w))}})},
   // Gleiche Form wie supabase/functions/fokus-termine/leser.ts
   async laden(){

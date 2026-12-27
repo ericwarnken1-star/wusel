@@ -2485,7 +2485,7 @@ async function kalHandyAct(k){
   if(k==='aus'){NAT.termine.aus();kalWahl=null;kalMerk(kalFern());toast('Getrennt. In deinem Kalender ändert sich nichts.')}
   else{const ok=await NAT.termine.ein().catch(()=>false);
     if(!ok)kalNatF=`Dein Handy lässt mich nicht an den Kalender. Erlaube es in den ${NAT.ios?'iPhone-Einstellungen unter „Apps“, „Fluselo“, „Kalender“ mit „Voller Zugriff“':'Android-Einstellungen unter „Apps“, „Fluselo“, „Berechtigungen“'}.`,toast('Der Kalender ist noch nicht erlaubt.');
-    else{kalZuletzt=0;await kalHol(true);await kalWahlHol();toast('Verbunden. Deine Termine stehen jetzt auf „Heute“.')}}
+    else{if(kalLauf)await kalLauf;await kalHol(true);await kalWahlHol();toast(kalNah().length?'Verbunden. Deine Termine stehen jetzt auf „Heute“.':'Ich komme gerade nicht an deine Termine. Ich versuche es gleich noch mal.')}}
   kalDraw();render();
 }
 function calSheet(id){

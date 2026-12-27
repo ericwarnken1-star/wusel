@@ -89,7 +89,7 @@ let vorher=null;
 if(ALT)await pruef('Update von der alten Version: nichts geht verloren',async()=>{
   sh('pm uninstall '+APP);adb('install','-r',ALT);await starte();const v=await js(`Capacitor.registerPlugin('App').getInfo().then(i=>i.version)`);merke('Alte Version: '+v);
   const T=new Date(Date.now()+40*60e3),hm=String(T.getHours()).padStart(2,'0')+':'+String(T.getMinutes()).padStart(2,'0');
-  await neu('Vor dem Update '+hm);await bis(async()=>hat('Vor dem Update'),8e3,'Aufgabe beim Server');
+  await neu('Vor dem Update '+(T.getDate()===new Date().getDate()?'':'morgen ')+hm);await bis(async()=>hat('Vor dem Update'),8e3,'Aufgabe beim Server');
   if(await da('#push-offer [data-act=pushon]'))await tipp('#push-offer [data-act=pushon]');else await klick('pushon');
   await systemTipp(/permission_allow_button$/);await bis(async()=>(await notif()).length,15e3,'Erinnerungen geplant');
   // Eine Aufgabe ohne Netz: Sie liegt nur auf dem Handy, wenn das Update kommt
