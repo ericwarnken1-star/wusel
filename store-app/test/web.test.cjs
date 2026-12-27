@@ -14,6 +14,7 @@ async function seite(br,items,opt={}){
   await c.route(/supabase\.co/,async r=>{const q=r.request(),u=new URL(q.url()),k=u.pathname.split('/').pop(),h={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'};
     if(S.off||/realtime/.test(u.pathname))return r.abort();if(q.method()==='OPTIONS')return r.fulfill({status:200,headers:h});
     const j=o=>r.fulfill({status:200,headers:h,json:o});
+    if(k==='token')return j({access_token:JWT,refresh_token:'r2',expires_in:3600,expires_at:4102444800,token_type:'bearer',user:USER});if(k==='logout'){S.logout=u.searchParams.get('scope');return j({})}
     if(k==='fokus_my_access')return j(ACC);if(k==='fokus_my_partner')return j(null);if(k==='fokus_cal')return j({token:'abc',neutral:false,tz:'Europe/Berlin'});if(k==='fokus_invite_new')return j({code:'ABCDEFGH',expires_at:'2099-01-01T00:00:00Z'});
     if(k==='fokus_items'){
       if(q.method()==='GET')return j([...S.db].map(([id,data])=>({owner:UID,id,data})));
@@ -49,6 +50,19 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     await S.p.locator('#nav [data-id=tasks]').click();assert.equal(await S.da('Vorher da'),1);assert.equal(await S.da('Vor dem Neuladen'),1);
     await S.neu('Nach dem Neuladen');await S.netz(true);await S.p.waitForTimeout(600);
     assert.deepEqual(S.titel(),['Nach dem Neuladen','Vor dem Neuladen','Vorher da']);assert.equal(S.db.get('profile').name,'Test');assert.equal(await S.rest(),0);assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('Ohne Netz und mit abgelaufener Anmeldung: die App startet trotzdem gleich',async()=>{
+    const S=await seite(br,{profile:PROF,t_a:TASK('Vorher da')}),SCHL='sb-lysvcbekyxsykoyhclse-auth-token';await S.los();await S.p.waitForSelector('.now');await S.p.waitForTimeout(600);
+    // Die Anmeldung gilt eine Stunde. Danach muss sie mit Netz erneuert werden, und genau das geht unterwegs nicht.
+    await S.p.addInitScript(k=>{if(sessionStorage.alt)return;const s=JSON.parse(localStorage.getItem(k));s.expires_at=Math.floor(Date.now()/1000)-7200;localStorage.setItem(k,JSON.stringify(s))},SCHL);
+    S.off=true;await S.los();await S.p.waitForSelector('.now',{timeout:7500});assert.equal(await S.p.locator('#gate').count(),0);assert.match(await S.p.innerText('.now'),/Vorher da/);
+    await S.p.evaluate(()=>{sessionStorage.alt=1});await S.neu('Unterwegs notiert');S.off=false;await S.p.evaluate(()=>dispatchEvent(new Event('online')));
+    for(let i=0;i<80&&S.titel().length<2;i++)await S.p.waitForTimeout(500);
+    assert.deepEqual(S.titel(),['Unterwegs notiert','Vorher da']);assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('Abmelden: nur auf diesem Gerät, und nichts Persönliches bleibt für das nächste Konto',async()=>{
+    const S=await seite(br,{profile:PROF,t_a:TASK('Geheim')}),TOK='dfl_'+'a'.repeat(64);await S.p.addInitScript(([k])=>{if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('wusel.digifit',k);localStorage.setItem('wusel.digifit.u','jemand-anderes');localStorage.setItem('wusel.push','1')}},[TOK]);
+    await S.los();await S.p.waitForSelector('.now');assert.equal(await S.p.evaluate(()=>localStorage.getItem('wusel.digifit')),null,'DigiFit-Code von jemand anderem');await S.p.waitForTimeout(600);
+    await S.p.addInitScript(()=>localStorage.removeItem('sb-lysvcbekyxsykoyhclse-auth-token'));await S.p.evaluate(()=>window.fokusAccount.signOut());await S.p.waitForSelector('#gate h1');
+    assert.equal(S.logout,'local','DigiFit bleibt angemeldet');assert.doesNotMatch(await S.p.evaluate(()=>JSON.stringify({...localStorage})),/Geheim|wusel\.push/);assert.deepEqual(S.fehler,[]);await S.c.close()});
   await t('Neues Gerät startet ohne Netz: Profil auf dem Server bleibt',async()=>{
     const S=await seite(br,{profile:{...PROF,xp:500}});await S.p.addInitScript(a=>localStorage.setItem('fokus.acc',a),JSON.stringify({...ACC,at:Date.now()}));S.off=true;await S.los();await S.p.waitForSelector('#banner .banner',{timeout:40000});
     assert.equal(await S.p.locator('#ein-n').count(),0);await S.neu('Neu notiert');await S.netz(true);await S.p.waitForTimeout(600);

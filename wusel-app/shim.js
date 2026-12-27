@@ -10,6 +10,11 @@ const seite=()=>NAT?NAT.web:location.href.split('#')[0];
 const LINK={neuesPw:/[#&]type=recovery(&|$)/.test(location.hash),kaputt:/[#&]error_code=/.test(location.hash)};
 const sb=window.supabase&&CFG.url?window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true}}):null;
 let uid=null;
+/* Ohne Netz lässt sich eine abgelaufene Anmeldung nicht erneuern, und supabase-js wartet dann eine halbe Minute.
+   Deshalb kurz warten und mit dem gemerkten Konto starten. Der Server prüft später trotzdem jede Anfrage. */
+let ohneNetz=false,raus=false;
+const flott=(p,ersatz,ms=4000)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(ersatz),navigator.onLine===false||ohneNetz?300:ms))]);
+const gemerkt=()=>{try{const u=JSON.parse(localStorage.getItem(sb.auth.storageKey)||'null');return u&&u.user&&u.user.id||null}catch{return null}};
 
 /* ---- Speicher (gleiche Form wie claude.ai db) ---- */
 function route(path){
@@ -257,6 +262,8 @@ async function newPwUi(){const g=await shell(`<h1>Neues Passwort</h1><label>Mind
 const money=c=>(c/100).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
 const BILL={monat:'pro Monat',jahr:'pro Jahr',einmalig:'einmalig',kostenlos:''};
 async function paywallUi(acc){
+  if(acc&&acc.offline){const g=await shell('<h1>Gerade keine Verbindung</h1><p>Fluselo erreicht den Server nicht. Deine Daten sind sicher. Prüf kurz dein Internet und versuch es dann noch mal.</p><button id="g-re">Noch mal versuchen</button>');
+    g.querySelector('#g-re').addEventListener('click',()=>location.reload());addEventListener('online',()=>location.reload(),{once:true});return}
   const {data:plans}=await sb.from('fokus_plans').select('*').eq('active',true).order('sort');
   const {data:set}=await sb.from('fokus_settings').select('*').eq('key','contact').maybeSingle();
   const contact=set&&set.value?String(set.value):'';
@@ -287,7 +294,7 @@ async function kiSetzen(an){
   if(error)throw error;kiMerk(an?'an':'aus');kiAn=an}
 async function kiPruefen(acc){
   if(!acc.ki||acc.admin){kiAn=!!acc.ki;return}
-  const {data,error}=await sb.from('fokus_consents').select('kind').eq('uid',uid).eq('kind','ki').limit(1);
+  const {data,error}=ohneNetz?{error:1}:await flott(sb.from('fokus_consents').select('kind').eq('uid',uid).eq('kind','ki').limit(1),{error:1});
   if(error){kiAn=kiMerk()==='an';return}
   kiAn=!!(data&&data.length);if(kiAn){kiMerk('an');return}
   if(kiMerk()==='aus')return;
@@ -297,37 +304,58 @@ async function kiPruefen(acc){
     g.querySelector('#g-kio').addEventListener('click',()=>{kiMerk('aus');r()})});
 }
 async function checkAccess(){
-  try{const {data,error}=await sb.rpc('fokus_my_access');if(error)throw error;ACC=data;try{localStorage.setItem('fokus.acc',JSON.stringify({...data,at:Date.now()}))}catch{}return data}
-  catch(e){try{const c=JSON.parse(localStorage.getItem('fokus.acc')||'null');if(c&&c.ok&&(!c.valid_until||new Date(c.valid_until)>new Date())){ACC=c;return c}}catch{}return {ok:navigator.onLine===false,offline:true}}
+  let alt=null;try{const c=JSON.parse(localStorage.getItem('fokus.acc')||'null');if(c&&c.ok&&(!c.valid_until||new Date(c.valid_until)>new Date()))alt=c}catch{}
+  const frag=sb.rpc('fokus_my_access').then(({data,error})=>{if(error)throw error;try{localStorage.setItem('fokus.acc',JSON.stringify({...data,at:Date.now()}))}catch{}return data});
+  try{
+    const d=await(alt?flott(frag,null):frag);if(d){ACC=d;return d}
+    // Antwort kommt später: Ist der Zugang inzwischen zu, zeigt der Neustart das an
+    ohneNetz=true;frag.then(x=>{if(x&&!x.ok)location.reload()}).catch(()=>{})}
+  catch{ohneNetz=true}
+  if(alt){ACC=alt;return alt}
+  return {ok:navigator.onLine===false,offline:true}
 }
 async function gate(){
   if(!sb){await shell('<h1>Fluselo</h1><p>Die Verbindung zum Server ist nicht eingerichtet (config.js).</p>');return new Promise(()=>{})}
-  const {data:{session}}=await sb.auth.getSession();
-  if(session&&session.user)uid=session.user.id;else await loginUi();
+  const wer=gemerkt(),{data:{session}}=await(wer?flott(sb.auth.getSession(),{data:{}}):sb.auth.getSession());
+  if(session&&session.user)uid=session.user.id;
+  else if(wer&&gemerkt()){uid=wer;ohneNetz=true} // noch gemerkt, also nur gerade nicht erneuert. Eine ungültige Anmeldung räumt supabase-js weg.
+  else await loginUi();
+  sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&!raus)location.reload()});
   try{localStorage.setItem(KONTO_M,'1')}catch{}
   // Der Link aus „Passwort vergessen?“ meldet gleich an, das neue Passwort muss trotzdem noch gesetzt werden
   if(LINK.neuesPw){await newPwUi();return new Promise(()=>{})}
-  try{const v=localStorage.getItem('fokus.consent');if(v)await sb.from('fokus_consents').upsert([{uid,kind:'agb_datenschutz',version:v},{uid,kind:'art9',version:v}]);localStorage.removeItem('fokus.consent')}catch{}
+  try{const v=localStorage.getItem('fokus.consent');if(v&&ohneNetz)throw 0;if(v)await sb.from('fokus_consents').upsert([{uid,kind:'agb_datenschutz',version:v},{uid,kind:'art9',version:v}]);localStorage.removeItem('fokus.consent')}catch{}
   const acc=await checkAccess();
   if(!acc||!acc.ok){await paywallUi(acc);return new Promise(()=>{})}
   await kiPruefen(acc);
   if(G2)G2.remove();document.documentElement.style.overflow='';
   return true;
 }
+/* Abmelden gilt nur für dieses Gerät (scope local): Das Konto teilt sich Fluselo mit DigiFit, dort soll man angemeldet bleiben.
+   Vorher die Mitteilungen lösen, sonst kommen hier weiter Aufgabentitel an, auch wenn sich jemand anderes anmeldet. */
+async function abmelden(){
+  raus=true;
+  try{await flott(NAT?NAT.abmelden():window.fokusPush.geraetWeg())}catch{}
+  try{await flott(sb.auth.signOut({scope:'local'}))}catch{}
+  try{localStorage.removeItem(sb.auth.storageKey)}catch{} // ohne Netz räumt supabase-js nicht auf
+}
 window.fokusAccount={
   get signedIn(){return !!uid},
+  get uid(){return uid},
+  // Beim Start kam keine Antwort: Die App wartet dann nicht lange, sondern zeigt gleich den Stand vom Gerät
+  get ohneNetz(){return ohneNetz},
   get access(){return ACC},
   // Nur gesetzt, wenn KI für dieses Konto frei ist und man sie selbst an- und ausschalten kann
   get kiWahl(){return ACC&&ACC.ki&&!ACC.admin?{an:kiAn}:null},
   async kiSetzen(an){await kiSetzen(an);location.reload()},
   get isAdmin(){return !!(ACC&&ACC.admin)},
-  async signOut(){if(NAT)await NAT.abmelden();if(sb)await sb.auth.signOut();try{await caches.delete('wusel-ics')}catch{}try{localStorage.removeItem('fokus.acc');localStorage.removeItem(KI_M);localStorage.removeItem(STIMME_M)}catch{}location.reload()},
+  async signOut(){await abmelden();try{await caches.delete('wusel-ics')}catch{}try{['fokus.acc',KI_M,STIMME_M,'fokus.v1.m','fokus.v1.mu','wusel.push','wusel.pushask','wusel.calok','wusel.digifit.sum'].forEach(k=>localStorage.removeItem(k))}catch{}location.reload()},
   async cancel(){const {data:{session}}=await sb.auth.getSession();const r=await fetch(CFG.url+'/functions/v1/fokus-cancel',{method:'POST',headers:{'Content-Type':'application/json',apikey:CFG.key,Authorization:'Bearer '+(session&&session.access_token)},body:'{}'});const o=await r.json().catch(()=>({}));if(!r.ok)throw o;return o},
   async email(){const {data:{user}}=await sb.auth.getUser();return user&&user.email||''},
   async deleteMe(){return this.weg('fokus_delete_me')},
   // Das ganze Konto samt Login, gilt auch für DigiFit (Funktion stammt von dort und beendet auch laufende Abos)
   async deleteAll(){return this.weg('delete_account')},
-  async weg(f){const {error}=await sb.rpc(f);if(error)throw error;if(NAT)await NAT.abmelden();await sb.auth.signOut().catch(()=>{});try{localStorage.clear();await caches.delete('wusel-ics')}catch{}location.reload()}
+  async weg(f){const {error}=await sb.rpc(f);if(error)throw error;await abmelden();try{localStorage.clear();await caches.delete('wusel-ics')}catch{}location.reload()}
 };
 // KI-Antwort melden (supabase/fokus_meldungen.sql)
 window.fokusMelden=async(grund,text)=>{const {error}=await sb.from('fokus_reports').insert({uid,grund,text:String(text).slice(0,4000)});if(error)throw error};
@@ -370,11 +398,15 @@ window.fokusPush={
     const r=await navigator.serviceWorker.ready;
     let sub=await r.pushManager.getSubscription();
     if(sub&&!srvOk()){await sub.unsubscribe();sub=null}
-    if(!sub)sub=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(key)});
-    const j=sub.toJSON();
-    const {error:e2}=await sb.from('fokus_push_subs').upsert({uid,endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth},{onConflict:'endpoint'});
+    const neu=()=>r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(key)});
+    const merk=s=>{const j=s.toJSON();return sb.from('fokus_push_subs').upsert({uid,endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth},{onConflict:'endpoint'})};
+    let {error:e2}=await merk(sub=sub||await neu());
+    // Gehört die Anmeldung noch zu einem anderen Konto auf diesem Gerät, lehnt der Server ab: dann eine frische holen
+    if(e2){await sub.unsubscribe();({error:e2}=await merk(await neu()))}
     if(e2)throw {code:'server'};try{localStorage.setItem(PSRV,CFG.url)}catch{}lastSync='';return true},
-  async disable(){try{const r=await navigator.serviceWorker.ready;const s=await r.pushManager.getSubscription();if(s){await sb.from('fokus_push_subs').delete().eq('endpoint',s.endpoint);await s.unsubscribe()}}catch{}
+  async geraetWeg(){if(this.support()!=='ok'||!await navigator.serviceWorker.getRegistration())return;
+    const r=await navigator.serviceWorker.ready;const s=await r.pushManager.getSubscription();if(s){await s.unsubscribe();await sb.from('fokus_push_subs').delete().eq('endpoint',s.endpoint)}},
+  async disable(){try{await this.geraetWeg()}catch{}
     await sb.from('fokus_reminders').delete().eq('uid',uid).is('sent_at',null);lastSync=''},
   async test(){const at=new Date(Date.now()+60e3).toISOString();
     const {error}=await sb.from('fokus_reminders').upsert({uid,key:'test',at,title:'Fluselo',body:'So sehen deine Erinnerungen aus. 👋',sent_at:null});if(error)throw error},

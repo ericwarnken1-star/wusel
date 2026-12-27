@@ -107,7 +107,7 @@ document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target
     if(er){msg('Fehler: '+er.error.message);return}await load();msg('Gespeichert.')}
 });
 $('#lf').addEventListener('submit',async e=>{e.preventDefault();$('#lmsg').textContent='Einen Moment …';const {error}=await sb.auth.signInWithPassword({email:$('#lm').value.trim(),password:$('#lp').value});if(error)$('#lmsg').textContent='Anmelden hat nicht geklappt.';else start()});
-$('#out').addEventListener('click',async()=>{await sb.auth.signOut();location.reload()});
+$('#out').addEventListener('click',async()=>{await sb.auth.signOut({scope:'local'});location.reload()});
 async function start(){const {data:{session}}=await sb.auth.getSession();if(!session){$('#login').hidden=false;return}
   const {data:isA}=await sb.rpc('fokus_is_admin');if(!isA){$('#login').hidden=false;$('#lmsg').textContent='Dieses Konto ist kein Admin. Siehe Anleitung, Schritt „Admin werden“.';return}
   $('#login').hidden=true;$('#app').hidden=false;await load();render()}

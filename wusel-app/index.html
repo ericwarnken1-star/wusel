@@ -143,7 +143,7 @@ html.v-still *,html.v-still *::before,html.v-still *::after{animation:none!impor
 .chk .ico{width:18px;height:18px;stroke-width:3.2}
 .task.done .chk{background:var(--c);color:var(--on)}
 .task.done .t-title{text-decoration:line-through;color:var(--mute)}
-.t-title{font-weight:700;font-size:16px;line-height:1.25;overflow-wrap:anywhere}
+.t-title{font-weight:700;font-size:16px;line-height:1.25;overflow-wrap:anywhere;hyphens:auto;-webkit-hyphens:auto}
 .t-meta{display:flex;flex-wrap:wrap;gap:6px 10px;font-size:12px;color:var(--mute);font-weight:600;margin-top:3px;align-items:center}
 .xp{font-family:var(--f-mono);font-size:12px;font-weight:500;color:var(--ink);background:color-mix(in srgb,var(--sun) 35%,var(--surface));padding:3px 8px;border-radius:8px}
 .open-btn{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:var(--mute)}
@@ -223,7 +223,8 @@ textarea.inp{padding:12px 14px;min-height:112px;resize:vertical;line-height:1.5}
 .sheet h2{font-size:24px;margin-bottom:12px}
 .lbl{font-family:var(--f-mono);font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);margin:14px 0 6px;display:block}
 @keyframes fi{from{opacity:0}}@keyframes up{from{transform:translateY(40px);opacity:0}}
-#view{overflow-x:clip}.task{position:relative}.task-h{touch-action:pan-y}.task.swiping{transition:none}.task.swipe-back{transition:transform .2s}
+/* etwas breiter als der Inhalt, sonst schneidet clip die Schatten der Karten ab */
+#view{overflow-x:clip;margin:0 -14px;padding:0 14px}.task{position:relative}.task-h{touch-action:pan-y}.task.swiping{transition:none}.task.swipe-back{transition:transform .2s}
 .toast .undo{margin-left:12px;background:none;border:0;color:inherit;font:inherit;text-decoration:underline;cursor:pointer;padding:0}
 .toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:90;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:600;box-shadow:var(--shadow);width:max-content;max-width:min(92vw,420px);animation:tp .3s}
 @keyframes tp{from{opacity:0;transform:translate(-50%,12px)}}
@@ -603,7 +604,7 @@ async function dfLoad(force){
 async function dfConnect(tok){
   closeSheet();toast('Verbindung wird geprüft …');
   const prev=dfTok(),prevSum=dfSum;
-  try{localStorage.setItem(DF.LS,tok);localStorage.removeItem(DF.CACHE)}catch{}
+  try{localStorage.setItem(DF.LS,tok);if(G.uid)localStorage.setItem(DF.LS+'.u',G.uid);localStorage.removeItem(DF.CACHE)}catch{}
   dfSum=null;const res=await dfLoad(true);
   if(res==='ok'){dfDrop();toast('Mit DigiFit verbunden.');return}
   if(res==='dead'){dfDrop();try{if(prev&&prev!==tok)localStorage.setItem(DF.LS,prev);else localStorage.removeItem(DF.LS);localStorage.removeItem(DF.CACHE)}catch{}dfSum=prev&&prev!==tok?prevSum:null;render();
@@ -611,6 +612,9 @@ async function dfConnect(tok){
   try{if(prev)localStorage.setItem(DF.LS,prev);else localStorage.removeItem(DF.LS)}catch{}dfSum=prevSum;render();
   toast('DigiFit ist gerade nicht erreichbar. Versuch es gleich noch mal.');
 }
+/* Der Code gehört zu einem Konto. Meldet sich auf dem Gerät jemand anderes an, sieht die Person keine fremden Gesundheitsdaten. */
+function dfMeins(){if(!G.uid||!dfTok())return;try{const u=localStorage.getItem(DF.LS+'.u');if(!u||u===G.uid){localStorage.setItem(DF.LS+'.u',G.uid);return}
+  for(const k of [DF.LS,DF.CACHE,DF.LS+'.u'])localStorage.removeItem(k)}catch{}dfSum=null}
 function dfLine(){
   const s=dfOk();if(!s)return '';const a=[];
   if(s.sleep_minutes!=null)a.push('Schlaf letzte Nacht '+hmin(s.sleep_minutes));
@@ -667,7 +671,7 @@ async function flush(id){
     }
     if(!pend.size&&pendWarn){pendWarn=false;banner('')}
   }catch{
-    pendWarn=true;banner('Speichern klappt gerade nicht. Deine Änderungen bleiben auf diesem Gerät und werden nachgetragen, sobald die Verbindung wieder steht.');
+    pendWarn=true;if(navigator.onLine!==false)banner('Speichern klappt gerade nicht. Deine Änderungen bleiben auf diesem Gerät und werden nachgetragen, sobald die Verbindung wieder steht.');
     if(!pendT){pendWait=Math.min(3e5,pendWait*2||5000);pendT=setTimeout(pendFlush,pendWait)}
   }finally{pendBusy.delete(id)}
 }
@@ -830,7 +834,8 @@ const VORL_X=['Aufstehen und hingehen','Hinlegen oder öffnen, was du dafür bra
 function vorlage(titel){const v=VORL.find(x=>x[0].test(titel));return v?{start:v[1],steps:v.slice(2),passt:true}:{start:VORL_X[0],steps:VORL_X.slice(1),passt:false}}
 /* Hängt nur an, was noch nicht dasteht */
 function vorlSteps(id){
-  const t=G.items.get(id),da=new Set((t.steps||[]).map(s=>s.t)),neu=vorlage(t.title).steps.filter(x=>!da.has(x));
+  const t=G.items.get(id);if(!t)return; // inzwischen gelöscht
+  const da=new Set((t.steps||[]).map(s=>s.t)),neu=vorlage(t.title).steps.filter(x=>!da.has(x));
   if(!neu.length){toast('Die Mini-Schritte stehen schon da. Du kannst sie ändern oder eigene dazuschreiben.');return}
   edit(id,o=>{o.steps=[...(o.steps||[]),...neu.map(x=>({t:x,d:false}))]});G.open.add(id);
 }
@@ -1058,7 +1063,7 @@ function partnerView(){
     const left=focusing?Math.ceil((partner.focusUntil-Date.now())/60000):0;
     const status=partner.off?'<span class="live"><i></i>Fortschritt privat</span>':focusing?`<span class="live f"><i></i>Im Fokus, noch ${left} Min.</span>`:`<span class="live o"><i></i>${esc(ago(partner.at||0))}</span>`;
     main=`<section class="card stack c${(partner.hue||0)%5}">
-      <div class="row"><span class="avatar">${esc((partner.name||'?').slice(0,1).toUpperCase())}</span><div class="grow"><h2 style="font-size:22px">${esc(partner.name||'Partner')}</h2><div class="eyebrow">Stufe ${partner.level||1} · Serie ${partner.streak||0}</div></div>${status}</div>
+      <div class="row" style="flex-wrap:wrap"><span class="avatar">${esc((partner.name||'?').slice(0,1).toUpperCase())}</span><div style="flex:1 1 150px;min-width:0"><h2 style="font-size:22px">${esc(partner.name||'Partner')}</h2><div class="eyebrow">Stufe ${partner.level||1} · Serie ${partner.streak||0}</div></div>${status}</div>
       <div class="stats"><div class="ring" style="--p:${pt?Math.round(pd/pt*100):0}"><b class="mono">${pd}/${pt}</b></div><div><div class="eyebrow">Heute</div><div style="font-weight:700;font-size:17px"><span class="mono">${today?partner.xp:0}</span> Punkte</div><div style="color:var(--mute);font-size:13px">${today?'Aufgaben erledigt':partner.off?'Teilt gerade keinen Fortschritt':'Heute noch nicht gestartet'}</div></div></div>
       ${focusing?`<button class="btn pri big" data-act="join" data-id="${partner.focusUntil}">${ico('users')}Mitfokussieren, ${left} Min.</button>`:''}
     </section>
@@ -1384,8 +1389,11 @@ function draw(){
   if(!G.ready){v.innerHTML='<div class="skel"></div><div class="skel"></div><div class="skel"></div>';return}
   applyStyle();buddyFab();TE.pruefe();
   const sy=scrollY,ae=document.activeElement,kp=ae&&ae.id&&ae.tagName==='INPUT'&&v.contains(ae)?{id:ae.id,v:ae.value,a:ae.selectionStart,b:ae.selectionEnd}:null;
+  // Knopf mit Fokus merken: Neu gezeichnet wird auch ohne Zutun, Tastatur und Vorlesen sollen dabei nicht nach oben springen
+  const kk=!kp&&ae&&ae.dataset&&ae.dataset.act&&v.contains(ae)?[`[data-act="${CSS.escape(ae.dataset.act)}"]${ae.dataset.id!=null?`[data-id="${CSS.escape(ae.dataset.id)}"]`:''}`]:null;if(kk)kk[1]=[...v.querySelectorAll(kk[0])].indexOf(ae);
   v.innerHTML=({today:todayView,tasks:tasksView,rewards:rewardsView,partner:partnerView}[G.tab])();
   if(kp&&!G.refocus){const el=document.getElementById(kp.id);if(el){el.value=kp.v;el.focus();try{el.setSelectionRange(kp.a,kp.b)}catch{}}}
+  if(kk&&!G.refocus){const el=v.querySelectorAll(kk[0])[kk[1]];if(el)el.focus({preventScroll:true})}
   if(G.refocus){const el=$(G.refocus);if(el)el.focus();G.refocus=null}
   scrollTo(0,sy);
 }
@@ -1971,7 +1979,7 @@ async function smartCapture(){
     if(!list.length)throw {code:'invalid_json'};
     list.forEach((o,i)=>newTask({title:o.title,mins:o.mins,prio:o.prio,plan:o.plan,steps:o.steps.map(t=>({t,d:false})),created:Date.now()-i}));
     award(Math.min(10,list.length*2));syncShared();closeSheet();
-    toast(`${list.length} Aufgaben sortiert, ${list.filter(o=>o.plan==='today').length} davon für heute.`);render();
+    toast(`${list.length} ${list.length===1?'Aufgabe':'Aufgaben'} sortiert, ${list.filter(o=>o.plan==='today').length} davon für heute.`);render();
   }catch(e){
     if(e&&e.code==='cancelled')return;
     const lines=raw.split('\n').map(s=>s.trim()).filter(Boolean).slice(0,12);
@@ -2311,7 +2319,7 @@ async function exportData(){
   const ta=$('#bk');if(ta){ta.focus();ta.select()}
 }
 function importSheet(){
-  sheet(`<h2>Wiederherstellen</h2><p style="color:var(--mute)">Füg hier deine gesicherten Fokus-Daten ein. Gleiche Einträge werden mit der Sicherung überschrieben, alles andere bleibt.</p>
+  sheet(`<h2>Wiederherstellen</h2><p style="color:var(--mute)">Füg hier deine gesicherten Fluselo-Daten ein. Gleiche Einträge werden mit der Sicherung überschrieben, alles andere bleibt.</p>
    <textarea class="inp" id="imp-t" rows="6" placeholder="Sicherung hier einfügen" aria-label="Sicherung einfügen"></textarea>
    <div class="row" style="margin-top:16px"><button class="btn" data-act="close">Abbrechen</button><button class="btn pri grow" data-act="impcheck">Prüfen</button></div>`);
 }
@@ -3281,7 +3289,7 @@ function accountBlock(){
   const F=window.fokusAccount;if(!F||!F.signedIn)return '';
   return `<span class="lbl">Mein Zugang</span>${accLine()?`<p style="font-size:14px;margin:0 0 8px">${accLine()}</p>`:''}
    <div class="chips">${NAT?'':'<a class="btn sm" href="installieren.html" style="text-decoration:none">Aufs Handy holen</a>'}${F.isAdmin&&!NAT?'<a class="btn sm" href="admin.html">Adminbereich</a>':''}${F.kiWahl?`<button class="btn sm" data-act="kiwahl">KI ${F.kiWahl.an?'ausschalten':'einschalten'}</button>`:''}${!(F.access||{}).abo&&(NAT||!(F.access||{}).live)?'':'<button class="btn sm" data-act="cancelsheet">Verträge hier kündigen</button>'}<button class="btn sm ghost" data-act="signout">Abmelden</button><button class="btn sm ghost" data-act="delsheet">Konto löschen</button></div>
-   <p style="font-size:13px;margin-top:8px"><a href="impressum.html" target="_blank">Impressum</a> · <a href="datenschutz.html" target="_blank">Datenschutz</a> · <a href="agb.html" target="_blank">AGB</a></p>`;
+   <p class="c-note"><a href="impressum.html" target="_blank">Impressum</a> · <a href="datenschutz.html" target="_blank">Datenschutz</a> · <a href="agb.html" target="_blank">AGB</a></p>`;
 }
 function kiWahlSheet(){
   const an=window.fokusAccount.kiWahl.an;
@@ -4006,10 +4014,10 @@ async function boot(){
   const [db,user]=await Promise.all([get('db'),get('user')]);
   const id=user?await Promise.race([user.id().catch(()=>null),lim(4000,null)]):null;
   if(!db||!id){G.mode='local';lsLoad();markReady();return}
-  G.db=db;G.uid=id;G.mode='db';pendLoad();
+  G.db=db;G.uid=id;G.mode='db';dfMeins();pendLoad();
   // Ohne Serverstand mit der Kopie vom Gerät starten. Der Speicher versucht es im Hintergrund weiter.
-  const ohneNetz=t=>{if(G.timedOut||G.definitive)return;G.timedOut=true;if(!G.items.size)lsMirrorLoad();pendApply(G.items);banner(t);markReady()};
-  const tmo=setTimeout(()=>ohneNetz('Der Speicher antwortet langsam. Du kannst trotzdem loslegen, alles wird nachgetragen.'),10000);
+  const ohneNetz=t=>{if(G.timedOut||G.definitive)return;G.timedOut=true;if(!G.items.size)lsMirrorLoad();pendApply(G.items);if(navigator.onLine!==false)banner(t);markReady()};
+  const tmo=setTimeout(()=>ohneNetz('Der Speicher antwortet langsam. Du kannst trotzdem loslegen, alles wird nachgetragen.'),navigator.onLine===false||(window.fokusAccount||{}).ohneNetz?1200:10000);
   db.collection('data/users/'+id).onSnapshot(snap=>{
     const m=new Map();snap.docs.forEach(d=>m.set(d.id,d.data()));
     if(!snap.metadata.fromCache)G.definitive=true;

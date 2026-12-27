@@ -130,8 +130,9 @@ function place(L){
     if(l.e.hidden){l.e.hidden=false;l.w=0}if(!l.w){l.w=l.e.offsetWidth;l.h=l.e.offsetHeight}
     let x=l.x+(l.side===1?10:l.side===-1?-l.w-10:-l.w/2),y=l.y-(l.side?l.h/2:l.h)-(l.up||0);
     if(!l.free){const br=innerWidth>=860;x=clamp(x,br&&l.keep?112:6,W-l.w-6);const lo=66,hi=H-(br?20:92)-l.h;if(l.keep)y=clamp(y,lo,hi);
-      let hit=used.find(u=>x<u[2]&&x+l.w>u[0]&&y<u[3]&&y+l.h>u[1]);
-      if(hit&&l.keep){y=hit[3]+4;hit=used.find(u=>x<u[2]&&x+l.w>u[0]&&y<u[3]&&y+l.h>u[1])}
+      const stoss=y=>used.find(u=>x<u[2]&&x+l.w>u[0]&&y<u[3]&&y+l.h>u[1]);let hit=stoss(y);
+      // Im Raum lieber nach oben ausweichen, weiter unten steht der Helfer und das Schild läge über dem Gesicht
+      if(hit&&l.keep){const o=hit[1]-l.h-4;if(mode==='room'&&o>=lo&&!stoss(o)){y=o;hit=null}else{y=hit[3]+4;hit=stoss(y)}}
       if(hit||(!l.keep&&y<58)){l.e.hidden=true;return}used.push([x,y,x+l.w,y+l.h])}
     const k=min(3,devicePixelRatio||1);l.e.style.transform=`translate(${Math.round(x*k)/k}px,${Math.round(y*k)/k}px)`});
 }
