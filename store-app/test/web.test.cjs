@@ -679,6 +679,10 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     // Nach der Pause geht es mit einem Tipp weiter
     await p.click('.now [data-act=focus]');await p.click('[data-act=fmehr]');await p.click('#focus [data-act=fdur][data-id="10"]');await vor(601000);await p.click('[data-act=fbreak]');await vor(1000);await p.click('[data-act=fwork]');await vor(2000);assert.equal(await zeit(),'24:58');
     await p.click('[data-act=fclose]');assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('Termin nur vorbereitet: die Erinnerung ans Losgehen bleibt',async()=>{
+    const S=await seite(br,{profile:{...PROF,lastOpen:'2026-12-28'},t_z:{...TASK('Zahnarzt'),slot:'15:00',weg:30}}),{p}=S;await p.addInitScript(PUSH_AN);const T0=Date.parse('2026-12-28T10:20:00Z');S.jetzt=T0;await p.clock.install({time:T0});await S.los();await p.waitForSelector('.now');
+    const vor=async ms=>{await p.clock.runFor(ms);await p.waitForTimeout(200)},los=()=>[...S.rem.values()].filter(x=>/^t_z_/.test(x.key)&&/los: Zahnarzt/.test(x.title)).length;await vor(3000);assert.equal(los(),2);assert.equal(await p.locator('.now [data-act=nowweg]').count(),0);
+    await p.click('.now [data-act=focus]');await vor(180000);assert.equal(los(),2);assert.equal(S.db.get('t_z').nm,undefined);await p.click('[data-act=fclose]');assert.deepEqual(S.fehler,[]);await S.c.close()});
   await t('„Jetzt dran“: abhaken und „Heute nicht“ gehen direkt, beides mit „Rückgängig“',async()=>{
     const S=await seite(br,{profile:{...PROF,xp:210,calm:true},t_a:TASK('Bericht')}),{p}=S,A=()=>S.db.get('t_a');await S.los();await p.waitForSelector('.now');
     assert.equal(await p.locator('.energy').count(),0,'eine Aufgabe: nichts auszusuchen');
