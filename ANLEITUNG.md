@@ -22,6 +22,7 @@ Fluselo läuft im selben Supabase-Projekt wie DigiFit (Projektname in Supabase: 
    `insert into public.fokus_admins(uid) select id from auth.users where lower(email)=lower('DEINE@EMAIL.DE');`
 - **Automatischer Kalender:** `supabase/fokus_kalender.sql` im SQL Editor ausführen und die Funktion `fokus-cal` ohne JWT-Prüfung installieren (bei DigiFit schon erledigt).
 - **Anleitung fürs Handy:** `https://deine-adresse/installieren.html`.
+- **Vorteile:** `https://deine-adresse/vorteile.html`, auf der Startseite der gelbe Reiter „Ihre Vorteile“. Nach dem Verkaufsstart verschwindet dort „kostenlos“ von selbst.
 - **Preisseite:** `https://deine-adresse/preise.html` zeigt „Fluselo ist kostenlos“, nach dem Verkaufsstart die aktiven Pakete.
 7. **Verwaltung:** `https://deine-adresse/admin.html`. Dort schaltest du neue Konten frei, vergibst Zugänge und bearbeitest Pakete.
 

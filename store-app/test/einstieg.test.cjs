@@ -18,6 +18,7 @@ async function seite(br){
     if(k==='user'){if(q.method()==='PUT')S.pw.push(JSON.parse(q.postData()).password);return j(USER)}
     if(k==='fokus_my_access')return j({ok:true,ki:false,admin:false,live:false});
     if(k==='fokus_items'&&q.method()==='POST'){for(const x of [JSON.parse(q.postData())].flat())S.db.set(x.id,x.data);return j([],201)}
+    if(k==='fokus_settings'&&S.live)return j({value:true});
     if(k==='fokus_consents'&&q.method()==='GET')return j(/art9/.test(u.search)?[{kind:'art9'}]:[]);
     if(k==='fokus_items')return j([...S.db].map(([id,data])=>({owner:UID,id,data})));
     return j(/\/rpc\//.test(u.pathname)?null:[])});
@@ -51,5 +52,9 @@ let n=0;const t=async(name,fn)=>{await fn();n++;console.log('✓ '+name)};
     await p.fill('#g-npw','kurz');await p.click('#g-save');await S.msg('mindestens 8');await p.fill('#g-npw','ganzneu123');await p.click('#g-save');await p.waitForSelector('.ein-voll');assert.deepEqual(S.pw,['ganzneu123']);await S.c.close();
     const T=await seite(br);await T.auf('#error=access_denied&error_code=otp_expired');await T.titel('Anmelden');await T.msg('abgelaufen');await T.c.close();
     const U=await seite(br);await U.auf('#partner=ABCD-EFGH');assert.match(await U.p.textContent('#gate .hin'),/eingeladen/);await U.c.close()});
+  await t('Reiter „Ihre Vorteile“: von der Startseite hin und mit „Konto anlegen“ zurück',async()=>{
+    const S=await seite(br),p=S.p;await S.auf('#partner=ABCD-EFGH');await p.click('#gate .reiter >> text=Ihre Vorteile');await p.waitForSelector('table');assert.equal(await p.locator('[data-frei]:visible').count(),2);
+    await p.click('.cta >> nth=0');await S.titel('Konto anlegen');assert.equal(new URL(p.url()).hash,'');assert.equal(await p.evaluate(()=>localStorage.getItem('wusel.einladung')),'ABCD-EFGH');
+    S.live=true;await p.goto(p.url()+'vorteile.html');await p.waitForFunction(()=>!document.querySelector('[data-frei]:not([hidden])'));assert.doesNotMatch(await p.innerText('main'),/kostenlos|0 €/i);assert.deepEqual(S.fehler,[]);await S.c.close()});
   await br.close();srv.close();console.log(n+' Tests ok')
 })().catch(e=>{console.error(e);process.exit(1)});
