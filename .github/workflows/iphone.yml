@@ -7,7 +7,7 @@ name: iPhone-App
 on:
   push:
     branches: [main, 'claude/**']
-    paths: ['store-app/**', 'wusel-app/**', '.github/workflows/iphone.yml']
+    paths: ['store-app/**', '!store-app/test/**', '!store-app/android/**', 'wusel-app/**', '.github/workflows/iphone.yml'] # Macs sind knapp
   workflow_dispatch:
     inputs:
       schluessel_id:

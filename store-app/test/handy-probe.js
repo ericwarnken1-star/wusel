@@ -39,6 +39,10 @@ window.fetch=async(ein,o={})=>{
 // Live-Verbindung zum Server: bleibt einfach zu
 window.WebSocket=class extends EventTarget{static OPEN=1;static CONNECTING=0;static CLOSING=2;static CLOSED=3;constructor(url){super();this.url=url;this.readyState=0;setTimeout(()=>{this.readyState=3;const e=new CloseEvent('close',{code:1006});this.onclose&&this.onclose(e);this.dispatchEvent(e)},80)}send(){}close(){}};
 // iPhone: Dort gibt es keine Fernwartung von außen. Die App holt sich Befehle deshalb selbst bei handy-iphone.mjs ab.
-if(location.protocol==='capacitor:')(async()=>{const H='http://127.0.0.1:9334/';for(;;)try{const {id,x}=await(await echt(H+'js')).json();if(!id)continue;let a;try{a={v:await(0,eval)(x)}}catch(e){a={f:String(e&&(e.stack||e.code)||e)}}await echt(H+'js/'+id,{method:'POST',body:JSON.stringify(a)})}catch{await new Promise(r=>setTimeout(r,400))}})();
+// Kommt eine Antwort nicht an, schickt er denselben Befehl noch mal: Er läuft trotzdem nur einmal. Ein Befehl, der lange braucht, hält die anderen nicht auf.
+if(location.protocol==='capacitor:')(async()=>{const H='http://127.0.0.1:9334/js',ich=Math.random().toString(36).slice(2),lief=new Map(),zeit=()=>({signal:AbortSignal.timeout(8000)});
+  const tu=async x=>{try{return {v:await(0,eval)(x)}}catch(e){return {f:String(e&&(e.stack||e.code)||e)}}};
+  for(;;)try{const {id,x}=await(await echt(H+'?'+ich,zeit())).json();if(!id)continue;if(!lief.has(id))lief.set(id,tu(x));lief.get(id).then(a=>echt(H+'/'+id,{method:'POST',body:JSON.stringify(a),...zeit()})).catch(()=>{})}
+  catch{await new Promise(r=>setTimeout(r,400))}})();
 window.PROBE_FEHLER=[];addEventListener('error',e=>{if(e.message)PROBE_FEHLER.push(e.message)});addEventListener('unhandledrejection',e=>PROBE_FEHLER.push('Promise: '+(e.reason&&(e.reason.message||e.reason.code)||e.reason)));
 })();
