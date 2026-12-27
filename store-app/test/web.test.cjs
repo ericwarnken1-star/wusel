@@ -14,6 +14,7 @@ async function seite(br,items,opt={}){
   await c.route(/supabase\.co/,async r=>{const q=r.request(),u=new URL(q.url()),k=u.pathname.split('/').pop(),h={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'};
     if(S.off||/realtime/.test(u.pathname))return r.abort();if(q.method()==='OPTIONS')return r.fulfill({status:200,headers:h});
     const j=o=>r.fulfill({status:200,headers:h,json:o});
+    if(k==='token')return j({access_token:JWT,refresh_token:'r2',expires_in:3600,expires_at:4102444800,token_type:'bearer',user:USER});if(k==='logout'){S.logout=u.searchParams.get('scope');return j({})}
     if(k==='fokus_my_access')return j(ACC);if(k==='fokus_my_partner')return j(null);if(k==='fokus_cal')return j({token:'abc',neutral:false,tz:'Europe/Berlin'});if(k==='fokus_invite_new')return j({code:'ABCDEFGH',expires_at:'2099-01-01T00:00:00Z'});
     if(k==='fokus_items'){
       if(q.method()==='GET')return j([...S.db].map(([id,data])=>({owner:UID,id,data})));
@@ -52,6 +53,19 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     await S.p.locator('#nav [data-id=tasks]').click();assert.equal(await S.da('Vorher da'),1);assert.equal(await S.da('Vor dem Neuladen'),1);
     await S.neu('Nach dem Neuladen');await S.netz(true);await S.p.waitForTimeout(600);
     assert.deepEqual(S.titel(),['Nach dem Neuladen','Vor dem Neuladen','Vorher da']);assert.equal(S.db.get('profile').name,'Test');assert.equal(await S.rest(),0);assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('Ohne Netz und mit abgelaufener Anmeldung: die App startet trotzdem gleich',async()=>{
+    const S=await seite(br,{profile:PROF,t_a:TASK('Vorher da')}),SCHL='sb-lysvcbekyxsykoyhclse-auth-token';await S.los();await S.p.waitForSelector('.now');await S.p.waitForTimeout(600);
+    // Die Anmeldung gilt eine Stunde. Danach muss sie mit Netz erneuert werden, und genau das geht unterwegs nicht.
+    await S.p.addInitScript(k=>{if(sessionStorage.alt)return;const s=JSON.parse(localStorage.getItem(k));s.expires_at=Math.floor(Date.now()/1000)-7200;localStorage.setItem(k,JSON.stringify(s))},SCHL);
+    S.off=true;await S.los();await S.p.waitForSelector('.now',{timeout:7500});assert.equal(await S.p.locator('#gate').count(),0);assert.match(await S.p.innerText('.now'),/Vorher da/);
+    await S.p.evaluate(()=>{sessionStorage.alt=1});await S.neu('Unterwegs notiert');S.off=false;await S.p.evaluate(()=>dispatchEvent(new Event('online')));
+    for(let i=0;i<80&&S.titel().length<2;i++)await S.p.waitForTimeout(500);
+    assert.deepEqual(S.titel(),['Unterwegs notiert','Vorher da']);assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('Abmelden: nur auf diesem Gerät, und nichts Persönliches bleibt für das nächste Konto',async()=>{
+    const S=await seite(br,{profile:PROF,t_a:TASK('Geheim')}),TOK='dfl_'+'a'.repeat(64);await S.p.addInitScript(([k])=>{if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('wusel.digifit',k);localStorage.setItem('wusel.digifit.u','jemand-anderes');localStorage.setItem('wusel.push','1')}},[TOK]);
+    await S.los();await S.p.waitForSelector('.now');assert.equal(await S.p.evaluate(()=>localStorage.getItem('wusel.digifit')),null,'DigiFit-Code von jemand anderem');await S.p.waitForTimeout(600);
+    await S.p.addInitScript(()=>localStorage.removeItem('sb-lysvcbekyxsykoyhclse-auth-token'));await S.p.evaluate(()=>window.fokusAccount.signOut());await S.p.waitForSelector('#gate h1');
+    assert.equal(S.logout,'local','DigiFit bleibt angemeldet');assert.doesNotMatch(await S.p.evaluate(()=>JSON.stringify({...localStorage})),/Geheim|wusel\.push/);assert.deepEqual(S.fehler,[]);await S.c.close()});
   await t('Neues Gerät startet ohne Netz: Profil auf dem Server bleibt',async()=>{
     const S=await seite(br,{profile:{...PROF,xp:500}});await S.p.addInitScript(a=>localStorage.setItem('fokus.acc',a),JSON.stringify({...ACC,at:Date.now()}));S.off=true;await S.los();await S.p.waitForSelector('#banner .banner',{timeout:40000});
     assert.equal(await S.p.locator('#ein-n').count(),0);await S.neu('Neu notiert');await S.netz(true);await S.p.waitForTimeout(600);
@@ -204,7 +218,7 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
   await t('Profil: fünf Bereiche, jede Änderung ist sofort gespeichert',async()=>{
     const S=await seite(br,{profile:PROF,t_a:TASK('Bericht')}),P=()=>S.db.get('profile'),p=S.p,foto=async n=>process.env.FOTO&&(await p.waitForTimeout(350),await p.screenshot({path:`${process.env.FOTO}/profil-${n}.png`}));
     const auf=async k=>{await p.click(`.p-z[data-id=${k}]`);await p.waitForSelector('.p-kopf')},zu=()=>p.click('.p-kopf [data-act=profile]'),wahl=async(k,v)=>{await p.click(`#layer [data-k="${k}"][data-v="${v}"]`)};
-    await S.los();await p.waitForSelector('.now');await p.click('.avatar[data-act=profile]');assert.equal(await p.locator('.p-z').count(),6);assert.match(await p.innerText('.sheet'),/0800 111 0 111/);await foto('start');
+    await S.los();await p.waitForSelector('.now');await p.click('.avatar[data-act=profile]');assert.equal(await p.locator('.p-z').count(),7);assert.match(await p.innerText('.sheet'),/0800 111 0 111/);await foto('start');
     await auf('look');await foto('look');await p.fill('#p-n','Alex');await wahl('calm',0);await p.click('#layer [data-act=hue][data-v="2"]');await wahl('sound',0);await wahl('social','off');await zu();
     await auf('fokus');await foto('fokus');for(const [k,v] of [['span',25],['bd','talk'],['noise','pink'],['drive','sinn'],['play','quiet'],['goal',150],['dayStart',3]])await wahl(k,v);await zu();
     await auf('termine');await foto('termine');await zu();await auf('konto');await foto('konto');assert.equal(await p.locator('#layer [data-act=signout]').count(),1);await zu();
@@ -245,6 +259,21 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     await p.click('#nav [data-id=today]');await p.click('.avatar[data-act=profile]');await foto('profil-start');await p.click('.p-z[data-id=partner]');await p.waitForSelector('#inv-in');assert.equal(await p.locator('#nav-partner:visible').count(),1);
     await p.click('#nav [data-id=tasks]');await p.waitForTimeout(200);assert.equal(await p.locator('#nav-partner:visible').count(),0);
     await p.click('#nav [data-id=today]');await p.click('.avatar[data-act=profile]');await p.click('.p-z[data-id=partner]');await p.click('[data-act=demo]');await p.click('#nav [data-id=tasks]');await p.waitForTimeout(200);assert.equal(await p.locator('#nav-partner:visible').count(),1);
+    assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('Hilfe finden: Land, Krisennummer, sichere Links, neutrale Aufgabe, nichts auf dem Server',async()=>{
+    const S=await seite(br,{profile:PROF},{timezoneId:'Europe/Vienna'}),p=S.p,foto=async n=>process.env.FOTO&&(await p.waitForTimeout(400),await p.screenshot({path:`${process.env.FOTO}/${n}.png`}));
+    await S.los();await p.click('.avatar[data-act=profile]');assert.match(await p.innerText('#layer .sheet'),/Telefonseelsorge 142/);await foto('profil');await p.click('[data-act=hilfe]');
+    const an=()=>p.getAttribute('#layer [data-act=hland][aria-pressed=true]','data-id'),num=()=>p.getAttribute('#layer .banner a','href');
+    assert.deepEqual([await an(),await num()],['AT','tel:142']);await p.waitForTimeout(800);const vor=JSON.stringify([...S.db]);
+    for(const [k,tel,host] of [['CH','tel:143','psychologie.ch'],['LU','tel:+352454545','collegemedical.lu'],['DE','tel:08001110111','116117-termine.de']]){
+      await p.click(`[data-act=hland][data-id=${k}]`);assert.deepEqual([await an(),await num()],[k,tel]);
+      const L=await p.$$eval('#layer a.p-z',a=>a.map(x=>[x.href,x.rel,x.target]));assert(L.length>=2&&L[0][0].includes(host));for(const [h,r,z] of L){assert(h.startsWith('https://'));assert.equal(r,'noopener noreferrer');assert.equal(z,'_blank')}
+      await foto('hilfe-'+k)}
+    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.querySelector('#layer .sheet').scrollWidth<=document.querySelector('#layer .sheet').clientWidth));
+    await p.waitForTimeout(800);assert.equal(JSON.stringify([...S.db]),vor,'Land landet auf dem Server');
+    for(const x of await p.$$('#layer details summary'))await x.click();await p.locator('#spick').scrollIntoViewIfNeeded();await foto('hilfe-offen');
+    await p.click('[data-act=hanruf]');await p.waitForTimeout(900);const A=[...S.db.values()].filter(x=>x.kind==='task');assert.deepEqual([A.length,A[0].title,A[0].steps.length],[1,'Anruf machen',4]);assert(!/therap|adhs|psych/i.test(JSON.stringify(A)));
+    await p.click('.avatar[data-act=profile]');await p.click('[data-act=hilfe]');assert.equal(await an(),'DE');await p.click('[data-act=hanruf]');await p.waitForTimeout(900);assert.equal([...S.db.values()].filter(x=>x.kind==='task').length,1);
     assert.deepEqual(S.fehler,[]);await S.c.close()});
   await br.close();srv.close();console.log(n+' Tests ok')
 })().catch(e=>{console.error(e);process.exit(1)});
