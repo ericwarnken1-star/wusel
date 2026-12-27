@@ -15,9 +15,10 @@ async function seite(br,items,opt={}){
     if(S.off||/realtime/.test(u.pathname))return r.abort();if(q.method()==='OPTIONS')return r.fulfill({status:200,headers:h});
     const j=o=>r.fulfill({status:200,headers:h,json:o});
     if(k==='token')return j({access_token:JWT,refresh_token:'r2',expires_in:3600,expires_at:4102444800,token_type:'bearer',user:USER});if(k==='logout'){S.logout=u.searchParams.get('scope');return j({})}
-    if(k==='fokus_my_access')return j(ACC);if(k==='fokus_my_partner')return j(null);if(k==='fokus_cal')return j({token:'abc',neutral:false,tz:'Europe/Berlin'});if(k==='fokus_invite_new')return j({code:'ABCDEFGH',expires_at:'2099-01-01T00:00:00Z'});
+    if(k==='fokus_my_access')return j(ACC);if(k==='fokus_my_partner')return j(S.partner?S.partner.uid:null);if(k==='fokus_people'){if(q.method()==='POST')S.pub=[JSON.parse(q.postData())].flat()[0].data;return j(S.partner?[S.partner]:[])}if(k==='fokus_cal')return j({token:'abc',neutral:false,tz:'Europe/Berlin'});if(k==='fokus_invite_new')return j({code:'ABCDEFGH',expires_at:'2099-01-01T00:00:00Z'});
     if(k==='fokus_items'){
-      if(q.method()==='GET')return j([...S.db].map(([id,data])=>({owner:UID,id,data})));
+      if(q.method()==='GET'){const o=+u.searchParams.get('offset')||0; // wie der echte Server: nie mehr als 1000 Zeilen auf einmal
+        return j([...S.db].sort(([x],[y])=>x<y?-1:1).slice(o,o+Math.min(1000,+u.searchParams.get('limit')||1000)).map(([id,data])=>({owner:UID,id,data})))}
       if(q.method()==='POST'){for(const x of [JSON.parse(q.postData())].flat())S.db.set(x.id,x.data);return j([])}
       if(q.method()==='DELETE'){S.db.delete(u.searchParams.get('id').replace('eq.',''));return j([])}}
     if(k==='fokus_reminders'){
@@ -71,7 +72,7 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     const S=await seite(br,{profile:PROF,t_a:TASK('Bericht')});await S.p.addInitScript(()=>localStorage.setItem('wusel.push','1'));
     S.rem.set('fokus_anderes',{key:'fokus_anderes',at:'2099-01-01T00:00:00Z',title:'x',body:'y'});
     const T0=Date.parse('2026-12-25T10:00:00Z');await S.p.clock.install({time:T0});await S.los();await S.p.waitForSelector('.now');
-    const vor=async ms=>{await S.p.clock.runFor(ms);await S.p.waitForTimeout(250)},mein=()=>[...S.rem.values()].find(x=>x.key!=='fokus_anderes'),zeit=()=>S.p.textContent('#ftime');
+    const vor=async ms=>{await S.p.clock.runFor(ms);await S.p.waitForTimeout(250)},mein=()=>[...S.rem.values()].find(x=>/^fokus_/.test(x.key)&&x.key!=='fokus_anderes'),zeit=()=>S.p.textContent('#ftime');
     await vor(2000);await S.p.locator('.now [data-act=focus]').click();await S.p.locator('[data-act=fstart]').click();await vor(500);
     assert.match(mein().title,/Fokuszeit ist um/);assert.match(mein().body,/^Bericht/);const ende=Date.parse(mein().at);assert(Math.abs(ende-T0-15*60e3)<15e3);
     await vor(5*60e3);const a=await zeit();await S.los();await S.p.waitForSelector('#focus.on');await vor(500);assert.match(await zeit(),/^(0?9:[2-5]\d|10:0\d)$/,a);assert.equal(Date.parse(mein().at),ende);
@@ -107,7 +108,7 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     const v=x=>[...S.db.values()].find(t=>t.title===x);assert.equal(v('Müll').repeat,'weekly');assert.equal(v('Müll').repDay,1);assert.equal(v('Müll').slot,'18:00');assert.equal(v('Müll').plan,'later');
     assert.equal(v('Lesen').plan,'today');assert.equal(v('Arzt').due,'2027-01-15');assert.equal(v('Arzt').dueSlot,'14:00');assert.deepEqual(S.fehler,[]);await S.c.close()});
   await t('Fristen: liegen rechtzeitig auf „Heute“, gehen nicht verloren, Datum lässt sich ändern',async()=>{
-    const S=await seite(br,{profile:{...PROF,lastOpen:'2026-12-27'}}),{p}=S,tag=async(d,z='09:00')=>{await p.clock.setFixedTime(new Date(`${d}T${z}:00+01:00`));await S.los();await p.waitForSelector('#nav');await p.waitForTimeout(900)},v=x=>[...S.db.values()].find(t=>t.title===x);
+    const S=await seite(br,{profile:{...PROF,lastOpen:'2026-12-27'}}),{p}=S,tag=async(d,z='09:00')=>{/* gestern offen, sonst käme das Blatt nach einer Pause */S.db.get('profile').lastOpen=new Date(Date.parse(d)-864e5).toISOString().slice(0,10);await p.clock.setFixedTime(new Date(`${d}T${z}:00+01:00`));await S.los();await p.waitForSelector('#nav');await p.waitForTimeout(900)},v=x=>[...S.db.values()].find(t=>t.title===x);
     await p.addInitScript(()=>localStorage.setItem('wusel.push','1'));await tag('2026-12-27');
     await S.neu('Steuer abgeben bis 31.01.\nBewerbung bis Freitag\nBericht bis Dienstag');await p.waitForTimeout(2200);
     assert.deepEqual([v('Steuer abgeben').plan,v('Steuer abgeben').due,v('Steuer abgeben').ab],['later','2027-01-31','2027-01-24']);assert.equal(v('Bewerbung').ab,'2026-12-29');assert.deepEqual([v('Bericht').plan,v('Bericht').ab],['today',undefined]);
@@ -231,7 +232,29 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     await p.click('#nav [data-id=today]');await p.click('.avatar[data-act=profile]');await foto('profil-start');await p.click('.p-z[data-id=partner]');await p.waitForSelector('#inv-in');assert.equal(await p.locator('#nav-partner:visible').count(),1);
     await p.click('#nav [data-id=tasks]');await p.waitForTimeout(200);assert.equal(await p.locator('#nav-partner:visible').count(),0);
     await p.click('#nav [data-id=today]');await p.click('.avatar[data-act=profile]');await p.click('.p-z[data-id=partner]');await p.click('[data-act=demo]');await p.click('#nav [data-id=tasks]');await p.waitForTimeout(200);assert.equal(await p.locator('#nav-partner:visible').count(),1);
+    // Wochen-Check-in: auf keiner Karte steht roher Code, bei „Was war schwer?“ steht die Krisennummer
+    await p.click('#nav-partner');await p.locator('[data-act=chk]').first().click();
+    for(let i=0;i<4;i++){const x=await p.innerText('#layer .sheet');assert(!/\$\{|=>|undefined/.test(x),x);if(i===2)assert.equal(await p.getAttribute('#layer .sheet a','href'),'tel:08001110111');if(i<3)await p.click('#layer .btn.pri[data-act=chk]')}
+    await p.waitForSelector('#chk-t');await p.keyboard.press('Escape');
     assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('Nach einer Pause: eine Sache aussuchen, Rest nach „Später“, höchstens zwei Nachrichten',async()=>{
+    const alt=Date.parse('2026-12-10T10:00:00Z'),it={profile:{...PROF,name:'Kim',calm:true,lastOpen:'2026-12-18'}};
+    ['Keller','Oma schreiben','Fotos','Lampe','Rad'].forEach((x,i)=>it['t_a'+i]={...TASK(x),mins:i===3?5:45,slot:i?'':'09:00',created:alt+i});
+    it.t_w={...TASK('Bericht'),prio:'high',created:alt};it.t_r={...TASK('Tabletten'),repeat:'daily',slot:'08:00',lastReset:'2026-12-18'};
+    const S=await seite(br,it),p=S.p,plan=()=>Object.fromEntries([...S.db].filter(([,v])=>v.kind==='task').map(([k,v])=>[k,v.plan])),foto=async n=>process.env.FOTO&&(await p.waitForTimeout(350),await p.screenshot({path:`${process.env.FOTO}/${n}.png`}));
+    await p.addInitScript(()=>localStorage.setItem('wusel.push','1'));await p.clock.setFixedTime(new Date('2026-12-28T08:30:00Z'));await S.los();await p.waitForSelector('[data-act=wiego]');await foto('pause-blatt');
+    assert.match(await p.innerText('.sheet h2'),/Schön, dass du da bist, Kim/);assert.deepEqual(await p.locator('[data-act=wiego] b').allInnerTexts(),['Bericht','Lampe','Rad']);
+    await p.click('[data-act=wiego][data-id=t_a3]');await p.waitForTimeout(900);assert.equal(await p.innerText('.now h2'),'Lampe');await foto('pause-danach');
+    assert.deepEqual(plan(),{t_a0:'later',t_a1:'later',t_a2:'later',t_a3:'today',t_a4:'later',t_w:'later',t_r:'today'});
+    await p.click('.toast .undo');await p.waitForTimeout(900);assert(Object.values(plan()).every(x=>x==='today'));assert.equal(S.db.get('t_a0').slot,'09:00');
+    await p.waitForTimeout(3500);const w=()=>[...S.rem.values()].filter(x=>/^wieder_/.test(x.key)).map(x=>new Date(x.at).toISOString()).sort();
+    assert.deepEqual(w(),['2027-01-01T16:00:00.000Z','2027-01-07T16:00:00.000Z']);assert(![...S.rem.values()].some(x=>/^wieder_/.test(x.key)&&/Bericht|Lampe/.test(x.title+x.body)));
+    await S.p.evaluate(()=>{const b=document.createElement('button');b.dataset.act='pushwieder';b.dataset.id='0';document.body.append(b);b.click();b.remove()});await p.waitForTimeout(2200);assert.deepEqual(w(),[]);
+    assert.deepEqual(S.fehler,[]);await S.c.close();
+    // Drei Tage weg ist keine Pause: das gewohnte Morgenblatt. Mit Frist: bleibt auf „Heute“
+    const T=await seite(br,{...it,profile:{...it.profile,lastOpen:'2026-12-25'}});await T.p.clock.setFixedTime(new Date('2026-12-28T08:30:00Z'));await T.los();await T.p.waitForSelector('[data-act=carryok]');assert.equal(await T.p.locator('[data-act=wiego]').count(),0);assert.deepEqual(T.fehler,[]);await T.c.close();
+    const U=await seite(br,{...it,t_f:{...TASK('Steuer'),due:'2026-12-31',frist:true,created:alt},t_h:{...TASK('Arzt'),plan:'later',due:'2026-12-28',dueSlot:'15:00',created:alt},t_v:{...TASK('Kino'),plan:'later',due:'2026-12-22',created:alt}});await U.p.clock.setFixedTime(new Date('2026-12-28T08:30:00Z'));await U.los();await U.p.waitForSelector('[data-act=wiego]');
+    assert.deepEqual(await U.p.locator('[data-act=wiego] b').allInnerTexts(),['Arzt','Steuer','Lampe']);assert.match(await U.p.innerText('.sheet'),/Für heute geplant[\s\S]*Frist Do\., 31\.12\./);if(process.env.FOTO){await U.p.waitForTimeout(350);await U.p.screenshot({path:process.env.FOTO+'/pause-frist.png'})}await U.p.click('[data-act=wiego][data-id=t_a3]');await U.p.waitForTimeout(900);assert.deepEqual([U.db.get('t_h').plan,U.db.get('t_h').slot,U.db.get('t_v').plan],['today','15:00','later']);assert.equal(U.db.get('t_f').plan,'today');assert.equal(U.db.get('t_f').due,'2026-12-31');assert.equal(await U.p.innerText('.now h2'),'Lampe');assert.deepEqual(U.fehler,[]);await U.c.close()});
   await t('Hilfe finden: ein Schritt je Land, Merkliste nur auf dem Gerät, neutrale Aufgaben, Abmelden räumt auf',async()=>{
     const S=await seite(br,{profile:PROF},{timezoneId:'Europe/Vienna',permissions:['clipboard-read','clipboard-write']}),p=S.p,foto=async n=>process.env.FOTO&&(await p.waitForTimeout(400),await p.screenshot({path:`${process.env.FOTO}/${n}.png`}));
     const auf=async()=>{await p.click('.avatar[data-act=profile]');await p.click('[data-act=hilfe]')},an=()=>p.getAttribute('#layer [data-act=hland][aria-pressed=true]','data-id'),num=()=>p.getAttribute('#layer .banner a','href');
@@ -275,5 +298,24 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     await p.click('[data-act=close]');await p.clock.setFixedTime(new Date('2027-01-16T10:00:00+01:00'));await auf();await ziel('adhs');assert.match(await p.innerText('.h-schritt [data-act=hanruf]'),/für Montag$/);await p.click('[data-act=hanruf]');await p.waitForTimeout(700);assert(aufgaben().some(x=>x.title==='Anruf machen'&&x.due==='2027-01-18'));await auf();
     await ziel('therapie','g');assert(await p.evaluate(()=>!!localStorage.getItem('fluselo.hilfe')));await p.evaluate(()=>window.fokusAccount.signOut()).catch(()=>{});await p.waitForTimeout(900);assert.equal(await p.evaluate(()=>localStorage.getItem('fluselo.hilfe')),null);
     assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('Aktive Tage: werden nur mehr, alte Serie bleibt erhalten, Partner sieht dieselbe Zahl',async()=>{
+    const tag=(...d)=>Object.fromEntries(d.map(x=>['d_'+x,{kind:'day',xp:20,done:1,focus:0}])),wann=p=>p.clock.setFixedTime(new Date('2026-12-28T08:30:00Z'));
+    const zeile=p=>p.innerText('[data-act=showrw] b'),auf=async p=>{await p.click('#nav [data-id=rewards]');await p.waitForTimeout(200);if(!await p.locator('.badges').count())await p.click('[data-act=showrw]');await p.waitForSelector('.badges')};
+    const abz=p=>p.locator('.bd',{hasText:'Drei Tage dabei'}).innerText(),foto=async(p,n,w='.card')=>process.env.FOTO&&(await p.locator(w).first().scrollIntoViewIfNeeded(),await p.waitForTimeout(350),await p.screenshot({path:`${process.env.FOTO}/${n}.png`}));
+    // Fünf Tage am Stück, dann Lücken: früher stand hier 1
+    const it={profile:{...PROF,calm:true,share:true,xp:140,streakBest:5,lastOpen:'2026-12-28'},...tag('2026-11-02','2026-11-03','2026-11-04','2026-11-05','2026-11-06','2026-12-01','2026-12-27'),'d_2026-12-20':{kind:'day',xp:0,done:0,focus:0},t_a:TASK('Lampe')};
+    const S=await seite(br,it),p=S.p;S.partner={uid:'22222222-2222-4222-8222-222222222222',data:{name:'Kim',day:'2026-12-28',done:'<img src=x onerror=window.boese=1>',total:3,xp:'<img src=x onerror=window.boese=1>',level:2,tage:31,at:Date.parse('2026-12-28T08:00:00Z')}};
+    await wann(p);await S.los();await auf(p);assert.match(await zeile(p),/· 7 aktive Tage$/);assert.match(await abz(p),/Geschafft/);assert.equal(await p.innerText('.streak'),'7');await foto(p,'tage','.badges');
+    await p.waitForTimeout(1200);assert.deepEqual([S.pub.tage,S.pub.streak],[7,7]);assert(!JSON.stringify(S.pub).includes('Lampe'));
+    await p.click('#nav [data-id=tasks]');await p.locator('[data-act=done]').first().click();await p.waitForTimeout(900);await auf(p);assert.match(await zeile(p),/· 8 aktive Tage$/);assert.equal(S.db.get('profile').streakBest,5);
+    await p.click('#nav [data-id=partner]');await p.waitForTimeout(500);assert.match(await p.innerText('main,#app'),/Stufe 2 · 31 aktive Tage/i);assert.equal(await p.evaluate(()=>window.boese),undefined);await foto(p,'tage-partner');
+    await p.clock.setFixedTime(new Date('2027-02-10T08:30:00Z'));await p.reload();await p.waitForTimeout(900);if(await p.locator('.sheet').count())await p.locator('.sheet [data-act=close],.sheet [data-act=wiesel]').last().click();await p.waitForTimeout(400);await auf(p);assert.match(await zeile(p),/· 8 aktive Tage$/,'Pause nimmt nichts weg');
+    assert.deepEqual(S.fehler,[]);await S.c.close();
+    // Alte Tage fehlen: die längste Serie von früher zählt weiter. Ganz neu: freundlicher Start
+    for(const [items,z,b] of [[{profile:{...PROF,streakBest:12},...tag('2026-12-27')},/12 aktive Tage/,/Geschafft/],[{profile:PROF},/0 aktive Tage/,/An 3 Tagen/]]){
+      const T=await seite(br,items);await wann(T.p);await T.los();await auf(T.p);assert.match(await zeile(T.p),z);assert.match(await abz(T.p),b);if(/0/.test(z)&&!/12/.test(z)){assert.match(await T.p.innerText('.streak-card'),/zählt dein erster Tag/)}assert.deepEqual(T.fehler,[]);await T.c.close()}
+    // Mehr als 1000 Einträge: der Server gibt sie nur in Teilen heraus
+    const viele={profile:PROF};for(let i=0;i<1100;i++)Object.assign(viele,tag(new Date(Date.UTC(2023,0,1+i)).toISOString().slice(0,10)));
+    const V=await seite(br,viele);await wann(V.p);await V.los();await auf(V.p);assert.match(await zeile(V.p),/1100 aktive Tage/);assert.deepEqual(V.fehler,[]);await V.c.close()});
   await br.close();srv.close();console.log(n+' Tests ok')
 })().catch(e=>{console.error(e);process.exit(1)});
