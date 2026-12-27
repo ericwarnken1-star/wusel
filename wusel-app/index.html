@@ -268,7 +268,7 @@ textarea.inp{padding:12px 14px;min-height:112px;resize:vertical;line-height:1.5}
 .weg{zoom:var(--z,1);pointer-events:none}.weg,.weg .sheet{animation:none}
 @keyframes fi{from{opacity:0}}@keyframes up{from{transform:translateY(40px);opacity:0}}
 /* etwas breiter als der Inhalt, sonst schneidet clip die Schatten der Karten ab */
-#view{overflow-x:clip;margin:0 -14px;padding:0 14px}.task{position:relative;container-type:inline-size}.task-h{touch-action:pan-y}.task.swiping{transition:none}.task.swipe-back{transition:transform .2s}
+#view{overflow-x:clip;margin:0 calc(-14px/var(--z,1));padding:0 calc(14px/var(--z,1))}.task{position:relative;container-type:inline-size}.task-h{touch-action:pan-y}.task.swiping{transition:none}.task.swipe-back{transition:transform .2s}
 .toast .undo{margin-left:12px;background:none;border:0;color:inherit;font:inherit;text-decoration:underline;cursor:pointer;padding:14px 12px;margin:-14px -14px -14px 2px}
 .toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:90;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:600;box-shadow:var(--shadow);width:max-content;max-width:min(92vw,420px);animation:tp .3s}
 @keyframes tp{from{opacity:0;transform:translate(-50%,12px)}}
