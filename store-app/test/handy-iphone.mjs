@@ -3,7 +3,8 @@
 import {execFileSync,spawnSync} from 'node:child_process';import {createServer} from 'node:http';import {writeFileSync,readFileSync,existsSync,mkdirSync,readdirSync,rmSync} from 'node:fs';import {homedir} from 'node:os';import assert from 'node:assert/strict';
 const [ID,NEU,ALT]=process.argv.slice(2),APP='de.fluselo.app',NUR=process.env.NUR;mkdirSync('fotos',{recursive:true});
 const warte=ms=>new Promise(r=>setTimeout(r,ms)),sim=(...a)=>execFileSync('xcrun',['simctl',...a],{encoding:'utf8',maxBuffer:1e8,timeout:240e3});
-const bis=async(f,ms=20e3,was='')=>{const E=Date.now()+ms;let l;for(;;){try{l=await f();if(l)return l}catch(e){l=e}if(Date.now()>E)throw new Error('Nicht eingetreten: '+(was||f)+(l instanceof Error?' ('+l.message+')':''));await warte(400)}};
+const bis=async(f,ms=20e3,was='')=>{const E=Date.now()+ms*2.5;let l; // die Macs bei GitHub sind langsam
+ for(;;){try{l=await f();if(l)return l}catch(e){l=e}if(Date.now()>E)throw new Error('Nicht eingetreten: '+(was||f)+(l instanceof Error?' ('+l.message+')':''));await warte(400)}};
 
 /* ---- JavaScript in der App: Sie fragt hier nach und schickt das Ergebnis zurück ---- */
 let holt=null,nr=0;const schlange=[],offen=new Map();
@@ -11,14 +12,17 @@ const gib=()=>{if(!holt||!schlange.length)return;const r=holt;holt=null;const b=
 createServer((q,r)=>{r.setHeader('access-control-allow-origin','*');r.setHeader('access-control-allow-headers','*');if(q.method==='OPTIONS')return r.end();
   if(q.method==='GET'){if(holt)holt.end('{}');holt=r;r.on('close',()=>{if(holt===r)holt=null});return gib()}
   let t='';q.on('data',d=>t+=d);q.on('end',()=>{r.end('{}');const id=q.url.split('/').pop(),o=offen.get(id);if(!o)return;offen.delete(id);const a=JSON.parse(t);a.f?o[1](new Error(a.f)):o[0](a.v)})}).listen(9334,'127.0.0.1');
-const js=(x,ms=20e3)=>new Promise((ok,no)=>{const id=String(++nr);offen.set(id,[ok,no]);schlange.push({id,x});gib();setTimeout(()=>{if(offen.delete(id)){const i=schlange.findIndex(b=>b.id===id);if(i>=0)schlange.splice(i,1);no(new Error('Keine Antwort aus der App'))}},ms)});
+const js=(x,ms=45e3)=>new Promise((ok,no)=>{const id=String(++nr);offen.set(id,[ok,no]);schlange.push({id,x});gib();setTimeout(()=>{if(offen.delete(id)){const i=schlange.findIndex(b=>b.id===id);if(i>=0)schlange.splice(i,1);no(new Error('Keine Antwort aus der App'))}},ms)});
 
 /* ---- Finger ---- */
-let bn=0;const D='/tmp/handy/';
-async function finger(was,o={}){const n=++bn;writeFileSync(D+n+'.tmp',JSON.stringify({was,...o}));execFileSync('mv',[D+n+'.tmp',D+n+'.json']);await bis(()=>existsSync(D+n+'.aus.json'),240e3,'Bediener antwortet auf '+was);return JSON.parse(readFileSync(D+n+'.aus.json','utf8'))}
+let bn=0;const D='/tmp/handy/',geh=(...a)=>{try{sim(...a)}catch{}};
+async function finger(was,o={}){
+  // Öffnen und Beenden geht direkt über den Simulator, das ist schneller und hängt nicht
+  if(was==='start'||was==='vor')return geh('launch',ID,APP);if(was==='beende')return geh('terminate',ID,APP);
+  const n=++bn;writeFileSync(D+n+'.tmp',JSON.stringify({was,...o}));execFileSync('mv',[D+n+'.tmp',D+n+'.json']);await bis(()=>{if(existsSync(D+'tot')){console.log('Der Bediener ist mehrmals ausgestiegen, Abbruch.');process.exit(1)}return existsSync(D+n+'.aus.json')},200e3,'Bediener antwortet auf '+was);return JSON.parse(readFileSync(D+n+'.aus.json','utf8'))}
 const knopf=async(re,o={})=>{const r=await finger('knopf',{text:re,...o});
   if(!r.ok){const alle=async app=>[...((await finger('baum',app?{app}:{})).text||'').matchAll(/(Button|Cell|Alert|Sheet|NavigationBar), 0x[^\n]*?(?:identifier: '([^']*)')?[^\n]*?(?:label: '([^']*)')?[^\n]*/g)].map(m=>m[0].replace(/0x\w+, /,'').replace(/\{\{[^}]*\}, \{[^}]*\}\},? ?/,'')).slice(0,40).join(' | ');console.log('    Zu sehen: '+await alle(o.app)+(o.app?'':'\n    System: '+await alle('com.apple.springboard')).slice(0,1500))}
-  assert(r.ok,'Knopf „'+re+'“ ist nicht zu sehen');await warte(900);return r.label},sieht=async(re,app)=>(await finger('da',{text:re,...(app?{app}:{})})).ok,tastatur=async()=>finger('tastatur');
+  assert(r.ok,'Knopf „'+re+'“ ist nicht zu sehen');await warte(900);return r.label},sieht=async(re,app)=>(await finger('da',{text:re,...(app?{app}:{})})).ok,tastatur=()=>js(`({ok:!!window.__kb,y:screen.height-(window.__kb||0)})`);
 const Q=JSON.stringify,da=s=>js(`!!document.querySelector(${Q(s)})`),text=()=>js('document.body.innerText'),db=()=>js(`JSON.parse(localStorage['probe.db'])`),titel=async()=>Object.values(await db()).filter(x=>x.kind==='task').map(x=>x.title);
 const LN=`Capacitor.registerPlugin('LocalNotifications')`,notif=()=>js(`${LN}.getPending().then(r=>r.notifications.map(n=>({t:n.title,k:(n.extra||{}).key})))`),angekommen=()=>js(`${LN}.getDeliveredNotifications().then(r=>r.notifications.map(n=>n.title))`),version=()=>js(`Capacitor.registerPlugin('App').getInfo().then(i=>i.version)`);
 const klick=(a,o={})=>js(`(()=>{const b=document.createElement('button');b.dataset.act=${Q(a)};Object.assign(b.dataset,${Q(o)});document.body.append(b);b.click();b.remove()})()`);
@@ -30,8 +34,9 @@ async function tipp(sel,nochmal){
   assert(p,`„${sel}“ gibt es gerade nicht`);assert(p.frei,`„${sel}“ ist verdeckt von ${p.drauf}`);
   await js(`window.__tipp=0;addEventListener('click',e=>{window.__tipp=[Math.round(e.clientX),Math.round(e.clientY)]},{capture:true,once:true});0`);await finger('tipp',{x:p.x,y:p.y});
   if(!await bis(()=>js('window.__tipp',5000),6e3).catch(()=>0)){merke(`Tipp auf „${sel}“ bei ${Math.round(p.x)}/${Math.round(p.y)} kam nicht an. ${await masse()}`);if(!nochmal){foto('tipp');return tipp(sel,true)}}await warte(500)}
-const tippe=async t=>{await finger('text',{text:t});await warte(400)};
-const bereit=async()=>{await bis(()=>js(`!!document.querySelector('#nav')&&!document.querySelector('#gate')`,4000),240e3,'App ist gestartet');await warte(1500)},beende=async()=>{await finger('home');await warte(1500);await finger('beende')},starte=async nochmal=>{await beende();await finger('start');try{await bereit()}catch(e){foto('start-haengt');if(nochmal)throw e;merke('Start hängt, noch mal');await starte(true)}};
+// Mit echt: jeder Buchstabe über die Bildschirmtastatur. Sonst wie eingefügt, das geht schneller.
+const tippe=async(t,echt)=>{if(echt)await finger('text',{text:t});else await js(`document.execCommand('insertText',false,${Q(t)})`);await warte(400)};
+const bereit=async()=>{await bis(()=>js(`!!document.querySelector('#nav')&&!document.querySelector('#gate')`,4000),100e3,'App ist gestartet');await js(`if(!('__kb' in window)){window.__kb=0;addEventListener('keyboardDidShow',e=>{window.__kb=e.keyboardHeight});addEventListener('keyboardDidHide',()=>{window.__kb=0})}0`);await warte(1500)},beende=async()=>{await finger('home');await warte(1500);await finger('beende')},starte=async nochmal=>{await beende();await finger('start');try{await bereit()}catch(e){foto('start-haengt');if(nochmal)throw e;merke('Start hängt, noch mal');await starte(true)}};
 // Jedes Foto geht gleich klein ins Protokoll, damit man es auch ohne Download sieht
 let fn=0;const foto=n=>{n=String(++fn).padStart(2,'0')+'-'+n;const f='fotos/'+n+'.png';spawnSync('xcrun',['simctl','io',ID,'screenshot',f],{timeout:60e3});spawnSync('sips',['-Z','900','-s','format','jpeg','-s','formatOptions','42',f,'--out','klein.jpg']);
   if(existsSync('klein.jpg')){console.log('FOTO '+n+'\n'+readFileSync('klein.jpg').toString('base64').replace(/.{200}/g,'$&\n')+'\nFOTO-ENDE');rmSync('klein.jpg')}};
@@ -43,7 +48,7 @@ let gut=0;const schlecht=[],merke=t=>console.log('  · '+t);
 async function pruef(name,f){if(NUR&&!name.includes(NUR))return;try{await js('PROBE_FEHLER.splice(0).length',5000).catch(()=>{});await f();const e=await js('PROBE_FEHLER.splice(0)',8000).catch(()=>[]);if(e.length)throw new Error('JavaScript-Fehler: '+e.join(' | '));gut++;console.log('✓ '+name)}
   catch(e){schlecht.push(name);console.log('✗ '+name+'\n    '+String(e&&e.message||e).split('\n').slice(0,6).join('\n    '));foto('FEHLER-'+name.replace(/[^a-zA-Z0-9]+/g,'-').slice(0,40));await js(`localStorage.removeItem('probe.aus');dispatchEvent(new Event('online'))`,5000).catch(()=>{})}}
 
-await bis(()=>existsSync(D+'bereit'),900e3,'Bediener läuft'); // die Macs bei GitHub brauchen dafür oft Minuten
+await bis(()=>existsSync(D+'bereit'),400e3,'Bediener läuft');
 if(ALT)await pruef('Update von der alten Version: nichts geht verloren',async()=>{
   sim('install',ID,ALT);await starte();const v=await version();merke('Alte Version: '+v);const T=new Date(Date.now()+40*60e3),hm=String(T.getHours()).padStart(2,'0')+':'+String(T.getMinutes()).padStart(2,'0');
   // In 1.0.1 liegt „Festhalten“ unter der Tastatur, deshalb dort ohne Finger
@@ -58,10 +63,10 @@ if(!ALT||schlecht.length){sim('install',ID,NEU);await starte().catch(e=>merke('S
 await pruef('Nichts geht nach draußen: alles liegt in der App',async()=>assert.deepEqual(await js(`performance.getEntriesByType('resource').map(e=>e.name).filter(u=>!/^(capacitor:|blob:|data:|http:\\/\\/127)/.test(u))`),[]));
 await pruef('Tastatur: Feld bleibt sichtbar, danach passt alles wieder',async()=>{
   await heute();const h0=await js('innerHeight');await tipp('[data-act=capture]');await tipp('#cap-t');await bis(async()=>(await tastatur()).ok,8e3,'Tastatur kommt');await warte(1500);foto('tastatur');merke(await masse());const y=(await tastatur()).y,r=await js(`(()=>{const v=visualViewport,b=document.querySelector('#cap-t').getBoundingClientRect(),k=document.querySelector('[data-act=capsave]').getBoundingClientRect();return {h:v.height,o:v.offsetTop,feld:b.bottom-v.offsetTop,knopf:k.bottom-v.offsetTop,scroll:scrollY}})()`);merke(`Höhe ${h0} → ${Math.round(r.h)}, Tastatur ab ${Math.round(y)}, Feld bis ${Math.round(r.feld)}, Knopf bis ${Math.round(r.knopf)}`);
-  assert(r.feld<=y+1,'Feld liegt unter der Tastatur');assert(r.o+r.h<=y+1,'Fluselo reicht unter die Tastatur');await tippe('Mama anrufen morgen 18 Uhr');assert.match(await js(`document.querySelector('#cap-when').textContent`),/morgen um 18:00/);await tipp('[data-act=capsave]');await bis(async()=>(await titel()).includes('Mama anrufen'),8e3);await warte(900);assert.equal(await js('innerHeight'),h0);foto('nach-tastatur')});
+  assert(r.feld<=y+1,'Feld liegt unter der Tastatur');assert(r.o+r.h<=y+1,'Fluselo reicht unter die Tastatur');await tippe('Mama anrufen morgen 18 Uhr',true);assert.match(await js(`document.querySelector('#cap-when').textContent`),/morgen um 18:00/);await tipp('[data-act=capsave]');await bis(async()=>(await titel()).includes('Mama anrufen'),8e3);await warte(900);assert.equal(await js('innerHeight'),h0);foto('nach-tastatur')});
 await pruef('Tastatur im Fokus-Timer und im Chat',async()=>{
   const sichtbar=async s=>{await tipp(s);await bis(async()=>(await tastatur()).ok,8e3,'Tastatur kommt');await warte(900);const y=(await tastatur()).y,b=await js(`(()=>{const b=document.querySelector(${Q(s)}).getBoundingClientRect();return [b.top-visualViewport.offsetTop,b.bottom-visualViewport.offsetTop]})()`);assert(b[0]>=0&&b[1]<=y+1,`${s} verdeckt: ${b}, Tastatur ab ${y}`)};
-  await heute();await klick('focus',{id:'t_bericht'});await warte(500);await tipp('[data-act=fstart]');await sichtbar('#focus [name=p]');foto('tastatur-fokus');await heute();await js(`localStorage['probe.ki']='1'`);await starte();await starte();await klick('coach');await warte(800);await sichtbar('#coach-in');foto('tastatur-chat');await tippe('Hallo\n');await bis(async()=>/Fang mit einem kleinen Schritt an/.test(await text()),10e3,'Antwort im Chat')});
+  await heute();await klick('focus',{id:'t_bericht'});await warte(500);await tipp('[data-act=fstart]');await sichtbar('#focus [name=p]');foto('tastatur-fokus');await heute();await js(`localStorage['probe.ki']='1'`);await starte();await starte();await klick('coach');await warte(800);await sichtbar('#coach-in');foto('tastatur-chat');await tippe('Hallo\n',true);await bis(async()=>/Fang mit einem kleinen Schritt an/.test(await text()),10e3,'Antwort im Chat')});
 await pruef('Text im Plus-Fenster überlebt das Beenden',async()=>{await heute();await tipp('[data-act=capture]');await tipp('#cap-t');await tippe('Halber Gedanke');await beende();await starte();await tipp('[data-act=capture]');assert.equal(await js(`document.querySelector('#cap-t').value`),'Halber Gedanke');await js(`document.querySelector('#cap-t').value=''`);await heute()});
 await pruef('Kalender: Fenster von Apple öffnet sich ausgefüllt und speichert',async()=>{
   await heute();await klick('cal',{id:'t_arzt'});await warte(600);foto('kalender-fenster');await tipp('[data-act=calgo][data-id=ics]');await warte(3500);foto('kalender-apple');const b=(await finger('baum')).text;merke('Titel im Kalender: '+/Zahnarzt anrufen/.test(b));await knopf('Add|Hinzufügen|Done|Fertig|Save|Sichern',{warten:15});await bis(async()=>/Schau kurz in deinen Kalender/.test(await text()),8e3,'Bestätigung');
