@@ -414,11 +414,11 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
       await p.click('.avatar[data-act=profile]');await p.waitForSelector('#layer .sheet');assert.deepEqual(await weg('#layer [data-act=close]'),[0,ruhig?0:1]);assert.equal(await p.locator('#layer .sheet').count(),0);
       await p.waitForTimeout(400);assert.equal(await p.locator('.weg').count(),0);assert.deepEqual(S.fehler,[]);await S.c.close()}});
   await t('Suche: findet überall, auch in Schritten, und lässt die Tastatur in Ruhe',async()=>{
-    const db={profile:PROF,t_h:TASK('Müllbeutel kaufen'),t_e:{...TASK('Müll rausgebracht'),done:true,doneAt:1e12},t_s:{...TASK('Keller'),plan:'later',steps:[{t:'Sperrmüll anmelden',d:false}]},t_g:{...TASK('Straße kehren'),plan:'later'}};for(let i=1;i<12;i++)db['t_i'+i]={...TASK('Idee '+i),plan:'later',created:1e12+i};
+    const db={profile:PROF,t_h:TASK('Müllbeutel kaufen'),t_e:{...TASK('Müll rausgebracht'),done:true,doneAt:1e12},t_s:{...TASK('Keller'),plan:'later',steps:[{t:'Sperrmüll anmelden',d:false}]},t_g:{...TASK('Straße kehren'),plan:'later',notiz:'Besen im Flur'}};for(let i=1;i<12;i++)db['t_i'+i]={...TASK('Idee '+i),plan:'later',created:1e12+i};
     const S=await seite(br,db),p=S.p,reihe=()=>p.locator('#sp-l .sp-h,#sp-l .t-title').allInnerTexts();await S.los();await p.waitForSelector('.now');await p.click('#nav [data-id=tasks]');
     await p.click('#sp-q');await p.evaluate(()=>{window.feld=document.querySelector('#sp-q')});for(const q of ['müll','MUELL','mull']){await p.fill('#sp-q',q);assert.deepEqual(await reihe(),['Heute','Müllbeutel kaufen','Später','Keller','Erledigt','Müll rausgebracht'],q)}
     assert.equal(await p.innerText('#sp-n'),'3 gefunden');assert(await p.evaluate(()=>window.feld===document.activeElement),'Feld wurde ausgetauscht');if(process.env.FOTO)await p.screenshot({path:process.env.FOTO+'/suche.png'});
-    await p.fill('#sp-q','strasse k');assert.deepEqual(await reihe(),['Später','Straße kehren']);await p.press('#sp-q','Enter');await p.click('#sp-l [data-act=done]');await p.waitForTimeout(300);assert.deepEqual(await reihe(),['Erledigt','Straße kehren']);
+    for(const q of ['besen','strasse k']){await p.fill('#sp-q',q);assert.deepEqual(await reihe(),['Später','Straße kehren'],q)}await p.press('#sp-q','Enter');await p.click('#sp-l [data-act=done]');await p.waitForTimeout(300);assert.deepEqual(await reihe(),['Erledigt','Straße kehren']);
     await p.fill('#sp-q','gibt es nicht');assert.match(await p.innerText('#sp-l'),/Dazu finde ich nichts/);await p.click('[data-act=filter][data-id=later]');await p.waitForTimeout(200);assert.equal(await p.inputValue('#sp-q'),'');assert.equal((await reihe()).includes('Idee 11'),true);
     await p.fill('#sp-q','idee');await p.click('#nav [data-id=today]');await p.click('#nav [data-id=tasks]');await p.waitForTimeout(200);assert.equal(await p.inputValue('#sp-q'),'');assert.deepEqual(S.fehler,[]);await S.c.close();
     // Kurze Liste: kein Suchfeld
@@ -440,7 +440,7 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     v('profile').spaeter='off';await tag('2027-02-24');assert.equal(await karte().count(),0);await p.click('.avatar[data-act=profile]');await p.click('.p-z[data-id=termine]');await p.click('[data-k=spaeter][data-v=""]');await bald(()=>v('profile').spaeter,'');await p.keyboard.press('Escape');await tag('2027-02-24');assert.equal(await karte().count(),1);assert.deepEqual(S.fehler,[]);await S.c.close()});
   await t('„Kurz durchsehen“: höchstens fünf, eine nach der anderen, alles rücknehmbar',async()=>{
     const db={profile:PROF,t_h:TASK('Wäsche')};for(let i=0;i<7;i++)db['t_a'+i]={...TASK('Alt '+i),plan:'later',created:1e12+i};
-    const S=await seite(br,db),p=S.p,v=id=>S.db.get(id),h=()=>p.innerText('.sheet h2'),tat=async x=>{await p.click(`.sheet [data-act=alt][data-v=${x}]`);await p.waitForTimeout(150)};await p.clock.setFixedTime(new Date('2026-12-27T10:00:00Z'));/* ab 20 Uhr gibt es keinen Vorschlag */await S.los();await p.waitForSelector('.now');await p.click('#nav [data-id=tasks]');
+    const S=await seite(br,db),p=S.p,v=id=>S.db.get(id),h=()=>p.innerText('.sheet h2'),tat=async x=>{await p.click(`.sheet [data-act=alt][data-v=${x}]`);await p.waitForTimeout(150)};await p.clock.setFixedTime(new Date('2026-12-28T10:00:00+01:00'));await S.los();await p.waitForSelector('.now');await p.click('#nav [data-id=tasks]');
     // Eine davon steht schon als Vorschlag auf „Heute“ und ruht deshalb
     await p.click('[data-act=durch]');assert.match(await p.innerText('.sheet'),/1 von 5/i);assert.equal(await h(),'Alt 1');if(process.env.FOTO){await p.waitForTimeout(300);await p.screenshot({path:process.env.FOTO+'/durchsehen.png'})}
     await tat('weg');assert.equal(await h(),'Alt 2');await tat('heute');await tat('bleibt');await tat('weg');await tat('bleibt');assert.match(await p.innerText('.sheet'),/Das war’s schon\.\s+1 für heute, 2 losgelassen, 2 bleiben liegen\./);if(process.env.FOTO)await p.screenshot({path:process.env.FOTO+'/durchsehen-ende.png'});
@@ -707,5 +707,64 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     assert.equal(await wo(),true);await p.fill('#cap-t','Zahnarzt morgen 15 Uhr');const h=await p.locator('.sheet').evaluate(e=>e.offsetHeight);assert.equal(await wo(),false);assert.equal(await p.locator('#cap-ok').isVisible(),true);
     await p.fill('#cap-t','Zahnarzt morgen 15 Uhr\nMüll');assert.equal(await wo(),true);assert(Math.abs(await p.locator('.sheet').evaluate(e=>e.offsetHeight)-h)<=4,'das Fenster springt nicht');
     await p.click('[data-act=pick3][data-k=plan][data-v=einkauf]');await p.fill('#cap-t','Kuchen morgen');assert.equal(await wo(),true);assert.deepEqual(S.fehler,[]);await S.c.close()});
+  /* Mo 28.12.2026, Zahnarzt um 15:00 mit 30 Min. Weg: los um 14:30 */
+  const um=z=>new Date('2026-12-28T'+z+':00+01:00'),MO={...PROF,lastOpen:'2026-12-28'},ZAHN={...TASK('Zahnarzt Kontrolle'),prio:'high',slot:'15:00',weg:30,mins:45,due:'2026-12-28'};
+  await t('Termin später am Tag: Bis dahin kommt, was noch reinpasst, und die Zeit steht da',async()=>{
+    const S=await seite(br,{profile:{...MO,calm:true},t_z:ZAHN,t_w:TASK('Wäsche aufhängen'),t_b:{...TASK('Bericht schreiben'),mins:45}}),{p}=S;await p.clock.setFixedTime(um('11:20'));await S.los();await p.waitForSelector('.now');
+    assert.match(await p.innerText('.now'),/Jetzt dran\s+Bericht schreiben/i);assert.match(await p.innerText('.ter'),/Noch 3 Std\. 10 Min\., dann geht’s los\s+Zahnarzt Kontrolle um 15:00, los um 14:30\./);
+    await p.click('.ter');await p.waitForSelector('.tl [data-act=focus][data-id=t_z]');
+    // 14:05: noch 25 Min. Der lange Bericht passt nicht mehr, die Wäsche schon. Startet man ihn trotzdem, endet der Timer rechtzeitig.
+    await p.clock.setFixedTime(um('14:05'));await p.reload();await p.waitForSelector('.now');assert.match(await p.innerText('.now h2'),/Wäsche/);assert.match(await p.innerText('.ter'),/Noch 25 Min\./);
+    await p.evaluate(()=>{const b=document.createElement('button');b.dataset.act='focus';b.dataset.id='t_b';document.body.append(b);b.click();b.remove()});await p.waitForSelector('#focus');assert.match(await p.innerText('#focus'),/25:00/);
+    // 14:20: jetzt ist der Termin dran
+    await p.clock.setFixedTime(um('14:20'));await p.reload();await p.waitForSelector('.now');assert.match(await p.innerText('.now'),/Jetzt dran\s+Zahnarzt Kontrolle/i);assert.equal(await p.locator('.ter').count(),0);assert.deepEqual(S.fehler,[]);await S.c.close();
+    // Nur der Termin ist übrig: vorbereiten statt „Jetzt dran“
+    const T=await seite(br,{profile:MO,t_z:ZAHN});await T.p.clock.setFixedTime(um('11:20'));await T.los();await T.p.waitForSelector('.now');const x=await T.p.innerText('.now');assert.match(x,/Als Nächstes\s+Zahnarzt/i);assert.match(x,/Noch 3 Std\. 10 Min\. Zeit/);assert.match(x,/Vorbereiten/);assert.equal(await T.p.locator('.ter').count(),0);assert.deepEqual(T.fehler,[]);await T.c.close();
+    // Wen die Zeile stresst, der schaltet sie aus
+    const U=await seite(br,{profile:MO,t_z:ZAHN,t_w:TASK('Wäsche aufhängen')});await U.p.clock.setFixedTime(um('11:20'));await U.los();await U.p.waitForSelector('.ter');
+    await U.p.click('.avatar[data-act=profile]');await U.p.click('.p-z[data-id=termine]');await U.p.click('#layer [data-k=termin][data-v=off]');await U.p.waitForTimeout(200);assert.equal(await U.p.locator('.ter').count(),0);await bald(()=>U.db.get('profile').termin,'off');assert.deepEqual(U.fehler,[]);await U.c.close()});
+  await t('Notiz: Nummer, Adresse und Link zum Antippen, und sie bleibt privat',async()=>{
+    const S=await seite(br,{profile:{...MO,partnerId:'22222222-2222-4222-8222-222222222222'},t_a:{...TASK('Krankenkasse anrufen'),slot:'16:00'}}),{p}=S;S.partner={uid:'22222222-2222-4222-8222-222222222222',data:{name:'Kim'}};
+    await p.addInitScript(PUSH_AN);await p.clock.setFixedTime(um('11:20'));await S.los();await p.waitForSelector('.now');
+    const k=(a,o={})=>p.evaluate(([a,o])=>{const b=document.createElement('button');b.dataset.act=a;Object.assign(b.dataset,o);document.body.append(b);b.click();b.remove()},[a,o]),links=()=>p.locator('.now .kon a').evaluateAll(l=>l.map(a=>a.getAttribute('href'))),
+      notiz=async v=>{await k('edit',{id:'t_a'});await p.waitForSelector('#e-t');await p.evaluate(()=>{document.querySelector('.e-mehr').open=true});await p.fill('#e-n',v);await k('editsave',{id:'t_a'});await p.waitForTimeout(250)};
+    await notiz('Frau Yılmaz <b>geheim4711</b>\n0800 / 123 45-67, Hauptstr. 12a, 10115 Berlin\nwww.kasse.example.org/post');
+    assert.equal(await p.locator('.now .nz b').count(),0);assert.match(await p.innerText('.now .nz'),/geheim4711/);
+    assert.deepEqual(await links(),['tel:08001234567','https://www.google.com/maps/search/?api=1&query='+encodeURIComponent('Hauptstr. 12a, 10115 Berlin'),'https://www.kasse.example.org/post']);
+    // Keine Nummern: IBAN, Datum, Uhrzeit, Aktenzeichen, Betrag
+    await notiz('IBAN DE12 5001 0517 0648 4898 90, am 03.01.2027 um 14:30, Az. 4711/26, 1200 Euro, Zimmer 012');assert.deepEqual(await links(),[]);
+    await notiz('+49 (0)30 1234567 oder 116117, hallo@example.org');assert.deepEqual(await links(),['tel:+49301234567','tel:116117','mailto:hallo@example.org']);assert.match(await p.innerText('.now .kon'),/\+49 30 1234567 anrufen/);
+    await bald(()=>/116117/.test(S.db.get('t_a').notiz),true);await notiz('geheim4711');await bald(()=>S.db.get('t_a').notiz,'geheim4711');await bald(()=>[...S.rem.keys()].some(x=>x.startsWith('t_a')),true);
+    assert(S.pub);assert.doesNotMatch(JSON.stringify([S.pub,[...S.rem.values()]]),/geheim4711/);
+    await notiz('');await bald(()=>'notiz' in S.db.get('t_a'),false);await notiz('Ich will nicht mehr leben');assert.match(await p.innerText('#layer .sheet'),/0800 ?111 ?0 ?111/);assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('Ungeplant geschafft: zählt abends auch ohne Liste, Krisensätze führen zur Hilfe',async()=>{
+    const S=await seite(br,{profile:{...MO,xp:820},t_a:TASK('Bericht')}),{p}=S;await p.clock.setFixedTime(um('11:20'));await S.los();await p.waitForSelector('.now');assert.equal(await p.locator('[data-act=extra]').count(),0);
+    await p.clock.setFixedTime(um('19:30'));await p.reload();await p.click('[data-act=extra]');await p.fill('#ex-t','Mama beim Umzug geholfen');await p.press('#ex-t','Enter');await p.waitForTimeout(200);assert.match(await p.innerText('#ex-l'),/Mama beim Umzug geholfen/);assert.equal(await p.inputValue('#ex-t'),'');
+    // „Fertig“ nimmt mit, was noch im Feld steht
+    await p.fill('#ex-t','Altglas weggebracht');await p.click('[data-act=exzu]');await bald(()=>[...S.db.values()].filter(x=>x.extra&&x.done&&x.doneAt).map(x=>x.title).sort(),['Altglas weggebracht','Mama beim Umzug geholfen']);
+    await p.click('[data-act=evening]');assert.equal(await p.innerText('#ev-n'),'2');const vor=+await p.innerText('#ev-p');await p.fill('#ex-t','Rechnung bezahlt');await p.press('#ex-t','Enter');await p.waitForTimeout(200);assert.equal(await p.innerText('#ev-n'),'3');assert(+await p.innerText('#ev-p')>vor);
+    await p.fill('#ex-t','Ich will nicht mehr leben');await p.click('[data-act=evclose]');await p.waitForTimeout(300);assert.match(await p.innerText('#layer .sheet'),/0800 ?111 ?0 ?111/);assert(!S.titel().includes('Ich will nicht mehr leben'));assert.deepEqual(S.fehler,[]);await S.c.close();
+    // Die Abendnotiz geht dabei nicht verloren
+    const T=await seite(br,{profile:{...MO,drive:'sinn'},t_a:{...TASK('Bericht'),done:true,doneAt:+um('15:00')}}),q=T.p;await q.clock.setFixedTime(um('19:30'));await T.los();await q.click('[data-act=evening]');await q.fill('#ev-note','Zahnbürste einpacken');await q.fill('#ex-t','Ich will nicht mehr leben');await q.click('[data-act=evclose]');await q.waitForTimeout(300);
+    assert.match(await q.innerText('#layer .sheet'),/0800 ?111 ?0 ?111/);await bald(()=>[...T.db.values()].filter(x=>x.note).map(x=>x.note),['Zahnbürste einpacken']);assert.deepEqual(T.fehler,[]);await T.c.close()});
+  await t('Echte Dauer: Routinen merken sie sich, der Morgen rechnet damit, Vorschlag lässt sich übernehmen',async()=>{
+    const c=+um('08:00')-3*864e5,alt=(n,m,s)=>({...TASK(n),mins:m,spent:s,done:true,doneAt:+um('10:00')-2*864e5,created:c});
+    const S=await seite(br,{profile:{...PROF,lastOpen:'2026-12-27'},d1:alt('Steuer',15,30),d2:alt('Wäsche',15,30),d3:alt('Küche putzen',25,50),d4:alt('Küche putzen',25,45),t_a:{...TASK('Küche putzen'),mins:25,created:c},t_b:{...TASK('Bericht'),mins:60,created:c},
+      t_r:{...TASK('Aufräumen'),repeat:'daily',lastReset:'2026-12-27',done:true,doneAt:+um('19:12')-864e5,spent:27,echt:[24],created:c}}),{p}=S;await p.clock.setFixedTime(um('08:20'));await S.los();await p.waitForSelector('#carry-z');
+    assert.equal(await p.innerText('#carry-z'),'Der Tag braucht damit etwa 1 Std. 40 Min., bei deinem Tempo eher 3 Std. 20 Min.');
+    await p.locator('#layer [role=checkbox],#layer input[type=checkbox],#layer [aria-pressed]').first().click();await p.waitForTimeout(150);assert.doesNotMatch(await p.innerText('#carry-z'),/1 Std\. 40/);
+    await bald(()=>{const r=S.db.get('t_r');return [r.done,r.echt,'spent' in r,r.zuletzt]},[false,[24,27],false,+um('19:12')-864e5]);await p.keyboard.press('Escape');await p.waitForTimeout(300);
+    const auf=async id=>{await p.evaluate(id=>{const b=document.createElement('button');b.dataset.act='toggle';b.dataset.id=id;document.body.append(b);b.click();b.remove()},id);await p.waitForTimeout(200)};
+    await auf('t_r');assert.match(await p.innerText('#view'),/Zuletzt abgehakt gestern um 19:12/);const d=p.locator('[data-act=dauer][data-id=t_r]');assert.match(await d.innerText(),/Dauert bei dir eher 25 Min\. Übernehmen\?/);await d.click();await bald(()=>S.db.get('t_r').mins,25);await p.waitForTimeout(200);assert.equal(await d.count(),0);
+    assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('Mehrmals am Tag: eine Routine je Uhrzeit, und am Haken steht, wann',async()=>{
+    const S=await seite(br,{profile:MO}),{p}=S;await p.clock.setFixedTime(um('07:20'));await S.los();await p.waitForSelector('#nav');const da=n=>[...S.db.values()].filter(x=>x.title===n).map(x=>[x.slot,x.repeat]).sort();
+    await S.neu('Ibuprofen täglich um 8 und 14 Uhr');assert.match(await p.locator('.toast').last().innerText(),/jeden Tag um 08:00 und 14:00/);await bald(()=>da('Ibuprofen'),[['08:00','daily'],['14:00','daily']]);
+    await S.neu('Augentropfen jeden Tag morgens um 8, 13:30 und abends um 9');await bald(()=>da('Augentropfen'),[['08:00','daily'],['13:30','daily'],['21:00','daily']]);
+    // Zahlen, die keine Uhrzeiten sind, bleiben im Titel
+    await S.neu('Täglich 2 und 3 Äpfel essen');await bald(()=>[...S.db.values()].filter(x=>/Äpfel/.test(x.title)).map(x=>[x.title,x.slot]),[['2 und 3 Äpfel essen','']]);
+    await p.clock.setFixedTime(um('08:12'));const id=[...S.db].find(([,x])=>x.title==='Ibuprofen'&&x.slot==='08:00')[0];await p.evaluate(id=>{const b=document.createElement('button');b.dataset.act='done';b.dataset.id=id;document.body.append(b);b.click();b.remove()},id);await p.waitForTimeout(900);
+    await p.click('#nav [data-id=tasks]');await p.locator('[data-act=filter][data-id=done],[data-act=filter][data-v=done]').first().click();await p.waitForTimeout(200);assert.match(await p.innerText('#view'),/Ibuprofen\s+Abgehakt heute um 08:12/);assert.equal(await p.locator('[data-act=extra]').count(),1);
+    assert.deepEqual(S.fehler,[]);await S.c.close()});
   await br.close();srv.close();console.log(n+' Tests ok')
 })().catch(e=>{console.error(e);process.exit(1)});
