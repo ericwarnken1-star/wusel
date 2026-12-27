@@ -1342,7 +1342,7 @@ function chkSheet(i){
   i=Math.max(0,Math.min(3,+i||0));const last=i===3;
   sheet(`<span class="eyebrow">Wochen-Check-in, ${i+1} von 4</span><h2>${CHK[i][0]}</h2><p style="font-size:17px">${CHK[i][1]}</p>
    ${last?'<input class="inp" id="chk-t" maxlength="140" placeholder="z. B. Freitag zusammen kochen" aria-label="Eine Sache für die Woche" style="margin-top:12px">':''}
-   <p style="color:var(--mute);font-size:13px;margin-top:12px">Was ihr besprecht, wird nicht gespeichert.${last?' Nur die Aufgabe, wenn du sie festhältst.':''}</p>${i===2?HELP2:''}
+   <p style="color:var(--mute);font-size:13px;margin-top:12px">Was ihr besprecht, wird nicht gespeichert.${last?' Nur die Aufgabe, wenn du sie festhältst.':''}</p>${i===2?HELP2():''}
    <div class="row" style="margin-top:18px">${i?`<button class="btn" data-act="chk" data-id="${i-1}">Zurück</button>`:'<button class="btn" data-act="close">Später</button>'}${last?'<button class="btn pri grow" data-act="chkdone">Fertig</button>':`<button class="btn pri grow" data-act="chk" data-id="${i+1}">Weiter</button>`}</div>`);
 }
 function saySheet(){

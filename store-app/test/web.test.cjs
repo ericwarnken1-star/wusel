@@ -232,6 +232,10 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     await p.click('#nav [data-id=today]');await p.click('.avatar[data-act=profile]');await foto('profil-start');await p.click('.p-z[data-id=partner]');await p.waitForSelector('#inv-in');assert.equal(await p.locator('#nav-partner:visible').count(),1);
     await p.click('#nav [data-id=tasks]');await p.waitForTimeout(200);assert.equal(await p.locator('#nav-partner:visible').count(),0);
     await p.click('#nav [data-id=today]');await p.click('.avatar[data-act=profile]');await p.click('.p-z[data-id=partner]');await p.click('[data-act=demo]');await p.click('#nav [data-id=tasks]');await p.waitForTimeout(200);assert.equal(await p.locator('#nav-partner:visible').count(),1);
+    // Wochen-Check-in: auf keiner Karte steht roher Code, bei „Was war schwer?“ steht die Krisennummer
+    await p.click('#nav-partner');await p.locator('[data-act=chk]').first().click();
+    for(let i=0;i<4;i++){const x=await p.innerText('#layer .sheet');assert(!/\$\{|=>|undefined/.test(x),x);if(i===2)assert.equal(await p.getAttribute('#layer .sheet a','href'),'tel:08001110111');if(i<3)await p.click('#layer .btn.pri[data-act=chk]')}
+    await p.waitForSelector('#chk-t');await p.keyboard.press('Escape');
     assert.deepEqual(S.fehler,[]);await S.c.close()});
   await t('Nach einer Pause: eine Sache aussuchen, Rest nach „Später“, höchstens zwei Nachrichten',async()=>{
     const alt=Date.parse('2026-12-10T10:00:00Z'),it={profile:{...PROF,name:'Kim',calm:true,lastOpen:'2026-12-18'}};
