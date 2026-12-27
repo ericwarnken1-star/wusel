@@ -200,6 +200,7 @@ const css=`#gate{position:fixed;inset:0;z-index:999;overflow-y:auto;overflow-x:h
 #gate label small{font-weight:400;color:var(--mute,#5b6074)}#gate label.ck{display:flex;gap:12px;align-items:flex-start;font-size:14px;font-weight:400;line-height:1.45;color:var(--ink,#12141f)}
 #gate label.ck input{width:22px;height:22px;flex:none;margin-top:0}#gate a{color:inherit}#gate .msg{padding:0;margin:0;max-width:none;background:none;font-size:15px;font-weight:600;line-height:1.4}#gate .msg:empty{display:none}#gate .hin{background:var(--surface,#fff);border-radius:14px;padding:12px 14px;font-size:15px}
 #gate .plan{border:2px solid var(--line,#e2e2ec);border-radius:14px;padding:14px;display:grid;gap:6px;background:var(--surface,#fff)}#gate .plan b{font-size:17px}#gate .price{font:700 20px var(--f-body,system-ui)}
+#gate .reiter{display:flex;gap:8px;margin-bottom:14px}#gate .reiter a{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:10px 16px;border-radius:14px;font-weight:700;text-decoration:none;background:var(--surface,#fff);border:2px solid var(--line,#cfcfdc)}#gate .reiter a+a{flex:1;background:var(--sun,#f5b300);border-color:var(--sun,#f5b300);color:#12141f}#gate .reiter a[aria-current]{border-color:var(--ink,#12141f)}#gate .reiter svg{width:20px;height:20px;flex:none}
 #gate .legal{font-size:13px;color:var(--mute,#5b6074);display:flex;gap:0 14px;flex-wrap:wrap;justify-content:center;margin-top:6px}#gate .legal a{padding:12px 0}`;
 const recht='<a href="impressum.html" target="_blank">Impressum</a><a href="datenschutz.html" target="_blank">Datenschutz</a><a href="agb.html" target="_blank">AGB</a>';
 const legalKurz='<div class="legal">'+recht+'</div>';
@@ -229,6 +230,8 @@ const authFehler=e=>{const c=e&&e.code||'',m=e&&e.message||'',st=e&&e.status;
   if(!st||/fetch|network/i.test(m))return 'Gerade keine Verbindung. Prüf dein Internet und versuch es noch mal.';
   return 'Das hat gerade nicht geklappt. Versuch es gleich noch mal.'};
 const marke='<div class="marke"><i></i>Fluselo</div>';
+// Reiter der Homepage, wie oben in vorteile.html. In der Handy-App gibt es die Seite nicht.
+const reiter=NAT?'':'<nav class="reiter" aria-label="Homepage"><a href="./" aria-current="page">Start</a><a href="vorteile.html" id="g-vorteile"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2 3 6.6 7.2.8-5.4 4.8 1.5 7.1L12 17.7l-6.3 3.6 1.5-7.1L1.8 9.4 9 8.6z"/></svg>Ihre Vorteile</a></nav>';
 const auge=(a,i)=>a.addEventListener('click',()=>{const zu=i.type==='password';i.type=zu?'text':'password';a.textContent=zu?'Verbergen':'Zeigen';a.setAttribute('aria-label',zu?'Passwort verbergen':'Passwort zeigen')});
 function loginUi(){return new Promise(async resolve=>{
   let mail='',pw='',g;
@@ -239,10 +242,10 @@ function loginUi(){return new Promise(async resolve=>{
   const feldPw=neu=>`<label for="g-pw">Passwort${neu?' <small>Mindestens 8 Zeichen</small>':''}<span class="pw"><input id="g-pw" type="password" autocomplete="${neu?'new':'current'}-password"${neu?' minlength="8"':''} required><button type="button" id="g-auge" aria-label="Passwort zeigen">Zeigen</button></span></label>`;
   const meldung='<div class="msg" role="status" id="g-msg"></div>';
   const S={
-    start:()=>`${marke}<h1>Eine Sache nach der anderen.</h1><p>Fluselo hilft Erwachsenen mit ADHS beim Anfangen und Dranbleiben im Alltag.</p>
+    start:()=>`${marke}${reiter}<h1>Eine Sache nach der anderen.</h1><p>Fluselo hilft Erwachsenen mit ADHS beim Anfangen und Dranbleiben im Alltag.</p>
       ${eingeladen()?'<p class="hin"><b>Du bist eingeladen.</b> Leg ein Konto an oder melde dich an, dann könnt ihr euch verbinden.</p>':''}
       <button type="button" data-zu="neu">Konto anlegen</button><button type="button" class="alt" data-zu="an">Ich habe schon ein Konto</button>${legal}`,
-    an:()=>`${marke}<h1>Anmelden</h1><form>${feldMail}${feldPw()}${meldung}<button type="submit">Anmelden</button></form>
+    an:()=>`${marke}${reiter}<h1>Anmelden</h1><form>${feldMail}${feldPw()}${meldung}<button type="submit">Anmelden</button></form>
       <button type="button" class="link" data-zu="weg">Passwort vergessen?</button><button type="button" class="alt" data-zu="neu">Neu hier? Konto anlegen</button><p style="text-align:center"><small>Dein Konto von DigiFit gilt auch hier.</small></p>${legalKurz}`,
     neu:()=>`${marke}<h1>Konto anlegen</h1><form>${feldMail}${feldPw(true)}
       ${HAKEN}
@@ -271,6 +274,8 @@ function loginUi(){return new Promise(async resolve=>{
     g.querySelectorAll('[data-zu]').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();merk();zeig(b.dataset.zu)}));
     const f=$('form');if(f)f.addEventListener('submit',e=>{e.preventDefault();merk();los(f.querySelector('[type=submit]'),tun[k])});
     if($('#g-auge'))auge($('#g-auge'),$('#g-pw'));
+    // Der Einladungscode steht nur in der Adresse, auf der anderen Seite wäre er weg
+    if($('#g-vorteile'))$('#g-vorteile').addEventListener('click',()=>{if(eingeladen())einlMerk(eingeladen())});
     if(k==='post'){
       $('#g-fertig').addEventListener('click',e=>los(e.currentTarget,async()=>{if(!pw){await zeig('an');return}const x=await an();if(x)msg(x==='unbestaetigt'?'Der Link wurde noch nicht angetippt. Lass dir Zeit.':x)}));
       $('#g-noch').addEventListener('click',e=>los(e.currentTarget,async()=>{const {error}=await sb.auth.resend({type:'signup',email:mail,options:{emailRedirectTo:seite()}});msg(error?authFehler(error):'Ist noch mal unterwegs.')}));
@@ -278,7 +283,9 @@ function loginUi(){return new Promise(async resolve=>{
     const h=$('h1');h.tabIndex=-1;h.style.outline='none';h.focus({preventScroll:true});
   }
   await domReady();
-  await zeig(LINK.kaputt||kontoDa()?'an':'start',LINK.kaputt?'Der Link ist abgelaufen oder wurde schon benutzt. Probier einfach, dich anzumelden.':'');
+  // „Konto anlegen“ auf vorteile.html
+  const neu=location.hash==='#neu';if(neu)history.replaceState(null,'',location.pathname+location.search);
+  await zeig(neu?'neu':LINK.kaputt||kontoDa()?'an':'start',LINK.kaputt?'Der Link ist abgelaufen oder wurde schon benutzt. Probier einfach, dich anzumelden.':'');
   const {data:sub}=sb.auth.onAuthStateChange((ev,s)=>{if(ev==='PASSWORD_RECOVERY'){newPwUi()}else if(s&&s.user){sub.subscription.unsubscribe();uid=s.user.id;resolve(true)}});
 })}
 async function newPwUi(){const g=await shell(`${marke}<h1>Neues Passwort</h1><form novalidate><label for="g-npw">Passwort <small>Mindestens 8 Zeichen</small><span class="pw"><input id="g-npw" type="password" minlength="8" autocomplete="new-password"><button type="button" id="g-auge" aria-label="Passwort zeigen">Zeigen</button></span></label><div class="msg" id="g-msg" role="status"></div><button id="g-save" type="submit">Speichern</button></form>`);

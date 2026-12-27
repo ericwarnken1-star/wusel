@@ -2,8 +2,8 @@
 import {cpSync,rmSync,readFileSync,writeFileSync,copyFileSync} from 'node:fs';
 import {dirname,join} from 'node:path';import {fileURLToPath} from 'node:url';
 const hier=dirname(fileURLToPath(import.meta.url)),ein=join(hier,'../wusel-app'),aus=join(hier,'www');
-// Nicht in die App: Verwaltung, Preise (Store-Regeln), Anleitung fürs Installieren, Service Worker
-const WEG=['admin.html','preise.html','installieren.html','sw.js','404.html','manifest.webmanifest'];
+// Nicht in die App: Verwaltung, Preise (Store-Regeln), Vorteile (Homepage), Anleitung fürs Installieren, Service Worker
+const WEG=['admin.html','preise.html','vorteile.html','installieren.html','sw.js','404.html','manifest.webmanifest'];
 rmSync(aus,{recursive:true,force:true});
 cpSync(ein,aus,{recursive:true,filter:p=>!WEG.some(w=>p===join(ein,w))});
 copyFileSync(join(hier,'nativ.js'),join(aus,'nativ.js'));
@@ -17,7 +17,7 @@ ersetze('index.html',[
 // Rechtstexte ohne Navigation, sie öffnen sich in der App als Fenster
 for(const f of ['impressum.html','datenschutz.html','agb.html'])ersetze(f,[[/<nav>[\s\S]*?<\/nav>/,'']]);
 ersetze('agb.html',[[/<a href="preise\.html">Preisseite<\/a>/,'Webseite']]);
-const rest=['index.html','impressum.html','datenschutz.html','agb.html'].filter(f=>f!=='index.html'&&/preise\.html|installieren\.html/.test(readFileSync(join(aus,f),'utf8')));
+const rest=['index.html','impressum.html','datenschutz.html','agb.html'].filter(f=>f!=='index.html'&&/preise\.html|vorteile\.html|installieren\.html/.test(readFileSync(join(aus,f),'utf8')));
 if(rest.length)throw new Error('Noch Links auf entfernte Seiten in '+rest);
 // Nur für test/erinnern-emulator.sh: plant beim ersten Start Probe-Erinnerungen
 if(process.env.PROBE){copyFileSync(join(hier,'test/erinnern-probe.js'),join(aus,'probe.js'));ersetze('index.html',[['<script src="shim.js"></script>','<script src="shim.js"></script><script src="probe.js"></script>']])}

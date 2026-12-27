@@ -56,7 +56,7 @@ if(require.main===module)(async()=>{
   for(const plat of ['ios','android']){
     await t(plat+': Anmeldung ohne Preise, Rechtstext öffnet sich in der App',async()=>{
       const s=await seite(br,{plat,login:false});await s.p.waitForSelector('#gate [data-zu=neu]');await s.foto('anmelden');
-      assert.equal(await s.p.locator('#gate a[href*=preise],#gate a[href*=installieren]').count(),0);
+      assert.equal(await s.p.locator('#gate a[href*=preise],#gate a[href*=installieren],#gate a[href*=vorteile]').count(),0);
       await s.p.locator('#gate .legal a[href="datenschutz.html"]').click();await s.p.frameLocator('#nativ-recht iframe').locator('h1').waitFor();
       assert.equal(await s.p.frameLocator('#nativ-recht iframe').locator('nav').count(),0);await s.foto('datenschutz');
       await s.p.locator('#nativ-recht button').click();assert.equal(await s.p.locator('#nativ-recht').count(),0);
