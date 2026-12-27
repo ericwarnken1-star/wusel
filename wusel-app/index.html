@@ -1775,7 +1775,7 @@ const atMs=(k,m)=>{const [y,mo,d]=k.split('-').map(Number);return new Date(y,mo-
 function focRemKey(){try{let g=localStorage.getItem('fokus.geraet');if(!g)localStorage.setItem('fokus.geraet',g=uid8());return 'fokus_'+g}catch{return 'fokus_x'}}
 /* Routinen melden sich auch, wenn die App zu bleibt: alles in den nächsten 7 Tagen, dazu immer die nächsten zwei Termine
    (Wöchentliches und Monatliches käme sonst nie, wenn man selten reinschaut). */
-function routTage(t){const r=[];for(let i=1;i<=100&&(i<=7||r.length<2);i++){const d=nowD();d.setDate(d.getDate()+i);if(isDue(t,d))r.push(dayKey(d))}return r}
+function routTage(t){const r=[];for(let i=1;i<=170&&(i<=7||r.length<2);i++){const d=nowD();d.setDate(d.getDate()+i);if(isDue(t,d))r.push(dayKey(d))}return r}
 const STUPS_MAX=6; // so oft fragt Fluselo am Tag höchstens nach, alle Aufgaben zusammen
 /* Alles, was ab jetzt kommen soll: [{key, at, title, body, statt}]. Schon Fälliges steht mit drin, damit der Abgleich es nicht löscht, bevor es raus ist.
    statt: kommt nur, wenn die dort genannte Erinnerung nicht schon da war. */
