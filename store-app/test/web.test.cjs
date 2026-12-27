@@ -20,7 +20,7 @@ async function seite(br,items,opt={}){
     if(k==='token')return j({access_token:JWT,refresh_token:'r2',expires_in:3600,expires_at:4102444800,token_type:'bearer',user:USER});if(k==='logout'){S.logout=u.searchParams.get('scope');return j({})}
     if(k==='fokus_my_access')return j(S.acc||ACC);if(k==='fokus_partner_stand')return j({uid:S.partner?S.partner.uid:null,name:S.partner?S.partner.data.name:null,style:null,invite:null});if(k==='fokus_people'){if(q.method()==='POST')S.pub=[JSON.parse(q.postData())].flat()[0].data;return j(S.partner?[S.partner]:[])}if(k==='fokus_cal')return j({token:'abc',neutral:false,tz:'Europe/Berlin'});if(k==='fokus_invite_new')return j({code:'ABCDEFGH',expires_at:'2099-01-01T00:00:00Z'});
     if(k==='fokus_items'){
-      if(q.method()==='GET'){const o=+u.searchParams.get('offset')||0; // wie der echte Server: nie mehr als 1000 Zeilen auf einmal
+      if(q.method()==='GET'){const nur=(u.searchParams.get('id')||'').replace('eq.','');if(nur)return j(S.db.has(nur)?[{owner:UID,id:nur,data:S.db.get(nur)}]:[]);const o=+u.searchParams.get('offset')||0; // wie der echte Server: nie mehr als 1000 Zeilen auf einmal
         return j([...S.db].sort(([x],[y])=>x<y?-1:1).slice(o,o+Math.min(1000,+u.searchParams.get('limit')||1000)).map(([id,data])=>({owner:UID,id,data})))}
       if(q.method()==='POST'){for(const x of [JSON.parse(q.postData())].flat())S.db.set(x.id,x.data);return j([])}
       if(q.method()==='DELETE'){S.db.delete(u.searchParams.get('id').replace('eq.',''));return j([])}}
@@ -28,6 +28,7 @@ async function seite(br,items,opt={}){
     if(k==='fokus_erinnern'){const {p_liste:l,p_geraet:g}=JSON.parse(q.postData()),jetzt=S.jetzt||Date.now(),n=S.geraete??1;S.abgleich=(S.abgleich||0)+1;if(!n){S.rem.clear();return j({geraete:0})}if(!l)return j({geraete:n});
       assert(l.length<800);const da=new Set(l.map(x=>x.key));for(const [k,r] of S.rem)if(Date.parse(r.at)>jetzt&&!da.has(k)&&k!=='test'&&!/^partner_/.test(k)&&(!/^fokus_/.test(k)||k==='fokus_'+g))S.rem.delete(k);
       for(const x of l){assert.match(x.key,/^[\w-]{3,80}$/);assert(x.title.length<=120&&x.body.length<=300,x.body);const st=x.statt&&S.rem.get(x.statt);if(Date.parse(x.at)>jetzt&&!(st&&Date.parse(st.at)<=jetzt))S.rem.set(x.key,x)}return j({geraete:n})}
+    if(k==='fokus_consents'&&q.method()==='GET')return j(/art9/.test(u.search)?[{kind:'art9'}]:[]);
     if(k==='fokus_reminders'&&q.method()==='POST')for(const x of [JSON.parse(q.postData())].flat())S.rem.set(x.key,x);
     return j([])});
   await p.addInitScript(s=>localStorage.setItem('sb-lysvcbekyxsykoyhclse-auth-token',s),JSON.stringify({access_token:JWT,refresh_token:'r',expires_at:4102444800,expires_in:3600,token_type:'bearer',user:USER}));

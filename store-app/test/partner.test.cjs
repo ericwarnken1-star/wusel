@@ -24,7 +24,7 @@ let nr=0;const adresse=n=>n.toLowerCase()+Date.now()+(nr++)+'@example.org';
 async function konto(name,items={},prof={}){
   const email=adresse(name||'x'),post=(p,k,b)=>fetch(API+p,{method:'POST',headers:{apikey:k,'Content-Type':'application/json'},body:JSON.stringify(b)}).then(r=>r.json());
   const uid=(await post('/auth/v1/admin/users',SECRET,{email,password:PW,email_confirm:true})).id;
-  sql(`insert into fokus_access(uid,plan_id,status) values('${uid}','gratis','active')`);
+  sql(`insert into fokus_access(uid,plan_id,status) values('${uid}','gratis','active');insert into fokus_consents(uid,kind,version) values('${uid}','art9','t')`);
   const ses=await post('/auth/v1/token?grant_type=password',KEY,{email,password:PW}),k={uid,email,ses,name,api:(p,o)=>ruf(ses.access_token,'/rest/v1/'+p,o)};
   k.neu=(t,b,h)=>k.api(t,{method:'POST',headers:h,body:JSON.stringify(b)});k.rpc=(n,a={})=>k.neu('rpc/'+n,a);
   assert.equal((await k.neu('fokus_items',Object.entries({profile:{...PROF,name,...prof},...items}).map(([id,data])=>({owner:uid,id,data})))).s,201);

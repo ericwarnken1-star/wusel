@@ -45,7 +45,7 @@ Deno.serve(async (req) => {
     const { error } = await db.from("fokus_access").upsert({
       uid, plan_id: pl?.id ?? null, status: alt?.status === "paused" ? "paused" : "active",
       valid_until: pl?.billing === "einmalig" ? null : addDays((pl?.period_days ?? 31) + 2),
-      stripe_customer: o.customer ?? null, stripe_subscription: o.subscription ?? null, updated_at: now, note: note.join(" · "),
+      stripe_customer: o.customer ?? null, stripe_subscription: o.subscription ?? null, cancel_requested_at: null, updated_at: now, note: note.join(" · "),
     });
     if (error?.code === "23503") { console.error("fokus-stripe: bezahlt, aber das Konto gibt es nicht mehr", o.id); return new Response("no user", { status: 200 }); }
     return fertig(error);
@@ -59,7 +59,10 @@ Deno.serve(async (req) => {
     return fertig(e1 ?? e2);
   }
   if (ev.type === "customer.subscription.deleted") {
-    const { error } = await db.from("fokus_access").update({ status: "ended", updated_at: now }).eq("stripe_subscription", o.id).neq("status", "paused");
+    // Das Abo gibt es nicht mehr. Bliebe die Nummer stehen, zeigte die App weiter „kündigen“, und die Kündigung schlüge bei Stripe fehl.
+    const { data: weg, error: e1 } = await db.from("fokus_access").select("uid,status").eq("stripe_subscription", o.id);
+    let error = e1;
+    for (const z of weg ?? []) error = (await db.from("fokus_access").update({ status: z.status === "paused" ? "paused" : "ended", stripe_subscription: null, updated_at: now }).eq("uid", z.uid).eq("stripe_subscription", o.id)).error ?? error;
     return fertig(error);
   }
   return new Response("ok", { status: 200 });
