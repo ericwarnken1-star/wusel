@@ -95,7 +95,7 @@ begin
       delete from cron.job_run_details where start_time < now() - interval '3 days' and jobid in (select jobid from cron.job where jobname = 'fokus-push');
     exception when others then raise warning 'fokus_push_tick aufräumen: %', sqlerrm; end;
   end if;
-  if not exists (select 1 from public.fokus_reminders where sent_at is null and versuche < 12 and at <= now() + interval '55 seconds' and at > now() - public.fokus_push_frist(key)) then return; end if;
+  if not exists (select 1 from public.fokus_reminders where sent_at is null and versuche < 12 and at <= now() + interval '60 seconds' and at > now() - public.fokus_push_frist(key)) then return; end if;
   select v into s from public.fokus_intern where k = 'hook_secret';
   perform net.http_post(url := 'https://lysvcbekyxsykoyhclse.supabase.co/functions/v1/fokus-push', headers := jsonb_build_object('Content-Type', 'application/json', 'x-hook-secret', s), body := '{}'::jsonb, timeout_milliseconds := 20000);
 end $$;

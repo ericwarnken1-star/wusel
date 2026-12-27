@@ -403,11 +403,13 @@ async function abgleich(liste){
   const sig=JSON.stringify(liste);if(sig===letzte)return;
   const {data:{session}}=await sb.auth.getSession();if(!session)throw {code:'anmeldung'};
   let g='x';try{g=localStorage.getItem('fokus.geraet')||'x'}catch{}
-  const body=JSON.stringify({p_liste:liste&&liste.map(x=>({...x,at:new Date(x.at).toISOString()})),p_geraet:g});
-  // keepalive: kommt auch an, wenn man die App gleich nach dem Eintragen schließt (geht nur bis 64 KB)
-  const r=await fetch(CFG.url+'/rest/v1/rpc/fokus_erinnern',{method:'POST',keepalive:new Blob([body]).size<6e4,headers:{'Content-Type':'application/json',apikey:CFG.key,Authorization:'Bearer '+session.access_token},body});
-  if(!r.ok)throw {code:'server'};
-  geraete=(await r.json()).geraete;letzte=geraete?sig:'';
+  const ruf=async p_liste=>{const body=JSON.stringify({p_liste,p_geraet:g});
+    // keepalive: kommt auch an, wenn man die App gleich nach dem Eintragen schließt (geht nur bis 64 KB)
+    const r=await fetch(CFG.url+'/rest/v1/rpc/fokus_erinnern',{method:'POST',keepalive:new Blob([body]).size<6e4,headers:{'Content-Type':'application/json',apikey:CFG.key,Authorization:'Bearer '+session.access_token},body});
+    if(!r.ok)throw {code:'server'};return geraete=(await r.json()).geraete};
+  // Erst fragen, ob überhaupt ein Gerät wartet. Ohne eins verlassen die Texte dieses Gerät nicht.
+  if(geraete===null&&!await ruf(null))return;
+  letzte=await ruf(liste.map(x=>({...x,at:new Date(x.at).toISOString()})))?sig:'';
 }
 window.fokusPush={
   // 'ok' | 'needs-install' (iPhone im Browser) | 'unsupported'

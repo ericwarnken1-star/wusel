@@ -76,8 +76,8 @@ async function runde() {
 }
 
 async function lauf() {
-  // Knapp eine Minute lang alles pünktlich schicken, was in dieser Minute fällig wird. Danach übernimmt der nächste Aufruf.
-  const ende = Date.now() + 55e3;
+  // Eine Minute lang alles pünktlich schicken, was in dieser Minute fällig wird. Danach übernimmt der nächste Aufruf.
+  const ende = Date.now() + 60e3;
   for (;;) {
     await runde();
     const { data } = await sb.from("fokus_reminders").select("at").is("sent_at", null).gt("at", new Date().toISOString()).lte("at", new Date(ende).toISOString()).order("at").limit(1);
