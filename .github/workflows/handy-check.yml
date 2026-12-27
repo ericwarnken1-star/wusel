@@ -123,10 +123,35 @@ jobs:
           P="$HOME/Library/Developer/CoreSimulator/Devices/$ID/data/Library/Preferences"; mkdir -p "$P"
           defaults write "$P/.GlobalPreferences.plist" AppleLanguages -array de-DE; defaults write "$P/.GlobalPreferences.plist" AppleLocale de_DE
           defaults write "$P/com.apple.Accessibility.plist" ReduceMotionEnabled -bool YES # Animationen kosten hier viel Zeit
+          # Der Mac liest sonst alle Protokolle des Simulators mit und ist damit so beschäftigt, dass Fluselo minutenlang nicht reagiert
+          sudo launchctl unload -w /System/Library/LaunchDaemons/com.apple.diagnosticd.plist || true
           xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b | tail -2
+          xcrun simctl spawn "$ID" launchctl bootout system/com.apple.diagnosticd || true
+      # Nach dem ersten Start richtet sich der Simulator noch ein (Suche, Widgets, Hintergrundbilder)
+      - name: Warten, bis der Simulator zur Ruhe kommt
+        timeout-minutes: 10
+        run: |
+          for i in $(seq 1 24); do
+            F=$(top -l 2 -s 10 -n 0 | grep 'CPU usage' | tail -1 | sed -E 's/.* ([0-9]+)[0-9.]*% idle.*/\1/'); echo "$(date +%T) frei: $F %"
+            [ "${F:-0}" -ge 60 ] && R=$((${R:-0}+1)) || R=0; [ "$R" -ge 2 ] && break; sleep 5
+          done; ps -Ao %cpu,time,comm -r | head -8 | sed -E 's#/.*/##'
       - name: App bedienen
         run: |
-          (for i in 1 2 3 4 5 6; do xcodebuild test-without-building -xctestrun app/bediener/*.xctestrun -destination "id=$ID" -derivedDataPath "$RUNNER_TEMP/bediener" >> bediener.txt 2>&1 && exit 0; echo "Bediener ausgestiegen ($i), neuer Versuch"; done; touch /tmp/handy/tot) &
+          # Xcode nimmt sonst nebenbei ein Video auf. Das braucht mehr Rechenzeit als die App, und Fluselo reagiert nicht mehr.
+          python3 - app/bediener/*.xctestrun <<'E'
+          import plistlib,sys
+          p=plistlib.load(open(sys.argv[1],'rb'))
+          def ziele(x):
+              if isinstance(x,dict):
+                  if 'TestBundlePath' in x: yield x
+                  for v in x.values(): yield from ziele(v)
+              elif isinstance(x,list):
+                  for v in x: yield from ziele(v)
+          z=list(ziele(p)); assert z
+          for t in z: t.update(PreferredScreenCaptureFormat='screenshots',SystemAttachmentLifetime='keepNever')
+          plistlib.dump(p,open(sys.argv[1],'wb')); print(len(z),'Ziel ohne Video')
+          E
+          (for i in 1 2 3 4 5 6; do xcodebuild test-without-building -xctestrun app/bediener/*.xctestrun -destination "id=$ID" -derivedDataPath "$RUNNER_TEMP/bediener" -collect-test-diagnostics never >> bediener.txt 2>&1 && exit 0; echo "Bediener ausgestiegen ($i), neuer Versuch"; done; touch /tmp/handy/tot) &
           node store-app/test/handy-iphone.mjs "$ID" app/neu.app app/alt.app || { e=$?; echo '--- Bediener'; grep -iE 'error|fail' bediener.txt | tail -20; tail -15 bediener.txt; exit $e; }
       - uses: actions/upload-artifact@v4
         if: always()

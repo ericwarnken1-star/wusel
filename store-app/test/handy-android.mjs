@@ -49,7 +49,8 @@ const stelle=(sel,t='')=>js(`(async()=>{const s=${Q(sel)},t=${Q(t)};let e;for(le
   if(!e)return null;e.scrollIntoView({block:'center',behavior:'instant'});let r=e.getBoundingClientRect();for(let i=0,ruhig=0;i<20&&ruhig<2;i++){await new Promise(r=>setTimeout(r,150));const n=e.getBoundingClientRect();ruhig=n.top===r.top&&n.left===r.left?ruhig+1:0;r=n}const x=r.left+r.width/2,y=r.top+r.height/2,o=document.elementFromPoint(x,y);
   return {x,y,b:innerWidth,h:innerHeight,frei:!!o&&(e.contains(o)||o.contains(e)||(e.labels&&[...e.labels].some(l=>l.contains(o)))),drauf:o?o.outerHTML.slice(0,120):'nichts'}})()`);
 async function tipp(sel,t,nochmal){
-  let p=await stelle(sel,t);if(p&&/class="toast/.test(p.drauf)){await warte(4000);p=await stelle(sel,t)}assert(p,`„${sel}${t?' '+t:''}“ gibt es gerade nicht`);assert(p.frei,`„${sel}“ ist verdeckt von ${p.drauf}`);
+  // Verdeckt? Eine Meldung geht von selbst weg, und manchmal zeichnet Fluselo gerade neu. Bleibt es verdeckt, ist es ein Fehler.
+  let p=await stelle(sel,t);if(p&&!p.frei){await warte(4000);p=await stelle(sel,t)}assert(p,`„${sel}${t?' '+t:''}“ gibt es gerade nicht`);assert(p.frei,`„${sel}“ ist verdeckt von ${p.drauf}`);
   L=lage();const f=(L.b||sizeX)/p.b;await js(`window.__tipp=0;addEventListener('click',()=>{window.__tipp=1},{capture:true,once:true});0`);sh(`input tap ${Math.round(L.x+p.x*f)} ${Math.round(L.y+p.y*f)}`);
   // Der Emulator verschluckt manchmal einen Tipp. Ein Mensch tippt dann noch mal.
   if(!nochmal&&vorn().includes(APP)&&!await bis(()=>js('window.__tipp'),4e3).catch(()=>0)&&vorn().includes(APP)){merke(`Tipp auf „${sel}“ kam nicht an, noch mal`);return tipp(sel,t,true)}
@@ -169,7 +170,8 @@ await pruef('Teilen und Kopieren',async()=>{
   await js(`document.body.insertAdjacentHTML('beforeend','<button id="kop" style="position:fixed;z-index:9999;top:40%;left:20%;width:200px;height:80px">Kopieren</button>');document.querySelector('#kop').onclick=()=>navigator.clipboard.writeText('Hallo Probe').then(()=>window.kop='ok',e=>window.kop=e.name+': '+e.message);0`);await tipp('#kop');await bis(()=>js('window.kop'),4e3);const k=await js('window.kop');await js(`document.querySelector('#kop').remove()`);assert.equal(k,'ok')});
 
 await pruef('Bildschirm bleibt im Fokus-Timer an',async()=>{
-  await heute();await klick('focus',{id:'t_bericht'});await warte(500);await tipp('[data-act=fstart]');await warte(1200);const j=await js(`'wakeLock' in navigator`),h=/mHoldScreen(?:Window)?=(?!null)\S+|KEEP_SCREEN_ON/.test(sh('dumpsys window'))||/SCREEN_BRIGHT_WAKE_LOCK.*WindowManager/.test(sh('dumpsys power'));foto('fokus');merke(`wakeLock im Browser: ${j}, Bildschirm gehalten: ${h}`);assert(h,'Bildschirm geht während des Timers aus')});
+  await heute();await klick('focus',{id:'t_bericht'});await warte(500);await tipp('[data-act=fstart]');await warte(1200);const j=await js(`'wakeLock' in navigator`),h=/mHoldScreen(?:Window)?=(?!null)\S+|KEEP_SCREEN_ON/.test(sh('dumpsys window'))||/SCREEN_BRIGHT_WAKE_LOCK.*WindowManager/.test(sh('dumpsys power'));foto('fokus');merke(`wakeLock im Browser: ${j}, Bildschirm gehalten: ${h}`);assert(h,'Bildschirm geht während des Timers aus');
+  await klick('fpause');await warte(800);assert.equal(await js(`Capacitor.registerPlugin('KeepAwake').isKeptAwake().then(r=>r.isKeptAwake)`),false,'in der Pause darf er ausgehen')});
 
 await pruef('Fokus-Timer meldet sich, auch wenn die App beendet ist',async()=>{
   sh(`pm grant ${APP} android.permission.POST_NOTIFICATIONS`);await heute();await klick('pushon');await warte(1500);await klick('focus',{id:'t_bericht'});await warte(400);await js(`document.querySelector('[data-act=fdur]').dataset.id='1'`);await tipp('[data-act=fdur][data-id="1"]');await tipp('[data-act=fstart]');await bis(async()=>(await notif()).some(n=>/Fokus/.test(n.t)),8e3,'Ende ist geplant');
