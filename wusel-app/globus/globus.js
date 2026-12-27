@@ -24,10 +24,10 @@ const CITY={
  newyork:{n:'New York',t:'Aufgaben',ll:[40.748,-73.986],lm:'empire',s:.0056,side:-1,doors:{
   a:{n:'Empire State Building',t:'Aufgaben-Büro',wall:'#e2e4ea',floor:'#6f7687',st:A=>[...A.tasks().slice(0,1).map(t=>['schreibtisch','Anfangen: '+kurz(t.title),'focus',{id:t.id}]),['tafel','Alle Aufgaben','tab',{id:'tasks'}],['sofa','Neue Aufgabe','capture']]},
   b:{n:'Macy’s',t:'Laden',wall:'#f7e6d2',floor:'#c49a6c',st:()=>[['kleidung','Kleidung','glshop',{c:'look'}],['moebel','Möbel','glshop',{c:'moebel'}],['technik','Technik','glshop',{c:'technik'}],['spielzeug','Spielzeug','glshop',{c:'spiel'}]]},
-  c:{n:'Public Library',t:'Wissen',wall:'#e9dcc3',floor:'#7a5236',st:()=>[['buecher','Was die Forschung sagt','know'],['sessel','15 Minuten in Ruhe lesen','glfocus',{m:15}]]}}},
+  c:{n:'Public Library',t:'Wissen',wall:'#e9dcc3',floor:'#7a5236',st:()=>[['buecher','Was die Forschung sagt','know'],['sessel','15 Minuten in Ruhe lesen','glfocus',{m:15,art:'frei'}]]}}},
  rio:{n:'Rio',t:'Freizeit',ll:[-22.912,-43.23],lm:'maracana',s:.0052,side:1,doors:{
   a:{n:'Maracanã',play:1,t:'Belohnungen',wall:'#cfe9d6',floor:'#4e9c4a',st:A=>[['podest','Deine Belohnungen','tab',{id:'rewards'}],['geschenk','Neue Belohnung ausdenken','addreward'],...(A.ai()?[['tafel','Wochenrückblick','review']]:[])]},
-  b:{n:'Parque Júlio Delamare',t:'Schwimmbad',wall:'#d3eef2',bad:1,st:A=>[...(A.bud()?[['sprungbrett','Reinspringen','',{gl:'sprung'}]]:[]),['liege','10 Minuten Pause','glfocus',{m:10}],...(A.bud()?[['schwimmring','Bahnen schwimmen','',{gl:'bahnen'}]]:[])]}}},
+  b:{n:'Parque Júlio Delamare',t:'Schwimmbad',wall:'#d3eef2',bad:1,st:A=>[...(A.bud()?[['sprungbrett','Reinspringen','',{gl:'sprung'}]]:[]),['liege','10 Minuten Pause','glfocus',{m:10,art:'pause'}],...(A.bud()?[['schwimmring','Bahnen schwimmen','',{gl:'bahnen'}]]:[])]}}},
  kairo:{n:'Kairo',t:'Routinen',ll:[29.979,31.134],lm:'pyramiden',s:.0036,side:1,doors:{
   a:{n:'Cheops-Pyramide',t:'Routinen',wall:'#e8cf9f',floor:'#c9a469',st:A=>[['steine','Routine anlegen','routine'],...(A.ai()&&A.tasks().length?[['tafel','Tag planen','aiplan']]:[]),['laterne','Später-Fach ansehen','filter',{id:'later'}]]}}},
  tokio:{n:'Tokio',t:'Fokus',ll:[35.6586,139.745],lm:'tokyotower',s:.0074,side:-1,doors:{
