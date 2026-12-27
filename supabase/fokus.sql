@@ -41,9 +41,8 @@ drop policy if exists "fokus cheers read" on public.fokus_cheers;
 create policy "fokus cheers read" on public.fokus_cheers for select to authenticated
   using (to_uid = (select auth.uid()) or from_uid = (select auth.uid()));
 
--- Live-Updates
+-- Live-Updates. Eigene Einträge (fokus_items) laufen über einen privaten Kanal, siehe fokus_sicherheit.sql
 do $$ begin
-  begin alter publication supabase_realtime add table public.fokus_items; exception when others then null; end;
   begin alter publication supabase_realtime add table public.fokus_people; exception when others then null; end;
   begin alter publication supabase_realtime add table public.fokus_cheers; exception when others then null; end;
 end $$;

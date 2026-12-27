@@ -1,0 +1,132 @@
+/* Sicherheit mit echten Konten auf einem echten Supabase-Server, der nur auf diesem Rechner läuft.
+   Erst store-app/test/partner-server.sh starten, dann node store-app/test/sicherheit.test.cjs. NUR=Wort startet einzelne Tests. */
+const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path'),assert=require('assert'),crypto=require('crypto'),{execFileSync,spawn}=require('child_process');
+const D=process.env.FLUSELO_TESTSERVER||'/tmp/fluselo-testserver';
+if(!fs.existsSync(D+'/status.json')){console.log('Übersprungen: Der Testserver läuft nicht (store-app/test/partner-server.sh).');process.exit(0)}
+const ST=JSON.parse(fs.readFileSync(D+'/status.json','utf8')),API=ST.API_URL,KEY=ST.PUBLISHABLE_KEY,SECRET=ST.SECRET_KEY;
+assert(/^http:\/\/(127\.0\.0\.1|localhost):/.test(API),'Nur gegen den Testserver auf diesem Rechner');
+const DB=execFileSync('docker',['ps','--format','{{.Names}}']).toString().split('\n').find(x=>x.startsWith('supabase_db_'));
+const sql=q=>execFileSync('docker',['exec',DB,'psql','-U','postgres','-v','ON_ERROR_STOP=1','-Atqc',q]).toString().trim();
+const W=path.join(__dirname,'../../wusel-app'),FN=path.join(__dirname,'../../supabase/functions'),BASE='http://localhost:4174/';
+const MIME={html:'text/html; charset=utf-8',js:'text/javascript',css:'text/css',json:'application/json',png:'image/png',webp:'image/webp',woff2:'font/woff2'};
+const srv=http.createServer((q,a)=>{const u=decodeURIComponent(q.url.split('?')[0]).replace(/\/$/,'/index.html');
+  if(u==='/config.js'){a.writeHead(200,{'content-type':MIME.js});return a.end(`window.FOKUS_CFG={url:'${API}',key:'${KEY}'};`)}
+  fs.readFile(path.join(W,u),(e,d)=>{if(e){a.writeHead(404);return a.end()}a.writeHead(200,{'content-type':MIME[u.split('.').pop()]||'application/octet-stream'});a.end(d)})});
+const PW='geheim-Test-1',warte=ms=>new Promise(r=>setTimeout(r,ms));
+const bis=async(f,t,ms=9000)=>{const e=Date.now()+ms;for(;;){try{if(await f())return}catch{}if(Date.now()>e)assert.fail(t);await warte(100)}};
+const PROF={kind:'profile',name:'Test',xp:0,spent:0,goal:100,stats:{done:0,focusMin:0,early:0,parked:0,cheers:0},rewards:[],lastOpen:'2099-01-01',einst:1,teile:{}};
+const TASK=(title,x={})=>({kind:'task',title,steps:[],prio:'mid',mins:15,slot:'',plan:'today',done:false,created:1,...x});
+let nr=0;
+async function konto(plan='gratis',status='active'){
+  const email='sicher'+Date.now()+(nr++)+'@example.org',post=(p,k,b)=>fetch(API+p,{method:'POST',headers:{apikey:k,'Content-Type':'application/json'},body:JSON.stringify(b)}).then(r=>r.json());
+  const uid=(await post('/auth/v1/admin/users',SECRET,{email,password:PW,email_confirm:true})).id;
+  sql(`insert into fokus_access(uid,plan_id,status) values('${uid}',${plan?`'${plan}'`:'null'},'${status}')`);
+  const ses=await post('/auth/v1/token?grant_type=password',KEY,{email,password:PW}),k={uid,email,ses};
+  k.api=async(t,b,o={})=>{const r=await fetch(API+'/rest/v1/'+t,{method:'POST',...o,headers:{apikey:KEY,Authorization:'Bearer '+ses.access_token,'Content-Type':'application/json'},body:b===undefined?undefined:JSON.stringify(b)}),x=await r.text();let j=null;try{j=JSON.parse(x)}catch{}return {s:r.status,j}};
+  k.rpc=(n,a={})=>k.api('rpc/'+n,a);k.neu=(id,data)=>k.api('fokus_items',{owner:uid,id,data});
+  k.zugang=()=>JSON.parse(sql(`select coalesce((select to_jsonb(a)-'created_at'-'updated_at' from fokus_access a where uid='${uid}'),'null')`));
+  return k}
+let br;
+async function geraet(k){const c=await br.newContext({viewport:{width:393,height:852},locale:'de-DE',timezoneId:'Europe/Berlin',serviceWorkers:'block'}),p=await c.newPage();p.setDefaultTimeout(9000);
+  await c.addInitScript(s=>{if(location.protocol!=='about:'&&!sessionStorage.da){sessionStorage.da=1;localStorage.setItem('sb-127-auth-token',s)}},JSON.stringify(k.ses));
+  await p.goto(BASE);await p.waitForSelector('#view h1');return p}
+// Leitung zum Live-Server, so wie sie auch jemand mit bösen Absichten aufbauen könnte. Antwort: Status des Beitritts und alles, was ankommt
+async function lauschen(p,k,topic,privat,pg){
+  await p.evaluate(async([url,key,tok,topic,privat,pg])=>{const s=window.supabase.createClient(url,key,{auth:{persistSession:false,storageKey:'x'+Math.random()}});s.realtime.setAuth(tok);window.__h=[];window.__s='';
+    window.__c=s.channel(topic,{config:{private:privat}});if(pg)window.__c.on('postgres_changes',{event:'*',schema:'public',table:pg},m=>window.__h.push(m));else window.__c.on('broadcast',{event:'*'},m=>window.__h.push(m));
+    window.__c.subscribe(x=>window.__s=window.__s||x)},[API,KEY,k.ses.access_token,topic,privat,pg||'']);
+  await bis(()=>p.evaluate(()=>window.__s),'Antwort vom Live-Server',15000);return p.evaluate(()=>window.__s)}
+// Edge Function auf diesem Rechner starten. fetch zu Anthropic wird nachgestellt.
+async function funktion(name,port,env){
+  const d=fs.mkdtempSync('/tmp/fn-'),f=path.join(d,'los.ts');
+  fs.writeFileSync(f,`const f=globalThis.fetch;globalThis.fetch=((u:any,o:any)=>String(u).startsWith("https://api.anthropic.com")?new Promise(r=>setTimeout(()=>r(new Response(JSON.stringify({content:[{type:"text",text:"ok"}]}))),60)):f(u,o)) as any;await import(${JSON.stringify(path.join(FN,name,'index.ts'))});`);
+  const p=spawn('npx',['--yes','deno@2','run','-A','--node-modules-dir=none',f],{cwd:d,detached:true,env:{...process.env,DENO_TLS_CA_STORE:'system,mozilla',NO_PROXY:'127.0.0.1,localhost',DENO_SERVE_ADDRESS:'tcp:127.0.0.1:'+port,SUPABASE_URL:API,SUPABASE_SERVICE_ROLE_KEY:SECRET,...env},stdio:['ignore','pipe','pipe']});
+  let log='';p.stdout.on('data',x=>log+=x);p.stderr.on('data',x=>log+=x);
+  await bis(async()=>(await fetch('http://127.0.0.1:'+port,{method:'OPTIONS'}).then(()=>1,()=>0)),'Function '+name+' startet',60000).catch(e=>{console.log(log);throw e});
+  return {ruf:(b,h)=>fetch('http://127.0.0.1:'+port,{method:'POST',headers:h,body:b}),log:()=>log,zu:()=>{try{process.kill(-p.pid)}catch{}fs.rmSync(d,{recursive:true,force:true})}}}
+
+const T={
+ 'KI-Tageslimit hält auch bei vielen Anfragen gleichzeitig':async()=>{
+  sql(`insert into fokus_plans(id,name,price_cents,billing,ai_per_day,active) values('t7','Test',0,'kostenlos',7,false) on conflict (id) do nothing`);
+  const k=await konto('t7'),o=await konto('gratis'),F=await funktion('fokus-ai',4701,{ANTHROPIC_API_KEY:'x'});
+  try{const frag=x=>F.ruf(JSON.stringify({messages:[{role:'user',content:'hi'}]}),{Authorization:'Bearer '+x.ses.access_token}).then(r=>r.status);
+    assert.equal(await frag(k),403,'ohne Zustimmung geht nichts an die KI');
+    assert.equal((await k.api('fokus_consents',{uid:k.uid,kind:'ki',version:'t'})).s,201);
+    const a=await Promise.all(Array.from({length:30},()=>frag(k)));assert.equal(a.filter(x=>x===200).length,7);assert.equal(a.filter(x=>x===429).length,23);
+    assert.equal(await frag(o),403);assert.equal((await F.ruf('{}',{Authorization:'Bearer quatsch'})).status,401);
+    // Daten löschen setzt den Zähler nicht zurück
+    assert.equal((await k.rpc('fokus_delete_me')).s,204);sql(`update fokus_access set plan_id='t7',status='active',valid_until=null where uid='${k.uid}'`);await k.api('fokus_consents',{uid:k.uid,kind:'ki',version:'t'});
+    assert.equal(await frag(k),429)}finally{F.zu()}
+  assert.equal((await k.rpc('fokus_ki_nehmen',{p_uid:k.uid})).s,403,'nur der Server darf zählen')},
+
+ 'Fluselo-Daten löschen: Inhalte weg, Sperre und Probezeit bleiben gemerkt, Abo endet':async()=>{
+  const k=await konto('plus');sql(`update fokus_access set stripe_customer='cus_1',stripe_subscription='sub_${k.uid}',note='Notiz' where uid='${k.uid}'`);
+  await k.neu('profile',PROF);await k.neu('t_a',TASK('Geheim'));await k.rpc('fokus_cal_set',{p_neutral:false,p_tz:'Europe/Berlin'});
+  sql(`insert into fokus_usage(uid,day,ai_calls) values('${k.uid}',current_date-1,3),('${k.uid}',current_date,2);insert into fokus_reports(uid,grund,text) values('${k.uid}','falsch','Meldung ${k.uid}')`);
+  assert.equal((await k.rpc('fokus_delete_me')).s,204);
+  assert.equal(sql(`select (select count(*) from fokus_items where owner='${k.uid}')+(select count(*) from fokus_cal where uid='${k.uid}')+(select count(*) from fokus_consents where uid='${k.uid}')`),'0');
+  assert.equal(sql(`select string_agg(ai_calls::text,',') from fokus_usage where uid='${k.uid}'`),'2');
+  assert.equal(sql(`select uid is null from fokus_reports where text='Meldung ${k.uid}'`),'t');
+  assert.equal(sql(`select action from private.stripe_tasks where subscription_id='sub_${k.uid}'`),'cancel_now');
+  const z=k.zugang();assert.equal(z.status,'ended');assert.deepEqual([z.plan_id,z.note,z.stripe_customer,z.stripe_subscription],[null,'',null,null]);
+  // Gesperrt bleibt gesperrt
+  const p=await konto(null,'paused');await p.rpc('fokus_delete_me');assert.equal(p.zugang().status,'paused');assert.equal((await p.rpc('fokus_my_access')).j.ok,false);
+  // Neue Probezeit gibt es nicht noch mal, kostenlos geht es normal weiter
+  sql(`update fokus_settings set value='true' where key='sales_live';update fokus_settings set value='false' where key='require_approval'`);
+  try{const t=await konto('probe','trial');await t.rpc('fokus_delete_me');const m=(await t.rpc('fokus_my_access')).j;assert.equal(m.ok,false);assert.equal(m.status,'ended')}
+  finally{sql(`update fokus_settings set value='false' where key='sales_live'`)}
+  const g=await konto();await g.rpc('fokus_delete_me');assert.equal(g.zugang(),null);assert.equal((await g.rpc('fokus_my_access')).j.ok,true);
+  assert.equal(sql(`select count(*) from private.stripe_tasks where subscription_id is null`),'0')},
+
+ 'Größe: normale Einträge gehen, riesige nicht':async()=>{
+  const k=await konto();assert.equal((await k.neu('t_a',TASK('Groß',{steps:Array.from({length:60},()=>({t:'x'.repeat(90),d:false}))}))).s,201);
+  assert.equal((await k.neu('t_b',TASK('x'.repeat(70000)))).s,400);assert.equal((await k.neu('t_'+'b'.repeat(80),TASK('x'))).s,400);
+  sql(`insert into fokus_items(owner,id,data) select '${k.uid}','f_'||g,'{}' from generate_series(1,19999) g`);
+  assert.equal((await k.neu('t_c',TASK('Zu viel'))).s,400);assert.equal((await k.api('fokus_items?id=eq.t_a',{data:TASK('Neu')},{method:'PATCH'})).s,204);
+  sql(`delete from fokus_items where owner='${k.uid}'`)},
+
+ 'Live-Abgleich: das eigene zweite Gerät merkt es sofort, andere Konten hören nichts':async()=>{
+  const a=await konto(),b=await konto();for(const k of [a,b])await k.neu('profile',PROF);await a.neu('t_a',TASK('Erste'));
+  const A=await geraet(a),B=await geraet(b);await A.waitForSelector('.now');await warte(2500);
+  // Fremder Kanal: abgelehnt. Eigener Kanal: nur ein leeres Signal.
+  assert.notEqual(await lauschen(B,b,'fokus:'+a.uid,true),'SUBSCRIBED');
+  const O=await br.newPage();await O.goto(BASE);await lauschen(O,b,'fokus:'+a.uid,false);
+  const P=await br.newPage();await P.goto(BASE);await lauschen(P,b,'alles',false,'fokus_items');
+  const E=await br.newPage();await E.goto(BASE);assert.equal(await lauschen(E,a,'fokus:'+a.uid,true),'SUBSCRIBED');await warte(1500);
+  const t0=Date.now();await a.neu('t_neu',TASK('Vom anderen Gerät'));
+  await bis(async()=>/Vom anderen Gerät/.test(await A.innerText('#view')),'Neue Aufgabe erscheint ohne Neuladen',6000);console.log('   nach',Date.now()-t0,'ms');
+  await a.api('fokus_items?id=eq.t_neu',undefined,{method:'DELETE'});
+  await bis(async()=>!/Vom anderen Gerät/.test(await A.innerText('#view')),'Gelöschte Aufgabe verschwindet',6000);await warte(1500);
+  const eig=await E.evaluate(()=>window.__h);assert(eig.length>=2);assert.doesNotMatch(JSON.stringify(eig),/anderen Gerät|t_neu/);
+  assert.deepEqual(await O.evaluate(()=>window.__h),[]);assert.deepEqual(await P.evaluate(()=>window.__h.filter(x=>x.table==='fokus_items')),[]);
+  // Auch im eigenen Kanal darf niemand senden, nur der Server
+  await E.evaluate(()=>window.__c.send({type:'broadcast',event:'neu',payload:{x:'gefälscht'}}).catch(()=>{}));await warte(800);
+  assert.doesNotMatch(JSON.stringify(await E.evaluate(()=>window.__h)),/gefälscht/)},
+
+ 'Bezahlung: freigeschaltet wird, was bezahlt wurde':async()=>{
+  const S='whsec_test';sql(`insert into fokus_intern values('stripe_webhook_secret','${S}') on conflict (k) do update set v=excluded.v`);
+  const F=await funktion('fokus-stripe',4702,{STRIPE_SECRET_KEY:'sk_test_x'});let id=0;
+  const melde=(type,object)=>{const b=JSON.stringify({id:'evt_'+(++id),object:'event',type,data:{object}}),t=Math.floor(Date.now()/1000);return F.ruf(b,{'stripe-signature':`t=${t},v1=${crypto.createHmac('sha256',S).update(t+'.'+b).digest('hex')}`}).then(async r=>[r.status,await r.text()])};
+  const kauf=(k,plan,cent,x={})=>({id:'cs_'+(++id),metadata:{app:'wusel'},client_reference_id:k.uid+'__'+plan,payment_status:'paid',currency:'eur',amount_subtotal:cent,customer:'cus_x',subscription:'sub_'+id,...x}),FERTIG='checkout.session.completed';
+  const tage=z=>Math.round((new Date(z.valid_until)-Date.now())/864e5);
+  try{
+    const k=await konto(),alt=k.zugang();assert.deepEqual(await melde(FERTIG,kauf(k,'basis',699)),[200,'ok']);let z=k.zugang();assert.equal(z.plan_id,'basis');assert.equal(z.status,'active');assert.equal(tage(z),33);assert.doesNotMatch(z.note,/prüfen/);
+    // Paket im Link ausgetauscht: Basis bezahlt, Plus Jahr verlangt
+    const m=await konto();await melde(FERTIG,kauf(m,'plus-jahr',699));z=m.zugang();assert.equal(z.plan_id,'basis');assert.equal(tage(z),33);
+    const n=await konto();await melde(FERTIG,kauf(n,'plus',123));z=n.zugang();assert.equal(z.plan_id,'basis');assert.match(z.note,/passt zu keinem Paket/);
+    // Lastschrift: erst nach dem Geldeingang
+    const l=await konto();assert.deepEqual(await melde(FERTIG,kauf(l,'plus',1199,{payment_status:'unpaid'})),[200,'not paid yet']);assert.deepEqual(l.zugang(),{...alt,uid:l.uid});
+    await melde('checkout.session.async_payment_succeeded',kauf(l,'plus',1199));assert.equal(l.zugang().plan_id,'plus');
+    // Kauf aus DigiFit, falsche Unterschrift, gelöschtes Konto
+    const d=await konto();await melde(FERTIG,kauf(d,'plus',1199,{metadata:{}}));assert.equal(d.zugang().plan_id,'gratis');
+    assert.equal((await F.ruf('{}',{'stripe-signature':'t=1,v1=00'})).status,400);assert.deepEqual(await melde(FERTIG,kauf({uid:crypto.randomUUID()},'plus',1199)),[200,'no user']);
+    // Verlängern, kündigen, und „Pausiert“ bleibt pausiert
+    const sub=k.zugang().stripe_subscription,end=Math.floor(Date.now()/1000)+60*86400;await melde('invoice.paid',{subscription:sub,lines:{data:[{period:{end}}]}});assert.equal(tage(k.zugang()),62);
+    sql(`update fokus_access set status='paused' where uid='${k.uid}'`);await melde('invoice.paid',{subscription:sub,lines:{data:[{period:{end}}]}});await melde('customer.subscription.deleted',{id:sub});assert.equal(k.zugang().status,'paused');
+    await melde('customer.subscription.deleted',{id:l.zugang().stripe_subscription});assert.equal(l.zugang().status,'ended')
+  }finally{F.zu()}}
+};
+(async()=>{
+  await new Promise(r=>srv.listen(4174,r));br=await chromium.launch();let n=0,schlecht=0;
+  for(const [name,f] of Object.entries(T)){if(process.env.NUR&&!name.includes(process.env.NUR))continue;try{await f();n++;console.log('✓',name)}catch(e){schlecht++;console.log('✗',name,'\n ',e.stack||e)}}
+  await br.close();srv.close();console.log(n+' Tests bestanden'+(schlecht?', '+schlecht+' nicht':''));process.exit(schlecht?1:0)})();

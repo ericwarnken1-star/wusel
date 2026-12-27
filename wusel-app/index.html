@@ -3838,7 +3838,7 @@ function delSheet(){
   const ab=!!(window.fokusAccount.access||{}).abo;
   sheet(`<h2>Konto löschen</h2><p>Alles in Fluselo wird sofort und endgültig gelöscht: Aufgaben, Buddy, Wohnung, Verlauf. Dein Login nutzt du auch für DigiFit. Was soll weg?</p>
    <label class="row" style="margin-top:12px;cursor:pointer;align-items:flex-start"><input type="radio" name="del-w" value="alles" checked style="width:20px;height:20px;flex:none"><span><b>Das ganze Konto.</b> Auch Login und alle DigiFit-Daten. ${ab?'Ein laufendes Abo endet damit.':''}</span></label>
-   <label class="row" style="margin-top:10px;cursor:pointer;align-items:flex-start"><input type="radio" name="del-w" value="fluselo" style="width:20px;height:20px;flex:none"><span><b>Nur Fluselo.</b> Login und DigiFit bleiben. ${ab?'Ein laufendes Abo kündige bitte vorher über „Verträge hier kündigen“.':''}</span></label><p style="color:var(--mute)">Tipp: Vorher unter Daten „Sichern“ eine Kopie machen.</p>
+   <label class="row" style="margin-top:10px;cursor:pointer;align-items:flex-start"><input type="radio" name="del-w" value="fluselo" style="width:20px;height:20px;flex:none"><span><b>Nur Fluselo.</b> Login und DigiFit bleiben. ${ab?'Ein laufendes Abo endet damit.':''}</span></label><p style="color:var(--mute)">Tipp: Vorher unter Daten „Sichern“ eine Kopie machen.</p>
    <label class="lbl" for="del-in">Zum Bestätigen LÖSCHEN eintippen</label><input class="inp" id="del-in" autocomplete="off">
    <div class="row" style="margin-top:18px"><button class="btn" data-act="close">Abbrechen</button><button class="btn pri grow" data-act="delgo">Endgültig löschen</button></div><p id="del-st" class="f-hint" aria-live="polite"></p>`);
 }
