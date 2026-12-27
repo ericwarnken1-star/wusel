@@ -349,7 +349,7 @@ window.fokusAccount={
   get kiWahl(){return ACC&&ACC.ki&&!ACC.admin?{an:kiAn}:null},
   async kiSetzen(an){await kiSetzen(an);location.reload()},
   get isAdmin(){return !!(ACC&&ACC.admin)},
-  async signOut(){await abmelden();try{await caches.delete('wusel-ics')}catch{}try{['fokus.acc',KI_M,STIMME_M,'fokus.v1.m','fokus.v1.mu','wusel.push','wusel.pushask','wusel.calok','wusel.digifit.sum'].forEach(k=>localStorage.removeItem(k))}catch{}location.reload()},
+  async signOut(){await abmelden();try{await caches.delete('wusel-ics')}catch{}try{['fokus.acc',KI_M,STIMME_M,'fokus.v1.m','fokus.v1.mu','wusel.push','wusel.pushask','wusel.calok','wusel.digifit.sum','fluselo.hilfe'].forEach(k=>localStorage.removeItem(k))}catch{}location.reload()},
   async cancel(){const {data:{session}}=await sb.auth.getSession();const r=await fetch(CFG.url+'/functions/v1/fokus-cancel',{method:'POST',headers:{'Content-Type':'application/json',apikey:CFG.key,Authorization:'Bearer '+(session&&session.access_token)},body:'{}'});const o=await r.json().catch(()=>({}));if(!r.ok)throw o;return o},
   async email(){const {data:{user}}=await sb.auth.getUser();return user&&user.email||''},
   async deleteMe(){return this.weg('fokus_delete_me')},

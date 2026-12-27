@@ -306,6 +306,13 @@ button.b-av{padding:0}
 .bm .bub::before{top:12px}
 .chat .bm{align-self:flex-start}
 .qm summary{list-style:none;cursor:pointer}.qm summary::-webkit-details-marker{display:none}.qm[open]{width:100%}.qm[open] summary{display:none}
+/* Hilfe finden */
+.h-ziel{display:flex;align-items:center;gap:10px;margin:14px 0 8px}
+.h-schritt{background:var(--surface2);border-radius:var(--r-s);padding:16px;display:flex;flex-direction:column;gap:10px}.h-schritt h3{font-size:20px;line-height:1.2}
+.h-schritt ol,.so ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:5px;font-size:14px}.h-schritt ol:has(li:only-child){list-style:none;padding:0}.h-schritt .btn{text-decoration:none}.h-schritt .btn:not(.pri){background:var(--surface)}.so a.btn{text-decoration:none}
+.h-an{border-bottom:1px solid var(--line)}.h-an>button{width:100%;text-align:left;padding:11px 0;min-height:44px}.h-an small{display:block;color:var(--mute)}.h-an b{overflow-wrap:anywhere}
+.h-st{flex:none;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--surface2)}.h-st[data-st=termin]{background:color-mix(in srgb,var(--sun) 35%,var(--surface))}
+.h-auf{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:2px 0 14px}.h-auf p{margin:0}.h-tipp{background:var(--surface2);border-radius:12px;padding:10px 12px}
 .c-note{color:var(--mute);font-size:13px;line-height:1.45;margin-top:12px}.c-note a{color:inherit;white-space:nowrap}
 .sw{width:42px;height:42px;border-radius:50%;border:2px solid var(--line);flex:none;position:relative}
 .sw[aria-pressed="true"]{box-shadow:0 0 0 3px var(--surface),0 0 0 5px var(--ink)}
@@ -2578,33 +2585,52 @@ function noiseSync(){
 
 /* Gerade zu viel */
 const FEELS=['überfordert','gestresst','ängstlich','wütend','traurig','beschämt','müde','leer'];
-/* ---------- Hilfe finden: nur Links zu offiziellen Suchen, nichts davon verlässt das Gerät ---------- */
-const LAND_LS='fluselo.land';
-/* krise: [Name, Anzeige, Wählnummer, Zeiten] */
+/* ---------- Hilfe finden: Wegweiser zu offiziellen Suchen, dazu Merkliste und Vorbereitung.
+   Antworten, Anfragen und Notiz stehen nur im Speicher dieses Geräts, nie auf dem Server, beim Partner oder bei der KI. ---------- */
+const LAND_LS='fluselo.land',HILFE_LS='fluselo.hilfe';
+const L116='https://www.116117-termine.de/',LARZT='https://arztsuche.116117.de/',LPSY='https://www.psych-info.de/',LUNI='https://www.zentrales-adhs-netz.de/spezialambulanzen/',
+ LAT='https://www.gesundheit.gv.at/service/gesundheitssuche/arztsuche.html',LOEBVP='https://www.psychotherapie.at/patientinnen/psychotherapeutinnen-suche',LATB='https://www.gesundheit.gv.at/service/beratungsstellen/krankheiten/psyche/psychische-krankheiten.html',
+ LFSP='https://www.psychologie.ch/de/psyfinder',LMED='https://www.healthreg-public.admin.ch/medreg',LCM='https://collegemedical.lu/fr/professionals';
+const FRAG_ADHS='Frag zuerst, ob dort ADHS bei Erwachsenen abgeklärt wird.',ERST_MED='Du nimmst schon etwas? Ändere nichts allein und ruf zuerst die Praxis an, die es verschrieben hat.';
+/* krise: [Name, Anzeige, Wählnummer, Zeiten]
+   weg: Ziel -> {t: Schritt, x: warum, b: [Knopf, Adresse], b2: zweiter Weg, tipp: was man dort eingibt}. Ohne b wird der Anruf zur Aufgabe. */
 const LAND={
  DE:{n:'Deutschland',krise:['Telefonseelsorge','0800 111 0 111','08001110111','kostenlos, rund um die Uhr'],
   gewalt:'Hilfetelefon Gewalt gegen Frauen <a href="tel:116016">116 016</a>, für Männer <a href="https://www.maennerhilfetelefon.de" target="_blank" rel="noopener noreferrer">maennerhilfetelefon.de</a>, im Notfall 110',
-  gut:'Fürs Erstgespräch brauchst du keine Überweisung.',
-  links:[['Erstgespräch über die 116117','Für gesetzlich Versicherte, meist innerhalb von vier Wochen. Geht auch per Anruf: 116 117.','https://www.116117-termine.de/'],
-   ['Praxis in der Nähe suchen','Psychotherapie und Psychiatrie mit Kassenzulassung.','https://arztsuche.116117.de/'],
-   ['Suche der Therapeutenkammern','Für Berlin, Bremen, Hamburg, Niedersachsen, Saarland und Schleswig-Holstein.','https://www.psych-info.de/'],
-   ['ADHS-Ambulanzen an Unikliniken','Eine Auswahl, mehrere ausdrücklich für Erwachsene.','https://www.zentrales-adhs-netz.de/spezialambulanzen/']]},
+  weg:{adhs:{t:'Such dir eine Praxis für Psychiatrie',x:'Dort kann ADHS bei Erwachsenen abgeklärt werden.',b:['Offizielle Arztsuche öffnen',LARZT],tipp:['Gib „Psychiatrie und Psychotherapie“ und deine Postleitzahl ein.','Nimm eine Praxis in deiner Nähe. Die Nummer steht dabei, oft auch die Telefonzeiten.',FRAG_ADHS]},
+   med:{t:'Sprich mit einer Praxis für Psychiatrie',x:'ADHS-Medikamente für Erwachsene verschreibt zuerst eine spezialisierte Praxis. Später geht das oft auch in der Hausarztpraxis.',b:['Offizielle Arztsuche öffnen',LARZT],tipp:[ERST_MED,'Sonst: „Psychiatrie und Psychotherapie“ und deine Postleitzahl eingeben.','Frag, ob die Praxis Erwachsene mit ADHS behandelt.']},
+   therapie:{g:{t:'Buch ein Erstgespräch über die 116117',x:'Der offizielle Terminservice sucht dir ein erstes Gespräch. Du brauchst dafür keine Überweisung.',b:['Termin suchen',L116],b2:['Lieber anrufen: 116 117','tel:116117'],tipp:['Gib deine Postleitzahl ein.','Lass das Feld für den Vermittlungscode leer.','Nimm „Psychotherapeutisches Erstgespräch“.']},
+    p:{t:'Such dir eine Praxis für Psychotherapie',x:'Frag vor dem ersten Termin deine Versicherung, was sie übernimmt.',b:['Offizielle Arztsuche öffnen',LARZT],tipp:['Gib „Psychotherapie“ und deine Postleitzahl ein.','Nimm eine Praxis in deiner Nähe. Die Nummer steht dabei, oft auch die Telefonzeiten.','Frag nach einem Erstgespräch.']}},
+   offen:{g:{t:'Hol dir ein Gespräch zum Sortieren',x:'In einer psychotherapeutischen Sprechstunde schaut ihr zusammen, was los ist und was helfen kann. Du musst vorher nichts wissen und brauchst keine Überweisung.',b:['Termin suchen',L116],b2:['Lieber anrufen: 116 117','tel:116117'],tipp:['Gib deine Postleitzahl ein.','Lass das Feld für den Vermittlungscode leer.','Nimm „Psychotherapeutisches Erstgespräch“.']},
+    p:{t:'Ruf deine Hausarztpraxis an',x:'Dort kennt man Praxen in deiner Nähe und kann dich weiterleiten.',tipp:['Ein Satz reicht. Unten steht einer zum Ablesen.']}}},
+  links:[['Terminservice 116117','Vermittelt gesetzlich Versicherten ein Erstgespräch.',L116],['Arztsuche der 116117','Psychotherapie und Psychiatrie mit Kassenzulassung.',LARZT],
+   ['Suche der Therapeutenkammern','Für Berlin, Bremen, Hamburg, Niedersachsen, Saarland und Schleswig-Holstein.',LPSY],
+   ['ADHS-Ambulanzen an Unikliniken','Eine Auswahl, mehrere ausdrücklich für Erwachsene.',LUNI]]},
  AT:{n:'Österreich',krise:['Telefonseelsorge','142','142','kostenlos, rund um die Uhr'],
   gewalt:'Frauenhelpline <a href="tel:0800222555">0800 222 555</a>, Männernotruf <a href="tel:057677">05 76 77</a>, im Notfall 112',
-  gut:'Psychotherapie geht ohne Überweisung. Für Geld von der Kasse brauchst du meist eine ärztliche Bestätigung.',
-  links:[['Offizielle Listen','Psychotherapie, Klinische Psychologie und Ärzte im Gesundheitsportal.','https://www.gesundheit.gv.at/gesundheitsleistungen/berufe/register-berufslisten.html'],
+  weg:{adhs:{t:'Such dir eine Praxis für Psychiatrie',x:'Dort kann ADHS bei Erwachsenen abgeklärt werden. Manche Kliniken haben auch eigene ADHS-Ambulanzen.',b:['Arztsuche öffnen',LAT],tipp:['Tipp auf dein Bundesland.','Nimm als Fachgebiet Psychiatrie.',FRAG_ADHS]},
+   med:{t:'Sprich mit einer Praxis für Psychiatrie',x:'Dort geht es um Medikamente, Wirkung und Nebenwirkungen.',b:['Arztsuche öffnen',LAT],tipp:[ERST_MED,'Sonst: Tipp auf dein Bundesland und nimm als Fachgebiet Psychiatrie.','Frag, ob die Praxis Erwachsene mit ADHS behandelt.']},
+   therapie:{t:'Such dir eine Psychotherapie',x:'Das geht ohne Überweisung. Für Geld von der Kasse brauchst du meist eine ärztliche Bestätigung.',b:['Therapiesuche öffnen',LOEBVP],tipp:['Wähl dein Bundesland.','Bei „Arbeitsschwerpunkt“ gibt es auch ADHS.','Du kannst nach freien Kassenplätzen filtern.']},
+   offen:{t:'Frag eine Beratungsstelle',x:'Im Gesundheitsportal steht, wer in deiner Nähe zuhört. Du musst vorher nichts wissen.',b:['Beratungsstellen ansehen',LATB],tipp:['Nimm eine Stelle in deinem Bundesland.','Ein Satz reicht. Unten steht einer zum Ablesen.']}},
+  links:[['Arztsuche nach Bundesland','Die Suchen der Landesärztekammern.',LAT],['Therapiesuche des Bundesverbands','Mit Filter für ADHS und freie Kassenplätze.',LOEBVP],
    ['Kassenplatz über psyhelp','Klinisch-psychologische Behandlung mit ärztlicher Bestätigung.','https://www.psyhelp.at/'],
-   ['ADHS bei Erwachsenen','Das Gesundheitsportal erklärt, wer weiterhilft.','https://www.gesundheit.gv.at/krankheiten/psyche/adhs-erwachsene.html']]},
+   ['ADHS bei Erwachsenen','Das Gesundheitsportal erklärt, wer weiterhilft.','https://www.gesundheit.gv.at/krankheiten/psyche/adhs-erwachsene.html'],['Beratungsstellen','Übersicht im Gesundheitsportal.',LATB]]},
  CH:{n:'Schweiz',krise:['Dargebotene Hand','143','143','rund um die Uhr'],
   gewalt:'Opferhilfe <a href="tel:142">142</a>, im Notfall 112',
-  gut:'Deine Hausarztpraxis kann eine Therapie verordnen und dich weiterleiten.',
-  links:[['Psyfinder','Suche des Berufsverbands FSP nach Region, Sprache und Thema.','https://www.psychologie.ch/de/psyfinder'],
+  weg:{adhs:{t:'Ruf deine Hausarztpraxis an',x:'Dort kennt man Fachleute in deiner Region und kann dich weiterleiten.',tipp:['Sag, dass du ADHS abklären lassen möchtest.','Frag nach einer Praxis für Psychiatrie, die das bei Erwachsenen macht.']},
+   med:{t:'Ruf deine Hausarztpraxis an',x:'Dort könnt ihr klären, wer deine Medikamente begleitet.',tipp:[ERST_MED,'Sonst: Frag nach einer Praxis für Psychiatrie, die Erwachsene mit ADHS behandelt.']},
+   therapie:{t:'Such dir eine Psychotherapie',x:'Der Berufsverband FSP stellt dir ein paar kurze Fragen und zeigt dir passende Fachleute.',b:['Psyfinder öffnen',LFSP],tipp:['Beantworte die Fragen und gib deine Postleitzahl ein.','Deine Hausarztpraxis kann eine Therapie verordnen. Frag dort, was die Kasse zahlt.']},
+   offen:{t:'Ruf Pro Mente Sana an',x:'Die Stiftung berät kostenlos und vertraulich. Du musst vorher nichts wissen.',b:['Anrufen: 0848 800 858','tel:0848800858'],tipp:['Geht niemand ran? Die Zeiten stehen auf promentesana.ch.','Ein Satz reicht. Unten steht einer zum Ablesen.']}},
+  links:[['Psyfinder','Suche des Berufsverbands FSP nach Region, Sprache und Thema.',LFSP],
    ['Psychologieberuferegister','Hier kannst du prüfen, ob jemand anerkannt ist.','https://www.healthreg-public.admin.ch/psyreg'],
-   ['Medizinalberuferegister','Dasselbe für Ärztinnen und Ärzte, auch Psychiatrie.','https://www.healthreg-public.admin.ch/medreg']]},
+   ['Medizinalberuferegister','Dasselbe für Ärztinnen und Ärzte, auch Psychiatrie.',LMED]]},
  LU:{n:'Luxemburg',krise:['SOS Détresse','45 45 45','+352454545','kostenlos, täglich ab 11 Uhr'],
   gewalt:'Helpline häusliche Gewalt <a href="tel:+35220601060">2060 1060</a>, im Notfall 112',
-  gut:'Damit die Krankenkasse etwas erstattet, brauchst du ein ärztliches Rezept.',
-  links:[['Suche des Collège médical','Zugelassene Psychotherapeuten und Ärzte, auf Französisch.','https://collegemedical.lu/fr/professionals'],
+  weg:{adhs:{t:'Such dir eine Praxis für Psychiatrie',x:'Dort kann ADHS bei Erwachsenen abgeklärt werden.',b:['Offizielle Suche öffnen',LCM],tipp:['Die Seite ist auf Französisch.','Nimm im Feld für den Beruf „Psychiatrie“.',FRAG_ADHS]},
+   med:{t:'Sprich mit einer Praxis für Psychiatrie',x:'Dort geht es um Medikamente, Wirkung und Nebenwirkungen.',b:['Offizielle Suche öffnen',LCM],tipp:[ERST_MED,'Sonst: Nimm im Feld für den Beruf „Psychiatrie“.','Frag, ob die Praxis Erwachsene mit ADHS behandelt.']},
+   therapie:{t:'Such dir eine Psychotherapie',x:'Damit die Krankenkasse etwas erstattet, brauchst du ein ärztliches Rezept.',b:['Offizielle Suche öffnen',LCM],tipp:['Die Seite ist auf Französisch.','Nimm im Feld für den Beruf „Psychothérapie“.']},
+   offen:{t:'Ruf die Ligue Santé Mentale an',x:'Dort bekommst du Auskunft, welche Hilfe es gibt. Du musst vorher nichts wissen.',b:['Anrufen: 45 55 33','tel:+352455533'],tipp:['Geht niemand ran? Mehr steht auf prevention-psy.lu.','Ein Satz reicht. Unten steht einer zum Ablesen.']}},
+  links:[['Suche des Collège médical','Zugelassene Psychotherapeuten und Ärzte, auf Französisch.',LCM],
    ['Übersicht vom Gesundheitsportal','Weitere Verzeichnisse und Beratung, auf Französisch.','https://santesecu.public.lu/fr/espace-citoyen/departement-sante/prevention/sante-mentale/services-psy/info-sante-mentale.html']]}};
 /* Ohne Auswahl entscheidet die Zeitzone des Geräts */
 function landNow(){
@@ -2615,30 +2641,103 @@ const krise=(zeit=true)=>{const [n,t,tel,z]=LAND[landNow()].krise;return `${n} <
 const helpline=()=>`Wenn es dir sehr schlecht geht: ${krise()} oder Notruf <a href="tel:112" style="color:inherit">112</a>.`;
 /* Die KI-Regeln nennen die deutsche Nummer, für andere Länder wird sie ausgetauscht */
 const kriseKi=s=>{const [n,t,,z]=LAND[landNow()].krise;return s.replaceAll('die Telefonseelsorge 0800 111 0 111 (kostenlos, rund um die Uhr)',`die Nummer ${t} (${n}, ${z})`)};
-const SPICK='Hallo, ich suche einen Termin für ein Erstgespräch. Es geht um Konzentration und meinen Alltag. Haben Sie gerade freie Plätze oder eine Warteliste? Wann kann ich es sonst noch mal versuchen?';
-const ANRUF='Anruf machen';
+/* Aufgaben gehen an den Server, deshalb heißen sie neutral und nennen nie eine Praxis */
+const ANRUF='Anruf machen',TERMIN='Termin',UNTERLAGEN='Unterlagen raussuchen';
+const ZIEL={adhs:['ADHS abklären lassen','Ich möchte wissen, ob es das ist.','ich möchte abklären lassen, ob ich ADHS habe. Machen Sie das bei Erwachsenen?'],
+ therapie:['Eine Therapie finden','Ich möchte regelmäßig mit jemandem sprechen.','ich suche einen Platz für eine Therapie und möchte gern ein Erstgespräch machen.'],
+ med:['Über Medikamente sprechen','Neu anfangen oder etwas anpassen.','ich möchte über Medikamente bei ADHS sprechen. Behandeln Sie Erwachsene mit ADHS?'],
+ offen:['Ich weiß es noch nicht','Das reicht als Anfang völlig.','mein Alltag wächst mir gerade über den Kopf und ich möchte mit jemandem darüber sprechen. Bin ich da bei Ihnen richtig?']};
+const ASTAND={offen:'Noch offen',weg:'Nicht erreicht',warte:'Warteliste',voll:'Kein Platz',termin:'Termin'};
+let hilfeRam=null,hilfeAuf='';
+/* Gehört wie der DigiFit-Code zu einem Konto: Meldet sich jemand anderes an, ist nichts mehr davon da */
+function hilfeDat(){
+  let d=hilfeRam;try{const s=localStorage.getItem(HILFE_LS);if(s)d=JSON.parse(s)}catch{}
+  if(d&&d.u!==(G.uid||'')){d=hilfeRam=null;try{localStorage.removeItem(HILFE_LS)}catch{}}
+  return {u:G.uid||'',ziel:'',kasse:'',notiz:'',log:[],...d};
+}
+function hilfeMerk(fn){const d=hilfeDat();fn(d);try{localStorage.setItem(HILFE_LS,JSON.stringify(d));hilfeRam=null}catch{hilfeRam=d}}
+const fragtKasse=(d,k)=>k==='DE'&&!!d.ziel&&!!LAND.DE.weg[d.ziel].g;
+const hilfeSatz=d=>`${ZIEL[d.ziel||'offen'][2]}${landNow()==='DE'&&d.kasse&&d.ziel!=='adhs'&&d.ziel!=='med'?` Ich bin ${d.kasse==='g'?'gesetzlich':'privat'} versichert.`:''}`;
+const spickText=d=>`Hallo, ${hilfeSatz(d)} Haben Sie gerade etwas frei oder gibt es eine Warteliste? Wann kann ich es sonst noch mal versuchen?`;
+const mailText=d=>`Guten Tag,\n\n${hilfeSatz(d)} Haben Sie in nächster Zeit etwas frei oder gibt es eine Warteliste?\n\nAm besten erreichen Sie mich per E-Mail. Danke schon mal für eine kurze Antwort.\n\nViele Grüße\n`;
+const telNr=t=>{const n=String(t||'').replace(/[^\d+]/g,'');return n.length>2?n:''};
+/* Nächster Tag, an dem Praxen offen haben. Feiertage kennt die App nicht. */
+function werktag(n=1){let k=tagAb(dayKey(),n);while([0,6].includes(new Date(k+'T12:00').getDay()))k=tagAb(k,1);return k}
+/* Am Wochenende, abends und nachts geht in Praxen niemand ran, dann kommt der Anruf auf den nächsten Werktag */
+const anrufTag=()=>werktag(new Date().getHours()<16&&dayKey(new Date())===dayKey()?0:1);
+const wann=k=>tageBis(k)===1?'morgen':'am '+new Date(k+'T12:00').toLocaleDateString('de-DE',{weekday:'long',...(tageBis(k)>6?{day:'numeric',month:'numeric'}:{})});
+const hilfeListe=d=>d.log.map(a=>`${new Date(a.k+'T12:00').toLocaleDateString('de-DE')}: ${a.name}${a.tel?' ('+a.tel+')':''}, ${ASTAND[a.st]}${a.info?', '+a.info:''}`).join('\n');
+function hilfeKarte(d,k){
+  const w=LAND[k].weg[d.ziel],s=w.g?w[d.kasse]:w,at=anrufTag(),klein=`data-act="hanruf">Als kleine Aufgabe für ${at===dayKey()?'heute':wann(at).replace('am ','')}</button>`,aus=u=>u.startsWith('tel:')?'':' target="_blank" rel="noopener noreferrer"';
+  return `<div class="h-ziel"><span class="eyebrow grow">${ZIEL[d.ziel][0]}</span><button class="btn sm" data-act="hziel" data-id="">Ändern</button></div>
+   <div class="h-schritt"><span class="eyebrow">Dein nächster Schritt</span><h3>${s.t}</h3><p>${s.x}</p>
+    <ol>${s.tipp.map(t=>`<li>${t}</li>`).join('')}</ol>
+    ${s.b?`<a class="btn pri" href="${s.b[1]}"${aus(s.b[1])}>${s.b[0]}</a>${s.b2?`<a class="btn" href="${s.b2[1]}"${aus(s.b2[1])}>${s.b2[0]}</a>`:''}<button class="btn" ${klein}`:`<button class="btn pri" ${klein}`}
+   </div>`;
+}
+function hilfeZeile(a,d,k){
+  const auf=hilfeAuf===a.id,nr=telNr(a.tel),w=werktag();
+  const plus={weg:`<p>Kein Problem, das passiert ständig.${k==='DE'?' Viele Praxen haben feste Telefonzeiten. Sie stehen in der Arztsuche.':''}</p><button class="btn sm" data-act="hnoch" data-v="${w}">${wann(w)[0].toUpperCase()+wann(w).slice(1)} noch mal</button>`,
+   warte:`<p>Gut, du stehst auf einer Liste. Du darfst trotzdem weitersuchen.</p><button class="btn sm" data-act="hnoch" data-v="${werktag(28)}">In vier Wochen nachfragen</button>`,
+   voll:'<p>Das liegt nicht an dir. Frag ruhig, ob man dort jemanden kennt, der noch Plätze hat.</p>',
+   termin:`<p>Stark, das war der schwerste Teil.</p><div class="row"><input class="inp" type="date" id="h-d" min="${dayKey()}" aria-label="Tag"><input class="inp" type="time" id="h-z" aria-label="Uhrzeit"></div><button class="btn sm" data-act="htermin">In meinen Plan eintragen</button>`}[a.st]||'';
+  return `<div class="h-an"><button class="row" data-act="hzeile" data-id="${a.id}" aria-expanded="${auf}"><span class="grow"><b>${esc(a.name)}</b><small>${tagKurz(a.k)}</small></span><span class="h-st" data-st="${a.st}">${ASTAND[a.st]}</span></button>
+   ${auf?`<div class="h-auf"><div class="chips">${Object.entries(ASTAND).map(([c,n])=>`<button class="chip" data-act="hstand" data-id="${a.id}" data-v="${c}" aria-pressed="${a.st===c}">${n}</button>`).join('')}</div>${plus}
+    <input class="inp" data-hinfo="${a.id}" value="${esc(a.info||'')}" maxlength="120" placeholder="Notiz, zum Beispiel Wartezeit" aria-label="Notiz zu ${esc(a.name)}">
+    <div class="row">${nr?`<a class="btn sm" href="tel:${nr}">Anrufen</a>`:''}<button class="btn sm ghost" data-act="hweg" data-id="${a.id}">${ico('trash','s')}Löschen</button></div></div>`:''}</div>`;
+}
 function hilfeSheet(){
-  const k=landNow(),L=LAND[k];
-  sheet(`<h2>Hilfe finden</h2><p style="color:var(--mute)">Hier geht es zu offiziellen Suchen für Therapie und Diagnostik. Ein Link reicht für heute.</p>
-   <div class="banner" style="margin-top:12px">${helpline()}</div>
+  const k=landNow(),L=LAND[k],d=hilfeDat(),o=(id,b,s,act)=>`<button class="ein-o" data-act="${act}" data-id="${id}"><span class="grow"><b>${b}</b><small>${s}</small></span></button>`;
+  const kopf=`<h2>Hilfe finden</h2><div class="banner" style="margin-top:12px">${helpline()}</div>`,zu='<div class="row" style="margin-top:18px"><button class="btn grow" data-act="close">Schließen</button></div>';
+  const so=(id,t,inhalt,auf)=>`<details class="so" data-so="h-${id}"${(soAuf['h-'+id]??auf)?' open':''}><summary>${t}</summary>${inhalt}</details>`;
+  const n=d.log.length,nein=d.log.filter(a=>['weg','warte','voll'].includes(a.st)).length;
+  const liste=so('log',`Meine Anfragen${n?` (${n})`:''}`,`<p style="color:var(--mute)">${n?'Tipp auf eine Praxis, um festzuhalten, was herauskam.':'Schreib auf, wen du angefragt hast. Dann musst du es dir nicht merken.'}</p>
+    ${d.log.map(a=>hilfeZeile(a,d,k)).join('')}
+    ${k==='DE'&&d.ziel==='therapie'&&d.kasse==='g'&&nein>=3?'<p class="h-tipp">Du hast schon oft gefragt und noch keinen Platz. In so einem Fall zahlen manche Kassen eine Privatpraxis. Frag deine Kasse vor dem ersten Termin dort, was sie dafür braucht. Deine Liste hilft als Nachweis. <a href="https://www.betanet.de/kostenerstattung-psychotherapie-privatpraxis.html" target="_blank" rel="noopener noreferrer">Mehr dazu</a></p>':''}
+    <form data-form="hlog" class="stack" style="gap:8px;margin:10px 0 14px"><input class="inp" name="n" maxlength="80" placeholder="Name der Praxis" aria-label="Name der Praxis" autocomplete="off"><div class="row"><input class="inp grow" name="t" type="tel" maxlength="30" placeholder="Nummer (optional)" aria-label="Telefonnummer, optional" autocomplete="off"><button class="btn">Merken</button></div></form>
+    ${n?'<div class="chips" style="padding-bottom:14px"><button class="btn sm" data-act="hkopie" data-v="liste">Liste kopieren</button></div>':''}`,n>0);
+  const rest=`${so('wer','Wer macht was?','<p><b>Psychiatrie:</b> Ärztinnen und Ärzte. Sie können ADHS abklären und Medikamente verschreiben.</p><p><b>Psychotherapie:</b> Regelmäßige Gespräche und Übungen mit dafür ausgebildeten Menschen.</p><p><b>Psychologie:</b> Ein Studium. Ob jemand auch Therapie anbieten darf, hängt von der weiteren Ausbildung ab. Frag ruhig nach.</p>')}
+   <p class="c-note">Fluselo stellt keine Diagnosen, empfiehlt keine einzelnen Praxen und bekommt kein Geld für diese Links. Was du hier einträgst, bleibt auf diesem Gerät. Beim Abmelden wird es gelöscht. Aufgaben von hier heißen neutral, zum Beispiel „${ANRUF}“.</p>`;
+  if(!d.ziel)return sheet(`<div data-ruhig>${kopf}<p style="margin-top:14px">Kurz antippen, dann bekommst du einen ersten Schritt.</p>
    <span class="lbl">Dein Land</span><div class="chips">${Object.entries(LAND).map(([c,l])=>`<button class="chip" data-act="hland" data-id="${c}" aria-pressed="${c===k}">${l.n}</button>`).join('')}</div>
-   <div style="margin-top:8px">${L.links.map(([t,x,u])=>`<a class="tz p-z" style="color:inherit;text-decoration:none" href="${u}" target="_blank" rel="noopener noreferrer"><span class="grow"><b>${t}</b><small>${x}</small></span>${ico('chev','s')}</a>`).join('')}</div>
-   <p style="font-size:14px;margin-top:12px">${L.gut}</p>
-   <button class="btn pri" style="width:100%;margin-top:6px" data-act="hanruf">Anruf als Aufgabe mit Mini-Schritten</button>
-   <details class="so"><summary>Spickzettel fürs Telefon</summary><p id="spick">${SPICK}</p><p style="color:var(--mute)">Du darfst ablesen. Auflegen und später noch mal anrufen ist auch okay.</p><div class="chips" style="padding-bottom:14px"><button class="btn sm" data-act="hspick">Kopieren</button></div></details>
-   <details class="so"><summary>Wer macht was?</summary><p><b>Psychiatrie:</b> Ärztinnen und Ärzte. Sie können ADHS abklären und Medikamente verschreiben.</p><p><b>Psychotherapie:</b> Regelmäßige Gespräche und Übungen mit dafür ausgebildeten Menschen.</p><p><b>Psychologie:</b> Ein Studium. Ob jemand auch Therapie anbieten darf, hängt von der weiteren Ausbildung ab. Frag ruhig nach.</p></details>
-   <p class="c-note">Fluselo stellt keine Diagnosen, empfiehlt keine einzelnen Praxen und bekommt kein Geld für diese Links. Dein Land bleibt auf diesem Gerät. Die Aufgabe heißt nur „${ANRUF}“.</p>
-   <div class="row" style="margin-top:18px"><button class="btn grow" data-act="close">Schließen</button></div>`);
+   <span class="lbl">Worum geht es dir gerade?</span><div class="stack" style="gap:8px">${Object.entries(ZIEL).map(([c,[b,s]])=>o(c,b,s,'hziel')).join('')}</div>
+   ${n?liste:''}${rest}${zu}</div>`);
+  if(fragtKasse(d,k)&&!d.kasse)return sheet(`<div data-ruhig>${kopf}<div class="h-ziel" style="margin-top:14px"><span class="eyebrow grow">${ZIEL[d.ziel][0]}</span><button class="btn sm" data-act="hziel" data-id="">Zurück</button></div>
+   <span class="lbl">Wie bist du versichert?</span><div class="stack" style="gap:8px">${o('g','Gesetzlich','AOK, TK, Barmer und so weiter. Im Zweifel bist du hier richtig.','hkasse')}${o('p','Privat','Auch mit Beihilfe.','hkasse')}</div>${zu}</div>`);
+  sheet(`<div data-ruhig>${kopf}${hilfeKarte(d,k)}
+   ${so('text','Was sage ich da?',`<p id="spick">${spickText(d)}</p><p style="color:var(--mute)">Du darfst ablesen. Auflegen und später noch mal anrufen ist auch okay.</p><div class="chips"><button class="btn sm" data-act="hkopie" data-v="spick">Kopieren</button><a class="btn sm" href="mailto:?subject=${encodeURIComponent('Anfrage für einen ersten Termin')}&body=${encodeURIComponent(mailText(d))}">Lieber als E-Mail</a></div><p style="color:var(--mute);margin-top:10px">In der E-Mail reicht das Nötigste. Alles Persönliche hat Zeit bis zum Gespräch.</p>`)}
+   ${liste}
+   ${so('erst','Für den ersten Termin',`<ul><li>${k==='AT'?'e-card':'Versichertenkarte'} und eine Überweisung, falls die Praxis eine möchte</li>${d.ziel==='adhs'?'<li>Alte Schulzeugnisse, am besten aus der Grundschule. Keine mehr da? Frag, was stattdessen geht.</li>':''}<li>Befunde und eine Liste deiner Medikamente, wenn du welche hast</li><li>Zwei, drei Situationen, die gerade schwer sind</li></ul>
+    <textarea class="inp" style="margin-top:12px" id="h-notiz" maxlength="2000" placeholder="Was möchtest du dort sagen? Stichworte reichen." aria-label="Notiz für den ersten Termin">${esc(d.notiz)}</textarea><div class="chips" style="padding:10px 0 14px"><button class="btn sm" data-act="hmappe">Raussuchen als Aufgabe</button></div>`)}
+   ${so('links','Andere Wege',L.links.map(([t,x,u])=>`<a class="tz p-z" style="color:inherit;text-decoration:none" href="${u}" target="_blank" rel="noopener noreferrer"><span class="grow"><b>${t}</b><small>${x}</small></span>${ico('chev','s')}</a>`).join(''))}
+   ${rest}${zu}</div>`);
 }
-function hilfeLand(k){
-  if(!LAND[k])return;try{localStorage.setItem(LAND_LS,k)}catch{}
-  reSheet(hilfeSheet);const b=$(`#layer [data-act="hland"][data-id="${k}"]`);if(b)b.focus({preventScroll:true});
+/* Neu zeichnen, ohne Getipptes, Fokus oder Stelle zu verlieren. oben: neue Frage, also von vorn lesen */
+function hilfeNeu(fokus,oben){
+  const f=$('#layer [data-form="hlog"]'),alt=f&&[f.n.value,f.t.value];reSheet(hilfeSheet);
+  const g=$('#layer [data-form="hlog"]');if(alt&&g){g.n.value=alt[0];g.t.value=alt[1]}
+  const s=$('#layer .sheet');if(oben&&s)s.scrollTop=0;const b=fokus&&$('#layer '+fokus)||s;if(b)b.focus({preventScroll:true});
 }
-function hilfeAnruf(){
-  if([...G.items.values()].some(t=>t.kind==='task'&&!t.done&&t.title===ANRUF)){toast('Der Anruf steht schon bei deinen Aufgaben.');return}
-  newTask({title:ANRUF,mins:5,steps:['Eine Nummer raussuchen','Spickzettel öffnen','Zwei Minuten anrufen','Termin oder nächsten Versuch notieren'].map(t=>({t,d:false}))});
-  syncShared();closeSheet();render();toast('Steht bei deinen Aufgaben für heute.');
+function hilfeLand(k){if(!LAND[k])return;try{localStorage.setItem(LAND_LS,k)}catch{}hilfeNeu(`[data-act="hland"][data-id="${k}"]`)}
+/* Eine offene Aufgabe mit gleichem Namen am gleichen Tag reicht. due leer = heute */
+function hilfeAufgabe(title,mins,steps,due='',slot=''){
+  const heute=!due||due<=dayKey();
+  if([...G.items.values()].some(t=>t.kind==='task'&&!t.done&&t.title===title&&(heute?t.plan==='today':t.due===due&&(t.dueSlot||'')===slot))){toast('Das steht schon bei deinen Aufgaben.');return false}
+  newTask({title,mins,...(heute?{plan:'today',slot}:{plan:'later',slot:'',due,dueSlot:slot}),steps:steps.map(t=>({t,d:false}))});
+  syncShared();render();toast(heute?'Steht bei deinen Aufgaben für heute.':`Steht ${wann(due)} auf deinem Plan.`);return true;
 }
+const hilfeAnruf=(due=anrufTag())=>hilfeAufgabe(ANRUF,5,['Eine Nummer raussuchen','Spickzettel öffnen','Zwei Minuten anrufen','Termin oder nächsten Versuch notieren'],due);
+function hilfeKopie(v){
+  const d=hilfeDat();navigator.clipboard.writeText(v==='liste'?hilfeListe(d):spickText(d)).then(()=>toast('Kopiert.'),()=>toast('Kopieren klappt hier nicht. Markier den Text einfach.'));
+}
+function hilfeTermin(){
+  const t=$('#h-d').value,z=$('#h-z').value;if(!t||t<dayKey()){toast('Wähl erst den Tag aus.');$('#h-d').focus();return}
+  hilfeAufgabe(TERMIN,60,['Unterlagen einstecken','Weg nachschauen','Rechtzeitig losgehen'],t,z);
+}
+document.addEventListener('input',e=>{
+  const x=e.target;if(x.id==='h-notiz')hilfeMerk(d=>{d.notiz=x.value});
+  else if(x.dataset&&x.dataset.hinfo)hilfeMerk(d=>{const a=d.log.find(a=>a.id===x.dataset.hinfo);if(a)a.info=x.value.trim()});
+});
 function tooMuch(step,el){
   const show=h=>{const sh=$('#layer .sheet');if(sh)sh.innerHTML=h;else sheet(h)};
   if(step==='start'){
@@ -4083,8 +4182,16 @@ document.addEventListener('click',e=>{
     case 'toomuch':tooMuch('start');break;
     case 'hilfe':reSheet(hilfeSheet);{const s=$('#layer .sheet');if(s)s.scrollTop=0}break;
     case 'hland':hilfeLand(id);break;
-    case 'hanruf':hilfeAnruf();break;
-    case 'hspick':navigator.clipboard.writeText(SPICK).then(()=>toast('Kopiert.'),()=>toast('Kopieren klappt hier nicht. Markier den Text einfach.'));break;
+    case 'hziel':hilfeMerk(d=>{d.ziel=ZIEL[id]?id:'';if(!d.ziel)d.kasse=''});hilfeNeu('',true);break;
+    case 'hkasse':hilfeMerk(d=>{d.kasse=id});hilfeNeu('',true);break;
+    case 'hanruf':if(hilfeAnruf())closeSheet();break;
+    case 'hnoch':hilfeAnruf(el.dataset.v);break;
+    case 'htermin':hilfeTermin();break;
+    case 'hmappe':hilfeAufgabe(UNTERLAGEN,10,['Karte einstecken','Zehn Minuten nach Papieren suchen','Drei Stichworte notieren']);break;
+    case 'hkopie':hilfeKopie(el.dataset.v);break;
+    case 'hzeile':hilfeAuf=hilfeAuf===id?'':id;hilfeNeu(`[data-act="hzeile"][data-id="${id}"]`);break;
+    case 'hstand':hilfeMerk(d=>{const x=d.log.find(x=>x.id===id);if(x)x.st=el.dataset.v});hilfeNeu(`[data-act="hstand"][data-id="${id}"][data-v="${el.dataset.v}"]`);break;
+    case 'hweg':hilfeMerk(d=>{d.log=d.log.filter(x=>x.id!==id)});hilfeNeu();toast('Gelöscht.');break;
     case 'tm':tooMuch(el.dataset.v,el);break;
     case 'know':knowSheet();break;
     case 'iffai':iffAi();break;
@@ -4161,6 +4268,9 @@ document.addEventListener('submit',e=>{
   }else if(fm.dataset.form==='park'){
     const v=fm.p.value.trim();if(!v)return;
     newTask({title:v,plan:'later',mins:15,prio:'low',parked:true});mutProf(p=>{p.stats.parked++});award(2);fm.p.value='';toast('Geparkt. Das läuft dir nicht weg.');
+  }else if(fm.dataset.form==='hlog'){
+    const v=fm.n.value.trim();if(!v){toast('Schreib erst den Namen rein.');fm.n.focus();return}
+    hilfeAuf=uid8();hilfeMerk(d=>d.log.unshift({id:hilfeAuf,name:v,tel:fm.t.value.trim(),k:dayKey(),st:'offen',info:''}));fm.reset();hilfeNeu(`[data-act="hzeile"][data-id="${hilfeAuf}"]`);
   }else if(fm.dataset.form==='coach'){coachSend(fm.m.value)}
   else if(fm.dataset.form==='cheerx'){const v=fm.c.value.replace(/[<>]/g,'').trim().slice(0,80);if(!v)return;sendCheer(fm.dataset.id,v);fm.c.value=''}
   else if(fm.dataset.form==='shnew'){const v=fm.t.value.trim();if(!v||fm.dataset.b)return;fm.dataset.b='1';fm.t.value='';

@@ -232,20 +232,48 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     await p.click('#nav [data-id=tasks]');await p.waitForTimeout(200);assert.equal(await p.locator('#nav-partner:visible').count(),0);
     await p.click('#nav [data-id=today]');await p.click('.avatar[data-act=profile]');await p.click('.p-z[data-id=partner]');await p.click('[data-act=demo]');await p.click('#nav [data-id=tasks]');await p.waitForTimeout(200);assert.equal(await p.locator('#nav-partner:visible').count(),1);
     assert.deepEqual(S.fehler,[]);await S.c.close()});
-  await t('Hilfe finden: Land, Krisennummer, sichere Links, neutrale Aufgabe, nichts auf dem Server',async()=>{
-    const S=await seite(br,{profile:PROF},{timezoneId:'Europe/Vienna'}),p=S.p,foto=async n=>process.env.FOTO&&(await p.waitForTimeout(400),await p.screenshot({path:`${process.env.FOTO}/${n}.png`}));
-    await S.los();await p.click('.avatar[data-act=profile]');assert.match(await p.innerText('#layer .sheet'),/Telefonseelsorge 142/);await foto('profil');await p.click('[data-act=hilfe]');
-    const an=()=>p.getAttribute('#layer [data-act=hland][aria-pressed=true]','data-id'),num=()=>p.getAttribute('#layer .banner a','href');
-    assert.deepEqual([await an(),await num()],['AT','tel:142']);await p.waitForTimeout(800);const vor=JSON.stringify([...S.db]);
-    for(const [k,tel,host] of [['CH','tel:143','psychologie.ch'],['LU','tel:+352454545','collegemedical.lu'],['DE','tel:08001110111','116117-termine.de']]){
-      await p.click(`[data-act=hland][data-id=${k}]`);assert.deepEqual([await an(),await num()],[k,tel]);
-      const L=await p.$$eval('#layer a.p-z',a=>a.map(x=>[x.href,x.rel,x.target]));assert(L.length>=2&&L[0][0].includes(host));for(const [h,r,z] of L){assert(h.startsWith('https://'));assert.equal(r,'noopener noreferrer');assert.equal(z,'_blank')}
-      await foto('hilfe-'+k)}
-    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.querySelector('#layer .sheet').scrollWidth<=document.querySelector('#layer .sheet').clientWidth));
-    await p.waitForTimeout(800);assert.equal(JSON.stringify([...S.db]),vor,'Land landet auf dem Server');
-    for(const x of await p.$$('#layer details summary'))await x.click();await p.locator('#spick').scrollIntoViewIfNeeded();await foto('hilfe-offen');
-    await p.click('[data-act=hanruf]');await p.waitForTimeout(900);const A=[...S.db.values()].filter(x=>x.kind==='task');assert.deepEqual([A.length,A[0].title,A[0].steps.length],[1,'Anruf machen',4]);assert(!/therap|adhs|psych/i.test(JSON.stringify(A)));
-    await p.click('.avatar[data-act=profile]');await p.click('[data-act=hilfe]');assert.equal(await an(),'DE');await p.click('[data-act=hanruf]');await p.waitForTimeout(900);assert.equal([...S.db.values()].filter(x=>x.kind==='task').length,1);
+  await t('Hilfe finden: ein Schritt je Land, Merkliste nur auf dem Gerät, neutrale Aufgaben, Abmelden räumt auf',async()=>{
+    const S=await seite(br,{profile:PROF},{timezoneId:'Europe/Vienna',permissions:['clipboard-read','clipboard-write']}),p=S.p,foto=async n=>process.env.FOTO&&(await p.waitForTimeout(400),await p.screenshot({path:`${process.env.FOTO}/${n}.png`}));
+    const auf=async()=>{await p.click('.avatar[data-act=profile]');await p.click('[data-act=hilfe]')},an=()=>p.getAttribute('#layer [data-act=hland][aria-pressed=true]','data-id'),num=()=>p.getAttribute('#layer .banner a','href');
+    const ziel=async(z,k)=>{if(await p.$('[data-act=hziel][data-id=""]'))await p.click('[data-act=hziel][data-id=""]');await p.click(`[data-act=hziel][data-id=${z}]`);if(k)await p.click(`[data-act=hkasse][data-id=${k}]`)};
+    const breit=()=>p.evaluate(()=>{const s=document.querySelector('#layer .sheet');return document.documentElement.scrollWidth<=innerWidth&&s.scrollWidth<=s.clientWidth}),aufgaben=()=>[...S.db.values()].filter(x=>x.kind==='task');
+    await p.clock.setFixedTime(new Date('2027-01-13T10:00:00+01:00'));await S.los();await p.click('.avatar[data-act=profile]');assert.match(await p.innerText('#layer .sheet'),/Telefonseelsorge 142/);await foto('profil');await p.click('[data-act=hilfe]');
+    assert.deepEqual([await an(),await num()],['AT','tel:142']);await p.waitForTimeout(800);const vor=JSON.stringify([...S.db]);await foto('hilfe-frage');
+    // Jedes Land und jedes Ziel führt zu genau einem Hauptschritt, alle Links sind sicher
+    const SOLL={AT:['tel:142','gesundheit.gv.at/service/gesundheitssuche','gesundheit.gv.at/service/gesundheitssuche','psychotherapie.at','gesundheit.gv.at/service/beratungsstellen'],CH:['tel:143','','','psychologie.ch','tel:0848800858'],LU:['tel:+352454545','collegemedical.lu','collegemedical.lu','collegemedical.lu','tel:+352455533'],DE:['tel:08001110111','arztsuche.116117.de','arztsuche.116117.de','116117-termine.de','116117-termine.de']};
+    for(const [k,[tel,...wege]] of Object.entries(SOLL)){
+      if(await p.$('[data-act=hziel][data-id=""]'))await p.click('[data-act=hziel][data-id=""]');await p.click(`[data-act=hland][data-id=${k}]`);assert.deepEqual([await an(),await num()],[k,tel]);
+      for(const [i,z] of ['adhs','med','therapie','offen'].entries()){
+        await ziel(z,k==='DE'&&i>1?'g':'');assert.equal(await p.locator('.h-schritt .btn.pri').count(),1);const h=await p.getAttribute('.h-schritt .btn.pri','href');wege[i]?assert(h.includes(wege[i]),k+z+h):assert.equal(h,null);
+        const L=await p.$$eval('#layer a[target]',a=>a.map(x=>[x.href,x.rel,x.target]));assert(L.length>=2);for(const [h,r,v] of L){assert(h.startsWith('https://'));assert.equal(r,'noopener noreferrer');assert.equal(v,'_blank')}
+        assert(await breit());if(z==='adhs')await foto('hilfe-'+k)}}
+    await ziel('offen','p');assert.equal(await p.getAttribute('.h-schritt .btn.pri','data-act'),'hanruf');await ziel('therapie','p');assert.match(await p.getAttribute('.h-schritt .btn.pri','href'),/arztsuche/);
+    // Text und E-Mail passen zur Antwort
+    await ziel('therapie','g');await foto('hilfe-schritt');await p.click('[data-so=h-text] summary');assert.match(await p.innerText('#spick'),/Erstgespräch.*gesetzlich versichert/);
+    await p.click('[data-act=hkopie][data-v=spick]');assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),await p.innerText('#spick'));assert.match(decodeURIComponent(await p.getAttribute('a[href^=mailto]','href')),/^mailto:\?subject=Anfrage für einen ersten Termin&body=Guten Tag,/);await foto('hilfe-text');await p.click('[data-so=h-text] summary');
+    // Merkliste: drei Praxen, Stand ändern, Hinweis erst nach drei Absagen, Getipptes bleibt beim Neuzeichnen
+    await p.click('[data-so=h-log] summary');const neu=async(n,t,st)=>{await p.fill('[data-form=hlog] [name=n]',n);await p.fill('[data-form=hlog] [name=t]',t);await p.click('[data-form=hlog] .btn');await p.click(`.h-auf [data-act=hstand][data-v=${st}]`)};
+    await neu('Praxis <b>Muster</b>','030 / 123-45','weg');assert.equal(await p.getAttribute('.h-auf a','href'),'tel:03012345');assert.equal(await p.innerText('.h-an .row b'),'Praxis <b>Muster</b>');await foto('hilfe-liste');
+    await p.click('[data-act=hnoch]');await neu('Praxis am Park','','voll');assert.equal(await p.locator('.h-tipp').count(),0);
+    await p.fill('[data-form=hlog] [name=n]','Halb getippt');await p.click('.h-auf [data-act=hstand][data-v=warte]');assert.equal(await p.inputValue('[data-form=hlog] [name=n]'),'Halb getippt');await p.fill('[data-hinfo]','6 Monate');
+    await neu('Dritte Praxis','','voll');assert.equal(await p.locator('.h-tipp').count(),1);assert(await breit());
+    await p.click('[data-act=hkopie][data-v=liste]');assert.match(await p.evaluate(()=>navigator.clipboard.readText()),/Dritte Praxis, Kein Platz\n.*Praxis am Park, Warteliste, 6 Monate\n.*\(030 \/ 123-45\), Nicht erreicht$/);
+    // Termin: Tag und Uhrzeit landen im Plan, der Name der Praxis nicht
+    await p.click('.h-auf [data-act=hstand][data-v=termin]');await p.click('[data-act=htermin]');assert.equal(aufgaben().filter(x=>x.title==='Termin').length,0);const tag='2027-01-23';await p.fill('#h-d','2027-01-12');await p.click('[data-act=htermin]');assert.equal(aufgaben().filter(x=>x.title==='Termin').length,0);await p.fill('#h-d',tag);await p.fill('#h-z','10:30');await foto('hilfe-termin');await p.click('[data-act=htermin]');
+    await p.click('[data-so=h-erst] summary');await p.fill('#h-notiz','Geheime Notiz');await p.click('[data-act=hmappe]');await foto('hilfe-erst');await p.waitForTimeout(400);
+    await p.click('[data-act=hanruf]');await p.waitForTimeout(900);assert(!await p.$('#layer .sheet'));
+    const A=aufgaben();assert.deepEqual(A.map(x=>x.title).sort(),['Anruf machen','Anruf machen','Termin','Unterlagen raussuchen']);const T=A.find(x=>x.title==='Termin'),M=A.find(x=>x.title==='Anruf machen'&&x.due);
+    assert.deepEqual([T.plan,T.due,T.dueSlot],['later',tag,'10:30']);assert.equal(M.due,'2027-01-14');assert.deepEqual(A.filter(x=>x.plan==='today').map(x=>x.title).sort(),['Anruf machen','Unterlagen raussuchen']);assert(!/therap|adhs|psych|praxis|geheim|030/i.test(JSON.stringify(A)));
+    // Sonst ist nichts auf dem Server gelandet, noch mal tippen legt keine zweite Aufgabe an
+    assert(!/geheim|praxis|fluselo\.hilfe|030 \//i.test(JSON.stringify([...S.db])));for(const [k,v] of JSON.parse(vor))assert(S.db.has(k)||!v,k);
+    await auf();assert.match(await p.innerText('.h-ziel'),/Eine Therapie finden/i);await p.click('[data-act=hanruf]');await p.waitForTimeout(700);assert.equal(aufgaben().length,4);
+    // Bleibt nach dem Neuladen, ist für ein anderes Konto und nach dem Abmelden weg
+    await p.click('[data-act=close]');await p.reload();await S.los();await auf();assert.equal(await p.locator('.h-an').count(),3);assert.equal(await p.inputValue('#h-notiz'),'Geheime Notiz');
+    await p.click('.h-an button >> nth=0');await p.click('[data-act=hweg]');assert.equal(await p.locator('.h-an').count(),2);
+    await p.evaluate(()=>{const d=JSON.parse(localStorage.getItem('fluselo.hilfe'));d.u='jemand-anderes';localStorage.setItem('fluselo.hilfe',JSON.stringify(d))});await p.click('[data-act=close]');await auf();assert.equal(await p.locator('.h-an').count(),0);assert.equal(await p.evaluate(()=>localStorage.getItem('fluselo.hilfe')),null);
+    // Am Wochenende kommt der Anruf auf den Montag
+    await p.click('[data-act=close]');await p.clock.setFixedTime(new Date('2027-01-16T10:00:00+01:00'));await auf();await ziel('adhs');assert.match(await p.innerText('.h-schritt [data-act=hanruf]'),/für Montag$/);await p.click('[data-act=hanruf]');await p.waitForTimeout(700);assert(aufgaben().some(x=>x.title==='Anruf machen'&&x.due==='2027-01-18'));await auf();
+    await ziel('therapie','g');assert(await p.evaluate(()=>!!localStorage.getItem('fluselo.hilfe')));await p.evaluate(()=>window.fokusAccount.signOut()).catch(()=>{});await p.waitForTimeout(900);assert.equal(await p.evaluate(()=>localStorage.getItem('fluselo.hilfe')),null);
     assert.deepEqual(S.fehler,[]);await S.c.close()});
   await br.close();srv.close();console.log(n+' Tests ok')
 })().catch(e=>{console.error(e);process.exit(1)});
