@@ -57,6 +57,7 @@ Wer sich in der kostenlosen Zeit angemeldet hat, behält das Paket „Kostenlos�
 
 ## Gut zu wissen
 
+- **Schutzschicht:** `wusel-app/_headers` legt fest, mit welchen Adressen die Webseite reden darf. Kommt ein neuer Dienst dazu, muss er dort unter `connect-src` stehen, sonst blockt ihn der Browser.
 - **Supabase kostenlos:** Projekte im kostenlosen Tarif werden nach einer Woche ohne Nutzung pausiert, und die eingebauten Mails sind auf wenige pro Stunde begrenzt. Für den echten Verkauf: Supabase Pro und unter Authentication → SMTP einen eigenen Mail-Versand (z. B. Brevo, Postmark) eintragen.
 - **KI-Kosten:** Jede KI-Anfrage kostet dich einen kleinen Betrag bei Anthropic. Die Tageslimits pro Paket schützen dich. Behalte die Zahlen in der Anthropic-Konsole und den KI-Zähler in der Verwaltung im Blick.
 - **Grenzen des Buddys:** Flirten höchstens „Frech“, nur nach Bestätigung 18+, nichts Sexuelles. Das ist auch für die App-Stores und die Nutzungsrichtlinien von Anthropic wichtig.
