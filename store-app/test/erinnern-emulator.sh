@@ -24,9 +24,9 @@ import re,sys
 art,text=sys.argv[1:];K=[]
 for n in re.findall(r'<node [^>]*>',open('fotos/m.xml',errors='ignore').read()):
     a=dict(re.findall(r'([\w-]+)="([^"]*)"',n));z=[int(x) for x in re.findall(r'\d+',a.get('bounds',''))]
-    if len(z)==4:K.append((a.get('text',''),a.get('resource-id',''),(z[0]+z[2])//2,(z[1]+z[3])//2))
+    if len(z)==4:K.append((a.get('text',''),a.get('resource-id','').endswith('expand_button') and a.get('content-desc')!='Collapse',(z[0]+z[2])//2,(z[1]+z[3])//2))
 t=[k for k in K if k[0].lower()==text.lower()]
-if t and art=='auf':t=sorted((k for k in K if k[1].endswith('expand_button')),key=lambda k:abs(k[3]-t[0][3]))
+if t and art=='auf':t=sorted((k for k in K if k[1]),key=lambda k:abs(k[3]-t[0][3]))
 if t:print(t[0][2],t[0][3])
 P
 }
@@ -45,7 +45,8 @@ pruefe "Probe B" 60 "App beendet, Handy im Tiefschlaf"
 # Knopf „In 10 Min. nochmal“ drücken, während die App beendet ist
 adb shell dumpsys deviceidle unforce >/dev/null; adb shell input keyevent WAKEUP; adb shell wm dismiss-keyguard; sleep 1; adb shell cmd statusbar expand-notifications; sleep 3
 aus # Der Wecker hat den Prozess kurz geweckt
-p=$(mitte knopf "In 10 Min. nochmal"); [ -n "$p" ] || { q=$(mitte auf "Probe B"); [ -n "$q" ] && adb shell input tap $q; sleep 2; p=$(mitte knopf "In 10 Min. nochmal"); }
+# Android fasst Nachrichten manchmal zu einer Gruppe zusammen: so lange aufklappen, bis der Knopf da ist
+for i in 1 2 3 4 5; do p=$(mitte knopf "In 10 Min. nochmal"); [ -n "$p" ] && break; q=$(mitte auf "Probe B"); [ -n "$q" ] && adb shell input tap $q; sleep 2; done
 adb exec-out screencap -p > fotos/meldung.png
 if [ -n "$p" ]; then adb shell input tap $p; for i in $(seq 20); do K=$(sagt knopf); [ -n "$K" ] && break; sleep 2; done
   case "$K" in *nochmal*) echo "✓ Knopf öffnet die App und wird erkannt: $K";; *) echo "✗ Knopf kam nicht in der App an"; adb logcat -d | grep -E "START u0.*$APP|PROBE|Displayed $APP" | tail -12 | cut -c1-300; fehler=1;; esac
