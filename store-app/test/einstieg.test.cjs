@@ -18,6 +18,7 @@ async function seite(br){
     if(k==='user'){if(q.method()==='PUT')S.pw.push(JSON.parse(q.postData()).password);return j(USER)}
     if(k==='fokus_my_access')return j({ok:true,ki:false,admin:false,live:false});
     if(k==='fokus_items'&&q.method()==='POST'){for(const x of [JSON.parse(q.postData())].flat())S.db.set(x.id,x.data);return j([],201)}
+    if(k==='fokus_consents'&&q.method()==='GET')return j(/art9/.test(u.search)?[{kind:'art9'}]:[]);
     if(k==='fokus_items')return j([...S.db].map(([id,data])=>({owner:UID,id,data})));
     return j(/\/rpc\//.test(u.pathname)?null:[])});
   S.auf=async(hash='')=>{await p.goto('about:blank');await p.goto('http://localhost:'+srv.address().port+'/'+hash);await p.waitForSelector('#gate h1')};

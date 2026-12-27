@@ -63,6 +63,8 @@ Wer sich in der kostenlosen Zeit angemeldet hat, behält das Paket „Kostenlos�
 ## Gut zu wissen
 
 - **Sicherheit:** `supabase/fokus_sicherheit.sql` gehört ganz ans Ende der SQL-Dateien. Führst du eine frühere noch mal aus, danach immer auch diese. Testen: erst `store-app/test/partner-server.sh`, dann `node store-app/test/sicherheit.test.cjs`.
+- **Konto:** `node store-app/test/konto.test.cjs` spielt auf demselben Testserver anlegen, anmelden, Passwort vergessen, zwei Geräte, abmelden, löschen und die Zugriffsrechte durch. Die drei Tests nacheinander starten, nicht gleichzeitig.
+- **Kauf testen, ohne den Verkauf zu starten:** `supabase/fokus_testkauf.sql` nach `fokus_kostenlos.sql` ausführen. Wie du ein Konto zum Tester machst, steht oben in der Datei. Löscht der Tester seine Fluselo-Daten, ist er danach kein Tester mehr.
 - **Schutzschicht:** `wusel-app/_headers` legt fest, mit welchen Adressen die Webseite reden darf. Kommt ein neuer Dienst dazu, muss er dort unter `connect-src` stehen, sonst blockt ihn der Browser.
 - **Supabase kostenlos:** Projekte im kostenlosen Tarif werden nach einer Woche ohne Nutzung pausiert, und die eingebauten Mails sind auf wenige pro Stunde begrenzt. Für den echten Verkauf: Supabase Pro und unter Authentication → SMTP einen eigenen Mail-Versand (z. B. Brevo, Postmark) eintragen.
 - **KI-Kosten:** Jede KI-Anfrage kostet dich einen kleinen Betrag bei Anthropic. Die Tageslimits pro Paket schützen dich. Behalte die Zahlen in der Anthropic-Konsole und den KI-Zähler in der Verwaltung im Blick.

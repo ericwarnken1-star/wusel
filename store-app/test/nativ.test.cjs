@@ -35,7 +35,7 @@ async function seite(br,{plat,acc,login=true,ja=false,items=[],neu='v1.0.0',gros
     if(k==='fokus_my_access')return j(acc);if(k==='fokus-ai'){const text=ki(JSON.parse(q.postData()));return text?j({text}):r.fulfill({status:500,headers:h,json:{code:'error'}})}
     if(k==='fokus_items'&&q.method()==='GET')return j(items.map(x=>({owner:UID,id:x.id,data:x})));
     if(k==='fokus_settings')return j(/object/.test(q.headers().accept)?{key:'contact',value:''}:[]);
-    if(k==='fokus_consents'&&q.method()==='GET')return j(ja?[{kind:'ki'}]:[]);
+    if(k==='fokus_consents'&&q.method()==='GET')return j(/art9/.test(u.search)?[{kind:'art9'}]:ja?[{kind:'ki'}]:[]);
     if(k==='fokus-stimme'){const w=stimme(JSON.parse(q.postData()));return w===200?r.fulfill({status:200,headers:{...h,'content-type':'audio/wav'},body:WAV}):r.fulfill({status:w,headers:h,json:{code:w===429?'limit':'upstream'}})}
     if(k==='fokus_partner_stand')return j({uid:null});if(k==='fokus_erinnern')return j({geraete:0});return j([])});
   await c.route(/api\.github\.com/,r=>r.fulfill({json:{tag_name:neu}}));

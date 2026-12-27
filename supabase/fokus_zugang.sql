@@ -101,6 +101,7 @@ revoke all on function public.fokus_admin_grant(text,text,text,timestamptz,text)
 grant execute on function public.fokus_my_access() to authenticated;
 grant execute on function public.fokus_admin_users() to authenticated;
 grant execute on function public.fokus_admin_grant(text,text,text,timestamptz,text) to authenticated;
+revoke all on function public.fokus_is_admin() from public, anon;
 grant execute on function public.fokus_is_admin() to authenticated;
 
 -- Zahlungslink je Paket (z. B. Stripe Payment Link) und Konto selbst löschen
