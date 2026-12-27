@@ -88,6 +88,8 @@ const T={
  'Live-Abgleich: das eigene zweite Gerät merkt es sofort, andere Konten hören nichts':async()=>{
   const a=await konto(),b=await konto();for(const k of [a,b])await k.neu('profile',PROF);await a.neu('t_a',TASK('Erste'));
   const A=await geraet(a),B=await geraet(b);await A.waitForSelector('.now');await warte(2500);
+  // Beim zweiten Start zeigt die App sofort den Stand vom Gerät. Die Leitung muss auch dann stehen.
+  await A.reload();await A.waitForSelector('.now');assert.equal(await A.evaluate(()=>window.fokusAccount.schnell),true);await warte(2500);
   // Fremder Kanal: abgelehnt. Eigener Kanal: nur ein leeres Signal.
   assert.notEqual(await lauschen(B,b,'fokus:'+a.uid,true),'SUBSCRIBED');
   const O=await br.newPage();await O.goto(BASE);await lauschen(O,b,'fokus:'+a.uid,false);
