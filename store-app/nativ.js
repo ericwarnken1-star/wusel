@@ -13,28 +13,50 @@ const on=()=>{try{return localStorage.getItem(ON)==='1'}catch{return false}};
 const setOn=v=>{try{v?localStorage.setItem(ON,'1'):localStorage.removeItem(ON)}catch{}};
 // Feste Zahl je Erinnerung, damit dieselbe Aufgabe dieselbe Meldung überschreibt
 const nid=s=>{let h=7;for(const c of s)h=(h*31+c.charCodeAt(0))|0;return Math.abs(h%2000000000)+1};
-const TEST=2000000002;
-let last='',chain=Promise.resolve();
+const TEST=2000000002,MAX=ios?60:250; // iPhones merken sich höchstens 64 Meldungen, Android 500 Wecker
+/* stand: was gerade geplant ist (Nummer → Inhalt). Beim Start leer, dann wird einmal alles neu geplant: Android vergisst Wecker,
+   wenn das Handy die App ganz beendet hat, und nach einem Update stimmen alte Verweise nicht mehr. Danach geht nur noch der Unterschied raus.
+   PLAN (key → Zeit) bleibt gespeichert und sagt, was schon gekommen ist. */
+const PLAN='fluselo.nativ.plan',plan=()=>{try{return JSON.parse(localStorage.getItem(PLAN)||'{}')}catch{return {}}};
+let stand=null,chain=Promise.resolve();
 const seq=f=>chain=chain.then(f,f);
-async function leeren(alles){const {notifications:n}=await Notif.getPending();const weg=n.filter(x=>alles||x.id!==TEST).map(x=>({id:x.id}));if(weg.length)await Notif.cancel({notifications:weg})}
 // Knöpfe an Erinnerungen zu Aufgaben. Beide öffnen die App, dort steht, was dann passiert (erinnert in index.html).
 const AUFG=/^t_[a-z0-9]+_\d{4}-\d{2}-\d{2}/;
 Notif.registerActionTypes({types:[{id:'aufgabe',actions:[{id:'nochmal',title:'In 10 Min. nochmal',foreground:true},{id:'fertig',title:'Erledigt',foreground:true}]}]}).catch(()=>{});
 Notif.addListener('localNotificationActionPerformed',e=>{const key=((e.notification||{}).extra||{}).key;if(!key)return;const tat=['nochmal','fertig'].includes(e.actionId)?e.actionId:'';
   if(window.fluseloErinnerung)window.fluseloErinnerung(key,tat);else window.FLUSELO_NATIV.offen=[key,tat]});
-const note=(id,x)=>({id,title:x.title,body:x.body,channelId:KANAL,...(AUFG.test(x.key||'')?{actionTypeId:'aufgabe',extra:{key:x.key}}:{}),schedule:{at:new Date(x.at),allowWhileIdle:true}});
+// largeBody: Android schneidet den Text sonst nach einer Zeile ab
+const note=(id,x)=>({id,title:x.title,body:x.body,...(ios?{}:{largeBody:x.body}),channelId:KANAL,...(AUFG.test(x.key||'')?{actionTypeId:'aufgabe',extra:{key:x.key}}:{}),schedule:{at:new Date(x.at),allowWhileIdle:true}});
 const push={
   support:()=>'ok',
-  async state(){const {display}=await Notif.checkPermissions();return display==='denied'?'denied':display==='granted'&&on()?'on':'off'},
+  async state(){const {display}=await Notif.checkPermissions();if(display==='denied')return 'denied';if(display!=='granted'||!on())return 'off';
+    // Android: Man kann auch nur die Art „Erinnerungen“ abschalten, die Erlaubnis bleibt dabei bestehen
+    if(!ios)try{const k=(await Notif.listChannels()).channels.find(c=>c.id===KANAL);if(k&&k.importance===0)return 'denied'}catch{}
+    return 'on'},
+  pruefen(){return this.state()},
   async enable(){const {display}=await Notif.requestPermissions();if(display!=='granted')throw {code:'denied'};
     if(!ios)await Notif.createChannel({id:KANAL,name:'Erinnerungen',description:'Kurz vor Aufgaben mit Uhrzeit',importance:4,visibility:0});
-    last='';setOn(true);return true},
-  disable(){setOn(false);last='';return seq(()=>leeren(true))},
+    stand=null;setOn(true);return true},
+  disable(){setOn(false);stand=null;try{localStorage.removeItem(PLAN)}catch{}
+    return seq(async()=>{const {notifications:n}=await Notif.getPending();if(n.length)await Notif.cancel({notifications:n.map(x=>({id:x.id}))})})},
   test(){return Notif.schedule({notifications:[note(TEST,{title:'Fluselo',body:'So sehen deine Erinnerungen aus. 👋',at:Date.now()+60e3})]})},
-  // iPhones merken sich höchstens 64 Meldungen, die nächsten zuerst
-  sync(list){return seq(async()=>{if(!on())return;const sig=JSON.stringify(list);if(sig===last)return;
-    const n=list.filter(x=>x.at>Date.now()).sort((a,b)=>a.at-b.at).slice(0,60).map(x=>note(nid(x.key),x));
-    await leeren(false);if(n.length)await Notif.schedule({notifications:n});last=sig})}
+  // list: [{key, at (ms), title, body, statt}], immer vollständig. statt: nur planen, wenn die genannte Erinnerung nicht schon kam
+  sync(list){return seq(async()=>{if(!on()||(await Notif.checkPermissions()).display!=='granted')return;
+    const jetzt=Date.now(),alt=plan(),kam=k=>alt[k]<=jetzt;
+    const n=list.filter(x=>x.at>jetzt&&!(x.statt&&kam(x.statt))).sort((a,b)=>a.at-b.at).slice(0,MAX);
+    const neu=new Map(n.map(x=>{const y=note(nid(x.key),x);return [y.id,[JSON.stringify(y),y]]})),vorbei=new Set(Object.keys(alt).filter(kam).map(nid));
+    const weg=(await Notif.getPending()).notifications.filter(x=>x.id!==TEST&&!neu.has(x.id)&&!vorbei.has(x.id)).map(x=>({id:x.id}));
+    const dazu=[...neu].filter(([id,[sig]])=>!stand||stand.get(id)!==sig).map(x=>x[1][1]);
+    // Erst merken: Bricht das Planen ab, kommt beim nächsten Mal alles neu
+    stand=null;
+    if(weg.length)await Notif.cancel({notifications:weg});
+    if(dazu.length)await Notif.schedule({notifications:dazu});
+    try{localStorage.setItem(PLAN,JSON.stringify({...Object.fromEntries(Object.entries(alt).filter(([k,t])=>t<=jetzt&&t>jetzt-2*864e5)),...Object.fromEntries(n.map(x=>[x.key,x.at]))}))}catch{}
+    stand=new Map([...neu].map(([id,[sig]])=>[id,sig]))})},
+  // Schon angezeigte Meldungen wegräumen, weg(key) entscheidet
+  aufraeumen(weg){return seq(async()=>{const k=new Map(Object.keys(plan()).map(k=>[nid(k),k]));k.set(TEST,'test');
+    const n=(await Notif.getDeliveredNotifications()).notifications.filter(x=>k.has(x.id)&&weg(k.get(x.id))).map(x=>({id:x.id,title:'',body:''}));
+    if(n.length)await Notif.removeDeliveredNotifications({notifications:n})})}
 };
 
 /* ---- Einsprechen ---- */

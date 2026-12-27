@@ -1,0 +1,35 @@
+# Prüft im Android-Emulator, ob Erinnerungen auch bei beendeter App pünktlich kommen. Nur nötig, wenn sich daran etwas ändert.
+name: Erinnerungen auf Android
+on:
+  push:
+    paths: ['store-app/nativ.js', 'store-app/package-lock.json', 'store-app/test/erinnern-*', 'store-app/android/app/src/main/AndroidManifest.xml', '.github/workflows/erinnerungen.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: erinnerungen-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults: { run: { working-directory: store-app } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: store-app/package-lock.json }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci && PROBE=1 node bauen.mjs && npx cap sync android && cd android && ./gradlew assembleDebug --console=plain -q
+      - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_7
+          working-directory: store-app
+          script: bash test/erinnern-emulator.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: erinnerungen, path: 'store-app/fotos/', if-no-files-found: ignore }
