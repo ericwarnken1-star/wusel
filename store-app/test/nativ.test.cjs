@@ -167,6 +167,18 @@ if(require.main===module)(async()=>{
     await s.p.waitForTimeout(1500);await k('coach');await s.p.waitForSelector('#coach-in');await k('close');
     await k('kiwahl');await s.p.click('[data-act=kiwahlgo]');await s.p.waitForTimeout(3000);assert(s.netz.some(q=>q[0]==='DELETE'&&q[1]==='fokus_consents'));
     assert.equal(await s.p.locator('#g-kia').count(),0);await k('coach');await s.p.waitForTimeout(300);assert.equal(await s.p.locator('#coach-in').count(),0);assert.deepEqual(s.fehler,[]);await s.c.close()});
+  await t('Daten-Übersicht: stimmt mit dem überein, was wirklich an die KI geht',async()=>{
+    const tag=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'}),geheim=[{id:'t_9',kind:'task',title:'Steuer sortieren',notiz:'GEHEIMNOTIZ',mins:15,prio:'mid',plan:'today',steps:[],created:1},{id:'d_'+tag,kind:'day',xp:0,done:0,focus:0,note:'GEHEIMABEND'},
+      {id:'profile',kind:'profile',name:'Testname',lastOpen:tag,goal:3,seen:1,einst:1,xp:0,rewards:[],stats:{done:0,focusMin:0,early:0,parked:0,cheers:0},us:{me:'adhs',other:'',ai:false,share:false}}];
+    let s=await seite(br,{plat:'ios',acc:OK,items:geheim}),k=drueck(s.p);await s.p.waitForFunction(()=>!document.querySelector('#gate')&&document.querySelector('#nav'));await s.p.waitForTimeout(1500);
+    await k('profile',{id:'konto'});await s.p.click('.sheet [data-act=daten]');let x=await s.p.innerText('.sheet');assert.match(x,/Die KI ist bei dir aus/);assert(!/Claude|Anthropic/.test(x));await s.foto('daten-ohne');assert.deepEqual(s.fehler,[]);await s.c.close();
+    s=await seite(br,{plat:'ios',acc:MIT_KI,ja:true,items:geheim});k=drueck(s.p);await s.p.waitForFunction(()=>!document.querySelector('#gate')&&document.querySelector('#nav'));await s.p.waitForTimeout(1500);
+    await k('daten');x=await s.p.innerText('.sheet');assert.match(x,/Die KI ist bei dir an/);assert.match(x,/Anthropic aus den USA/);await s.foto('daten-mit');await k('close');
+    await k('coach');await s.p.fill('#coach-in','Hallo du');await s.p.press('#coach-in','Enter');await s.p.waitForTimeout(700);await k('close');await k('aiplan');await s.p.waitForTimeout(700);await k('close');await k('review');await s.p.waitForTimeout(700);await k('close');await k('evening');await s.p.waitForTimeout(700);
+    const ki=s.netz.filter(q=>q[1]==='fokus-ai').map(q=>q[2]);assert.equal(ki.length,4);
+    assert.match(ki[0],/Testname/);assert.match(ki[0],/Steuer sortieren/);assert.match(ki[1],/Steuer sortieren/);assert(!/Steuer|Testname/.test(ki[2]),'Rückblick nur Zahlen');
+    for(const q of ki)assert(!/GEHEIM|example\.org|Selbst angegeben, wie/.test(q),q.slice(0,300));
+    assert.deepEqual(s.fehler,[]);await s.c.close()});
   await t('Natürliche Stimme: erst nach Zustimmung, sonst Gerätestimme, Widerruf beim Wechsel',async()=>{
     let code=200;const s=await seite(br,{plat:'ios',acc:MIT_KI,ja:true,items:alles,stimme:()=>code}),k=drueck(s.p),ruf=()=>s.netz.filter(q=>q[1]==='fokus-stimme').map(q=>JSON.parse(q[2])),geraet=async()=>(await s.log()).filter(x=>x[0]==='TextToSpeech.speak').length;
     await s.p.waitForFunction(()=>!document.querySelector('#gate')&&document.querySelector('#nav'));await s.p.waitForTimeout(1500);

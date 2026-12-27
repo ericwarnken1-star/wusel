@@ -363,6 +363,7 @@ button.b-av{padding:0}
 .h-auf{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:2px 0 14px}.h-auf p{margin:0}.h-auf .row{flex-wrap:wrap;align-self:stretch}.h-auf .row .inp{flex:1 1 120px;width:auto;min-width:0}.h-tipp{background:var(--surface2);border-radius:12px;padding:10px 12px}
 .krise{display:flex;flex-direction:column;gap:8px;margin-top:4px}.krise .btn{text-decoration:none;text-align:center;padding-top:6px;padding-bottom:6px}.krise .btn small{font-weight:500}.chat:has(.krise){max-height:calc(60vh/var(--z,1))}
 .red-w{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.red-w .btn{flex:1 1 auto}.red-s{display:block;margin-top:8px;padding:9px 12px;border-radius:12px;background:var(--surface2)}.red-s small{margin:0 0 2px}.red-s b{display:block;font-size:16px;line-height:1.35}
+.dat{margin:0;padding:0 0 12px 18px;display:grid;gap:6px}.lnk{background:none;border:0;padding:4px 0;color:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .c-note{color:var(--mute);font-size:13px;line-height:1.45;margin-top:12px}.c-note a{color:inherit;white-space:nowrap}
 .sw{width:42px;height:42px;border-radius:50%;border:2px solid var(--line);flex:none;position:relative}
 .sw[aria-pressed="true"]{box-shadow:0 0 0 3px var(--surface),0 0 0 5px var(--ink)}
@@ -2099,7 +2100,7 @@ const PROF_S={
   termine:()=>`<span class="lbl">Erinnerungen</span><div id="push-box">${pushBoxHtml(null)}</div><span class="lbl">Deine Termine in Fluselo</span><div id="kal-box">${kalBoxHtml()}</div><span class="lbl">Aufgaben in deinem Kalender</span><div id="cal-box">${calBoxHtml()}</div>
    <span class="lbl">Alte Aufgaben aus „Später“</span>${seg3('spaeter',[['','Ab und zu zeigen'],['off','Nie']],prof().spaeter||'')}${mut('Höchstens alle drei Tage eine einzelne auf „Heute“, ohne Nachricht aufs Handy.')}
    <span class="lbl">Nächster Termin auf „Heute“</span>${seg3('termin',[['','Zeigen'],['off','Nicht zeigen']],prof().termin||'')}${mut('Eine Zeile mit der Zeit, die dir bis dahin bleibt.')}`,
-  konto:()=>`<span class="lbl">Daten</span><div class="chips"><button class="btn sm" data-act="exp">Sichern</button><button class="btn sm" data-act="imp">Wiederherstellen</button></div>${accountBlock()}
+  konto:()=>`<span class="lbl">Daten</span><button class="tz p-z" data-act="daten"><span class="grow"><b>Was mit deinen Daten passiert</b><small>Kurz erklärt: wo sie liegen und wer sie sieht</small></span>${ico('chev','s')}</button><div class="chips" style="margin-top:12px"><button class="btn sm" data-act="exp">Sichern</button><button class="btn sm" data-act="imp">Wiederherstellen</button></div>${accountBlock()}
    ${dfTok()?`<span class="lbl">DigiFit</span>${dfBlock()}`:`<details class="so" data-so="dfzu"${soAuf.dfzu?' open':''} style="margin-top:18px"><summary>Mit DigiFit verbinden</summary>${dfBlock()}</details>`}
    <span class="lbl">Hintergrund</span><div class="chips"><button class="btn sm" data-act="know">Was die Forschung sagt</button></div>`};
 const HUE_AN='0 0 0 3px var(--surface),0 0 0 6px var(--ink)';
@@ -4505,9 +4506,36 @@ function accountBlock(){
    <div class="chips">${NAT?'':'<a class="btn sm" href="installieren.html" style="text-decoration:none">Aufs Handy holen</a>'}${F.isAdmin&&!NAT?'<a class="btn sm" href="admin.html">Adminbereich</a>':''}${F.kiWahl?`<button class="btn sm" data-act="kiwahl">KI ${F.kiWahl.an?'ausschalten':'einschalten'}</button>`:''}${!(F.access||{}).abo&&(NAT||!(F.access||{}).live)?'':'<button class="btn sm" data-act="cancelsheet">Verträge hier kündigen</button>'}<button class="btn sm ghost" data-act="signout">Abmelden</button><button class="btn sm ghost" data-act="delsheet">Konto löschen</button></div>
    <p class="c-note"><a href="impressum.html" target="_blank">Impressum</a> · <a href="datenschutz.html" target="_blank">Datenschutz</a> · <a href="agb.html" target="_blank">AGB</a></p>`;
 }
+/* Was mit den Daten passiert, in einfachen Worten. Muss zu den G.sample-Aufrufen in dieser Datei und zu supabase/functions/fokus-ai passen:
+   Schickt eine Funktion etwas Neues an die KI, gehört es hier und in datenschutz.html (#kurz) dazu. */
+function datenSheet(){
+  const ki=!!G.sample,F=window.fokusAccount,wahl=F&&F.kiWahl,wer=buddyOn()?'bei '+esc(bud().name):'beim Helfer',l=a=>`<ul class="dat">${a.map(x=>`<li>${x}</li>`).join('')}</ul>`,
+    so=(id,t,h,auf)=>`<details class="so" data-so="dat-${id}"${(soAuf['dat-'+id]??auf)?' open':''}><summary>${t}</summary>${h}</details>`;
+  sheet(`<h2>Was mit deinen Daten passiert</h2>
+   <div class="banner" style="font-size:15px"><b>Die KI ist bei dir ${ki?'an':'aus'}.</b> ${ki?'An sie geht nur etwas, wenn du eine KI-Funktion benutzt. Was genau, steht hier.':`Von dir geht nichts an eine KI.${wahl?'':' Falls es sie später für dich gibt, fragen wir dich vorher.'}`}</div>
+   ${wahl?`<div class="chips" style="margin-top:10px"><button class="btn sm" data-act="kiwahl">KI ${wahl.an?'ausschalten':'einschalten'}</button></div>`:''}
+   ${ki||wahl?so('ki','Das geht an die KI',`<p>Die KI heißt Claude und kommt von Anthropic aus den USA.</p>${l([
+     `<b>Reden:</b> euer Gespräch, dein Name, dein Akku und deine Aufgaben für heute. Dazu Charakter und Notiz, die du ${wer} eingetragen hast.`,
+     '<b>Aufgaben sortieren und zerlegen:</b> dein Text oder die Aufgabe, um die es geht. Dazu, wie lange du meist dranbleibst.',
+     '<b>Foto:</b> das Bild, das du auswählst. Fluselo speichert es nicht.',
+     '<b>Tag planen:</b> Aufgaben von heute mit Zeiten und Fristen, dazu dein Akku.',
+     '<b>Tag abschließen:</b> dein Name und was du heute geschafft hast. Das passiert von selbst, wenn du den Abschluss öffnest.',
+     '<b>Wochenrückblick:</b> nur Zahlen, keine Titel.',
+     '<b>Schwieriges gut sagen:</b> der Text, den du dort schreibst.',
+     '<b>Nur wenn du es einschaltest:</b> Schlaf, Puls, Schritte und Training aus DigiFit und wie du tickst.'])}
+     <p>Anthropic löscht die Texte nach eigenen Angaben in der Regel nach 30 Tagen und trainiert damit normalerweise keine KI. Bei Verdacht auf Missbrauch bewahrt Anthropic sie länger auf.</p>`,true)
+   +so('nicht','Das geht nicht an die KI',`${l(['deine E-Mail-Adresse und dein Passwort','Notizen an Aufgaben und dein Satz am Abend','Name und Fortschritt deines Partners','alles, was du unter „Hilfe finden“ einträgst','das Kamerabild, wenn dein Helfer deine Mimik nachmacht'])}<p>Schreibst du so etwas selbst in den Chat, geht es natürlich mit. Klingt ein Satz nach einer Krise, antwortet zuerst dein Gerät. Redest du danach mit der KI weiter, liest sie ihn mit.</p>`):''}
+   ${so('ohne','Das geht ohne KI',`<p>Aufgaben mit Mini-Schritten, Tagesplan, Akku, Fokus-Timer, Erinnerungen, Belohnungen, Partner-Modus und „Hilfe finden“. Dein Helfer antwortet dann mit fertigen Sätzen aus der App.</p>`,!ki&&!wahl)}
+   ${so('wo','Wo deine Daten liegen',`<p>Auf deinem Gerät und in einer Datenbank in der EU (Irland), damit du sie auf allen Geräten hast. Andere Nutzer kommen nicht an sie heran, und in unserer Verwaltung stehen sie nicht.</p><p>Ganz ehrlich: Sie sind nicht so verschlüsselt, dass nur du sie lesen könntest. Der Betreiber von Fluselo und der Datenbank-Anbieter könnten sie technisch sehen.</p><p>${ki?'Gespräche mit deinem Helfer speichert Fluselo nicht. ':''}Mit „Sichern“ bekommst du alles als Kopie, mit „Konto löschen“ löschst du sie.</p>`)}
+   ${so('partner','Was dein Partner sieht','<p>Deinen Namen und deinen Fortschritt, nie deine Aufgabentitel. Nur Aufgaben, die ihr zu zweit macht, seht ihr beide. Den Fortschritt kannst du im Partner-Bereich ausschalten.</p>')}
+   ${so('stimme','Einsprechen und Vorlesen',`<p>Beim Einsprechen macht dein Gerät oder Browser aus deiner Stimme Text. Dabei kann die Aufnahme an den Hersteller gehen, zum Beispiel Apple oder Google.${ki?' Wählst du eine natürliche Stimme, geht der vorgelesene Text an ElevenLabs in den USA und kann dort gespeichert werden. Danach fragen wir dich vorher.':''}</p>`)}
+   <p class="c-note">Alles im Detail: <a href="datenschutz.html" target="_blank">Datenschutzerklärung</a></p>
+   <div class="row" style="margin-top:16px"><button class="btn grow" data-act="close">Schließen</button></div>`);
+}
 function kiWahlSheet(){
   const an=window.fokusAccount.kiWahl.an;
-  sheet(`<h2>KI ${an?'ausschalten':'einschalten'}</h2><p>${an?'Ab dann geht nichts mehr an Claude. Alles andere bleibt, wie es ist, und du kannst die KI jederzeit wieder einschalten.':'Deine Eingaben und der nötige Zusammenhang (zum Beispiel Aufgaben und Akku-Stand) gehen dann an den KI-Anbieter Anthropic in den USA. Darin können Angaben zu deiner Gesundheit stecken. Du kannst das jederzeit wieder ausschalten.'}</p>
+  sheet(`<h2>KI ${an?'ausschalten':'einschalten'}</h2><p>${an?'Ab dann geht nichts mehr an Claude. Alles andere bleibt, wie es ist, und du kannst die KI jederzeit wieder einschalten.':'Deine Eingaben und der nötige Zusammenhang (zum Beispiel dein Name, Aufgaben und Akku-Stand) gehen dann an den KI-Anbieter Anthropic in den USA. Darin können Angaben zu deiner Gesundheit stecken. Du kannst das jederzeit wieder ausschalten.'}</p>
+   <button class="btn sm ghost" data-act="daten">Was genau geht an die KI?</button>
    <div class="row" style="margin-top:18px"><button class="btn" data-act="close">Abbrechen</button><button class="btn pri grow" data-act="kiwahlgo">${an?'KI ausschalten':'Zustimmen und einschalten'}</button></div>`);
 }
 async function cancelSheet(){
@@ -4878,7 +4906,7 @@ function openCoach(){
     ${!leer?'':`<div class="chips" id="coach-q">${Q.map(qb).join('')}<details class="qm"><summary class="chip">Mehr</summary><div class="chips">${Q2.map(qb).join('')}</div></details></div>`}
     ${form}
     <p class="c-note">${wer} ist eine KI und ersetzt keine Therapie. In einer Krise: ${krise(false)} oder <a href="tel:112">112</a>.</p>
-    <details class="so" data-so="chat"${soAuf.chat?' open':''}><summary>Was ${wer} sieht und kann</summary><p>${wer} läuft mit Claude und sieht deine heutigen Aufgaben und deinen Akku-Stand. Das ersetzt weder Freunde noch ärztliche oder therapeutische Hilfe. In einer Krise ist diese Nummer für dich da: ${krise()}.</p>${b?`<div class="chips" style="padding-bottom:14px">${G.tts?`<button class="chip" data-act="btalk" aria-pressed="${!!b.talk}">Antworten vorlesen</button>`:''}<button class="chip" data-act="toomuch">Zu viel?</button><button class="chip" data-act="tour">Rundgang</button></div>`:''}</details>`);
+    <details class="so" data-so="chat"${soAuf.chat?' open':''}><summary>Was ${wer} sieht und kann</summary><p>${wer} läuft mit Claude und sieht euer Gespräch, deinen Namen, deine heutigen Aufgaben und deinen Akku-Stand${dfOk()?', dazu Schlaf, Puls und Bewegung aus DigiFit':''}. Fluselo speichert das Gespräch nicht. <button class="lnk" data-act="daten">Was mit deinen Daten passiert</button></p><p>Das ersetzt weder Freunde noch ärztliche oder therapeutische Hilfe. In einer Krise ist diese Nummer für dich da: ${krise()}.</p>${b?`<div class="chips" style="padding-bottom:14px">${G.tts?`<button class="chip" data-act="btalk" aria-pressed="${!!b.talk}">Antworten vorlesen</button>`:''}<button class="chip" data-act="toomuch">Zu viel?</button><button class="chip" data-act="tour">Rundgang</button></div>`:''}</details>`);
   chatRunter($('#chat'));
 }
 async function coachSend(text){
@@ -5200,6 +5228,7 @@ document.addEventListener('click',e=>{
     case 'hweg':hilfeMerk(d=>{d.log=d.log.filter(x=>x.id!==id)});hilfeNeu();toast('Gelöscht.');break;
     case 'tm':tooMuch(el.dataset.v,el);break;
     case 'know':knowSheet();break;
+    case 'daten':G.swap=!!$('#layer .sheet');datenSheet();G.swap=false;break;
     case 'iffai':iffAi();break;
     case 'fbd':{const o={off:'quiet',quiet:'talk',talk:'off'};mutProf(p=>{p.bd=o[p.bd||'quiet']});drawFocus();break}
     case 'fnoise':{const o={off:'white',white:'pink',pink:'off'};mutProf(p=>{p.noise=o[p.noise||'off']});noiseSync();drawFocus();break}
