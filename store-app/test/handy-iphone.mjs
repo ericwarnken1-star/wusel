@@ -1,7 +1,7 @@
 /* Bedient die echte App im iPhone-Simulator. Tippt über test/handy-iphone/Bediener.swift und schaut der App über handy-probe.js zu.
    Aufruf: node test/handy-iphone.mjs <Simulator-ID> <neu.app> [alt.app]   Der Bediener muss schon laufen. */
 import {execFileSync,spawnSync} from 'node:child_process';import {createServer} from 'node:http';import {writeFileSync,readFileSync,existsSync,mkdirSync,readdirSync,rmSync} from 'node:fs';import {homedir} from 'node:os';import assert from 'node:assert/strict';
-const [ID,NEU,ALT]=process.argv.slice(2),APP='de.fluselo.app',NUR=process.env.NUR;mkdirSync('fotos',{recursive:true});
+const [ID,NEU,ALT]=process.argv.slice(2),APP='de.fluselo.app',NUR=process.env.NUR&&new RegExp(process.env.NUR);mkdirSync('fotos',{recursive:true});
 const warte=ms=>new Promise(r=>setTimeout(r,ms)),sim=(...a)=>execFileSync('xcrun',['simctl',...a],{encoding:'utf8',maxBuffer:1e8,timeout:240e3});
 const bis=async(f,ms=20e3,was='')=>{const E=Date.now()+ms*2.5;let l; // die Macs bei GitHub sind langsam
  for(;;){try{l=await f();if(l)return l}catch(e){l=e}if(Date.now()>E)throw new Error('Nicht eingetreten: '+(was||f)+(l instanceof Error?' ('+l.message+')':''));await warte(400)}};
@@ -45,11 +45,19 @@ const neu=async(t,alt)=>{await heute();await tipp('[data-act=capture]');await ti
 const DARF='Allow|Erlauben|OK|Allow Once|Zulassen';
 
 let gut=0;const schlecht=[],merke=t=>console.log('  · '+t);
-async function pruef(name,f){if(NUR&&!name.includes(NUR))return;try{await js('PROBE_FEHLER.splice(0).length',5000).catch(()=>{});await f();const e=await js('PROBE_FEHLER.splice(0)',8000).catch(()=>[]);if(e.length)throw new Error('JavaScript-Fehler: '+e.join(' | '));gut++;console.log('✓ '+name)}
+// Antwortet die App nicht mehr: festhalten, was sie gerade tut (rechnet sie endlos, oder hat iOS sie schlafen gelegt?), dann neu starten
+let befunde=0;async function lebt(){
+  if(await js('1',12e3).catch(()=>0))return;merke('Die App antwortet nicht');foto('antwortet-nicht');
+  if(befunde++<2){const sh=(c,t=60e3)=>{const r=spawnSync('bash',['-c',c],{encoding:'utf8',timeout:t});return (r.stdout||'')+(r.stderr||'')};
+    console.log('  ! '+sh(`ps -axo pid,stat,%cpu,time,command | grep -E 'WebKit.WebContent|App.app/App|Bediener-Runner' | grep -v grep | cut -c1-170`).trim().replace(/\n/g,'\n  ! '));
+    for(const p of ['WebKit.WebContent','App.app/App']){const pid=sh(`ps -axo pid,command | grep '${p}' | grep -v grep | tail -1 | awk '{print $1}'`).trim();if(pid)console.log('  ! '+p+'\n  ! '+sh(`sample ${pid} 2 -mayDie 2>&1 | sed -n '/Call graph/,/Total number/p' | head -45 | cut -c1-190`).trim().replace(/\n/g,'\n  ! '))}
+    console.log('  ! '+sh(`xcrun simctl spawn ${ID} log show --last 3m --style compact --predicate 'process == "App" OR process CONTAINS "WebContent" OR process == "runningboardd"' 2>/dev/null | grep -iE 'suspend|unresponsive|hang|visib|backgr|foregr|jetsam|terminat' | grep -iE 'fluselo|App\[|WebContent' | tail -30 | cut -c1-260`,100e3).trim().replace(/\n/g,'\n  ! '))}
+  await starte().catch(e=>merke('Neustart: '+e.message))}
+async function pruef(name,f){if(NUR&&!NUR.test(name))return;try{if(!/^Update|Absturz/.test(name))await lebt();await js('PROBE_FEHLER.splice(0).length',5000).catch(()=>{});await f();const e=await js('PROBE_FEHLER.splice(0)',8000).catch(()=>[]);if(e.length)throw new Error('JavaScript-Fehler: '+e.join(' | '));gut++;console.log('✓ '+name)}
   catch(e){schlecht.push(name);console.log('✗ '+name+'\n    '+String(e&&e.message||e).split('\n').slice(0,6).join('\n    '));foto('FEHLER-'+name.replace(/[^a-zA-Z0-9]+/g,'-').slice(0,40));await js(`localStorage.removeItem('probe.aus');dispatchEvent(new Event('online'))`,5000).catch(()=>{})}}
 
 await bis(()=>existsSync(D+'bereit'),400e3,'Bediener läuft');
-if(ALT)await pruef('Update von der alten Version: nichts geht verloren',async()=>{
+if(ALT&&(!NUR||NUR.test('Update')))await pruef('Update von der alten Version: nichts geht verloren',async()=>{
   sim('install',ID,ALT);await starte();const v=await version();merke('Alte Version: '+v);const T=new Date(Date.now()+40*60e3),hm=String(T.getHours()).padStart(2,'0')+':'+String(T.getMinutes()).padStart(2,'0');
   // In 1.0.1 liegt „Festhalten“ unter der Tastatur, deshalb dort ohne Finger
   await neu('Vor dem Update '+hm,true);await bis(async()=>(await titel()).some(t=>/^Vor dem Update/.test(t)),8e3,'Aufgabe beim Server');await klick('pushon');await knopf(DARF);await bis(async()=>(await notif()).length,15e3,'Erinnerungen geplant');
@@ -58,7 +66,7 @@ if(ALT)await pruef('Update von der alten Version: nichts geht verloren',async()=
   await js(`localStorage.removeItem('probe.aus');dispatchEvent(new Event('online'))`);await bis(async()=>(await titel()).includes('Ohne Netz notiert'),40e3,'offline Notiertes kommt nach');
   const nach=await db();for(const [k,x] of Object.entries(vor)){assert(nach[k],k+' fehlt nach dem Update');if(x.kind==='task')assert.deepEqual([nach[k].title,nach[k].plan,nach[k].slot,!!nach[k].done,nach[k].steps],[x.title,x.plan,x.slot,!!x.done,x.steps],k)}assert(nach.profile.xp>=vor.profile.xp);
   assert.equal(await js('window.fokusPush.state()'),'on');const n=await bis(async()=>{const n=await notif();return n.length>=n0&&n},15e3,'Erinnerungen neu geplant');merke(`Erinnerungen vorher ${n0}, nachher ${n.length}`);assert.equal(n.filter(x=>/^In 5 Min.*Vor dem Update/i.test(x.t)).length,1,'nicht doppelt')});
-if(!ALT||schlecht.length){sim('install',ID,NEU);await starte().catch(e=>merke('Start: '+e.message))}
+if(!ALT||schlecht.length||NUR&&!NUR.test('Update')){sim('install',ID,NEU);await starte().catch(e=>merke('Start: '+e.message))}
 
 await pruef('Nichts geht nach draußen: alles liegt in der App',async()=>assert.deepEqual(await js(`performance.getEntriesByType('resource').map(e=>e.name).filter(u=>!/^(capacitor:|blob:|data:|http:\\/\\/127)/.test(u))`),[]));
 await pruef('Tastatur: Feld bleibt sichtbar, danach passt alles wieder',async()=>{
@@ -93,6 +101,7 @@ await pruef('Start ohne Server: alles da, Neues wird nachgetragen',async()=>{
   await js(`localStorage['probe.aus']='1'`);await beende();const t0=Date.now();await finger('start');await bis(async()=>/Bericht schreiben/.test(await js('document.body.innerText',3000)),40e3,'Stand vom Gerät');merke('Zu sehen nach höchstens '+(Date.now()-t0)+' ms');await warte(1500);await neu('Im Flugzeug notiert');assert(!(await titel()).includes('Im Flugzeug notiert'));foto('ohne-netz');await js(`localStorage.removeItem('probe.aus');dispatchEvent(new Event('online'))`);await bis(async()=>(await titel()).includes('Im Flugzeug notiert'),60e3,'kommt nach')});
 await pruef('Dunkles Design und Bildschirm im Fokus-Timer',async()=>{await heute();sim('ui',ID,'appearance','dark');await warte(2000);assert.equal(await js(`matchMedia('(prefers-color-scheme:dark)').matches`),true);foto('dunkel');sim('ui',ID,'appearance','light');await warte(1200);merke('Bildschirm wach halten: '+await js(`navigator.wakeLock?navigator.wakeLock.request('screen').then(w=>{w.release();return 'geht'},e=>e.name):'fehlt'`));foto('hell')});
 await pruef('Abmelden räumt auf',async()=>{await heute();await js(`localStorage['probe.neu']='1'`);js('window.fokusAccount.signOut()').catch(()=>{});await warte(3000);await bis(()=>js(`!!document.querySelector('#gate h1')`,4000),30e3,'Anmeldeseite');assert.deepEqual([await notif(),await angekommen()],[[],[]],'keine Erinnerungen mehr');await tipp('#g-mail');await bis(async()=>(await tastatur()).ok,8e3,'Tastatur');await warte(700);foto('anmelden')});
+if(NUR)NUR.test=()=>true;
 await pruef('Kein Absturz',async()=>{const o=homedir()+'/Library/Logs/DiagnosticReports',l=existsSync(o)?readdirSync(o).filter(f=>/^App-.*\.ips$/.test(f)):[];for(const f of l.slice(0,2))console.log(readFileSync(o+'/'+f,'utf8').slice(0,3500));assert.deepEqual(l,[])});
 
 await finger('ende').catch(()=>{});console.log(`\n${gut} gut, ${schlecht.length} nicht: ${schlecht.join(' · ')}`);
