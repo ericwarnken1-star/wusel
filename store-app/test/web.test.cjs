@@ -50,7 +50,7 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     const S=await seite(br,{profile:PROF,t_a:TASK('Abhaken'),t_b:TASK('Löschen')});await S.los();await S.p.waitForSelector('.now');
     await S.netz(false);await S.neu('Offline notiert');
     await S.p.locator('#nav [data-id=today]').click();await S.p.locator('[data-act=done][data-id=t_a]').click();
-    await S.p.locator('.open-btn[data-id=t_b]').click();await S.p.locator('[data-act=mehr][data-id=t_b]').click();await S.p.locator('[data-act=rm][data-id=t_b]').click();await S.p.locator('[data-act=rmok]').click();await S.p.waitForTimeout(300);
+    await S.p.locator('.open-btn[data-id=t_b]').click();await S.p.locator('[data-act=mehr][data-id=t_b]').click();await S.p.locator('[data-act=rm][data-id=t_b]').click();await S.p.locator('.toast .undo').waitFor();await S.p.waitForTimeout(300);
     assert.deepEqual(S.titel(),['Abhaken','Löschen']);assert.match(await S.p.innerText('#banner'),/nachgetragen/);
     await S.netz(true);assert.deepEqual(S.titel(),['Abhaken','Offline notiert']);assert.equal(S.db.get('t_a').done,true);assert(S.db.get('profile').xp>0);
     assert.equal(await S.da('Offline notiert'),1);assert.equal(await S.rest(),0);assert.equal(await S.p.innerText('#banner'),'');assert.deepEqual(S.fehler,[]);await S.c.close()});
@@ -87,7 +87,7 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     S.rem.set('fokus_anderes',{key:'fokus_anderes',at:'2099-01-01T00:00:00Z',title:'x',body:'y'});
     const T0=Date.parse('2026-12-25T10:00:00Z');S.jetzt=T0;await S.p.clock.install({time:T0});await S.los();await S.p.waitForSelector('.now');
     const vor=async ms=>{await S.p.clock.runFor(ms);await S.p.waitForTimeout(250)},mein=()=>[...S.rem.values()].find(x=>/^fokus_/.test(x.key)&&x.key!=='fokus_anderes'),zeit=()=>S.p.textContent('#ftime');
-    await vor(2000);await S.p.locator('.now [data-act=focus]').click();await S.p.locator('[data-act=fstart]').click();await vor(500);
+    await vor(2000);await S.p.locator('.now [data-act=focus]').click();await vor(500);
     assert.match(mein().title,/Fokuszeit ist um/);assert.match(mein().body,/^Bericht/);const ende=Date.parse(mein().at);assert(Math.abs(ende-T0-15*60e3)<15e3);
     await vor(5*60e3);const a=await zeit();await S.los();await S.p.waitForSelector('#focus.on');await vor(500);assert.match(await zeit(),/^(0?9:[2-5]\d|10:0\d)$/,a);assert.equal(Date.parse(mein().at),ende);
     await S.p.locator('[data-act=fpause]').click();await vor(500);assert.equal(mein(),undefined);assert(S.rem.has('fokus_anderes'));
@@ -159,7 +159,7 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     await uhr('12:07');await auf('t_a_2026-12-27_m1');assert.match(await p.innerText('.sheet'),/Tabletten[\s\S]*Schon erledigt/);if(process.env.FOTO)await p.screenshot({path:process.env.FOTO+'/erinnerung.png'});
     await p.click('[data-act=erdone]');await bald(()=>heute('t_a').filter(x=>/12:1/.test(x)),[]);assert.equal(S.db.get('t_a').done,true);
     await uhr('12:56');await auf('t_b_2026-12-27');await p.click('[data-act=ernein]');await bald(()=>[S.db.get('t_b').plan,S.db.get('t_b').due,S.db.get('t_b').dueSlot],['later','2026-12-28','13:00']);await p.click('.undo');await bald(()=>S.db.get('t_b').slot,'13:00');
-    await p.click('.now [data-act=focus]');await p.click('[data-act=fstart]');await bald(()=>heute('t_b').filter(x=>/Stups/.test(x)),[]);await p.click('[data-act=fclose]');
+    await p.click('.now [data-act=focus]');await bald(()=>heute('t_b').filter(x=>/Stups/.test(x)),[]);await p.click('[data-act=fclose]');
     await auf('t_b_2026-12-27&tat=fertig');await bald(()=>S.db.get('t_b').done,true);await ruf('t_weg_2026-12-27');await p.waitForFunction(()=>/gibt es nicht mehr/.test((document.querySelector('.toast')||{}).textContent||''));
     await p.click('.avatar[data-act=profile]');await p.click('.p-z[data-id=termine]');await p.waitForTimeout(300);assert.deepEqual(S.fehler,[]);await S.c.close()});
   await t('Wegzeit: fertig machen, los, auch im Timer und nach „Nochmal“',async()=>{
@@ -168,7 +168,7 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     await uhr('13:00');await S.los();await p.waitForSelector('#erste-t');await p.waitForTimeout(500);await S.neu('Zahnarzt heute 15 Uhr');await p.click('.undo');await p.click('[data-act=wegset][data-v="30"]');await p.waitForTimeout(400);
     const id=[...S.db].find(x=>x[1].title==='Zahnarzt')[0];assert.equal(S.db.get(id).weg,30);await bald(rem,['14:15 In 15 Minuten los: Zahnarzt','14:30 Jetzt los: Zahnarzt','14:40 Kleiner Stups: Zahnarzt']);
     assert.match(await p.innerText('.now'),/Los um 14:30/);await uhr('14:16');await p.goto(`http://localhost:${srv.address().port}/?x#erinnerung=${id}_2026-12-27_w&tat=nochmal`);await bald(()=>rem().slice(-3),['14:26 Nochmal: Zahnarzt','14:30 Jetzt los: Zahnarzt','14:40 Kleiner Stups: Zahnarzt']);
-    if(process.env.FOTO)await p.screenshot({path:process.env.FOTO+'/weg.png'});await S.neu('Bericht');await p.click('#nav [data-id=today]');const b=[...S.db].find(x=>x[1].title==='Bericht')[0];await p.click(`.open-btn[data-id=${b}]`);await p.click(`[data-act=focus][data-id=${b}]`);await p.click('[data-act=fstart]');assert.match(await p.innerText('#fnext'),/Um 14:30 musst du los: Zahnarzt \(in 14 Min/);await p.click('[data-act=fclose]');
+    if(process.env.FOTO)await p.screenshot({path:process.env.FOTO+'/weg.png'});await S.neu('Bericht');await p.click('#nav [data-id=today]');const b=[...S.db].find(x=>x[1].title==='Bericht')[0];await p.click(`.open-btn[data-id=${b}]`);await p.click(`[data-act=focus][data-id=${b}]`);assert.match(await p.innerText('#fnext'),/Um 14:30 musst du los: Zahnarzt \(in 14 Min/);await p.click('[data-act=fclose]');
     assert.deepEqual(S.fehler,[]);await S.c.close()});
   await t('Monatlich: kommt am richtigen Tag und bleibt, bis es abgehakt ist',async()=>{
     const M={...TASK('Miete'),repeat:'monthly',repTag:31,lastReset:'2027-01-10',plan:'later'},S=await seite(br,{profile:{...PROF,lastOpen:'2099-01-01'},t_m:M}),{p}=S,m=()=>S.db.get('t_m'),tag=async d=>{await p.clock.setFixedTime(new Date(d+'T09:00:00+01:00'));await S.los();await p.waitForSelector('#nav');await p.waitForTimeout(900)};
@@ -246,7 +246,7 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     assert.deepEqual(await p.evaluate(()=>[document.querySelector('.app').inert,[...document.querySelectorAll('#layer .inp')].every(x=>parseFloat(getComputedStyle(x).fontSize)>=16)]),[true,true]);
     await p.keyboard.press('Escape');assert.equal(await p.evaluate(()=>document.querySelector('.app').inert),false);assert.equal(await aktiv(),'edit');
     // Fokus-Ansicht: Tastatur und Vorlesen gehen mit hinein und wieder zurück
-    await p.focus('.now [data-act=focus]');await p.keyboard.press('Enter');assert.equal(await aktiv(),'focus');await p.focus('[data-act=fstart]');await p.keyboard.press('Enter');await p.focus('[data-act=fpause]');await p.keyboard.press('Enter');assert.equal(await aktiv(),'fpause');
+    await p.focus('.now [data-act=focus]');await p.keyboard.press('Enter');assert.equal(await aktiv(),'focus');await p.focus('[data-act=fpause]');await p.keyboard.press('Enter');assert.equal(await aktiv(),'fpause');
     assert.equal(await p.evaluate(()=>document.querySelector('.app').inert),true);await p.click('[data-act=fclose]');await p.waitForTimeout(200);assert.deepEqual([await p.evaluate(()=>document.querySelector('.app').inert),await aktiv()],[false,'focus']);
     await p.locator('.task [data-act=done][data-id=t_a]').click();await p.waitForFunction(()=>document.querySelector('#sag').textContent.length>3);assert.equal(await p.locator('#view[aria-live]').count(),0);
     await p.evaluate(()=>localStorage.setItem('wusel.view','{"size":"xl"}'));await p.setViewportSize({width:320,height:640});await S.los();await p.waitForSelector('.now');
@@ -318,7 +318,7 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     let s=await haengt('unclear');assert.equal(s.length,5);assert.equal((await haengt('unclear')).length,5);
     s=await haengt('big');assert.equal(s.length,6);assert.equal(s[0],'Den Wäschekorb holen');assert.equal((await haengt('big')).length,6);
     if(process.argv[2])await S.p.screenshot({path:process.argv[2]});
-    await S.p.locator('.now [data-act=focus]').click();await S.p.locator('[data-act=fstart]').click();await S.p.locator('[data-act=fstep]').click();assert.equal(await S.p.locator('[data-act=fshrink]').count(),0);await S.p.locator('[data-act=fmehr]').click();await S.p.locator('[data-act=fshrink]').click();await S.p.waitForTimeout(400);
+    await S.p.locator('.now [data-act=focus]').click();await S.p.locator('[data-act=fstep]').click();assert.equal(await S.p.locator('[data-act=fshrink]').count(),0);await S.p.locator('[data-act=fmehr]').click();await S.p.locator('[data-act=fshrink]').click();await S.p.waitForTimeout(400);
     assert.equal(S.db.get('t_a').steps[1].t,'Nur zwei Minuten: Eine Ladung zusammensuchen');assert.equal(await S.p.locator('[data-act=coach]').count(),0);assert.deepEqual(S.fehler,[]);await S.c.close()});
   await t('Zeitleiste, Timer und Kalender zeigen nur das Nötige',async()=>{
     const it={profile:PROF,t_z:{...TASK('Arzt'),slot:'09:30'}};for(const x of ['a','b','c','d','e'])it['t_'+x]=TASK('Ohne Zeit '+x);
@@ -330,9 +330,9 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     await p.evaluate(()=>{const b=document.createElement('button');b.dataset.act='cal';b.dataset.id='t_z';document.body.append(b);b.click();b.remove()});await p.waitForSelector('#k-d');await p.waitForTimeout(150);
     assert.equal(await p.evaluate(()=>document.activeElement.tagName),'DIV');assert.equal(await p.inputValue('#k-t'),'Arzt');assert.equal(await p.locator('#k-t').isVisible(),false);
     await p.locator('[data-so=kname] summary').click();await p.fill('#k-t','Termin');await p.locator('#layer [data-act=close]').click();
-    await p.locator('.now [data-act=focus]').click();const passt=()=>p.evaluate(()=>{const f=document.querySelector('#focus');return f.scrollHeight-f.clientHeight});const vor=await passt();
-    await p.locator('[data-act=fstart]').click();if(process.env.FOTO)await p.screenshot({path:process.env.FOTO+'/timer-klein.png'});
-    assert.equal(await p.locator('#focus .f-row button').count(),2);assert(vor<=0,'Einstellen passt nicht: '+vor);const lauf=await passt();assert(lauf<=0,'Timer passt nicht: '+lauf);
+    await p.locator('.now [data-act=focus]').click();const passt=()=>p.evaluate(()=>{const f=document.querySelector('#focus');return f.scrollHeight-f.clientHeight});
+    if(process.env.FOTO)await p.screenshot({path:process.env.FOTO+'/timer-klein.png'});
+    assert.equal(await p.locator('#focus .f-row button').count(),2);const lauf=await passt();assert(lauf<=0,'Timer passt nicht: '+lauf);
     await p.locator('[data-act=fmehr]').click();await p.locator('#focus [data-act=fplus]').click();assert.match(await p.textContent('#ftime'),/^20:00$/);assert.deepEqual(S.fehler,[]);await S.c.close()});
   await t('Anleitungen zum Verbinden passen zum Gerät',async()=>{
     const UA={iphone:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1',android:'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36',computer:'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36'};
@@ -346,7 +346,7 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
       await box.locator('[data-id=fertig]').click();assert.match(await box.innerText(),/verbunden/);assert.equal(await box.locator('li').count(),0);await box.locator('[data-id=wieder]').click();assert.equal(await box.locator('details[open]').count(),1);
       assert.match(await S.p.innerText('#push-box'),g==='iphone'?/Mitteilungen erlauben/:/Symbol links neben der Adresse/);
       await S.p.locator('#push-box').scrollIntoViewIfNeeded();await foto('erinnerung');
-      await S.p.click('.p-kopf [data-act=profile]');await S.p.click('.p-z[data-id=konto]');await S.p.locator('[data-so=df] summary').click();assert.equal(await S.p.locator('[data-so=df][open] li').count(),7);await S.p.locator('[data-so=df]').scrollIntoViewIfNeeded();await foto('digifit');
+      await S.p.click('.p-kopf [data-act=profile]');await S.p.click('.p-z[data-id=konto]');await S.p.locator('[data-so=dfzu]>summary').click();await S.p.locator('[data-so=df] summary').click();assert.equal(await S.p.locator('[data-so=df][open] li').count(),7);await S.p.locator('[data-so=df]').scrollIntoViewIfNeeded();await foto('digifit');
       await S.p.click('.p-kopf [data-act=profile]');assert.equal(await S.p.locator('#nav-partner:visible').count(),0);await S.p.click('.p-z[data-id=partner]');await S.p.waitForSelector('[data-so=inv][open]');await foto('partner');
       await S.p.locator('[data-so=code] summary').click();await S.p.waitForTimeout(100);await S.p.locator('#nav [data-id=today]').click();await S.p.click('.avatar[data-act=profile]');await S.p.click('.p-z[data-id=partner]');await S.p.waitForSelector('[data-so=code][open]');
       assert(await S.p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.deepEqual(S.fehler,[]);await S.c.close()}});
@@ -355,7 +355,7 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     const auf=async k=>{await p.click(`.p-z[data-id=${k}]`);await p.waitForSelector('.p-kopf')},zu=()=>p.click('.p-kopf [data-act=profile]'),wahl=async(k,v)=>{await p.click(`#layer [data-k="${k}"][data-v="${v}"]`)};
     await S.los();await p.waitForSelector('.now');await p.click('.avatar[data-act=profile]');assert.equal(await p.locator('.p-z').count(),7);assert.match(await p.innerText('.sheet'),/0800 111 0 111/);await foto('start');
     await auf('look');await foto('look');await p.fill('#p-n','Alex');await wahl('calm',0);await p.click('#layer [data-act=hue][data-v="2"]');await wahl('sound',0);await wahl('social','off');await zu();
-    await auf('fokus');await foto('fokus');for(const [k,v] of [['span',25],['bd','talk'],['noise','pink'],['drive','sinn'],['play','quiet'],['goal',150],['dayStart',3]])await wahl(k,v);await zu();
+    await auf('fokus');await foto('fokus');for(const [k,v] of [['span',25],['bd','talk'],['noise','pink'],['goal',150],['dayStart',3]])await wahl(k,v);await p.click('#layer [data-act=antrieb][data-v=sinn]');assert.equal(await p.locator('#layer [data-k=goal]').count(),0,'ohne Punkte kein Punkteziel');await zu();
     await auf('termine');await foto('termine');await zu();await auf('konto');await foto('konto');assert.equal(await p.locator('#layer [data-act=signout]').count(),1);await zu();
     await auf('helfer');await foto('helfer');await p.click('#layer [data-teil=welt]');await p.keyboard.press('Escape');await p.waitForTimeout(900);
     const {name,calm,hue,social,span,bd,noise,drive,play,goal,dayStart,teile}=P();assert.deepEqual({name,calm,hue,social,span,bd,noise,drive,play,goal,dayStart,welt:teile.welt},{name:'Alex',calm:false,hue:2,social:'off',span:25,bd:'talk',noise:'pink',drive:'sinn',play:'quiet',goal:150,dayStart:3,welt:true});
@@ -376,8 +376,8 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     const S=await seite(br,{profile:PROF,t_a:TASK('Steuerunterlagen endlich fertig sortieren')}),p=S.p,kn=async()=>{await p.waitForTimeout(150);return p.locator('.task-b .chips button').allInnerTexts()};await S.los();await p.waitForSelector('.now');
     const [k,h]=await p.evaluate(()=>{const n=document.querySelector('.now'),c=getComputedStyle(n,'::after');return [n.getBoundingClientRect().top+parseFloat(c.top)+parseFloat(c.height),n.querySelector('h2').getBoundingClientRect().top]});assert(k<=h,'Kreis '+k+' liegt über dem Titel '+h);
     if(process.env.FOTO)await p.screenshot({path:process.env.FOTO+'/jetzt.png'});
-    await p.click('#nav [data-id=today]');await p.click('.open-btn');assert.deepEqual(await kn(),['Fokus','Hängt es?','Mehr']);if(process.env.FOTO)await p.screenshot({path:process.env.FOTO+'/aufgabe-zu.png'});
-    await p.click('[data-act=mehr]');assert.deepEqual(await kn(),['Fokus','Hängt es?','Weniger','Bearbeiten','In den Kalender','Löschen']);if(process.env.FOTO)await p.screenshot({path:process.env.FOTO+'/aufgabe-mehr.png'});
+    await p.click('#nav [data-id=today]');await p.click('.open-btn');assert.deepEqual(await kn(),['Los geht’s','Hängt es?','Mehr']);if(process.env.FOTO)await p.screenshot({path:process.env.FOTO+'/aufgabe-zu.png'});
+    await p.click('[data-act=mehr]');assert.deepEqual(await kn(),['Los geht’s','Hängt es?','Weniger','Bearbeiten','In den Kalender','Löschen']);if(process.env.FOTO)await p.screenshot({path:process.env.FOTO+'/aufgabe-mehr.png'});
     await p.click('.task-b [data-act=stuck]');if(process.env.FOTO){await p.waitForTimeout(350);await p.screenshot({path:process.env.FOTO+'/haengt.png'})}
     await p.click('#layer .chips [data-a=split]');await p.waitForTimeout(900);assert(S.db.get('t_a').steps.length>1);const vor=S.db.get('t_a').steps[0].t;
     await p.click('.task-b [data-act=stuck]');await p.click('#layer .chips [data-a=shrink]');await p.waitForTimeout(900);assert.notEqual(S.db.get('t_a').steps[0].t,vor);
@@ -432,7 +432,7 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     v('profile').spaeter='off';await tag('2027-02-24');assert.equal(await karte().count(),0);await p.click('.avatar[data-act=profile]');await p.click('.p-z[data-id=termine]');await p.click('[data-k=spaeter][data-v=""]');await bald(()=>v('profile').spaeter,'');await p.keyboard.press('Escape');await tag('2027-02-24');assert.equal(await karte().count(),1);assert.deepEqual(S.fehler,[]);await S.c.close()});
   await t('„Kurz durchsehen“: höchstens fünf, eine nach der anderen, alles rücknehmbar',async()=>{
     const db={profile:PROF,t_h:TASK('Wäsche')};for(let i=0;i<7;i++)db['t_a'+i]={...TASK('Alt '+i),plan:'later',created:1e12+i};
-    const S=await seite(br,db),p=S.p,v=id=>S.db.get(id),h=()=>p.innerText('.sheet h2'),tat=async x=>{await p.click(`.sheet [data-act=alt][data-v=${x}]`);await p.waitForTimeout(150)};await S.los();await p.waitForSelector('.now');await p.click('#nav [data-id=tasks]');
+    const S=await seite(br,db),p=S.p,v=id=>S.db.get(id),h=()=>p.innerText('.sheet h2'),tat=async x=>{await p.click(`.sheet [data-act=alt][data-v=${x}]`);await p.waitForTimeout(150)};await p.clock.setFixedTime(new Date('2026-12-28T10:00:00Z'));await S.los();await p.waitForSelector('.now');await p.click('#nav [data-id=tasks]');
     // Eine davon steht schon als Vorschlag auf „Heute“ und ruht deshalb
     await p.click('[data-act=durch]');assert.match(await p.innerText('.sheet'),/1 von 5/i);assert.equal(await h(),'Alt 1');if(process.env.FOTO){await p.waitForTimeout(300);await p.screenshot({path:process.env.FOTO+'/durchsehen.png'})}
     await tat('weg');assert.equal(await h(),'Alt 2');await tat('heute');await tat('bleibt');await tat('weg');await tat('bleibt');assert.match(await p.innerText('.sheet'),/Das war’s schon\.\s+1 für heute, 2 losgelassen, 2 bleiben liegen\./);if(process.env.FOTO)await p.screenshot({path:process.env.FOTO+'/durchsehen-ende.png'});
@@ -446,7 +446,7 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     const b=await p.evaluate(()=>{const r=document.querySelector('#layer .sheet').getBoundingClientRect();return [r.top>=0,Math.round(r.bottom)<=innerHeight,document.documentElement.scrollWidth<=innerWidth]});assert.deepEqual(b,[true,true,true]);assert.deepEqual(S.fehler,[]);await S.c.close()});
   await t('Startkarte, Belohnungen und Partner-Tab bleiben schlank',async()=>{
     const rw=[{id:'r1',name:'Kaffee',cost:40}],S=await seite(br,{profile:{...PROF,calm:true,xp:60,rewards:rw},t_a:TASK('Bericht'),t_b:TASK('Einkaufen')}),p=S.p,foto=async n=>process.env.FOTO&&(await p.waitForTimeout(300),await p.screenshot({path:`${process.env.FOTO}/${n}.png`}));
-    await S.los();await p.waitForSelector('.now');await p.waitForTimeout(300);assert.deepEqual((await p.locator('.now button').allInnerTexts()).map(x=>x.trim()),['Los geht’s','Etwas anderes','Hängt es?']);assert.equal(await p.locator('.now .xpp').count(),0);await foto('jetzt-ruhig');
+    await S.los();await p.waitForSelector('.now');await p.waitForTimeout(300);assert.deepEqual((await p.locator('.now button').allInnerTexts()).map(x=>x.trim()),['','Los geht’s','Etwas anderes','Hängt es?','Heute nicht']);assert.equal(await p.locator('.now .xpp').count(),0);await foto('jetzt-ruhig');
     assert.equal(await p.locator('#nav-partner:visible').count(),0);await p.click('#nav [data-id=rewards]');await p.waitForTimeout(200);
     const [e,st]=await p.evaluate(()=>['[data-act=redeem]','[data-act=showrw]'].map(q=>document.querySelector(q).getBoundingClientRect().top));assert(e<st);assert.equal(await p.locator('.badges').count(),0);await foto('belohnung');
     await p.click('[data-act=showrw]');await p.waitForSelector('.badges');await foto('belohnung-auf');await p.click('[data-act=showrw]');await p.waitForTimeout(200);assert.equal(await p.locator('.badges').count(),0);
@@ -628,7 +628,7 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     await k('toggle',{id:'t_a'});await passt('Heute');for(const a of ['stuck','cal','edit']){await k(a,{id:'t_a'});await passt(a);await k('close')}await k('tab',{id:'rewards'});await passt('Belohnungen');assert.deepEqual(S.fehler,[]);await S.c.close()});
   await t('Tastatur geht auf: Das Feld im Fokus-Timer bleibt zu sehen',async()=>{
     const S=await seite(br,{profile:PROF,t_a:{...TASK('Bericht'),steps:[{t:'Drei Punkte tippen',d:false}]}},{viewport:{width:402,height:874}}),{p}=S;await S.los();await p.waitForSelector('.now');
-    await p.evaluate(()=>{const b=document.createElement('button');b.dataset.act='focus';b.dataset.id='t_a';document.body.append(b);b.click();b.remove()});await p.click('[data-act=fstart]');const feld=p.locator('#focus [name=p]');await feld.focus();
+    await p.evaluate(()=>{const b=document.createElement('button');b.dataset.act='focus';b.dataset.id='t_a';document.body.append(b);b.click();b.remove()});const feld=p.locator('#focus [name=p]');await feld.focus();
     // In der App wird das Fenster um die Tastatur niedriger
     await p.evaluate(()=>document.querySelector('#focus').scrollTo(0,0));await p.setViewportSize({width:402,height:440});await p.waitForTimeout(400);
     const r=await feld.evaluate(e=>{const b=e.getBoundingClientRect();return [b.top,b.bottom,innerHeight]});assert(r[0]>=0&&r[1]<=r[2],'verdeckt: '+r);assert.deepEqual(S.fehler,[]);await S.c.close()});
@@ -661,5 +661,43 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
       netz=false;await p.goto(url(s));await p.waitForSelector('[role=status]');let x=await p.innerText('main');assert.match(x,/laden gerade nicht/);assert.doesNotMatch(x,/Verwaltung unter|Vorlage/);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,s);
       netz=true;await p.goto(url(s));await p.waitForFunction(()=>/Testfirma/.test(document.querySelector('main').innerText));x=await p.innerText('main');assert.match(x,/Eva Beispiel/);assert.doesNotMatch(x,/laden gerade nicht|Vorlage|\[in der/)}
     await c.close()});
+  await t('„Los geht’s“ startet sofort, die Dauer lässt sich im Timer ändern, ein Versehen kostet keine Erinnerung',async()=>{
+    const S=await seite(br,{profile:PROF,t_a:{...TASK('Bericht'),mins:45,slot:'15:00'}}),{p}=S;await p.addInitScript(PUSH_AN);const T0=Date.parse('2026-12-28T09:00:00Z');S.jetzt=T0;await p.clock.install({time:T0});await S.los();await p.waitForSelector('.now');
+    const vor=async ms=>{await p.clock.runFor(ms);await p.waitForTimeout(200)},zeit=()=>p.textContent('#ftime'),rem=()=>[...S.rem.values()].filter(x=>/^t_a_/.test(x.key)).length;await vor(3000);const n=rem();assert(n>0);
+    await p.click('.now [data-act=focus]');await vor(5000);assert.equal(await zeit(),'44:55');await vor(2000);assert.equal(S.db.get('t_a').nm.at,0,'angefangen: Ruhe');
+    await p.click('[data-act=fclose]');await vor(3000);assert.equal(S.db.get('t_a').nm,undefined);assert.equal(rem(),n,'Erinnerungen sind wieder da');assert.equal(S.db.get('profile').stats.focusMin,0);
+    await p.click('.now [data-act=focus]');await vor(1000);await p.click('[data-act=fmehr]');await p.click('#focus [data-act=fdur][data-id="10"]');assert.equal(await zeit(),'10:00');assert.equal(await p.getAttribute('#focus [data-act=fdur][data-id="10"]','aria-pressed'),'true');
+    await vor(120000);assert.equal(await zeit(),'08:00');await p.click('[data-act=fclose]');await vor(2000);assert.equal(S.db.get('profile').stats.focusMin,2);assert.equal(S.db.get('t_a').nm.at,0,'zwei Minuten zählen als angefangen');
+    // Nach der Pause geht es mit einem Tipp weiter
+    await p.click('.now [data-act=focus]');await p.click('[data-act=fmehr]');await p.click('#focus [data-act=fdur][data-id="10"]');await vor(601000);await p.click('[data-act=fbreak]');await vor(1000);await p.click('[data-act=fwork]');await vor(2000);assert.equal(await zeit(),'24:58');
+    await p.click('[data-act=fclose]');assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('„Jetzt dran“: abhaken und „Heute nicht“ gehen direkt, beides mit „Rückgängig“',async()=>{
+    const S=await seite(br,{profile:{...PROF,xp:210,calm:true},t_a:TASK('Bericht')}),{p}=S,A=()=>S.db.get('t_a');await S.los();await p.waitForSelector('.now');
+    assert.equal(await p.locator('.energy').count(),0,'eine Aufgabe: nichts auszusuchen');
+    await p.click('.now [data-act=nowok]');await p.waitForTimeout(300);assert.equal(A().done,true);assert.match(await p.innerText('.now'),/Alles für heute erledigt/);
+    await p.click('.undo');await p.waitForTimeout(300);assert.equal(A().done,false);assert.equal(S.db.get('profile').xp,210);assert.equal(await p.innerText('.now h2'),'Bericht');
+    await p.click('.now [data-act=nowweg]');await p.waitForTimeout(300);assert.equal(A().plan,'later');await p.click('.undo');await p.waitForTimeout(300);assert.deepEqual([A().plan,A().due],['today',undefined]);
+    await p.click('#nav .fab');await p.fill('#cap-t','Wäsche');await p.click('[data-act=capsave]');await p.waitForSelector('.energy');
+    // Der ganze Tag: einmal fragen, ob es so bleiben soll
+    await p.click('[data-act=showtl]');assert.match(await p.innerText('.toast'),/immer/);await p.click('.undo');await p.waitForTimeout(300);assert.equal(S.db.get('profile').calm,false);assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('Anderer Tag: ein Tipp auf den Wochentag, bei Fristen nicht nach der Frist',async()=>{
+    const S=await seite(br,{profile:PROF,t_a:TASK('Bericht'),t_f:{...TASK('Steuer'),frist:true,due:'2026-12-31'}}),{p}=S,A=x=>S.db.get(x);await p.clock.setFixedTime(new Date('2026-12-28T09:00:00Z'));await S.los();await p.waitForSelector('.now');
+    const tag=async id=>{if(!await p.locator(`[data-act=wann][data-id=${id}][data-v=tag]`).count())await p.click(`.open-btn[data-id=${id}]`);await p.click(`[data-act=wann][data-id=${id}][data-v=tag]`);await p.waitForSelector('.tg')};
+    await tag('t_a');assert.equal(await p.locator('.tg button').count(),6);if(process.env.FOTO)await p.screenshot({path:process.env.FOTO+'/anderer-tag.png'});
+    await p.click('.tg [data-v="2027-01-01"]');await p.waitForTimeout(300);assert.deepEqual([A('t_a').plan,A('t_a').due],['later','2027-01-01']);assert.match(await p.innerText('.toast'),/Am Freitag liegt es auf „Heute“/);
+    await p.click('#nav [data-id=tasks]');assert.match(await p.innerText('[data-act=wann][data-id=t_a][aria-pressed=true]'),/^Fr/);
+    await tag('t_a');await p.fill('#tg-d','2027-02-15');await p.click('#layer .row [data-act=wanntag]');await p.waitForTimeout(300);assert.equal(A('t_a').due,'2027-02-15');
+    await p.click('[data-act=wann][data-id=t_a][data-v=later]');await p.waitForTimeout(300);assert.deepEqual([A('t_a').plan,A('t_a').due],['later',undefined]);
+    await p.click('#nav [data-id=today]');await tag('t_f');assert.equal(await p.locator('.tg button').count(),2,'bis zur Frist');await p.fill('#tg-d','2027-01-05');await p.click('#layer .row [data-act=wanntag]');assert.match(await p.innerText('.toast'),/nach der Frist/);
+    await p.click('.tg [data-v="2026-12-30"]');await p.waitForTimeout(300);assert.deepEqual([A('t_f').plan,A('t_f').due,A('t_f').ab,A('t_f').frist],['later','2026-12-31','2026-12-30',true]);assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('Löschen fragt nicht nach und lässt sich zurückholen, auch ohne Netz',async()=>{
+    const V={...TASK('Bericht'),steps:[{t:'Titel tippen',d:false}],mins:25},S=await seite(br,{profile:PROF,t_a:V}),{p}=S,weg=async()=>{await p.click('.open-btn[data-id=t_a]');await p.click('[data-act=mehr][data-id=t_a]');await p.click('[data-act=rm][data-id=t_a]')};
+    await S.los();await p.waitForSelector('.now');await weg();await p.waitForTimeout(400);assert.equal(S.db.has('t_a'),false);await p.click('.undo');await p.waitForTimeout(400);assert.deepEqual(S.db.get('t_a'),V);
+    await S.netz(false);await p.click('[data-act=rm][data-id=t_a]');await p.click('.undo');await S.netz(true);assert.deepEqual(S.db.get('t_a'),V);assert.equal(await S.rest(),0);assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('Plus-Fenster: Steht der Tag im Text, fragt niemand mehr „Wohin“',async()=>{
+    const S=await seite(br,{profile:PROF,t_a:TASK('Bericht')}),{p}=S;await S.los();await p.waitForSelector('.now');await p.locator('[data-act=capture]:not([data-id])').last().click();const wo=()=>p.locator('#cap-wo').isVisible();
+    assert.equal(await wo(),true);await p.fill('#cap-t','Zahnarzt morgen 15 Uhr');const h=await p.locator('.sheet').evaluate(e=>e.offsetHeight);assert.equal(await wo(),false);assert.equal(await p.locator('#cap-ok').isVisible(),true);
+    await p.fill('#cap-t','Zahnarzt morgen 15 Uhr\nMüll');assert.equal(await wo(),true);assert(Math.abs(await p.locator('.sheet').evaluate(e=>e.offsetHeight)-h)<=4,'das Fenster springt nicht');
+    await p.click('[data-act=pick3][data-k=plan][data-v=einkauf]');await p.fill('#cap-t','Kuchen morgen');assert.equal(await wo(),true);assert.deepEqual(S.fehler,[]);await S.c.close()});
   await br.close();srv.close();console.log(n+' Tests ok')
 })().catch(e=>{console.error(e);process.exit(1)});

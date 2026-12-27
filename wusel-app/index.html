@@ -124,6 +124,7 @@ html.v-still *,html.v-still *::before,html.v-still *::after{animation:none!impor
 .now::after{content:"";position:absolute;right:20px;top:14px;width:28px;height:28px;border-radius:50%;background:conic-gradient(var(--c) 0 62%,var(--surface) 0);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c) 30%,transparent)}
 .now.voll::after{background:var(--c)}
 .now h2{font-size:clamp(24px,5.4vw,32px);line-height:1.08;margin:8px 0 6px}
+.now-h{display:flex;align-items:flex-start;gap:12px;margin:8px 0 6px;padding-right:20px}.now-h h2{flex:1;min-width:0;margin:0;padding-top:2px}.now-h .chk{background:var(--surface);position:relative}.now-h .chk::after{content:'';position:absolute;inset:-8px}
 .now .step{margin:10px 0 18px;padding:10px 14px;border-radius:12px;background:var(--surface);font-weight:600;display:flex;gap:10px;align-items:center}
 .now-l{display:flex;flex-wrap:wrap;gap:0 18px;margin:8px 0 -10px}.now-l button{min-height:40px;font-size:14px;font-weight:600;color:var(--mute);text-decoration:underline;text-underline-offset:3px}
 .now .meta{display:flex;gap:8px;flex-wrap:wrap;color:var(--mute);font-weight:600;font-size:13px}
@@ -170,6 +171,9 @@ html.v-still *,html.v-still *::before,html.v-still *::after{animation:none!impor
 /* Das iPhone rechnet bei Datum und Uhrzeit den Innenabstand obendrauf, dann liegen die Felder übereinander */
 @supports (-webkit-touch-callout:none){input[type=date].inp,input[type=time].inp{-webkit-appearance:none;appearance:none;min-width:0}}
 textarea.inp{padding:12px 14px;min-height:112px;resize:vertical;line-height:1.5}
+.seg.wann{flex-wrap:wrap}.seg.wann button{flex:1 1 auto;padding:2px 6px}
+.cap-ok{display:flex;align-items:center;gap:8px;min-height:48px;margin:0;font-weight:600;font-size:15px}.cap-ok[hidden]{display:none}
+.tg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.tg .btn{flex-direction:column;gap:0;padding:8px 6px;min-width:0}.tg small{font-weight:600;color:var(--mute);font-size:13px}.tg [aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--ink)}
 .seg{display:flex;gap:6px;background:var(--surface2);padding:4px;border-radius:14px}
 .seg button{flex:1;min-height:40px;padding:2px 4px;line-height:1.2;border-radius:11px;font-weight:700;color:var(--mute)}
 .seg button[aria-pressed="true"]{background:var(--seg-on);color:var(--ink);box-shadow:var(--shadow)}
@@ -852,6 +856,11 @@ function toggleTask(id,ev){
   }
   syncShared();render();
 }
+/* Abhaken, wo die Aufgabe danach verschwindet: Ein Vertipper lässt sich gleich zurückholen */
+function abhaken(id,ev){
+  toggleTask(id,ev);
+  toastUndo('Abgehakt.',()=>{const t=G.items.get(id);if(t&&t.done)toggleTask(id)});
+}
 function toggleStep(id,i,ev){
   const t=G.items.get(id);if(!t||!t.steps[i])return;
   const was=t.steps[i].d;
@@ -999,11 +1008,11 @@ function taskCard(t,tl){
     ${(t.einkauf?steps.map((s,i)=>[s,i]).sort((a,b)=>a[0].d-b[0].d):steps.map((s,i)=>[s,i])).map(([s,i])=>`<button class="s-row ${s.d?'d':''}" data-act="step" data-id="${t.id}" data-i="${i}"><span class="sb">${ico('check')}</span><span class="tx">${esc(s.t)}</span></button>`).join('')}
     <form data-form="addstep" data-id="${t.id}" class="row"><input class="inp" name="s" id="ns-${t.id}" placeholder="${t.einkauf?'Was fehlt noch?':'Nächster Mini-Schritt'}" aria-label="${t.einkauf?'Neue Sache':'Neuer Schritt'}" autocomplete="off"><button class="btn sm" type="submit">Dazu</button></form>
     <div class="chips">
-      ${t.done?'':`<button class="btn sm pri" data-act="focus" data-id="${t.id}">${ico('timer','s')}Fokus</button>
+      ${t.done?'':`<button class="btn sm pri" data-act="focus" data-id="${t.id}">${ico('play','s')}Los geht’s</button>
       ${t.einkauf?'':`<button class="btn sm" data-act="stuck" data-id="${t.id}">Hängt es?</button>`}
       <button class="btn sm ghost" data-act="mehr" data-id="${t.id}" aria-expanded="${mehr}">${mehr?'Weniger':'Mehr'}</button>`}
     </div>
-    ${t.done||t.repeat?'':`<div class="seg wann" role="group" aria-label="Wann">${[['today','Heute'],['morgen','Morgen'],['later','Später']].map(([v,l])=>`<button data-act="wann" data-id="${t.id}" data-v="${v}" aria-pressed="${wannVon(t)===v}">${l}</button>`).join('')}</div>`}
+    ${t.done||t.repeat?'':`<div class="seg wann" role="group" aria-label="Wann">${[['today','Heute'],['morgen','Morgen'],['tag',wannVon(t)==='tag'?esc(tagMini(t.due)):'Tag'],['later','Später']].filter(([v])=>v!=='tag'||!t.frist||tageBis(t.due)!==1).map(([v,l])=>`<button data-act="wann" data-id="${t.id}" data-v="${v}" aria-pressed="${wannVon(t)===v}"${v==='tag'?` aria-label="${l==='Tag'?'Anderen Tag aussuchen':esc(tagLang(t.due))+', anderen Tag aussuchen'}"`:''}>${l}</button>`).join('')}</div>`}
     ${busy?'<small role="status" style="color:var(--mute)">Claude denkt nach …</small>':''}
     ${mehr||t.done?`<div class="chips">
       ${!t.done&&t.repeat?`<button class="btn sm" data-act="wann" data-id="${t.id}" data-v="${t.plan==='today'?'later':'today'}">${t.plan==='today'?'Heute auslassen':'Heute machen'}</button>`:''}
@@ -1054,13 +1063,13 @@ function todayView(){
   if(nx){
     const ns=(nx.steps||[]).find(s=>!s.d);
     hero=`<section class="card now c${(nx.color||0)%5}" aria-label="Jetzt dran">
-      <span class="eyebrow">Jetzt dran</span><h2>${esc(nx.title)}</h2>
+      <span class="eyebrow">Jetzt dran</span><div class="now-h"><button class="chk" data-act="nowok" data-id="${nx.id}" aria-label="Als erledigt abhaken">${ico('check')}</button><h2>${esc(nx.title)}</h2></div>
       <div class="meta"><span class="pill">${ico('clock','s')}${nx.mins} Min.</span>${nx.prio==='high'?'<span class="pill hi">Wichtig</span>':''}${nx.weg&&toMin(nx.slot)!=null?`<span class="pill">${losTxt(nx)}</span>`:''}${nx.frist&&nx.due?`<span class="pill">${esc(fristTxt(nx))}</span>`:''}${prof().calm?'':`<span class="pill xpp">+${xpFor(nx)} Punkte</span>`}</div>
       <div class="step">${ico('target')}<span>${nx.einkauf&&ns?'Auf der Liste: '+esc((nx.steps||[]).filter(s=>!s.d).slice(0,6).map(s=>s.t).join(', ')):ns?schrittWort(nx)+': '+esc(ns.t):vorlage(nx.title).passt?'Zum Reinkommen: '+esc(vorlage(nx.title).start):'Fang einfach mit zwei Minuten an.'}</span></div>
       ${prof().drive==='sinn'?(nx.why?`<div class="step">${ico('star')}<span class="why-l">Wofür: ${esc(nx.why)}</span></div>`:`<button class="btn sm ghost" data-act="edit" data-id="${nx.id}" style="align-self:flex-start">${ico('star','s')}Wofür mache ich das?</button>`):''}
       ${nx.iff?`<div class="step">${ico('bolt')}<span>${esc(iffText(nx))}</span></div>`:''}
       <div class="row" style="flex-wrap:wrap"><button class="btn pri big" data-act="focus" data-id="${nx.id}">${ico('play')}Los geht’s</button>
-      ${open.length>1?`<button class="btn" data-act="skip">Etwas anderes</button>`:''}</div><div class="now-l"><button data-act="stuck" data-id="${nx.id}">Hängt es?</button>${fristOffen(nx)?`<button data-act="frweiter" data-id="${nx.id}">Für heute reicht’s</button>`:''}${prof().calm?'':`<button data-act="why" aria-expanded="${!!G.why}">Warum jetzt?</button>`}</div>${G.why&&!prof().calm?`<p class="why">${esc(whyNow(nx))}</p>`:''}</section>`;
+      ${open.length>1?`<button class="btn" data-act="skip">Etwas anderes</button>`:''}</div><div class="now-l"><button data-act="stuck" data-id="${nx.id}">Hängt es?</button>${fristOffen(nx)?`<button data-act="frweiter" data-id="${nx.id}">Für heute reicht’s</button>`:`<button data-act="nowweg" data-id="${nx.id}">Heute nicht</button>`}${prof().calm?'':`<button data-act="why" aria-expanded="${!!G.why}">Warum jetzt?</button>`}</div>${G.why&&!prof().calm?`<p class="why">${esc(whyNow(nx))}</p>`:''}</section>`;
   }else if(tt.length){
     hero=`<section class="card now voll c2"><span class="eyebrow">Heute</span><h2>Alles für heute erledigt.</h2><p style="color:var(--mute)">${done===1?'Du hast eine Sache':`Du hast ${done} Dinge`} geschafft. ${play()==='off'?'Der Rest des Tages gehört dir.':'Gönn dir was Schönes.'}</p>
       <div class="row" style="flex-wrap:wrap;margin-top:14px">${abends?'<button class="btn ink" data-act="evening">Tag abschließen</button>':''}${play()==='off'?'':`<button class="btn ${abends?'':'ink'}" data-act="tab" data-id="rewards">${abends?'Belohnungen':'Zu den Belohnungen'}</button>`}</div></section>`;
@@ -1080,7 +1089,7 @@ function todayView(){
   const eve=abends&&nx?eveningCard(done):'';
   return `<header class="greet"><div class="row" style="align-items:center"><span class="eyebrow grow">${esc(dateStr())}</span><button class="btn sm ghost" data-act="toomuch" style="margin-right:6px">Zu viel?</button><button class="avatar c${p.hue||0}" data-act="profile" aria-label="Profil und Einstellungen">${p.name?esc(p.name.slice(0,1).toUpperCase()):ico('user')}</button></div>
       <h1>${hello()}${p.name?', '+esc(p.name):''}.</h1></header>
-    ${!open.length&&!e?''/* ohne offene Aufgabe gibt es für den Akku nichts zu tun */:e&&!G.eEdit?`<section aria-label="Energie" class="e-mini"><span>Akku heute: ${bat(e)} <b>${lab[e-1]}</b></span><button class="btn sm ghost" data-act="eedit">Ändern</button></section>`:`<section aria-label="Energie"><span class="lbl" style="margin-top:0">Wie viel Akku hast du gerade?</span>${(()=>{const s=dfOk();return s&&s.form_suggestion?`<p class="df-hint" style="color:var(--mute);font-size:14px;margin:0 0 8px">Laut DigiFit: ${esc(dfLine())}. Vorschlag: <b style="color:var(--ink)">${lab[s.form_suggestion-1]}</b>. Du entscheidest.</p>`:''})()}
+    ${open.length<2&&!e?''/* der Akku hilft beim Aussuchen, dafür braucht es mindestens zwei offene Aufgaben */:e&&!G.eEdit?`<section aria-label="Energie" class="e-mini"><span>Akku heute: ${bat(e)} <b>${lab[e-1]}</b></span><button class="btn sm ghost" data-act="eedit">Ändern</button></section>`:`<section aria-label="Energie"><span class="lbl" style="margin-top:0">Wie viel Akku hast du gerade?</span>${(()=>{const s=dfOk();return s&&s.form_suggestion?`<p class="df-hint" style="color:var(--mute);font-size:14px;margin:0 0 8px">Laut DigiFit: ${esc(dfLine())}. Vorschlag: <b style="color:var(--ink)">${lab[s.form_suggestion-1]}</b>. Du entscheidest.</p>`:''})()}
       <div class="energy">${[1,2,3,4].map(n=>`<button data-act="energy" data-id="${n}" aria-pressed="${e===n}">${bat(n)}${lab[n-1]}</button>`).join('')}</div></section>`}
     ${hero}
     ${angebot()}
@@ -1149,7 +1158,7 @@ function rewardsView(){
   const p=prof(),l=lvlOf(p.xp),lo=50*(l-1)*(l-1),hi=50*l*l,pct=Math.round((p.xp-lo)/(hi-lo)*100),s=aktiveTage(),mehr=!!G.showRw;
   const days=[];for(let i=6;i>=0;i--){const d=nowD();d.setDate(d.getDate()-i);const x=(G.items.get('d_'+dayKey(d))||{xp:0}).xp;days.push({l:['So','Mo','Di','Mi','Do','Fr','Sa'][d.getDay()],h:x>=(p.goal||100)?3:x>=(p.goal||100)/2?2:x>0?1:0,t:i===0})}
   const rws=(p.rewards||[]).slice().sort((a,b)=>a.cost-b.cost);
-  return `<header class="greet"><span class="eyebrow">Dopamin-Menü</span><h1>Belohnungen</h1></header>
+  return `<header class="greet"><h1>Belohnungen</h1></header>
     <div class="h-sec"><h2>Das kannst du dir holen</h2><span style="font-weight:600;white-space:nowrap">${punkte(bal())} frei</span></div>
     ${rws.length?rws.map(r=>`<div class="rw"><div class="grow"><b>${esc(r.name)}</b><div class="price" style="color:var(--mute)">${r.cost} Punkte${bal()>=r.cost?'':` · noch ${r.cost-bal()} bis dahin`}</div></div>
       ${bal()>=r.cost?`<button class="btn sm pri" data-act="redeem" data-id="${r.id}">Einlösen</button>`:''}
@@ -1196,7 +1205,7 @@ function partnerView(){
       <form class="row" data-form="cheerx" data-id="${esc(pid)}" style="gap:8px;margin-top:10px"><label class="sr" for="cx-in">Eigene Nachricht</label><input class="inp grow" id="cx-in" name="c" maxlength="80" placeholder="Eigene kurze Nachricht" autocomplete="off"><button class="btn pri" type="submit">Senden</button></form></section>`;
   }
   const an=(act,wert,t)=>`<div class="seg" role="group" aria-label="${t}"><button data-act="${act}" data-id="1" aria-pressed="${wert}">An</button><button data-act="${act}" data-id="0" aria-pressed="${!wert}">Aus</button></div>`;
-  return `<header class="greet"><span class="eyebrow">Body-Doubling</span><h1>Zu zweit</h1><p>Ihr seht euren Fortschritt und was ihr bewusst teilt. Alle anderen Aufgaben bleiben bei dir.</p></header>${main}${partner?'':sharedSection()}${usCard()}
+  return `<header class="greet"><h1>Zu zweit</h1><p>Ihr seht euren Fortschritt und was ihr bewusst teilt. Alle anderen Aufgaben bleiben bei dir.</p></header>${main}${partner?'':sharedSection()}${usCard()}
     ${partner?`<section class="${G.demo?'':'card '}stack">${can&&!G.demo?`<div><b>Meinen Fortschritt teilen</b><div style="color:var(--mute);font-size:13px">Stufe, aktive Tage, Punkte, wie viele Aufgaben heute anstehen und geschafft sind und ob du im Fokus bist. Nie, was du machst.</div></div>${an('share',p.share!==false,'Meinen Fortschritt teilen')}
       ${!NAT&&pushAn()?`<div><b>Grüße als Mitteilung</b><div style="color:var(--mute);font-size:13px">Kommen auch an, wenn Fluselo zu ist.</div></div>${an('ppush',p.partnerPush!==false,'Grüße als Mitteilung')}`:''}`:''}
       <button class="btn ghost" data-act="unpair">${G.demo?'Demo beenden':'Verbindung trennen'}</button></section>`:''}`;
@@ -1656,7 +1665,7 @@ function captureSheet(plan='today'){
     <p id="ph-st" class="f-hint" aria-live="polite" hidden></p>
     ${G.sample?`<label class="row" style="margin-top:14px;cursor:pointer"><input type="checkbox" id="cap-ai"${plan==='einkauf'?'':' checked'} style="width:20px;height:20px;flex:none"><span><b>Claude sortiert und zerlegt</b><br><small style="color:var(--mute)">Aus deinem Text werden Aufgaben mit Dauer, Wichtigkeit und Mini-Schritten.</small></span></label>`:''}
     <div id="cap-manual" ${G.sample&&plan!=='einkauf'?'hidden':''}>
-      <span class="lbl">Wohin</span>${seg3('plan',[['today','Heute'],['later','Später'],['einkauf','Einkauf']],plan)}
+      <span class="lbl">Wohin</span><div id="cap-wo">${seg3('plan',[['today','Heute'],['later','Später'],['einkauf','Einkauf']],plan)}</div><p class="cap-ok" id="cap-ok" hidden>${ico('check','s')}<span>Kommt von selbst an die richtige Stelle.</span></p>
       <details class="so"><summary>Dauer, Uhrzeit, Wichtigkeit</summary>
       <span class="lbl" style="margin-top:0">Wie lange ungefähr, in Minuten</span>${chipRow('mins',[5,15,25,45,60],15)}
       <span class="lbl">Uhrzeit (nur für heute)</span><div class="chips" data-grp="slot">${[['','Ohne'],['in60','In 1 Std.'],['12:00','12:00'],['15:00','15:00'],['18:00','18:00'],['20:00','20:00']].map(([v,l])=>`<button class="chip" data-act="pick3" data-k="slot" data-v="${v}" aria-pressed="${v===''}">${l}</button>`).join('')}</div>
@@ -1771,7 +1780,8 @@ function whenLabel(w){if(!w.found)return '';const um=(w.slot?' um '+w.slot:'')+(
   const k=dayKey(w.day),d0=dayKey(),t=new Date(nowD());t.setDate(t.getDate()+1);
   const dl=k===d0?'heute':k===dayKey(t)?'morgen':w.day.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'numeric',...(w.day-nowD()>180*864e5&&w.day.getFullYear()!==nowD().getFullYear()?{year:'numeric'}:{})});return (w.frist?'bis ':'')+dl+um}
 document.addEventListener('input',e=>{if(e.target.id==='erste-t'){G.erste=e.target.value;return}if(e.target.id!=='cap-t')return;const el=$('#cap-when');if(!el)return;
-  const ls=e.target.value.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,12).map(l=>[l,parseWhen(l)]).filter(x=>x[1].found||einkaufAus(x[1].title));
+  const alle=e.target.value.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,12).map(l=>[l,parseWhen(l)]),ls=alle.filter(x=>x[1].found||einkaufAus(x[1].title));
+  const klar=!!ls.length&&ls.length===alle.length&&G.form.plan!=='einkauf',wo=$('#cap-wo'),ok=$('#cap-ok');if(wo&&ok){wo.hidden=klar;ok.hidden=!klar}
   el.textContent=ls.length?'Erkannt: '+ls.slice(0,3).map(([l,w])=>{const e=w.repeat?null:einkaufAus(w.title);return e?`${e.join(', ')} → Einkaufsliste${w.found?', '+whenLabel(w):''}`:`${w.title} → ${whenLabel(w)}`}).join(' · ')+(ls.length>3?' …':''):'Tipp: Tag, Uhrzeit oder Frist einfach dazuschreiben, „Mama anrufen morgen 18 Uhr“ oder „Steuer bis 31.1.“.'});
 function capSave(){
   const roh=$('#cap-t').value||'',hasWhen=KR.ernst(KR.stufe(roh))||roh.split('\n').some(l=>{const w=l.trim()&&parseWhen(l);return w&&(w.found||einkaufAus(w.title))});
@@ -1895,10 +1905,11 @@ function editSave(){
     if(iw&&idd){const w=iw.value.trim().replace(/^wenn\s+/i,'').slice(0,80),d=idd.value.trim().replace(/^dann\s+/i,'').slice(0,80);if(w&&d)o.iff={w,t:d};else delete o.iff}});
   syncShared();closeSheet();render();
 }
-function confirmRm(id){
-  const t=G.items.get(id);if(!t)return;
-  sheet(`<h2>Aufgabe löschen?</h2><p style="color:var(--mute)">„${esc(t.title)}“ verschwindet für immer. ${play()==='off'?'':'Schon erhaltene Punkte bleiben.'}</p>
-   <div class="row" style="margin-top:18px"><button class="btn grow" data-act="close">Behalten</button><button class="btn ink grow" data-act="rmok" data-id="${id}">Löschen</button></div>`);
+/* Ohne Nachfrage, dafür zum Zurückholen */
+function loeschen(id){
+  const t=G.items.get(id);if(!t)return;const alt=cl(t),offen=G.open.has(id);
+  del(id);G.open.delete(id);syncShared();render();
+  toastUndo('Gelöscht.',()=>{if(G.items.has(id))return;put(id,alt);if(offen)G.open.add(id);syncShared();render()});
 }
 function rewardSheet(){
   G.form={cost:100};
@@ -1910,10 +1921,13 @@ const HUES=['--red','--blue','--mint','--sun','--lilac'];
 /* Übersicht mit fünf Bereichen. Jede Änderung gilt sofort, einen Speichern-Knopf gibt es nicht. */
 const PROF_T=()=>[['look','Name & Aussehen','Startbildschirm, Farben, Schrift, Töne'],['helfer',buddyOn()?esc(bud().name)+' & Extras':'Helfer & Extras','Wer dir hilft und was Fluselo zeigt'],['fokus','Fokus & Antrieb','Timer, Punkte, Tagesbeginn'],['termine','Erinnerungen & Kalender','Damit nichts untergeht'],['konto','Konto & Daten','Sichern, DigiFit, Abmelden']];
 const mut=t=>`<small style="color:var(--mute);display:block;margin-top:6px">${t}</small>`;
+/* „Was bringt dich in Gang?“ ist eine Frage, gespeichert wird sie als drive und play */
+const antrieb=p=>p.drive==='sinn'?'sinn':p.play||'full',antriebSetzen=(p,v)=>{p.play=v==='sinn'?'quiet':v;p.drive=v==='sinn'?'sinn':''};
+const antriebHtml=()=>{const q=EIN.find(x=>x.k==='antrieb'),a=antrieb(prof());return `<span class="lbl">${q.f}</span><div class="stack" style="gap:8px">${q.o().map(([v,t,s])=>`<button class="ein-o e-an" data-act="antrieb" data-v="${v}" aria-pressed="${a===v}"><span class="grow"><b>${t}</b><small>${kiN(s)}</small></span>${a===v?ico('check','s'):''}</button>`).join('')}</div>`};
 const PROF_S={
   look:p=>`<label class="lbl" for="p-n">Wie sollen wir dich nennen?</label><input class="inp" id="p-n" value="${esc(p.name)}" maxlength="24" placeholder="Dein Name" autocomplete="given-name">
    <span class="lbl">Deine Farbe</span><div class="chips" data-grp="hue">${HUES.map((h,i)=>`<button class="avatar c${i}" style="width:44px;height:44px;box-shadow:${i===(p.hue||0)?HUE_AN:'none'}" data-act="hue" data-v="${i}" aria-label="Farbe ${i+1}" aria-pressed="${i===(p.hue||0)}"></button>`).join('')}</div>
-   <span class="lbl">Startbildschirm</span>${seg3('calm',[['0','Voll'],['1','Ruhig']],p.calm?1:0)}
+   <span class="lbl">Startbildschirm</span>${seg3('calm',[['1','Schlicht'],['0','Mit Tagesplan']],p.calm?1:0)}
    <span class="lbl">Ansicht auf diesem Gerät</span>${viewHtml()}
    <span class="lbl">Töne</span>${seg3('sound',[['1','An'],['0','Aus']],G.sound?'1':'0')}
    <span class="lbl">Partner in der Leiste zeigen</span>${seg3('social',[['','Wenn verbunden'],['an','Immer'],['off','Nie']],p.social||'')}`,
@@ -1923,14 +1937,13 @@ const PROF_S={
   fokus:p=>`<span class="lbl">Meine Fokus-Länge</span>${seg3('span',[['0','Auto'],['10','10'],['15','15'],['25','25'],['45','45']],p.span||0)}${mut('Wie lange du meist am Stück dranbleibst, in Minuten. Der Timer startet damit.')}
    <span class="lbl">Begleiter im Fokus</span>${seg3('bd',[['off','Aus'],['quiet','Still dabei'],['talk','Mit Sätzen']],p.bd||'quiet')}
    <span class="lbl">Rauschen im Fokus</span>${seg3('noise',[['off','Aus'],['white','Weiß'],['pink','Rosa']],p.noise||'off')}${mut('Hilft manchen, anderen nicht. Leise lassen und ausprobieren.')}
-   <span class="lbl">Was dich antreibt</span>${seg3('drive',[['','Erfolge sammeln'],['sinn','Sinn und Ruhe']],p.drive||'')}${mut('„Sinn und Ruhe“ zeigt dir ein klares Wofür statt Punkte-Zahlen. Das passt oft zu Menschen, die eher nach dem Warum fragen, zum Beispiel vielen INFJ.')}
-   <span class="lbl">Spielelemente</span>${seg3('play',[['full','Voll'],['quiet','Leise'],['off','Aus']],p.play||'full')}
-   <span class="lbl">Tagesziel in Punkten</span>${chipRow('goal',[50,100,150,250],p.goal||100)}
+   ${antriebHtml()}
+   ${antrieb(p)==='sinn'||antrieb(p)==='off'?'':`<span class="lbl">Tagesziel in Punkten</span>${chipRow('goal',[50,100,150,250],p.goal||100)}`}
    <span class="lbl">Mein Tag beginnt um</span>${seg3('dayStart',[['0','Mitternacht'],['3','3 Uhr'],['5','5 Uhr']],p.dayStart||0)}${mut('Nachteule? Dann zählt die Nacht noch zum alten Tag.')}`,
   termine:()=>`<span class="lbl">Erinnerungen</span><div id="push-box">${pushBoxHtml(null)}</div><span class="lbl">Automatischer Kalender</span><div id="cal-box">${calBoxHtml()}</div>
    <span class="lbl">Alte Aufgaben aus „Später“</span>${seg3('spaeter',[['','Ab und zu zeigen'],['off','Nie']],prof().spaeter||'')}${mut('Höchstens alle drei Tage eine einzelne auf „Heute“, ohne Nachricht aufs Handy.')}`,
   konto:()=>`<span class="lbl">Daten</span><div class="chips"><button class="btn sm" data-act="exp">Sichern</button><button class="btn sm" data-act="imp">Wiederherstellen</button></div>${accountBlock()}
-   <span class="lbl">DigiFit</span>${dfBlock()}
+   ${dfTok()?`<span class="lbl">DigiFit</span>${dfBlock()}`:`<details class="so" data-so="dfzu"${soAuf.dfzu?' open':''} style="margin-top:18px"><summary>Mit DigiFit verbinden</summary>${dfBlock()}</details>`}
    <span class="lbl">Hintergrund</span><div class="chips"><button class="btn sm" data-act="know">Was die Forschung sagt</button></div>`};
 const HUE_AN='0 0 0 3px var(--surface),0 0 0 6px var(--ink)';
 function profileSheet(sec){
@@ -2098,7 +2111,7 @@ function erLos(){
   const id=m[1],t=G.items.get(id),alt=m[2]!==dayKey();
   if(!t){toast('Diese Aufgabe gibt es nicht mehr.');return false}
   if(t.done){toast('Die ist schon erledigt.');return false}
-  if(p[1]==='fertig'&&!(alt&&t.repeat)){toggleTask(id);toastUndo('Abgehakt.',()=>{const u=G.items.get(id);if(u&&u.done)toggleTask(id)});return false}
+  if(p[1]==='fertig'&&!(alt&&t.repeat)){abhaken(id);return false}
   if(p[1]==='nochmal'&&((nmVon(t)||{}).n||0)<3){nochmal(id,NOCHMAL);return false}
   if(G.focus)return false;
   erSheet(id);return true;
@@ -2331,13 +2344,16 @@ function paintDial(){
   w.setAttribute('stroke-dasharray',`${(frac(f)*DIAL_C).toFixed(2)} ${DIAL_C}`);if(t)t.textContent=mmss(left);
   paintExtras(f);
 }
+/* Ein Tipp, und der Timer läuft. Eine andere Dauer steht im Timer unter „Dauer und mehr“, die übliche im Profil („Meine Fokus-Länge“). */
+const FMIN=[10,15,25,45,60];
 function openFocus(id,opts={}){
   const t=id?G.items.get(id):null;if(id&&!t)return;
-  const base=[10,15,25,45,60].find(m=>m>=Math.min(60,t?t.mins:25))||25,sp=prof().span|0;
+  const base=FMIN.find(m=>m>=Math.min(60,t?t.mins:25))||25,sp=prof().span|0;
   const mins=opts.mins||(opts.join?Math.max(1,Math.ceil((opts.join-Date.now())/60000)):(sp?Math.min(sp,base):base));
-  G.fMehr=false;G.focus={id,phase:opts.phase||'work',total:mins*60,left:mins*60,running:false,setup:!opts.join&&!opts.auto,ended:false,focused:0,last:0,endAt:0,tip:Math.floor(Math.random()*MOVES.length)};
+  G.fMehr=false;G.focus={id,phase:opts.phase||'work',join:!!opts.join,total:mins*60,left:mins*60,running:false,ended:false,focused:0,last:0,endAt:0,tip:Math.floor(Math.random()*MOVES.length)};
   G.focVor=merkFokus();
-  if(opts.join||opts.auto)startFocus();else drawFocus();
+  {const x=$('.toast');if(x)x.remove()} // läge sonst über den Knöpfen vom Timer
+  startFocus();
   $('#focus').classList.add('on');document.body.style.overflow='hidden';hinten();$('#focus').focus({preventScroll:true});
 }
 /* Der Timer liegt auf dem Gerät und überlebt Neuladen und Schließen. sid gibt es je Abrechnung einmal,
@@ -2346,7 +2362,7 @@ const focKey=()=>LS+'.f.'+G.uid;
 const focRead=()=>{try{return JSON.parse(localStorage.getItem(focKey())||'null')}catch{return null}};
 function focSave(){
   const f=G.focus;
-  try{if(f&&!f.setup){f.sid=f.sid||uid8();localStorage.setItem(focKey(),JSON.stringify({...f,at:Date.now()}));f.saved=true}else localStorage.removeItem(focKey())}catch{}
+  try{if(f){f.sid=f.sid||uid8();localStorage.setItem(focKey(),JSON.stringify({...f,at:Date.now()}));f.saved=true}else localStorage.removeItem(focKey())}catch{}
   pushSync(true);
 }
 function wakeOn(){try{navigator.wakeLock?.request('screen').then(w=>{if(G.focus)wake=w;else w.release()}).catch(()=>{})}catch{}}
@@ -2367,8 +2383,9 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&G.focus&&
 const focAsk=()=>{const P=window.fokusPush;try{return !!P&&G.mode==='db'&&P.support()==='ok'&&!pushAn()&&(window.Notification||{}).permission!=='denied'}catch{return false}};
 const focAskHtml=()=>focAsk()?'<button class="btn sm" data-act="pushon">Am Ende Bescheid sagen</button>':'';
 function startFocus(){
-  const f=G.focus;f.running=true;f.setup=false;
-  if(f.id&&f.phase==='work'){const t=G.items.get(f.id);if(t&&toMin(t.slot)!=null&&(nmVon(t)||{at:1}).at)nmSetz(f.id,0)}
+  const f=G.focus;f.running=true;
+  // Angefangen heißt Ruhe vor Erinnerungen. nmAlt: der Stand davor, falls es nur ein Versehen war (siehe closeFocus)
+  if(f.id&&f.phase==='work'){const t=G.items.get(f.id);if(t&&toMin(t.slot)!=null&&(nmVon(t)||{at:1}).at){f.nmAlt=t.nm||null;nmSetz(f.id,0)}}
   f.ended=false;f.endAt=Date.now()+f.left*1000;f.last=Date.now();
   clearInterval(tick);tick=setInterval(onTick,250);
   wakeOn();
@@ -2382,11 +2399,14 @@ function onTick(){
 }
 function focusPay(){
   const f=G.focus;if(!f)return;const r=f.saved?focRead():null,weg=f.saved&&(!r||r.sid!==f.sid);
-  const m=weg?0:Math.min(60,Math.floor(f.focused/60));f.focused=0;f.sid=uid8();
+  const m=weg?0:Math.min(60,Math.floor(f.focused/60));f.focused=0;f.sid=uid8();if(weg||m>0)delete f.nmAlt;
   if(m>0){mutProf(p=>{p.stats.focusMin+=m});mutDay(d=>{d.focus=(d.focus||0)+m});award(m);G.bEv={k:'focus',at:Date.now()};if(f.id&&G.items.get(f.id))edit(f.id,o=>{o.spent=(o.spent||0)+m})}
 }
 function closeFocus(){
-  focusPay();clearInterval(tick);tick=null;try{wake&&wake.release()}catch{}wake=null;
+  focusPay();
+  // Keine Minute gelaufen: Die Erinnerungen von vorher gelten wieder
+  {const f=G.focus,t=f&&f.nmAlt!==undefined&&G.items.get(f.id);if(t&&!t.done)edit(f.id,o=>{if(f.nmAlt)o.nm=f.nmAlt;else delete o.nm})}
+  clearInterval(tick);tick=null;try{wake&&wake.release()}catch{}wake=null;
   G.focus=null;focSave();noiseSync();$('#focus').classList.remove('on');document.body.style.overflow='';hinten();zumFokus(G.focVor);G.focVor=null;syncShared();render();if(G.globe&&GL)GL.refresh();
 }
 function drawFocus(){
@@ -2398,12 +2418,7 @@ function drawFocus(){
   /* Alles, was man beim Arbeiten selten braucht, liegt hinter einem Knopf */
   const mehr=(name,html)=>`<button class="btn sm ghost f-min" data-act="fmehr" aria-expanded="${!!G.fMehr}">${G.fMehr?'Weniger':name}</button>${G.fMehr?`<div class="f-opts">${html}</div>`:''}`;
   let mid;
-  if(f.setup){
-    mid=`<div class="dial">${dialSvg()}</div><div class="f-time" id="ftime">${mmss(f.left)}</div>
-     <div class="dur" role="group" aria-label="Dauer in Minuten">${[10,15,25,45,60].map(m=>`<button data-act="fdur" data-id="${m}" aria-pressed="${f.total===m*60}">${m}</button>`).join('')}</div>
-     <button class="btn pri big" style="width:100%" data-act="fstart">${ico('play')}Start</button>
-     ${mehr('Rauschen und Begleiter',`<button class="btn sm" data-act="fbd">${ico('users','s')}Begleiter: ${BDL[prof().bd||'quiet']}</button>${laut}`)}${focAskHtml()}`;
-  }else if(f.ended){
+  if(f.ended){
     mid=`<div class="dial">${dialSvg()}</div><div class="f-time">Zeit um</div>${brk?'':'<p class="f-hint">Kurz zum Körper: trinken, aufs Klo, strecken? Dann entscheidest du, ob es weitergeht.</p>'}
      <div class="f-row">${brk?`<button class="btn pri big" data-act="fwork">Weiterarbeiten</button>`:`${t&&!t.done?`<button class="btn pri big" data-act="fdone">${ico('check')}Aufgabe erledigt</button>`:''}<button class="btn" data-act="fplus" data-id="10">Noch 10 Min.</button><button class="btn" data-act="fbreak">5 Min. Pause</button>`}</div>`;
   }else{
@@ -2413,11 +2428,11 @@ function drawFocus(){
      ${t&&ns>=0?`<button class="f-step" style="text-align:left" data-act="fstep"><span class="s-row d" style="min-height:0;width:auto"><span class="sb" style="border-color:var(--ink);color:transparent;background:none"></span></span><span class="grow">${esc(t.steps[ns].t)}</span></button>`:''}
      <div class="f-row"><button class="btn ink big" data-act="fpause" style="min-width:150px">${ico(f.running?'pause':'play')}${f.running?'Pause':'Weiter'}</button>${t&&!t.done?`<button class="btn big" data-act="fdone">${ico('check','s')}Fertig</button>`:''}</div>
      <form class="park" data-form="park"><input class="inp" name="p" placeholder="Ablenkung? Hier parken" aria-label="Gedanken parken" autocomplete="off" maxlength="120"><button class="btn" type="submit" aria-label="Parken">${ico('park','s')}</button></form>
-     ${mehr('Mehr',`${t&&ns>=0?`<button class="btn sm" data-act="fshrink">${ico('spark','s')}Schritt noch kleiner</button>`:''}<button class="btn sm" data-act="fplus" data-id="5">+5 Min.</button>${laut}${G.sample?`<button class="btn sm" data-act="coach">${ico('spark','s')}Coach</button>`:''}${focAskHtml()}`)}`;
+     ${mehr('Dauer und mehr',`<div class="dur" role="group" aria-label="Dauer in Minuten">${FMIN.map(m=>`<button data-act="fdur" data-id="${m}" aria-pressed="${f.total===m*60}">${m}</button>`).join('')}</div>${t&&ns>=0?`<button class="btn sm" data-act="fshrink">${ico('spark','s')}Schritt noch kleiner</button>`:''}<button class="btn sm" data-act="fplus" data-id="5">+5 Min.</button><button class="btn sm" data-act="fbd">${ico('users','s')}Begleiter: ${BDL[prof().bd||'quiet']}</button>${laut}${G.sample?`<button class="btn sm" data-act="coach">${ico('spark','s')}Coach</button>`:''}${focAskHtml()}`)}`;
   }
   // Der Knopf mit Fokus wird gleich neu gezeichnet: danach wieder dorthin, sonst zurück auf das Fenster
   const ae=document.activeElement,hat=ae&&(ae===el||el.contains(ae)),sel=hat&&ae.dataset.act?`[data-act="${ae.dataset.act}"]${ae.dataset.id!=null?`[data-id="${ae.dataset.id}"]`:''}`:'';
-  el.innerHTML=`<div class="focus-in${f.setup||f.ended||brk?'':' f-run'}"><div class="f-top"><button class="btn sm" data-act="fclose">${ico('x','s')}${f.setup?'Abbrechen':'Beenden'}</button><span class="eyebrow">${brk?'Pause':f.setup||f.ended||f.running?'Fokus':'Pausiert'}</span>
+  el.innerHTML=`<div class="focus-in${f.ended||brk?'':' f-run'}"><div class="f-top"><button class="btn sm" data-act="fclose">${ico('x','s')}Beenden</button><span class="eyebrow">${brk?'Pause':f.ended||f.running?'Fokus':'Pausiert'}</span>
     <button class="btn sm ghost" data-act="fsound" aria-label="Ton ${G.sound?'ausschalten':'einschalten'}">${ico(G.sound?'vol':'mute','s')}</button></div>
     <h2 class="f-title">${title}</h2>${mid}</div>`;
   if(hat)(sel&&el.querySelector(sel)||el).focus({preventScroll:true});
@@ -2644,6 +2659,7 @@ const kZahl=k=>{const [y,m,d]=k.split('-').map(Number);return Date.UTC(y,m-1,d)/
 const tageBis=k=>Math.round(kZahl(k)-kZahl(dayKey()));
 const tagAb=(k,n)=>new Date((kZahl(k)+n)*864e5).toISOString().slice(0,10);
 const tagKurz=k=>new Date(k+'T12:00').toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'numeric'});
+const tagMini=k=>new Date(k+'T12:00').toLocaleDateString('de-DE',tageBis(k)<7?{weekday:'short'}:{day:'numeric',month:'numeric'});
 const tagLang=k=>{const r=tageBis(k);return r===1?'morgen':new Date(k+'T12:00').toLocaleDateString('de-DE',{weekday:'long',...(r>6?{day:'numeric',month:'numeric'}:{})})};
 // Weit weg: eine Woche vorher. Sonst drei Tage vorher, frühestens heute.
 const fristStart=k=>{const r=tageBis(k);return tagAb(dayKey(),Math.max(0,r-(r>=14?7:3)))};
@@ -2660,24 +2676,39 @@ function aufSpaeter(o){
   if(!o.due)ruhe(o,ALT_TAGE);
 }
 // Eine Frist behält ihren Tag, alles andere bekommt den neuen. Die Uhrzeit wandert mit.
-function aufMorgen(o){
-  const m=tagAb(dayKey(),1),z=o.slot||o.dueSlot||'';o.plan='later';o.slot='';delete o.ab;
+function aufMorgen(o,m=tagAb(dayKey(),1)){
+  const z=o.slot||o.dueSlot||'';o.plan='later';o.slot='';delete o.ab;
   if(o.frist&&o.due&&tageBis(o.due)>=0){o.ab=m;return}
   delete o.frist;o.due=m;if(z)o.dueSlot=z;else delete o.dueSlot;
 }
-const wannVon=t=>t.plan==='today'?'today':(t.frist?t.ab:t.due)===tagAb(dayKey(),1)?'morgen':'later';
+const wannVon=t=>t.plan==='today'?'today':(t.frist?t.ab:t.due)===tagAb(dayKey(),1)?'morgen':t.due&&!t.frist&&!t.repeat?'tag':'later';
+/* wann: today, morgen, later oder ein Datum */
 function verschiebe(id,wann){
-  const t=G.items.get(id);if(!t||wannVon(t)===wann)return;const prev=cl(t),morgen=wannVon(t)==='morgen';
+  const t=G.items.get(id);if(!t||wannVon(t)===wann)return;const prev=cl(t),fest=['morgen','tag'].includes(wannVon(t)),k=DKR.test(wann)?wann:'';
   edit(id,o=>{
     if(wann==='today'){o.plan='today';delete o.ab;delete o.offen;delete o.ruht;if(!o.repeat){o.slot='';if(!o.frist){delete o.due;delete o.dueSlot}}}
-    else if(wann==='morgen')aufMorgen(o);
-    else{if(morgen&&!o.frist&&!o.repeat){delete o.due;delete o.dueSlot}aufSpaeter(o)}});
+    else if(wann==='morgen'||k)aufMorgen(o,k||undefined);
+    else{if(fest&&!o.frist&&!o.repeat){delete o.due;delete o.dueSlot}aufSpaeter(o)}});
   syncShared();render();
-  toastUndo(wann==='today'?'Liegt jetzt auf „Heute“.':wann==='morgen'?'Morgen liegt es auf „Heute“.':t.repeat?routFrei(t):fristWeg(id)||'Liegt jetzt unter „Später“.',()=>{zeitZurueck(id,prev);syncShared();render()});
+  toastUndo(wann==='today'?'Liegt jetzt auf „Heute“.':wann==='morgen'||k?gross(tagLang(k||tagAb(dayKey(),1)))+' liegt es auf „Heute“.':t.repeat?routFrei(t):fristWeg(id)||'Liegt jetzt unter „Später“.',()=>{zeitZurueck(id,prev);syncShared();render()});
 }
 const routFrei=t=>t.repeat==='monthly'?'Okay. Morgen liegt es wieder auf „Heute“.':takt(t)>1?`Okay, heute ist frei. Wieder dran: ${tagKurz(naechster(t))}`:'Okay, heute ist frei. Beim nächsten Mal wieder.';
 const fristWeg=id=>{const t=G.items.get(id);return t&&t.frist&&t.ab?`Okay. ${gross(tagLang(t.ab))} zeige ich es dir wieder.`:''};
 const gross=x=>(/^morgen/.test(x)?'':'Am ')+x[0].toUpperCase()+x.slice(1);
+/* Ein Tipp auf den Wochentag reicht. Das Datumsfeld ist nur für alles, was weiter weg ist. */
+function tagSheet(id){
+  const t=G.items.get(id);if(!t)return;const dk=dayKey(),bis=t.frist&&t.due&&t.due>dk?t.due:'',cur=t.plan==='today'?'':t.frist?t.ab:t.due,l=[2,3,4,5,6,7].map(n=>tagAb(dk,n)).filter(k=>!bis||k<=bis);
+  sheet(`<h2>Wann passt es?</h2><p style="color:var(--mute)">${esc(t.title)}${bis?' · '+esc(fristTxt(t)):''}</p>
+   <div class="tg">${l.map((k,i)=>`<button class="btn big" data-act="wanntag" data-id="${id}" data-v="${k}" aria-pressed="${k===cur}">${i?esc(new Date(k+'T12:00').toLocaleDateString('de-DE',{weekday:'long'})):'Übermorgen'}<small>${esc(tagKurz(k))}</small></button>`).join('')}</div>
+   <div data-ruhig><label class="lbl" for="tg-d">Oder später</label><div class="row" style="gap:8px"><input class="inp grow" id="tg-d" type="date" min="${tagAb(dk,1)}"${bis?` max="${bis}"`:''} value="${cur&&cur>tagAb(dk,7)?cur:''}"><button class="btn" data-act="wanntag" data-id="${id}">Nehmen</button></div></div>
+   <div class="row" style="margin-top:20px"><button class="btn grow" data-act="close">Abbrechen</button></div>`);
+}
+function wannTag(id,v){
+  const t=G.items.get(id),k=v||($('#tg-d')||{}).value||'';if(!t)return;
+  if(!DKR.test(k)||k<=dayKey()){toast('Such dir einen Tag ab morgen aus.');return}
+  if(t.frist&&t.due>dayKey()&&k>t.due){toast('Das ist nach der Frist. Nimm einen Tag davor.');return}
+  closeSheet();verschiebe(id,k===tagAb(dayKey(),1)?'morgen':k);
+}
 const ZEITF=['plan','slot','due','dueSlot','frist','ab','offen','ruht'];
 function zeitZurueck(id,prev){if(G.items.has(id))edit(id,o=>ZEITF.forEach(k=>{if(prev[k]===undefined)delete o[k];else o[k]=prev[k]}))}
 function fristWeiter(id){
@@ -4310,7 +4341,7 @@ function bCat(){
   if(h>=22||h<4)return 'night';
   if(!tt.length)return 'empty';
   if(!open.length)return 'done';
-  if(!e)return 'start';
+  if(!e)return open.length>1?'start':'go';
   return e<=2?'low':'go';
 }
 const bOrt=()=>{const c=bCat();return c==='start'?'chat':c}; // im Zuhause und auf der Weltkugel gibt es keinen Akku zum Antippen
@@ -4493,8 +4524,8 @@ window.fluseloZurueck=()=>{ // Zurück-Taste der Handy-App: true heißt erledigt
   const lv=$('.lvlup'),f=G.focus;if(lv){lv.click();return true}if(G.tour){tourEnd();return true}
   if($('#layer .ein-voll')){if(!G.ein||G.ein.i<0)return false;einGo(G.ein.i-1);return true}
   if($('#layer').firstChild){closeSheet();return true}
-  // Ein laufender oder angehaltener Timer bleibt, die Auswahl davor und „Zeit um“ gehen zu
-  if(f){if(!f.setup&&!f.ended)return false;closeFocus();return true}
+  // Ein Timer läuft weiter. „Zeit um“ geht zu, und ein eben erst gestarteter auch: Das war meist ein Versehen.
+  if(f){if(!f.ended&&(f.focused>=10||f.phase==='break'||f.join))return false;closeFocus();return true}
   if(G.globe){if(document.documentElement.classList.contains('gl-win'))glWin(false);else if(GL)GL.goBack();else glExit();return true}
   if(G.tab==='today')return false;G.tab='today';render();return true};
 /* ---------- Reden ohne KI (reden.js): antippen, was los ist ---------- */
@@ -4629,8 +4660,9 @@ document.addEventListener('change',e=>{
 });
 
 /* ---------- Sanfter Einstieg: eine kurze Frage pro Seite ----------
-   Beim ersten Start nur die drei, die sofort etwas ändern. „Was passt zu dir?“ und die Übersicht am Ende kommen erst beim
-   erneuten Durchgehen im Profil dazu (und unter „Was zu euch passt“ im Partner-Bereich). */
+   Beim ersten Start nur die zwei, die man sofort beantworten kann. Wie viel auf dem Bildschirm sein soll, merkt man erst beim
+   Benutzen: Es startet schlicht, und „Ganzen Tag zeigen“ bietet an, dabei zu bleiben (siehe showtl). „Was passt zu dir?“, der
+   Bildschirm und die Übersicht am Ende kommen erst beim erneuten Durchgehen im Profil dazu. */
 const bHat=b=>!!b&&(b.on!==false||!!b.met);
 const EIN=[
  {k:'tick',f:'Was passt zu dir?',s:'Nur ein Startpunkt, keine Schublade. Dein Partner und der KI-Helfer erfahren das nicht, außer du erlaubst es später.',
@@ -4642,12 +4674,12 @@ const EIN=[
   o:()=>[['full','Punkte und kleine Feiern','Mit Konfetti, Stufen und Belohnungen'],['quiet','Punkte, aber leise','Sammeln ohne Trubel'],['sinn','Sinn und Ruhe','Ein klares Wofür statt Punkte, auch beim KI-Helfer'],['off','Einfach abhaken','Ganz ohne Punkte']],v:a=>['infj','both'].includes(a.tick)?'sinn':a.bild==='still'?'quiet':'full'},
  {k:'helfer',f:'Magst du einen KI-Helfer?',s:'Er redet mit dir, wenn du feststeckst, und hilft beim ersten Schritt.',so:'Eine Figur, die dir die App zeigt, dir Mut macht und beim ersten Schritt hilft.',
   o:()=>{const b=bud();return (bHat(b)?[['da','Ja, '+b.name,'',b]]:[['f','Mia','Herzlich und ermutigend',newBuddy('f')],['m','Ben','Locker, mit Humor',newBuddy('m')],['x','Robin','Ruhig, mit wenigen Worten',newBuddy('x')]]).concat([['ohne','Ohne Helfer','Geht genauso gut']])},v:()=>'',egal:'Später entscheiden'}];
-const einQ=()=>G.ein&&G.ein.first?EIN.slice(1):EIN;
+const einQ=()=>G.ein&&G.ein.first?EIN.slice(2):EIN;
 const viewStill=()=>{const v=viewGet();return v.color==='soft'&&v.motion==='still'};
 function einstieg(first){
   const p=prof(),b=bud();
   G.ein={first,a:{name:p.name||'',tick:'',bild:'',antrieb:'',helfer:''}};
-  if(!first)Object.assign(G.ein.a,{tick:cleanUs(p.us).me,bild:p.calm?(viewStill()?'still':'schlicht'):'plan',antrieb:p.drive==='sinn'?'sinn':play(),helfer:b?(b.on===false?'ohne':bHat(b)?'da':''):''});
+  if(!first)Object.assign(G.ein.a,{tick:cleanUs(p.us).me,bild:p.calm?(viewStill()?'still':'schlicht'):'plan',antrieb:antrieb(p),helfer:b?(b.on===false?'ohne':bHat(b)?'da':''):''});
   einGo(-1);
 }
 const einVor=q=>q.v(G.ein.a);
@@ -4658,7 +4690,7 @@ function einGo(i){
   if(E.first&&i>=n)return einFertig();
   const bar=`<div class="ein-p" role="img" aria-label="Schritt ${i+1} von ${n}">${Q.map((_,j)=>`<i class="${j<=i?'on':''}"></i>`).join('')}</div>`;
   let h;
-  if(i<0)h=`${E.first?'<span class="brand"><i></i>Fluselo</span>':''}<h2>${E.first?'Schön, dass du da bist.':'Fluselo neu einstellen'}</h2><p style="color:var(--mute)">${E.first?'Drei':'Vier'} kurze Fragen, dann passt sich Fluselo dir an. Du kannst später alles ändern.</p>
+  if(i<0)h=`${E.first?'<span class="brand"><i></i>Fluselo</span>':''}<h2>${E.first?'Schön, dass du da bist.':'Fluselo neu einstellen'}</h2><p style="color:var(--mute)">${E.first?'Zwei':'Vier'} kurze Fragen, dann passt sich Fluselo dir an. Du kannst später alles ändern.</p>
     <label class="lbl" for="ein-n">Wie sollen wir dich nennen? (freiwillig)</label><input class="inp" id="ein-n" value="${esc(a.name)}" maxlength="24" placeholder="Dein Name" autocomplete="given-name" enterkeyhint="next">
     <div class="row" style="margin-top:20px"><button class="btn" data-act="${E.first?'einskip':'close'}">${E.first?'Ohne Fragen starten':'Abbrechen'}</button><button class="btn pri grow" data-act="eingo" data-i="0">Weiter</button></div>`;
   else if(i<n){const q=Q[i],vor=einVor(q);
@@ -4680,7 +4712,7 @@ function einFertig(){
   if(bild==='still'){setView('color','soft');setView('motion','still')}else if(viewStill()){setView('color','');setView('motion','')}
   if(!E.first)teileFest({});
   mutProf(p=>{
-    p.name=a.name;p.einst=1;p.calm=bild!=='plan';p.play=an==='sinn'?'quiet':an;p.drive=an==='sinn'?'sinn':'';
+    p.name=a.name;p.einst=1;p.calm=bild!=='plan';antriebSetzen(p,an);
     if(a.tick||p.us)p.us=cleanUs({...p.us,me:a.tick});
     if(E.first){p.lastOpen=dayKey();p.teile=p.teile||{}}
     if(h==='ohne')p.buddy={...(p.buddy&&p.buddy.look?p.buddy:newBuddy('x')),on:false};
@@ -4725,8 +4757,11 @@ document.addEventListener('click',e=>{
     case 'dfoff':try{localStorage.removeItem(DF.LS);localStorage.removeItem(DF.CACHE)}catch{}dfSum=null;closeSheet();render();toast('Getrennt. In DigiFit kannst du den Zugang auch ganz widerrufen.');break;
     case 'mic':micClick();break;
     case 'pick3':pick3(el);break;
+    case 'antrieb':{const v=el.dataset.v;mutProf(p=>antriebSetzen(p,v));if(HF)HF.plan();syncShared();render();reSheet(()=>profileSheet('fokus'));const x=$(`#layer [data-act=antrieb][data-v="${v}"]`);if(x)x.focus({preventScroll:true});break}
     case 'capsave':capSave();break;
     case 'done':toggleTask(id,e);break;
+    case 'nowok':abhaken(id,e);break;
+    case 'nowweg':erNein(id);break;
     case 'toggle':G.more.delete(id);G.open.has(id)?G.open.delete(id):G.open.add(id);render();break;
     case 'mehr':G.more.has(id)?G.more.delete(id):G.more.add(id);render();break;
     case 'step':toggleStep(id,+el.dataset.i,e);break;
@@ -4734,8 +4769,7 @@ document.addEventListener('click',e=>{
     case 'focus':openFocus(id);break;
     case 'edit':editSheet(id);break;
     case 'editsave':editSave();break;
-    case 'rm':confirmRm(id);break;
-    case 'rmok':del(id);G.open.delete(id);syncShared();closeSheet();render();toast('Gelöscht.');break;
+    case 'rm':loeschen(id);break;
     case 'skip':G.why=false;G.skip++;render();break;
     case 'energy':mutProf(p=>{p.energy={day:dayKey(),lvl:+id}});G.skip=0;G.eEdit=false;render();break;
     case 'evclose':{const n=$('#ev-note');if(n){const v=n.value.trim().slice(0,500);mutDay(d=>{if(v)d.note=v;else delete d.note});closeSheet();if(KR.ernst(KR.stufe(v)))kriseSheet(KR.stufe(v));break}closeSheet();break}
@@ -4810,10 +4844,11 @@ document.addEventListener('click',e=>{
     case 'wiesel':{const l=carryList().slice(0,30);if(l.length)carrySheet(l);else closeSheet();break}
     case 'evening':eveningSheet();break;
     case 'showrw':G.showRw=!G.showRw;render();break;
-    case 'showtl':G.showTl=true;render();break;
+    case 'showtl':G.showTl=true;render();if(!prof().tlFrage){mutProf(p=>{p.tlFrage=1});toastUndo('Soll der ganze Tag immer zu sehen sein?',()=>{mutProf(p=>{p.calm=false});render()},'Ja, immer')}break;
     case 'zuheute':G.tab='today';G.showTl=true;render();scrollTo(0,0);break;
     case 'spall':G.spAll=true;render();break;
-    case 'wann':verschiebe(id,el.dataset.v);break;
+    case 'wann':el.dataset.v==='tag'?tagSheet(id):verschiebe(id,el.dataset.v);break;
+    case 'wanntag':wannTag(id,el.dataset.v);break;
     case 'alt':altTat(id,el.dataset.v);break;
     case 'durch':durchsehen();break;
     case 'durchzurueck':{const D=G.durch;closeSheet();if(D)durchZurueck(D);break}
@@ -4902,12 +4937,11 @@ document.addEventListener('click',e=>{
     case 'tend':tourEnd();break;
     case 'tspeak':if(G.tour)speak(G.tour.text);break;
     /* Fokus */
-    case 'fdur':f.total=f.left=+id*60;drawFocus();break;
-    case 'fstart':startFocus();break;
+    case 'fdur':f.total=f.left=+id*60;if(f.running)f.endAt=Date.now()+f.left*1000;syncShared();drawFocus();break;
     case 'fpause':if(f.running){f.left=Math.max(0,(f.endAt-Date.now())/1000);f.running=false;syncShared();drawFocus()}else{f.running=true;f.endAt=Date.now()+f.left*1000;f.last=Date.now();syncShared();drawFocus()}break;
     case 'fplus':{const s=+id*60;f.left+=f.running?0:s;if(f.running)f.endAt+=s*1000;if(f.ended){f.ended=false;f.left=s;f.running=true;f.endAt=Date.now()+s*1000;f.last=Date.now();clearInterval(tick);tick=setInterval(onTick,250)}syncShared();drawFocus();break}
     case 'fbreak':focusPay();Object.assign(f,{phase:'break',total:300,left:300,ended:false,running:false});startFocus();break;
-    case 'fwork':Object.assign(f,{phase:'work',total:25*60,left:25*60,ended:false,running:false,setup:true});drawFocus();break;
+    case 'fwork':{const s=(prof().span|0||25)*60;Object.assign(f,{phase:'work',total:s,left:s,ended:false,running:false});startFocus();break}
     case 'fstep':{const t=G.items.get(f.id),i=t.steps.findIndex(s=>!s.d);if(i>=0){toggleStep(f.id,i,e);burst(e.clientX,e.clientY,12);drawFocus()}break}
     case 'fdone':{const tid=f.id;focusPay();closeFocus();if(tid&&G.items.get(tid)&&!G.items.get(tid).done)toggleTask(tid,{clientX:innerWidth/2,clientY:innerHeight/2});break}
     case 'fclose':closeFocus();break;

@@ -119,7 +119,8 @@ if(require.main===module)(async()=>{
     const zur=async()=>{await s.p.evaluate(()=>window.__hoerer['App.backButton'].forEach(f=>f({})));await s.p.waitForTimeout(150)},raus=async()=>(await s.log()).filter(x=>x[0]==='App.minimizeApp').length,hat=q=>s.p.locator(q).count();
     await k('tab',{id:'tasks'});await k('capture');await zur();assert.equal(await hat('#cap-t'),0);await zur();assert.equal(await s.p.getAttribute('#nav [data-id=today]','aria-current'),'page');assert.equal(await raus(),0);
     await k('focus',{id:'t_1'});await zur();assert.equal(await hat('#focus.on'),0);assert.equal(await raus(),0);
-    await k('focus',{id:'t_1'});await k('fstart');await zur();assert.equal(await hat('#focus.on'),1);assert.equal(await raus(),1);await k('fclose');
+    // Eben erst gestartet war meist ein Versehen und geht zu (Zeile davor). Danach läuft der Timer weiter.
+    await k('focus',{id:'t_1'});await s.p.evaluate(()=>{const jetzt=Date.now;Date.now=()=>jetzt()+6e4});await s.p.waitForTimeout(500);await zur();assert.equal(await hat('#focus.on'),1);assert.equal(await raus(),1);await k('fclose');
     await zur();assert.equal(await raus(),2);assert.deepEqual(s.fehler,[]);await s.c.close()});
   await t('Plus-Fenster: Text bleibt nach Zurück und Neustart, „Abbrechen“ und „Festhalten“ räumen ihn weg',async()=>{
     const s=await seite(br,{plat:'android',acc:OK,items:alles}),{p}=s,k=drueck(p),da=()=>p.waitForFunction(()=>!document.querySelector('#gate')&&document.querySelector('#nav')),wert=async()=>{await k('capture');return p.inputValue('#cap-t')};await da();await p.waitForTimeout(1200);
