@@ -25,7 +25,8 @@ adb logcat -d > fotos/protokoll.txt
 grep -E "Capacitor|chromium|AndroidRuntime|ANR in" fotos/protokoll.txt | tail -40
 convert fotos/start.png -resize 50% -quality 50 klein.jpg 2>/dev/null && { echo "FOTO-ANFANG"; base64 -w 200 klein.jpg; echo "FOTO-ENDE"; }
 adb shell pidof de.fluselo.app || { echo "App läuft nicht mehr"; exit 1; }
-grep -E "ANR in de\.fluselo|FATAL EXCEPTION" fotos/protokoll.txt && { echo "Fluselo hängt oder ist abgestürzt"; exit 1; }
+# Nur Abstürze von Fluselo und seiner Webansicht zählen. Das Ablesewerkzeug uiautomator stürzt manchmal selbst ab, ohne „Process:“-Zeile.
+grep -E "ANR in de\.fluselo|AndroidRuntime: Process: (de\.fluselo|com\.google\.android\.webview)" fotos/protokoll.txt && { echo "Fluselo hängt oder ist abgestürzt"; exit 1; }
 [ -n "$da" ] && { echo "Anmeldeseite ist zu sehen (Versuch $n)"; exit 0; }
 echo "Anmeldeseite fehlt. Zu sehen ist:"; grep -oE '(text|package)="[^"]+"' fotos/ui.xml | sort -u | head -40
 exit 1
