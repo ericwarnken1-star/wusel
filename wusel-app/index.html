@@ -11,7 +11,7 @@
 /* Layout: Navigationsleiste links (Desktop) bzw. unten (Handy), eine ruhige Spalte mit einer Sache im Fokus. */
 :root{
   --bg:#EEF0F5; --surface:#FFFFFF; --surface2:#F6F7FB; --ink:#12141F; --mute:#5B6074; --line:rgba(18,20,31,.10);
-  --red:#F0432B; --blue:#3552FF; --mint:#0FA37A; --sun:#F5B300; --lilac:#8B66F5;
+  --red:#F0432B; --red-f:#D4331B; --blue:#3552FF; --mint:#0FA37A; --sun:#F5B300; --lilac:#8B66F5;
   --on:#FFFFFF; --on-dark:#12141F; --shadow:0 1px 2px rgba(18,20,31,.06),0 8px 24px rgba(18,20,31,.07);
   --f-display:'Bricolage Grotesque','Hanken Grotesk',system-ui,sans-serif;
   --f-body:'Hanken Grotesk',system-ui,-apple-system,sans-serif;
@@ -20,11 +20,11 @@
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#0D0F17; --surface:#171A26; --surface2:#1E2231; --ink:#F2F3F9; --mute:#9CA1B8; --line:rgba(255,255,255,.09);
-  --red:#FF6045; --blue:#6B80FF; --mint:#2CCB9B; --sun:#FFC933; --lilac:#A68CFF; --on:#0D0F17; --on-dark:#0D0F17;
+  --red:#FF6045; --red-f:#FF6045; --blue:#6B80FF; --mint:#2CCB9B; --sun:#FFC933; --lilac:#A68CFF; --on:#0D0F17; --on-dark:#0D0F17;
   --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.35); color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0D0F17; --surface:#171A26; --surface2:#1E2231; --ink:#F2F3F9; --mute:#9CA1B8; --line:rgba(255,255,255,.09);
-  --red:#FF6045; --blue:#6B80FF; --mint:#2CCB9B; --sun:#FFC933; --lilac:#A68CFF; --on:#0D0F17; --on-dark:#0D0F17;
+  --red:#FF6045; --red-f:#FF6045; --blue:#6B80FF; --mint:#2CCB9B; --sun:#FFC933; --lilac:#A68CFF; --on:#0D0F17; --on-dark:#0D0F17;
   --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.35); color-scheme:dark}
 
 *{box-sizing:border-box;margin:0}
@@ -49,17 +49,17 @@ claude-header{--claude-color:var(--ink);--claude-background:var(--surface);--cla
 /* Navigation */
 .nav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:space-around;align-items:flex-end;
   padding:8px max(10px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px));
-  background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(14px);border-top:1px solid var(--line)}
-.nav button{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:60px;padding:6px 8px;border-radius:14px;color:var(--mute);font-size:11px;font-weight:600;position:relative}
+  background:var(--surface);border-top:1px solid var(--line)}
+.nav button{display:flex;flex-direction:column;align-items:center;gap:3px;flex:0 1 auto;min-width:min(60px,14vw);padding:6px min(8px,1vw);border-radius:14px;color:var(--mute);font-size:min(12px,3.5vw/var(--z,1));font-weight:600;position:relative}
 .nav button[aria-current="page"]{color:var(--ink)}
 .nav button[aria-current="page"] .ico{stroke:var(--red)}
-.nav .fab{width:58px;height:58px;border-radius:50%;background:var(--red);color:var(--on);margin-top:-26px;box-shadow:0 8px 22px color-mix(in srgb,var(--red) 45%,transparent);justify-content:center;min-width:58px;padding:0}
+.nav .fab{flex:none;width:58px;height:58px;border-radius:50%;background:var(--red);color:var(--on);margin-top:-26px;box-shadow:0 8px 22px color-mix(in srgb,var(--red) 45%,transparent);justify-content:center;min-width:58px;padding:0}
 .nav .fab .ico{width:28px;height:28px}
 .nav .fab:active{transform:scale(.94)}
-.dot{position:absolute;top:2px;right:12px;min-width:16px;height:16px;border-radius:8px;background:var(--red);color:#fff;font-size:10px;display:grid;place-items:center;padding:0 4px}
+.dot{position:absolute;top:2px;right:12px;min-width:16px;height:16px;border-radius:8px;background:var(--red-f);color:var(--on);font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 4px}
 @media (min-width:860px){
   .app{grid-template-columns:96px minmax(0,1fr);column-gap:28px}
-  .nav{position:sticky;top:0;left:auto;right:auto;bottom:auto;height:calc(100vh/var(--z,1));flex-direction:column;justify-content:flex-start;align-items:center;gap:6px;padding:22px 0;background:none;border:0;backdrop-filter:none;order:-1}
+  .nav{position:sticky;top:0;left:auto;right:auto;bottom:auto;height:calc(100vh/var(--z,1));flex-direction:column;justify-content:flex-start;align-items:center;gap:6px;padding:22px 0;background:none;border:0;order:-1}
   .nav .fab{order:-1;margin:0 0 18px}
   .main{padding:22px 0 60px;max-width:760px}
 }
@@ -69,12 +69,12 @@ claude-header{--claude-color:var(--ink);--claude-background:var(--surface);--cla
 .stack{display:flex;flex-direction:column;gap:14px}
 .row{display:flex;align-items:center;gap:10px}
 .grow{flex:1;min-width:0}
-.eyebrow{font-family:var(--f-mono);font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--mute)}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--mute)}
 .h-sec{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:8px 2px 0}
 .h-sec h2,.sp-h{font-size:19px}.sp-h{margin:8px 2px 0}.h-sec .sp-h{margin:0}#sp-l{display:contents}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border-radius:14px;font-weight:700;background:var(--surface2);color:var(--ink);transition:transform .12s}
 .btn:active{transform:scale(.96)}
-.btn.pri{background:var(--red);color:var(--on);box-shadow:0 6px 18px color-mix(in srgb,var(--red) 35%,transparent)}
+.btn.pri{background:var(--red-f);color:var(--on);box-shadow:0 6px 18px color-mix(in srgb,var(--red) 35%,transparent)}
 .btn.ink{background:var(--ink);color:var(--bg)}
 .btn.big{min-height:58px;font-size:17px;border-radius:18px;padding:0 24px}
 .btn.ghost{background:transparent;color:var(--mute)}
@@ -84,6 +84,11 @@ claude-header{--claude-color:var(--ink);--claude-background:var(--surface);--cla
 .sch li{counter-increment:s;position:relative;padding-left:36px;min-height:26px}.sch li::before{content:counter(s);position:absolute;left:0;top:-1px;width:25px;height:25px;border-radius:50%;background:var(--ink);color:var(--surface);display:grid;place-items:center;font-size:13px;font-weight:700}
 .btn.sm{min-height:36px;padding:0 12px;font-size:13px;border-radius:11px}
 .btn[disabled]{opacity:.45;pointer-events:none}
+/* Kleine Knöpfe reagieren ringsum etwas weiter, als sie aussehen (zusammen 44 px). :where, damit eigene position-Angaben gewinnen. */
+:where(.btn.sm,.chip,.chk,.open-btn){position:relative}
+.btn.sm::after,.chip::after,.chk::after,.open-btn::after{content:"";position:absolute;inset:-4px}.chip::after{inset:-6px}.chk::after{inset:-8px}
+/* Notrufnummern und Rechtstexte im Fließtext: genug Abstand, damit man die richtige Zeile trifft */
+a[href^="tel:"]:not(.btn),.c-note a{display:inline-block;line-height:20px;padding:6px;margin:-6px}:is(p,small,div):has(>a[href^="tel:"]:not(.btn)){line-height:2.1}
 .chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 13px;border-radius:999px;background:var(--surface2);font-weight:600;font-size:13px;color:var(--ink);border:2px solid transparent}
 .chip[aria-pressed="true"]{border-color:var(--ink);background:var(--surface)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
@@ -94,7 +99,8 @@ claude-header{--claude-color:var(--ink);--claude-background:var(--surface);--cla
 @keyframes sk{from{background-position:100% 0}to{background-position:-40% 0}}
 
 /* Aufgabenfarben */
-.c0{--c:var(--red)}.c1{--c:var(--blue)}.c2{--c:var(--mint)}.c3{--c:var(--sun)}.c4{--c:var(--lilac)}
+/* --cf und --co: Fläche und Schrift darauf, wenn Text lesbar bleiben muss */
+.c0{--c:var(--red);--cf:var(--red-f)}.c1{--c:var(--blue)}.c2{--c:var(--mint);--cf:color-mix(in srgb,var(--mint) 76%,var(--ink))}.c3{--c:var(--sun);--co:var(--on-dark)}.c4{--c:var(--lilac);--cf:color-mix(in srgb,var(--lilac) 86%,var(--ink))}
 .c0,.c1,.c2,.c3,.c4{--ct:color-mix(in srgb,var(--c) 15%,var(--surface))}
 
 /* Heute */
@@ -120,8 +126,8 @@ html.v-still *,html.v-still *::before,html.v-still *::after{animation:none!impor
 .now .step{margin:10px 0 18px;padding:10px 14px;border-radius:12px;background:var(--surface);font-weight:600;display:flex;gap:10px;align-items:center}
 .now-l{display:flex;gap:18px;margin-top:8px}.now-l button{min-height:40px;font-size:14px;font-weight:600;color:var(--mute);text-decoration:underline;text-underline-offset:3px}
 .now .meta{display:flex;gap:8px;flex-wrap:wrap;color:var(--mute);font-weight:600;font-size:13px}
-.pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;background:var(--surface);font-size:12px;font-weight:700}
-.pill.hi{background:var(--c);color:var(--on)}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;background:var(--surface);font-size:13px;font-weight:700}
+.pill.hi{background:var(--cf,var(--c));color:var(--co,var(--on))}
 .stats{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center}
 .ring{--p:0;width:92px;height:92px;border-radius:50%;background:conic-gradient(var(--red) calc(var(--p)*1%),var(--surface2) 0);display:grid;place-items:center;transition:background .5s}
 .ring b{width:72px;height:72px;border-radius:50%;background:var(--surface);display:grid;place-items:center;font-family:var(--f-display);font-size:24px}
@@ -132,8 +138,8 @@ html.v-still *,html.v-still *::before,html.v-still *::after{animation:none!impor
 .tl-item{display:grid;grid-template-columns:42px minmax(0,1fr);gap:8px;align-items:stretch}
 .tl-time{font-family:var(--f-mono);font-size:12px;color:var(--mute);padding-top:14px;text-align:right}
 .tl-now{display:grid;grid-template-columns:42px minmax(0,1fr);gap:8px;align-items:center}
-@media (max-width:480px){.tl .xp{display:none}.tl .task-h{gap:10px;padding:12px 10px}.tl .task-b{padding-left:14px}.tl-time{font-size:11px}}
-.tl-now span{font-family:var(--f-mono);font-size:12px;color:var(--red);text-align:right;font-weight:500}
+@media (max-width:480px){.tl .xp{display:none}.tl .task-h{gap:10px;padding:12px 10px}.tl .task-b{padding-left:14px}}
+.tl-now span{font-family:var(--f-mono);font-size:12px;color:color-mix(in srgb,var(--red-f) 80%,var(--ink));text-align:right;font-weight:500}
 .tl-now i{height:2px;background:var(--red);border-radius:2px;position:relative}
 .tl-now i::before{content:"";position:absolute;left:-4px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--red)}
 
@@ -142,20 +148,20 @@ html.v-still *,html.v-still *::before,html.v-still *::after{animation:none!impor
 .task-h{display:flex;align-items:center;gap:12px;padding:12px 14px;min-height:64px}
 .chk{width:34px;height:34px;border-radius:11px;border:3px solid var(--c);display:grid;place-items:center;flex:none;color:transparent;transition:all .15s}
 .chk .ico{width:18px;height:18px;stroke-width:3.2}
-.task.done .chk{background:var(--c);color:var(--on)}
+.task.done .chk{background:var(--c);color:var(--co,var(--on))}
 .task.done .t-title{text-decoration:line-through;color:var(--mute)}
 .t-title{font-weight:700;font-size:16px;line-height:1.25;overflow-wrap:anywhere;hyphens:auto;-webkit-hyphens:auto}
-.t-meta{display:flex;flex-wrap:wrap;gap:6px 10px;font-size:12px;color:var(--mute);font-weight:600;margin-top:3px;align-items:center}
+.t-meta{display:flex;flex-wrap:wrap;gap:6px 10px;font-size:13px;color:var(--mute);font-weight:600;margin-top:3px;align-items:center}
 .t-meta .frist{color:var(--ink);font-weight:700}
 .xp{font-family:var(--f-mono);font-size:12px;font-weight:500;color:var(--ink);background:color-mix(in srgb,var(--sun) 35%,var(--surface));padding:3px 8px;border-radius:8px}
 .open-btn{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:var(--mute)}
 .task-b{padding:0 14px 14px 60px;display:flex;flex-direction:column;gap:8px}
-.s-row{display:flex;align-items:center;gap:10px;min-height:38px;font-weight:500;text-align:left;width:100%}
+.s-row{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:500;text-align:left;width:100%}
 .s-row .sb{width:22px;height:22px;border-radius:7px;border:2px solid var(--line);display:grid;place-items:center;flex:none;color:transparent}
-.s-row.d .sb{background:var(--c);border-color:var(--c);color:var(--on)}
+.s-row.d .sb{background:var(--c);border-color:var(--c);color:var(--co,var(--on))}
 .s-row.d span.tx{text-decoration:line-through;color:var(--mute)}
 .s-row .sb .ico{width:14px;height:14px;stroke-width:3.4}
-.inp{width:100%;min-height:46px;border-radius:12px;border:2px solid var(--line);background:var(--surface2);padding:0 14px;outline:none}
+.inp{width:100%;min-height:46px;font-size:max(16px,1em);border-radius:12px;border:2px solid var(--line);background:var(--surface2);padding:0 14px;outline:none}
 .inp:focus{border-color:var(--blue)}
 textarea.inp{padding:12px 14px;min-height:112px;resize:vertical;line-height:1.5}
 .seg{display:flex;gap:6px;background:var(--surface2);padding:4px;border-radius:14px}
@@ -191,8 +197,8 @@ textarea.inp{padding:12px 14px;min-height:112px;resize:vertical;line-height:1.5}
 .lvl{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center}
 .lvl-n{width:84px;height:84px;border-radius:26px;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-family:var(--f-display);font-weight:800;font-size:38px;transform:rotate(-6deg)}
 .week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
-.week div{aspect-ratio:1;border-radius:10px;display:grid;place-items:center;font-size:11px;font-weight:700;color:var(--mute);background:var(--surface2);position:relative}
-.week div.h1{background:color-mix(in srgb,var(--sun) 40%,var(--surface))}
+.week div{aspect-ratio:1;border-radius:10px;display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--mute);background:var(--surface2);position:relative}
+.week div.h1{background:color-mix(in srgb,var(--sun) 40%,var(--surface));color:var(--ink)}
 .week div.h2{background:color-mix(in srgb,var(--sun) 75%,var(--surface));color:var(--on-dark)}
 .week div.h3{background:var(--sun);color:var(--on-dark)}
 .week div.today{box-shadow:0 0 0 3px var(--ink)}
@@ -202,12 +208,12 @@ textarea.inp{padding:12px 14px;min-height:112px;resize:vertical;line-height:1.5}
 .rw .price{font-family:var(--f-mono);font-weight:500}
 .badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
 .bd{background:var(--surface);border-radius:var(--r);padding:14px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:6px}
-.bd .gl{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--c);color:var(--on)}
+.bd .gl{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--c);color:var(--co,var(--on))}
 .bd.lock .gl{background:var(--surface2);color:var(--mute)}
 .bd b{font-size:14px;line-height:1.2}.bd small{color:var(--mute);font-size:12px}
 
 /* Partner */
-.avatar{width:48px;height:48px;border-radius:50%;background:var(--c);color:var(--on);display:grid;place-items:center;font-family:var(--f-display);font-weight:800;font-size:20px;flex:none}
+.avatar{width:48px;height:48px;border-radius:50%;background:var(--c);color:var(--co,var(--on));display:grid;place-items:center;font-family:var(--f-display);font-weight:800;font-size:20px;flex:none}
 .live{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--surface2)}
 .live i{width:8px;height:8px;border-radius:50%;background:var(--mute)}
 .live.f i{background:var(--red);animation:pulse 1.4s infinite}
@@ -223,11 +229,11 @@ textarea.inp{padding:12px 14px;min-height:112px;resize:vertical;line-height:1.5}
 .sheet{width:100%;max-width:560px;max-height:calc(92vh/var(--z,1));overflow:auto;background:var(--surface);border-radius:26px 26px 0 0;padding:22px 20px calc(24px + env(safe-area-inset-bottom,0px));animation:up .28s cubic-bezier(.2,.9,.3,1)}
 @media (min-width:700px){.scrim{align-items:center}.sheet{border-radius:26px}}
 .sheet h2{font-size:24px;margin-bottom:12px}
-.lbl{font-family:var(--f-mono);font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);margin:14px 0 6px;display:block}
+.lbl{font-family:var(--f-mono);font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);margin:14px 0 6px;display:block}
 @keyframes fi{from{opacity:0}}@keyframes up{from{transform:translateY(40px);opacity:0}}
 /* etwas breiter als der Inhalt, sonst schneidet clip die Schatten der Karten ab */
 #view{overflow-x:clip;margin:0 -14px;padding:0 14px}.task{position:relative}.task-h{touch-action:pan-y}.task.swiping{transition:none}.task.swipe-back{transition:transform .2s}
-.toast .undo{margin-left:12px;background:none;border:0;color:inherit;font:inherit;text-decoration:underline;cursor:pointer;padding:0}
+.toast .undo{margin-left:12px;background:none;border:0;color:inherit;font:inherit;text-decoration:underline;cursor:pointer;padding:14px 12px;margin:-14px -14px -14px 2px}
 .toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:90;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:600;box-shadow:var(--shadow);width:max-content;max-width:min(92vw,420px);animation:tp .3s}
 @keyframes tp{from{opacity:0;transform:translate(-50%,12px)}}
 .pop{position:fixed;z-index:95;pointer-events:none;font-family:var(--f-display);font-weight:800;font-size:26px;color:var(--ink);text-shadow:0 0 0 var(--bg),0 2px 10px var(--bg)}
@@ -245,7 +251,7 @@ textarea.inp{padding:12px 14px;min-height:112px;resize:vertical;line-height:1.5}
 @keyframes spin{to{transform:rotate(360deg)}}
 .plan-row{display:grid;grid-template-columns:54px minmax(0,1fr);gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
 .plan-row .mono{color:var(--mute);font-size:13px;padding-top:2px}.plan-row .sub{color:var(--mute);font-size:13px}
-@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 [hidden]{display:none!important}
 
 .s-row.on .sb{background:var(--ink);border-color:var(--ink);color:var(--bg)}
@@ -275,7 +281,7 @@ body.play-off #nav [data-id="rewards"]{display:none}
 .kb{background:var(--surface2);border-radius:var(--r-s);padding:14px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 .kb h3{font-size:16px;font-family:var(--f-display)}
 .kb p{font-size:14px;line-height:1.5}
-.kb .tag{font-family:var(--f-mono);font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.kb .tag{font-family:var(--f-mono);font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
 .kb .src{font-size:13px}
 .kb a{color:var(--blue);text-underline-offset:2px}
 </style>
@@ -314,7 +320,7 @@ button.b-av{padding:0}
 .h-an{border-bottom:1px solid var(--line)}.h-an>button{width:100%;text-align:left;padding:11px 0;min-height:44px}.h-an small{display:block;color:var(--mute)}.h-an b{overflow-wrap:anywhere}
 .h-st{flex:none;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--surface2)}.h-st[data-st=termin]{background:color-mix(in srgb,var(--sun) 35%,var(--surface))}
 .h-auf{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:2px 0 14px}.h-auf p{margin:0}.h-auf .row{flex-wrap:wrap;align-self:stretch}.h-auf .row .inp{flex:1 1 120px;width:auto;min-width:0}.h-tipp{background:var(--surface2);border-radius:12px;padding:10px 12px}
-.krise{display:flex;flex-direction:column;gap:8px;margin-top:4px}.krise .btn{text-decoration:none;text-align:center;padding-top:6px;padding-bottom:6px}.krise .btn small{font-weight:500;opacity:.85}.chat:has(.krise){max-height:calc(60vh/var(--z,1))}
+.krise{display:flex;flex-direction:column;gap:8px;margin-top:4px}.krise .btn{text-decoration:none;text-align:center;padding-top:6px;padding-bottom:6px}.krise .btn small{font-weight:500}.chat:has(.krise){max-height:calc(60vh/var(--z,1))}
 .red-w{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.red-w .btn{flex:1 1 auto}.red-s{display:block;margin-top:8px;padding:9px 12px;border-radius:12px;background:var(--surface2)}.red-s small{margin:0 0 2px}.red-s b{display:block;font-size:16px;line-height:1.35}
 .c-note{color:var(--mute);font-size:13px;line-height:1.45;margin-top:12px}.c-note a{color:inherit;white-space:nowrap}
 .sw{width:42px;height:42px;border-radius:50%;border:2px solid var(--line);flex:none;position:relative}
@@ -525,11 +531,12 @@ html.gl .gl-bar b{font-family:var(--f-display);font-size:18px}
     <div class="gl-bar" id="gl-bar"><b></b><button class="btn sm" data-act="glback">Zurück zum Globus</button></div>
     <div id="net"></div>
     <div id="banner"></div>
-    <div id="view" class="stack" aria-live="polite"></div>
+    <div id="view" class="stack"></div>
   </main>
 </div>
-<div class="focus" id="focus" role="dialog" aria-modal="true" aria-label="Fokus-Modus"></div>
+<div class="focus" id="focus" role="dialog" aria-modal="true" aria-label="Fokus-Modus" tabindex="-1"></div>
 <div id="layer"></div>
+<div id="sag" role="status"></div>
 <div class="tour" id="tour"></div>
 <script>
 (()=>{
@@ -579,10 +586,34 @@ let pendT=0,pendWait=0,pendWarn=false;
 const pendKey=id=>LS+'.q.'+G.uid+'.'+id;
 function pendLoad(){try{const pre=pendKey('');for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k.startsWith(pre))continue;try{const e=JSON.parse(localStorage.getItem(k));if(e&&'v' in e)pend.set(k.slice(pre.length),e)}catch{}}}catch{}}
 function pendDrop(id){pend.delete(id);try{localStorage.removeItem(pendKey(id))}catch{}}
-function pendApply(m){for(const [id,e] of [...pend]){if(e.blind&&G.definitive&&m.has(id)){pendDrop(id);continue}if(e.v===null)m.delete(id);else m.set(id,e.v)}return m}
+/* Was sich zwischen b (Stand beim Ändern) und v (danach) getan hat, auf s (Stand vom Server) übertragen.
+   Zähler werden addiert, alles andere übernommen. So geht nichts verloren, was inzwischen auf einem anderen Gerät dazukam. */
+const ZAEHLER=new Set(['xp','spent','done','focus','focusMin','early','parked','cheers','redeemed']),istObj=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
+function zusammen(b,v,s){
+  const o=cl(s);
+  for(const k of new Set([...Object.keys(b),...Object.keys(v)])){
+    if(JSON.stringify(b[k])===JSON.stringify(v[k]))continue;
+    if(!(k in v))delete o[k];
+    else if(ZAEHLER.has(k)&&typeof v[k]==='number')o[k]=Math.max(0,(+s[k]||0)+v[k]-(+b[k]||0));
+    else if(istObj(b[k])&&istObj(v[k])&&istObj(s[k]))o[k]=zusammen(b[k],v[k],s[k]);
+    else o[k]=v[k];
+  }
+  return o;
+}
+function pendApply(m){
+  for(const [id,e] of [...pend]){
+    if(G.definitive&&m.has(id)){
+      const b=e.v&&(e.b||(e.blind&&e.v.kind==='day'?{}:null));
+      if(b){const n={v:zusammen(b,e.v,m.get(id))};pend.set(id,n);try{localStorage.setItem(pendKey(id),JSON.stringify(n))}catch{}m.set(id,n.v);continue}
+      if(e.blind){pendDrop(id);continue}
+    }
+    if(e.v===null)m.delete(id);else m.set(id,e.v);
+  }
+  return m;
+}
 function pendFlush(){clearTimeout(pendT);pendT=0;for(const id of [...pend.keys()])flush(id)}
-function put(id,obj){const neu=!G.items.has(id);G.items.set(id,obj);persist(id,neu)}
-function del(id){G.items.delete(id);persist(id)}
+function put(id,obj){const alt=G.items.get(id);G.items.set(id,obj);persist(id,!alt,alt)}
+function del(id){const alt=G.items.get(id);G.items.delete(id);persist(id,false,alt)}
 function edit(id,fn){const o=cl(G.items.get(id));fn(o);put(id,o)}
 function mutProf(fn){const o=cl(prof());fn(o);put('profile',o)}
 /* ---------- Anleitungen: ein Schritt = eine Handlung, Knöpfe heißen genau wie auf dem Bildschirm ---------- */
@@ -664,10 +695,10 @@ function dfBlock(auf){
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)dfLoad()});
 function mutDay(fn,k=dayKey()){const o=cl(dayRec(k));o.kind='day';fn(o);put('d_'+k,o)}
-function persist(id,neu){
+function persist(id,neu,vor){
   if(G.mode==='local'){lsSave();return}
   const alt=pend.get(id),e={v:G.items.has(id)?G.items.get(id):null};
-  if(!G.definitive&&((neu&&!alt)||(alt&&alt.blind)))e.blind=1;
+  if(!G.definitive){if((neu&&!alt)||(alt&&alt.blind))e.blind=1;else{const b=alt?alt.b:vor;if(b)e.b=b}}
   pend.set(id,e);try{localStorage.setItem(pendKey(id),JSON.stringify(e))}catch{}
   lsMirror();pushSync();flush(id);
 }
@@ -726,15 +757,17 @@ function burst(x,y,n=22){
 let toastT;const toastWeg=(e,ms)=>{clearTimeout(toastT);toastT=setTimeout(()=>$('.lvlup')?toastWeg(e,ms):e.remove(),ms)};
 function toast(t){
   const old=$('.toast');if(old)old.remove();
-  const e=document.createElement('div');e.className='toast'+(document.querySelector('#layer .sheet')?' top':'');e.setAttribute('role','status');e.textContent=t;document.body.append(e);
+  const e=document.createElement('div');e.className='toast'+(document.querySelector('#layer .sheet')?' top':'');e.textContent=t;$('#sag').append(e); // #sag ist immer da: Vorleseprogramme melden nur, was in einem schon vorhandenen Feld dazukommt
+
   toastWeg(e,3200);
 }
 function levelUp(l){
   if(play()!=='full')return;
   tone([523,659,784,1047],.14,.1);
-  const e=document.createElement('div');e.className='lvlup';
+  const e=document.createElement('div'),vor=document.activeElement;e.className='lvlup';e.setAttribute('role','dialog');e.setAttribute('aria-modal','true');e.setAttribute('aria-label','Neue Stufe '+l);
   e.innerHTML=`<div><span class="eyebrow">Neue Stufe</span><b>${l}</b><h2>${esc(lvName(l))}</h2><button class="btn pri" style="margin-top:14px">Weiter</button></div>`;
-  e.onclick=()=>{e.remove();const t=$('.toast');if(t)toastWeg(t,5000)};document.body.append(e);burst(innerWidth/2,innerHeight/2,40);
+  e.onclick=()=>{e.remove();hinten();if(vor&&vor.isConnected)vor.focus({preventScroll:true});const t=$('.toast');if(t)toastWeg(t,7000)};document.body.append(e);hinten();
+  e.onkeydown=k=>{if(k.key==='Escape'){k.stopPropagation();e.click()}};if(!/^(INPUT|TEXTAREA)$/.test(vor&&vor.tagName))e.querySelector('button').focus({preventScroll:true});burst(innerWidth/2,innerHeight/2,40);
 }
 
 /* ---------- XP (Punkte) und Aufgaben ---------- */
@@ -750,7 +783,7 @@ function award(n,x,y){
 const CHEERS=['Stark. Das war ein Brocken.','Haken dran. Weiter so.','Genau so geht das.','Geliefert. Dein Gehirn sagt Danke.','Eins weniger im Kopf.'];
 function toastUndo(t,fn,label='Rückgängig'){
   toast(t);const e=$('.toast');if(!e)return;const b=document.createElement('button');b.className='undo';b.textContent=label;
-  b.addEventListener('click',()=>{e.remove();fn()});e.append(b);toastWeg(e,5000);
+  b.addEventListener('click',()=>{e.remove();fn()});e.append(b);toastWeg(e,7000);
 }
 /* Wischen: nach rechts = erledigt, nach links = später */
 (()=>{
@@ -887,7 +920,7 @@ const grussGelesen=()=>{if(grussNeu()){mutProf(p=>{p.cheerSeen=Math.max(Date.now
 let lastSig='',syncT;
 function syncShared(){clearTimeout(syncT);syncT=setTimeout(doSync,800)}
 async function doSync(){
-  if(!G.db||!G.uid||!G.items.has('profile'))return;
+  if(!G.db||!G.uid||!G.items.has('profile')||G.vorab)return;
   const ref=G.db.doc('people/'+G.uid);
   try{
     if(prof().share===false){if(lastSig!=='off'){await ref.delete();lastSig='off'}return}
@@ -1060,7 +1093,7 @@ function tasksView(){
   const all=tasksAll();
   const f=G.filter,heute=all.filter(t=>t.plan==='today'&&!t.done).length,seg=[['later','Später',all.filter(t=>t.plan==='later'&&!t.done).length],['done','Erledigt',all.filter(t=>t.done).length]];
   return `<header class="greet"><span class="eyebrow">Was nicht heute dran ist</span><h1>Aufgaben</h1></header>
-    ${all.length?`<div class="seg" role="group" aria-label="Filter">${seg.map(([k,n,c])=>`<button data-act="filter" data-id="${k}" aria-pressed="${f===k}">${n} <span class="mono" style="opacity:.6">${c}</span></button>`).join('')}</div>`:''}
+    ${all.length?`<div class="seg" role="group" aria-label="Filter">${seg.map(([k,n,c])=>`<button data-act="filter" data-id="${k}" aria-pressed="${f===k}">${n} <span class="mono">${c}</span></button>`).join('')}</div>`:''}
     ${all.length>SP_N+2||G.spQ?`<form role="search" data-form="suche"><label class="sr" for="sp-q">Aufgaben durchsuchen</label><input class="inp" id="sp-q" type="search" maxlength="60" placeholder="Suchen" autocomplete="off" enterkeyhint="search" value="${esc(G.spQ)}"><span class="sr" role="status" id="sp-n"></span></form>`:''}
     ${f!=='done'&&heute?`<button class="btn ghost" data-act="zuheute">${heute===1?'Eine Aufgabe liegt':heute+' Aufgaben liegen'} auf „Heute“</button>`:''}
     <div id="sp-l">${aufgabenListe()}</div>
@@ -1519,7 +1552,7 @@ function draw(){
   const unread=grussNeu();
   const np=$('#nav-partner'),old=np.querySelector('.dot');if(old)old.remove();np.style.display=partnerDa()?'':'none';
   if(unread&&G.tab!=='partner')np.insertAdjacentHTML('beforeend',`<span class="dot">${unread}</span>`);
-  if(!G.ready){v.innerHTML='<div class="skel"></div><div class="skel"></div><div class="skel"></div>';return}
+  if(!G.ready){v.innerHTML='<p class="sr">Fluselo lädt</p><div class="skel"></div><div class="skel"></div><div class="skel"></div>';return}
   applyStyle();buddyFab();TE.pruefe();
   const sy=scrollY,ae=document.activeElement,kp=ae&&ae.id&&ae.tagName==='INPUT'&&v.contains(ae)?{id:ae.id,v:ae.value,a:ae.selectionStart,b:ae.selectionEnd}:null;
   // Knopf mit Fokus merken: Neu gezeichnet wird auch ohne Zutun, Tastatur und Vorlesen sollen dabei nicht nach oben springen
@@ -1532,15 +1565,21 @@ function draw(){
 }
 
 /* ---------- Sheets ---------- */
+// Liegt ein Fenster darüber, ist das darunter für Tastatur und Vorlesen weg
+function hinten(){const l=!!$('#layer').firstChild,s=!!$('.lvlup');$('.app').inert=l||s||!!G.focus;$('#focus').inert=l||s;$('#layer').inert=s}
+new MutationObserver(hinten).observe($('#layer'),{childList:true});
+// Nach dem Schließen zurück zu dem Knopf, der es geöffnet hat, auch wenn er inzwischen neu gezeichnet wurde
+function merkFokus(){const a=document.activeElement,d=a&&a.dataset;return a&&a!==document.body?{a,s:d&&d.act?`[data-act="${CSS.escape(d.act)}"]`+(d.id!=null?`[data-id="${CSS.escape(d.id)}"]`:''):''}:null}
+function zumFokus(m){const e=m&&(m.a.isConnected?m.a:m.s&&$(m.s));if(e)try{e.focus({preventScroll:true})}catch{}}
 function sheet(html){
   if(G.swap){G.swap=false;const s=$('#layer .sheet');if(s){aiAbort();s.innerHTML=html;s.scrollTop=0;return}}
   const alt=$('.toast');if(alt)alt.classList.add('top'); // sonst liegt die Meldung über den Knöpfen
-  if(!$('#layer .sheet')){const a=document.activeElement;G.opener=a&&a!==document.body?a:null}
+  if(!$('#layer .sheet'))G.opener=merkFokus();
   $('#layer').innerHTML=`<div class="scrim" data-act="scrim"><div class="sheet" role="dialog" aria-modal="true" tabindex="-1">${html}</div></div>`;
   const sh=$('#layer .sheet'),h=sh.querySelector('h2');if(h){h.id='sheet-h';sh.setAttribute('aria-labelledby','sheet-h')}
   const f=[...document.querySelectorAll('#layer input:not([type=checkbox]):not([type=file]):not([type=range]):not([type=color]):not(.sr),#layer textarea')].find(x=>!x.closest('.gm-p,[data-ruhig]'));setTimeout(()=>{if(!sh.isConnected)return;if(f&&f.isConnected)f.focus();else sh.focus()},60);
 }
-function closeSheet(){aiAbort();const had=!!$('#layer').firstChild;$('#layer').innerHTML='';if(had&&G.globe&&GL)GL.refresh();stopDict();const o=G.opener;G.opener=null;if(o&&o.isConnected)try{o.focus()}catch{}durchZu()}
+function closeSheet(){aiAbort();const had=!!$('#layer').firstChild;$('#layer').innerHTML='';hinten();if(had&&G.globe&&GL)GL.refresh();stopDict();const o=G.opener;G.opener=null;zumFokus(o);durchZu()}
 document.addEventListener('keydown',e=>{if(e.key!=='Tab')return;const sh=$('#layer .sheet');if(!sh)return;
   const fs=[...sh.querySelectorAll('button:not([disabled]),input:not([disabled]),textarea,select,a[href],summary,[tabindex="0"]')].filter(x=>x.offsetParent!==null||x.classList.contains('sr'));if(!fs.length)return;
   const a=fs[0],z=fs[fs.length-1];if(e.shiftKey&&(document.activeElement===a||document.activeElement===sh)){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}});
@@ -2158,7 +2197,7 @@ async function pushCheck(){
 }
 /* Läuft auf jedem Gerät mit Konto. Ob irgendwo Erinnerungen an sind, weiß der Server (siehe abgleich in shim.js). */
 let pushT=0,pushZ=0;
-function pushSync(gleich){if(!window.fokusPush||G.mode!=='db'||!G.ready||!G.items.has('profile'))return;clearTimeout(pushT);pushT=setTimeout(pushLos,gleich?0:1500)}
+function pushSync(gleich){if(!window.fokusPush||G.mode!=='db'||!G.ready||G.vorab||!G.items.has('profile'))return;clearTimeout(pushT);pushT=setTimeout(pushLos,gleich?0:1500)}
 function pushLos(){
   clearTimeout(pushT);pushT=0;const P=window.fokusPush;pushWeg();
   // Solange nur die Kopie vom Gerät da ist (Start ohne Netz), darf sie den Server nicht überschreiben
@@ -2218,8 +2257,9 @@ function openFocus(id,opts={}){
   const base=[10,15,25,45,60].find(m=>m>=Math.min(60,t?t.mins:25))||25,sp=prof().span|0;
   const mins=opts.mins||(opts.join?Math.max(1,Math.ceil((opts.join-Date.now())/60000)):(sp?Math.min(sp,base):base));
   G.fMehr=false;G.focus={id,phase:opts.phase||'work',total:mins*60,left:mins*60,running:false,setup:!opts.join&&!opts.auto,ended:false,focused:0,last:0,endAt:0,tip:Math.floor(Math.random()*MOVES.length)};
+  G.focVor=merkFokus();
   if(opts.join||opts.auto)startFocus();else drawFocus();
-  $('#focus').classList.add('on');document.body.style.overflow='hidden';
+  $('#focus').classList.add('on');document.body.style.overflow='hidden';hinten();$('#focus').focus({preventScroll:true});
 }
 /* Der Timer liegt auf dem Gerät und überlebt Neuladen und Schließen. sid gibt es je Abrechnung einmal,
    damit zwei offene Fenster dieselbe Fokuszeit nicht doppelt zählen. */
@@ -2239,7 +2279,7 @@ function focRestore(){
   if(Date.now()-(r.running?r.endAt:r.at)>FOC_ALT){
     if(r.running&&r.phase==='work')r.focused+=Math.max(0,r.endAt-r.last)/1000;
     const m=Math.min(60,Math.floor(r.focused/60));closeFocus();if(m>0)toast(`Deine letzte Fokuszeit zählt: ${m} Min.`);return}
-  $('#focus').classList.add('on');document.body.style.overflow='hidden';
+  $('#focus').classList.add('on');document.body.style.overflow='hidden';hinten();
   clearInterval(tick);tick=setInterval(onTick,250);
   if(r.running){wakeOn();onTick()}
   if(G.focus&&!G.focus.ended)drawFocus();else if(r.ended)drawFocus();
@@ -2268,7 +2308,7 @@ function focusPay(){
 }
 function closeFocus(){
   focusPay();clearInterval(tick);tick=null;try{wake&&wake.release()}catch{}wake=null;
-  G.focus=null;focSave();noiseSync();$('#focus').classList.remove('on');document.body.style.overflow='';syncShared();render();if(G.globe&&GL)GL.refresh();
+  G.focus=null;focSave();noiseSync();$('#focus').classList.remove('on');document.body.style.overflow='';hinten();zumFokus(G.focVor);G.focVor=null;syncShared();render();if(G.globe&&GL)GL.refresh();
 }
 function drawFocus(){
   const f=G.focus,el=$('#focus');if(!f)return;focSave();
@@ -2296,9 +2336,12 @@ function drawFocus(){
      <form class="park" data-form="park"><input class="inp" name="p" placeholder="Ablenkung? Hier parken" aria-label="Gedanken parken" autocomplete="off" maxlength="120"><button class="btn" type="submit" aria-label="Parken">${ico('park','s')}</button></form>
      ${mehr('Mehr',`${t&&ns>=0?`<button class="btn sm" data-act="fshrink">${ico('spark','s')}Schritt noch kleiner</button>`:''}<button class="btn sm" data-act="fplus" data-id="5">+5 Min.</button>${laut}${G.sample?`<button class="btn sm" data-act="coach">${ico('spark','s')}Coach</button>`:''}${focAskHtml()}`)}`;
   }
+  // Der Knopf mit Fokus wird gleich neu gezeichnet: danach wieder dorthin, sonst zurück auf das Fenster
+  const ae=document.activeElement,hat=ae&&(ae===el||el.contains(ae)),sel=hat&&ae.dataset.act?`[data-act="${ae.dataset.act}"]${ae.dataset.id!=null?`[data-id="${ae.dataset.id}"]`:''}`:'';
   el.innerHTML=`<div class="focus-in${f.setup||f.ended||brk?'':' f-run'}"><div class="f-top"><button class="btn sm" data-act="fclose">${ico('x','s')}${f.setup?'Abbrechen':'Beenden'}</button><span class="eyebrow">${brk?'Pause':f.setup||f.ended||f.running?'Fokus':'Pausiert'}</span>
     <button class="btn sm ghost" data-act="fsound" aria-label="Ton ${G.sound?'ausschalten':'einschalten'}">${ico(G.sound?'vol':'mute','s')}</button></div>
     <h2 class="f-title">${title}</h2>${mid}</div>`;
+  if(hat)(sel&&el.querySelector(sel)||el).focus({preventScroll:true});
   paintDial();noiseSync();
 }
 
@@ -4811,11 +4854,13 @@ async function boot(){
   if(!db||!id){G.mode='local';lsLoad();markReady();return}
   G.db=db;G.uid=id;G.mode='db';dfMeins();pendLoad();shHol();
   // Ohne Serverstand mit der Kopie vom Gerät starten. Der Speicher versucht es im Hintergrund weiter.
-  const ohneNetz=t=>{if(G.timedOut||G.definitive)return;G.timedOut=true;if(!G.items.size)lsMirrorLoad();pendApply(G.items);if(navigator.onLine!==false)banner(t);markReady()};
+  const ohneNetz=t=>{if(G.timedOut||G.definitive)return;G.timedOut=true;G.vorab=false;if(!G.items.size)lsMirrorLoad();pendApply(G.items);if(navigator.onLine!==false)banner(t);markReady()};
   const tmo=setTimeout(()=>ohneNetz('Der Speicher antwortet langsam. Du kannst trotzdem loslegen, alles wird nachgetragen.'),navigator.onLine===false||(window.fokusAccount||{}).ohneNetz?1200:10000);
+  // Bekanntes Gerät: gleich den letzten Stand zeigen. Solange vorab gilt, geht nichts davon an Partner oder Erinnerungen.
+  if((window.fokusAccount||{}).schnell){lsMirrorLoad();pendApply(G.items);if(G.items.has('profile')){G.vorab=true;markReady()}else G.items.clear()}
   db.collection('data/users/'+id).onSnapshot(snap=>{
     const m=new Map();snap.docs.forEach(d=>m.set(d.id,d.data()));
-    if(!snap.metadata.fromCache)G.definitive=true;
+    if(!snap.metadata.fromCache){G.definitive=true;G.vorab=false}
     G.items=pendApply(m);if(!snap.metadata.fromCache)lsMirror();if(pend.size&&!pendT)pendFlush();
     if(!snap.metadata.fromCache){clearTimeout(tmo);if(G.timedOut){G.timedOut=false;banner('')}}
     if(G.definitive||m.size)clearTimeout(tmo);
@@ -4843,5 +4888,11 @@ if(window.__fokusGate)window.__fokusGate.then(boot,boot);else boot();
 })();
 </script>
 
-<script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:'){
+  // „neu“ meldet eine frische Fassung: gleich nehmen, wenn noch niemand etwas angetippt hat, sonst beim nächsten Öffnen
+  const S=navigator.serviceWorker;let da=false;['pointerdown','keydown'].forEach(e=>addEventListener(e,()=>{da=true},{once:true,capture:true}));
+  S.addEventListener('message',e=>{if(e.data==='neu'&&!da&&!document.querySelector('#gate,#focus.on'))location.reload()});
+  // Erst nach dem Start, damit das Laden für später den ersten Aufruf nicht bremst
+  addEventListener('load',()=>setTimeout(()=>S.register('sw.js').then(()=>S.ready).then(r=>r.active&&r.active.postMessage('schau')).catch(()=>{}),1500));
+}</script>
 </body></html>
