@@ -1,7 +1,7 @@
 // Baut aus den Fluselo-Aufgaben einen Kalender (ICS). Reine Logik ohne Datenbank, damit sie sich testen lässt.
 export type Task = {
   kind?: string; title?: string; slot?: string; plan?: string; due?: string; dueSlot?: string; mins?: number;
-  done?: boolean; doneAt?: number; repeat?: string; repDay?: number; repTag?: number; frist?: boolean; lastReset?: string; example?: boolean;
+  done?: boolean; doneAt?: number; repeat?: string; repDay?: number; repEvery?: number; repStart?: string; repTag?: number; frist?: boolean; lastReset?: string; example?: boolean;
 };
 export const DAYS = 60; // so weit reichen Routinen voraus
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -22,7 +22,10 @@ export function localToUtc(day: string, min: number, tz: string) {
 const keyOf = (wallMs: number) => { const d = new Date(wallMs); return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`; };
 const addDays = (k: string, n: number) => { const [y, m, d] = k.split("-").map(Number); return keyOf(Date.UTC(y, m - 1, d + n)); };
 const weekday = (k: string) => new Date(k + "T00:00:00Z").getUTCDay();
-const isDue = (t: Task, k: string) => { const w = weekday(k); return t.repeat === "daily" || (t.repeat === "weekdays" && w >= 1 && w <= 5) || (t.repeat === "weekly" && w === (t.repDay ?? 1)) || (t.repeat === "monthly" && +k.slice(8) === Math.min(t.repTag || 1, new Date(Date.UTC(+k.slice(0, 4), +k.slice(5, 7), 0)).getUTCDate())); };
+/** „Alle 2 Wochen“: Abstand in Wochen, gezählt ab repStart (wie taktDran in index.html) */
+const dayNo = (k: string) => Date.parse(k + "T00:00:00Z") / 864e5;
+const inTurn = (t: Task, k: string) => !(t.repEvery! > 1) || !/^\d{4}-\d{2}-\d{2}$/.test(t.repStart || "") || Math.floor((dayNo(k) - dayNo(t.repStart!)) / 7) % t.repEvery! === 0;
+const isDue = (t: Task, k: string) => { const w = weekday(k); return t.repeat === "daily" || (t.repeat === "weekdays" && w >= 1 && w <= 5) || (t.repeat === "weekly" && w === (t.repDay ?? 1) && inTurn(t, k)) || (t.repeat === "monthly" && +k.slice(8) === Math.min(t.repTag || 1, new Date(Date.UTC(+k.slice(0, 4), +k.slice(5, 7), 0)).getUTCDate())); };
 
 type Ev = { uid: string; title: string; day: string; min: number | null; mins: number };
 /** dayStart: Uhrzeit, ab der in Fluselo der neue Tag zählt. ohneZeit: auch Aufgaben und Routinen ohne Uhrzeit, ganztägig */
