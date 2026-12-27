@@ -17,7 +17,12 @@ const TEST=2000000002;
 let last='',chain=Promise.resolve();
 const seq=f=>chain=chain.then(f,f);
 async function leeren(alles){const {notifications:n}=await Notif.getPending();const weg=n.filter(x=>alles||x.id!==TEST).map(x=>({id:x.id}));if(weg.length)await Notif.cancel({notifications:weg})}
-const note=(id,x)=>({id,title:x.title,body:x.body,channelId:KANAL,schedule:{at:new Date(x.at),allowWhileIdle:true}});
+// Knöpfe an Erinnerungen zu Aufgaben. Beide öffnen die App, dort steht, was dann passiert (erinnert in index.html).
+const AUFG=/^t_[a-z0-9]+_\d{4}-\d{2}-\d{2}/;
+Notif.registerActionTypes({types:[{id:'aufgabe',actions:[{id:'nochmal',title:'In 10 Min. nochmal',foreground:true},{id:'fertig',title:'Erledigt',foreground:true}]}]}).catch(()=>{});
+Notif.addListener('localNotificationActionPerformed',e=>{const key=((e.notification||{}).extra||{}).key;if(!key)return;const tat=['nochmal','fertig'].includes(e.actionId)?e.actionId:'';
+  if(window.fluseloErinnerung)window.fluseloErinnerung(key,tat);else window.FLUSELO_NATIV.offen=[key,tat]});
+const note=(id,x)=>({id,title:x.title,body:x.body,channelId:KANAL,...(AUFG.test(x.key||'')?{actionTypeId:'aufgabe',extra:{key:x.key}}:{}),schedule:{at:new Date(x.at),allowWhileIdle:true}});
 const push={
   support:()=>'ok',
   async state(){const {display}=await Notif.checkPermissions();return display==='denied'?'denied':display==='granted'&&on()?'on':'off'},
