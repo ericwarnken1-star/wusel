@@ -432,7 +432,7 @@ window.fokusAccount={
   get kiWahl(){return ACC&&ACC.ki&&!ACC.admin?{an:kiAn}:null},
   async kiSetzen(an){await kiSetzen(an);location.reload()},
   get isAdmin(){return !!(ACC&&ACC.admin)},
-  async signOut(){await abmelden();try{await caches.delete('wusel-ics')}catch{}try{['fokus.acc',KI_M,STIMME_M,'fokus.v1.m','fokus.v1.mu','fokus.v1.sh',EINL_M,'wusel.push','wusel.pushask','wusel.calok','wusel.digifit.sum','fluselo.hilfe','fluselo.sanft','fluselo.entwurf'].forEach(k=>localStorage.removeItem(k))}catch{}location.reload()},
+  async signOut(){await abmelden();try{await caches.delete('wusel-ics')}catch{}try{['fokus.acc',KI_M,STIMME_M,'fokus.v1.m','fokus.v1.mu','fokus.v1.sh',EINL_M,'wusel.push','wusel.pushask','wusel.calok','wusel.digifit.sum','fluselo.hilfe','fluselo.termine','fluselo.sanft','fluselo.entwurf'].forEach(k=>localStorage.removeItem(k))}catch{}location.reload()},
   async cancel(){const {data:{session}}=await sb.auth.getSession();const r=await fetch(CFG.url+'/functions/v1/fokus-cancel',{method:'POST',headers:{'Content-Type':'application/json',apikey:CFG.key,Authorization:'Bearer '+(session&&session.access_token)},body:'{}'});const o=await r.json().catch(()=>({}));if(!r.ok)throw o;return o},
   async email(){const {data:{user}}=await sb.auth.getUser();return user&&user.email||''},
   async deleteMe(){return this.weg('fokus_delete_me',()=>sb.auth.updateUser({data:{consent:null}}))}, // die Zustimmung ist damit widerrufen
@@ -544,6 +544,11 @@ window.fokusCal={
   async off(){const {error}=await sb.rpc('fokus_cal_off');if(error)throw error;return null},
   out(d){return d&&d.token?{neutral:!!d.neutral,url:CFG.url+'/functions/v1/fokus-cal/'+d.token+'.ics'}:null}
 };
+/* ---- Termine aus dem eigenen Kalender. Der Link bleibt auf dem Server (supabase/functions/fokus-termine) ---- */
+window.fokusTermine={async ruf(o){
+  const {data:{session}}=await sb.auth.getSession();if(!session)throw {code:'anmelden'};
+  const r=await fetch(CFG.url+'/functions/v1/fokus-termine',{method:'POST',signal:AbortSignal.timeout(3e4),headers:{'Content-Type':'application/json',apikey:CFG.key,Authorization:'Bearer '+session.access_token},body:JSON.stringify({...o,tz:myTz()})});
+  const d=await r.json().catch(()=>({}));if(!r.ok||!Array.isArray(d.kalender))throw {code:d.fehler||'server'};return d.kalender}};
 const dict=NAT?NAT.dict:makeDictation(),tts=NAT?NAT.tts:makeTts();
 window.__fokusGate=gate().then(ok=>{
   let vor=tts;

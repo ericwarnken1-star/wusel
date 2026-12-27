@@ -136,8 +136,32 @@ if(!ios)App.addListener('backButton',()=>{
 // Bildschirm anlassen, solange der Fokus-Timer läuft. Der Webansicht erlaubt das iPhone das nur direkt nach einem Tipp, also nicht nach der Rückkehr in die App.
 const wach=an=>{(an?Wach.keepAwake():Wach.allowSleep()).catch(()=>{})};wach(false);
 
+/* ---- Termine aus dem Kalender des Handys: nur lesen, nur auf dem Gerät ---- */
+const KAL='fluselo.nativ.kal',KALW='fluselo.nativ.kalwahl';
+const kalWahl=()=>{try{return JSON.parse(localStorage.getItem(KALW)||'{}')}catch{return {}}};
+const kalDarf=async()=>(await Cal.checkPermission({scope:'readCalendar'})).result==='granted';
+const termine={
+  an:()=>{try{return localStorage.getItem(KAL)==='1'}catch{return false}},
+  async ein(){if(!await kalDarf())await (ios?Cal.requestFullCalendarAccess():Cal.requestReadOnlyCalendarAccess());
+    const ok=await kalDarf();if(ok)localStorage.setItem(KAL,'1');return ok},
+  aus(){try{localStorage.removeItem(KAL);localStorage.removeItem(KALW)}catch{}},
+  // Fluselos eigenes Abo bleibt draußen, sonst stünde jede Aufgabe doppelt da. Was in der Kalender-App ausgeblendet ist, erst mal auch.
+  async liste(){const w=kalWahl();return (await Cal.listCalendars()).result.map(k=>({id:String(k.id),name:k.title||'Kalender',an:w[k.id]??(k.title!=='Fluselo'&&k.visible!==false)}))},
+  waehle(id){const w=kalWahl();return this.liste().then(l=>{const k=l.find(k=>k.id===id);if(k){w[id]=!k.an;localStorage.setItem(KALW,JSON.stringify(w))}})},
+  // Gleiche Form wie supabase/functions/fokus-termine/leser.ts
+  async laden(){
+    if(!await kalDarf()){this.aus();return []} // Erlaubnis zurückgezogen
+    const l=(await this.liste()).filter(k=>k.an).map(k=>k.id);if(!l.length)return [];
+    const jetzt=Date.now(),{result}=await Cal.listEventsInRange({from:jetzt-36*36e5,to:jetzt+14*864e5,calendarIds:l});
+    const pad=n=>String(n).padStart(2,'0'),utc=ms=>new Date(ms).toISOString().slice(0,10),ort=ms=>{const d=new Date(ms);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
+    return result.filter(e=>e.status!=='canceled').slice(0,400).map(e=>{
+      const o={id:`${e.id}|${e.startDate}`,titel:String(e.title||'').replace(/\s+/g,' ').trim().slice(0,140)||'Termin',...(e.availability===1?{frei:true}:{})};
+      // Ganztägig: Android rechnet in UTC, das iPhone in Ortszeit und endet eine Sekunde vor Mitternacht
+      return e.isAllDay?{...o,tag:(ios?ort:utc)(e.startDate),bis:ios?ort(Math.max(e.endDate,e.startDate)+12*36e5):utc(Math.max(e.endDate,e.startDate+864e5))}:{...o,start:e.startDate,ende:Math.max(e.endDate,e.startDate)}})}
+};
+
 window.FLUSELO_NATIV={
-  ios,web:WEB,push,wach,dict:dict(),tts:tts(),
+  ios,web:WEB,push,wach,termine,dict:dict(),tts:tts(),
   // ev: {title,start,mins,rule,alarm} wie in index.html. Das Handy zeigt sein eigenes Kalender-Fenster.
   async kalender(ev){
     const TAG={MO:1,TU:2,WE:3,TH:4,FR:5,SA:6,SU:7},by=/BYDAY=([A-Z,]+)/.exec(ev.rule||''),bm=/BYMONTHDAY=([\d,]+)/.exec(ev.rule||'');
@@ -145,7 +169,7 @@ window.FLUSELO_NATIV={
     const r=await Cal.createEventWithPrompt({title:ev.title,startDate:ev.start,endDate:ev.start+ev.mins*6e4,...(ev.alarm!=null?{alerts:[-ev.alarm]}:{}),...(recurrence?{recurrence}:{})});
     return ios?!!(r&&r.id):true},
   // beim Abmelden: keine Aufgabentitel mehr auf dem Sperrbildschirm, auch nicht in Meldungen, die schon dastehen
-  abmelden(){seq(()=>Notif.removeAllDeliveredNotifications());return push.disable().catch(()=>{})},
+  abmelden(){termine.aus();seq(()=>Notif.removeAllDeliveredNotifications());return push.disable().catch(()=>{})},
   // Android kommt nicht aus einem Store, deshalb schaut die App selbst nach einer neuen Version
   async neueVersion(){
     if(ios)return null;
