@@ -67,9 +67,11 @@ jobs:
     concurrency: { group: 'handy-iphone-bau-${{ github.ref }}', cancel-in-progress: true }
     steps:
       - uses: actions/checkout@v4
+      - id: stand
+        run: echo "stand=$(git rev-parse HEAD:wusel-app HEAD:store-app/ios HEAD:store-app/nativ.js HEAD:store-app/bauen.mjs HEAD:store-app/capacitor.config.json HEAD:store-app/package-lock.json HEAD:store-app/test/handy-probe.js HEAD:store-app/test/handy-einbauen.mjs HEAD:store-app/test/handy-iphone | shasum | cut -c1-40)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4
         id: apps
-        with: { path: apps.tar, key: "iphone-apps-${{ hashFiles('wusel-app/**', 'store-app/ios/**', 'store-app/*.js*', 'store-app/bauen.mjs', 'store-app/test/handy-probe.js', 'store-app/test/handy-einbauen.mjs', 'store-app/test/handy-iphone/*') }}" }
+        with: { path: apps.tar, key: 'iphone-apps-${{ steps.stand.outputs.stand }}' }
       - uses: actions/setup-node@v4
         if: steps.apps.outputs.cache-hit != 'true'
         with: { node-version: 24, cache: npm, cache-dependency-path: store-app/package-lock.json }
