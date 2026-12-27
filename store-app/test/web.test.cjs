@@ -37,7 +37,7 @@ async function seite(br,items,opt={}){
   S.neu=async t=>{await p.locator('[data-act=capture]:not([data-id])').last().click();await p.fill('#cap-t',t);await p.locator('[data-act=capsave]').click();await p.waitForTimeout(150)};
   S.da=async t=>{await p.waitForTimeout(700);return p.locator('.t-title').getByText(t,{exact:true}).count()};
   S.titel=()=>[...S.db.values()].filter(x=>x.title).map(x=>x.title).sort();
-  S.netz=async an=>{S.off=!an;if(an)await p.evaluate(()=>{dispatchEvent(new Event('online'));document.dispatchEvent(new Event('visibilitychange'))});await p.waitForTimeout(900)};
+  S.netz=async an=>{S.off=!an;if(an)await p.evaluate(()=>{dispatchEvent(new Event('online'))});await p.waitForTimeout(900)};
   S.rest=()=>p.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('fokus.v1.q.')).length);
   return S}
 // Erinnerungen gehen verzögert zum Server: nachsehen, bis der Stand passt
@@ -626,5 +626,11 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     const k=(a,o={})=>p.evaluate(([a,o])=>{const b=document.createElement('button');b.dataset.act=a;Object.assign(b.dataset,o);document.body.append(b);b.click();b.remove()},[a,o]);
     const passt=async wo=>{await p.waitForTimeout(250);assert.deepEqual(await p.evaluate(()=>{const s=document.querySelector('#layer .sheet');return [...(s&&s.scrollWidth>s.clientWidth+1?['Fenster']:[]),...[...(s||document.querySelector('#view')).querySelectorAll('span,b,p,h2,button')].filter(e=>e.getClientRects().length&&!e.closest('.sr')&&e.getBoundingClientRect().right>innerWidth+1).map(e=>e.className+' '+e.textContent.slice(0,20))]}),[],wo)};
     await k('toggle',{id:'t_a'});await passt('Heute');for(const a of ['stuck','cal','edit']){await k(a,{id:'t_a'});await passt(a);await k('close')}await k('tab',{id:'rewards'});await passt('Belohnungen');assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('Tastatur geht auf: Das Feld im Fokus-Timer bleibt zu sehen',async()=>{
+    const S=await seite(br,{profile:PROF,t_a:{...TASK('Bericht'),steps:[{t:'Drei Punkte tippen',d:false}]}},{viewport:{width:402,height:874}}),{p}=S;await S.los();await p.waitForSelector('.now');
+    await p.evaluate(()=>{const b=document.createElement('button');b.dataset.act='focus';b.dataset.id='t_a';document.body.append(b);b.click();b.remove()});await p.click('[data-act=fstart]');const feld=p.locator('#focus [name=p]');await feld.focus();
+    // In der App wird das Fenster um die Tastatur niedriger
+    await p.evaluate(()=>document.querySelector('#focus').scrollTo(0,0));await p.setViewportSize({width:402,height:440});await p.waitForTimeout(400);
+    const r=await feld.evaluate(e=>{const b=e.getBoundingClientRect();return [b.top,b.bottom,innerHeight]});assert(r[0]>=0&&r[1]<=r[2],'verdeckt: '+r);assert.deepEqual(S.fehler,[]);await S.c.close()});
   await br.close();srv.close();console.log(n+' Tests ok')
 })().catch(e=>{console.error(e);process.exit(1)});

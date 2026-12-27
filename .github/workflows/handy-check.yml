@@ -1,0 +1,133 @@
+# Bedient die echte App im Android-Emulator und im iPhone-Simulator: Zurück-Taste, Tastatur, Mikrofon, Kamera, Kalender, Links,
+# Erinnerungen, Start ohne Netz und das Update von einer älteren Version. Der Server ist dabei nachgestellt (test/handy-probe.js).
+# Läuft nur, wenn sich an der Handy-Hülle etwas ändert. Von Hand: „Run workflow“.
+name: Handy-Check
+on:
+  push:
+    branches: [main, 'claude/**']
+    paths: ['store-app/nativ.js', 'store-app/bauen.mjs', 'store-app/package-lock.json', 'store-app/android/**', 'store-app/ios/**', 'store-app/test/handy-*', 'store-app/test/handy-iphone/**', '.github/workflows/handy-check.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  ALT: v1.0.3
+jobs:
+  apk:
+    concurrency: { group: 'handy-apk-${{ github.ref }}', cancel-in-progress: true }
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: git fetch --depth 1 origin tag $ALT && git worktree add "$RUNNER_TEMP/alt" $ALT
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: store-app/package-lock.json }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - name: Alte und neue Version bauen, gleich signiert
+        run: |
+          export FLUSELO_KEYSTORE="$RUNNER_TEMP/probe.keystore" FLUSELO_KEYSTORE_PASS=probeprobe; mkdir apk
+          keytool -genkeypair -keystore "$FLUSELO_KEYSTORE" -storetype PKCS12 -storepass probeprobe -alias fluselo -keyalg RSA -validity 30 -dname CN=Probe
+          baue(){ (cd "$1" && npm ci && node bauen.mjs && npx cap sync android); node store-app/test/handy-einbauen.mjs "$1" $3; (cd "$1/android" && ./gradlew assembleRelease --console=plain -q); cp "$1/android/app/build/outputs/apk/release/app-release.apk" "apk/$2.apk"; }
+          set -e; baue "$RUNNER_TEMP/alt/store-app" alt; baue store-app neu 9.0.0; ls -l apk
+          "$ANDROID_HOME"/build-tools/$(ls "$ANDROID_HOME/build-tools" | tail -1)/aapt2 dump permissions apk/neu.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: apk, path: apk/, retention-days: 3 }
+  android:
+    needs: apk
+    concurrency: { group: 'handy-android-${{ matrix.api }}-${{ github.ref }}', cancel-in-progress: true }
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy: { fail-fast: false, matrix: { api: [35, 36] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@v4
+        with: { name: apk, path: store-app/apk }
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          command -v convert >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick >/dev/null)
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          profile: pixel_7
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated -camera-front emulated
+          working-directory: store-app
+          script: node test/handy-android.mjs apk/neu.apk apk/alt.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'handy-android-${{ matrix.api }}', path: 'store-app/fotos/', if-no-files-found: ignore }
+  # Dauert rund 40 Minuten. Ein laufender Check wird deshalb nicht abgebrochen, der nächste wartet.
+  # Baut die Version, die bei Apple liegt, und die neue. Unverändertes kommt aus dem Zwischenspeicher.
+  iphone-bau:
+    runs-on: macos-26-intel # die ARM-Macs wären schneller, dort ist bei GitHub aber selten einer frei
+    timeout-minutes: 60
+    concurrency: { group: 'handy-iphone-bau-${{ github.ref }}', cancel-in-progress: true }
+    steps:
+      - uses: actions/checkout@v4
+      - id: stand
+        run: echo "stand=$(git rev-parse HEAD:wusel-app HEAD:store-app/ios HEAD:store-app/nativ.js HEAD:store-app/bauen.mjs HEAD:store-app/capacitor.config.json HEAD:store-app/package-lock.json HEAD:store-app/test/handy-probe.js HEAD:store-app/test/handy-einbauen.mjs HEAD:store-app/test/handy-iphone | shasum | cut -c1-40)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        id: apps
+        with: { path: apps.tar, key: 'iphone-apps-${{ steps.stand.outputs.stand }}' }
+      - uses: actions/setup-node@v4
+        if: steps.apps.outputs.cache-hit != 'true'
+        with: { node-version: 24, cache: npm, cache-dependency-path: store-app/package-lock.json }
+      - name: Bediener bauen
+        if: steps.apps.outputs.cache-hit != 'true'
+        run: |
+          curl -sL -o x.zip https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip; echo '85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  x.zip' | shasum -a 256 -c; unzip -q x.zip -d "$RUNNER_TEMP"
+          (cd store-app/test/handy-iphone && "$RUNNER_TEMP/xcodegen/bin/xcodegen" -q); mkdir -p app
+          xcodebuild build-for-testing -project store-app/test/handy-iphone/Bediener.xcodeproj -scheme Bediener -destination 'generic/platform=iOS Simulator' ARCHS=$(uname -m) -derivedDataPath "$RUNNER_TEMP/bediener" > bau.txt 2>&1 || { grep -E 'error|warning' bau.txt; tail -20 bau.txt; exit 1; }
+          cp -R "$RUNNER_TEMP/bediener/Build/Products" app/bediener
+      - name: Alte und neue Version bauen
+        if: steps.apps.outputs.cache-hit != 'true'
+        env: { ALT: v1.0.1 } # der Stand, der bei Apple liegt
+        run: |
+          set -eo pipefail; git fetch --depth 1 origin tag $ALT; git worktree add "$RUNNER_TEMP/alt" $ALT
+          baue(){ (cd "$1" && npm ci && node bauen.mjs && npx cap sync ios); node store-app/test/handy-einbauen.mjs "$1"
+            # Das Laden der Pakete von GitHub bricht manchmal ab
+            for i in 1 2 3; do (cd "$1" && xcodebuild -resolvePackageDependencies -project ios/App/App.xcodeproj -scheme App -derivedDataPath bau | tail -1) && break; sleep 10; done
+            (cd "$1" && xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=$(uname -m) \
+              -derivedDataPath bau MARKETING_VERSION=$3 CODE_SIGNING_ALLOWED=NO build | tail -4)
+            cp -R "$1/bau/Build/Products/Debug-iphonesimulator/App.app" "app/$2.app"
+            /usr/libexec/PlistBuddy -c 'Add :NSAppTransportSecurity dict' -c 'Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true' "app/$2.app/Info.plist"; }
+          baue "$RUNNER_TEMP/alt/store-app" alt 1.0.1; baue store-app neu 9.0.0; tar cf apps.tar app
+      - uses: actions/upload-artifact@v4
+        with: { name: iphone-apps, path: apps.tar, retention-days: 3 }
+  iphone:
+    needs: iphone-bau
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { teil: 1, nur: 'Update|Nichts geht|Dunkles' }
+          - { teil: 2, nur: 'Tastatur|Text im Plus|Kalender|Mikrofon' }
+          - { teil: 3, nur: 'Foto vom|Kamera-Mimik|Links|Erinnerung bei|Fokus-Timer meldet|Start ohne|Abmelden' }
+    concurrency: { group: 'handy-iphone-${{ matrix.teil }}-${{ github.ref }}', cancel-in-progress: true }
+    runs-on: macos-26-intel
+    timeout-minutes: 70
+    env: { NUR: '${{ matrix.nur }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: iphone-apps }
+      - name: Simulator auf Deutsch starten
+        run: |
+          tar xf apps.tar; mkdir -p /tmp/handy
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k,v in sorted(d.items()) if 'iOS' in k for x in v if 'iPhone' in x['name'] and 'Pro' in x['name'] and 'Max' not in x['name']][-1])")
+          echo "ID=$ID" >> "$GITHUB_ENV"; defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool NO
+          # Vor dem ersten Start eintragen, dann reicht ein Start
+          P="$HOME/Library/Developer/CoreSimulator/Devices/$ID/data/Library/Preferences"; mkdir -p "$P"
+          defaults write "$P/.GlobalPreferences.plist" AppleLanguages -array de-DE; defaults write "$P/.GlobalPreferences.plist" AppleLocale de_DE
+          defaults write "$P/com.apple.Accessibility.plist" ReduceMotionEnabled -bool YES # Animationen kosten hier viel Zeit
+          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b | tail -2
+      - name: App bedienen
+        run: |
+          (for i in 1 2 3 4 5 6; do xcodebuild test-without-building -xctestrun app/bediener/*.xctestrun -destination "id=$ID" -derivedDataPath "$RUNNER_TEMP/bediener" >> bediener.txt 2>&1 && exit 0; echo "Bediener ausgestiegen ($i), neuer Versuch"; done; touch /tmp/handy/tot) &
+          node store-app/test/handy-iphone.mjs "$ID" app/neu.app app/alt.app || { e=$?; echo '--- Bediener'; grep -iE 'error|fail' bediener.txt | tail -20; tail -15 bediener.txt; exit $e; }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'handy-iphone-${{ matrix.teil }}', path: 'fotos/', if-no-files-found: ignore }

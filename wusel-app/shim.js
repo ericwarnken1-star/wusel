@@ -48,7 +48,9 @@ function collection(path,wh,lim){
       const weg=r.t==='fokus_items'?eigenerKanal(neu):(ch=>()=>sb.removeChannel(ch))(sb.channel('f-'+r.t+'-'+Math.random().toString(36).slice(2)).on('postgres_changes',{event:'*',schema:'public',table:r.t},neu).subscribe());
       const poll=setInterval(run,30000);
       const vis=()=>{if(document.visibilityState==='visible')run()};document.addEventListener('visibilitychange',vis);
-      return ()=>{alive=false;clearInterval(poll);document.removeEventListener('visibilitychange',vis);weg()};
+      // Netz wieder da: gleich abgleichen, sonst wartet offline Notiertes bis zu einer halben Minute
+      addEventListener('online',run);
+      return ()=>{alive=false;clearInterval(poll);document.removeEventListener('visibilitychange',vis);removeEventListener('online',run);weg()};
     }
   };
   // Der Server gibt höchstens 1000 Zeilen auf einmal heraus. Aufgaben und Tage deshalb seitenweise holen, sonst fehlen irgendwann welche.
@@ -419,7 +421,7 @@ window.fokusAccount={
   get kiWahl(){return ACC&&ACC.ki&&!ACC.admin?{an:kiAn}:null},
   async kiSetzen(an){await kiSetzen(an);location.reload()},
   get isAdmin(){return !!(ACC&&ACC.admin)},
-  async signOut(){await abmelden();try{await caches.delete('wusel-ics')}catch{}try{['fokus.acc',KI_M,STIMME_M,'fokus.v1.m','fokus.v1.mu','fokus.v1.sh',EINL_M,'wusel.push','wusel.pushask','wusel.calok','wusel.digifit.sum','fluselo.hilfe','fluselo.sanft'].forEach(k=>localStorage.removeItem(k))}catch{}location.reload()},
+  async signOut(){await abmelden();try{await caches.delete('wusel-ics')}catch{}try{['fokus.acc',KI_M,STIMME_M,'fokus.v1.m','fokus.v1.mu','fokus.v1.sh',EINL_M,'wusel.push','wusel.pushask','wusel.calok','wusel.digifit.sum','fluselo.hilfe','fluselo.sanft','fluselo.entwurf'].forEach(k=>localStorage.removeItem(k))}catch{}location.reload()},
   async cancel(){const {data:{session}}=await sb.auth.getSession();const r=await fetch(CFG.url+'/functions/v1/fokus-cancel',{method:'POST',headers:{'Content-Type':'application/json',apikey:CFG.key,Authorization:'Bearer '+(session&&session.access_token)},body:'{}'});const o=await r.json().catch(()=>({}));if(!r.ok)throw o;return o},
   async email(){const {data:{user}}=await sb.auth.getUser();return user&&user.email||''},
   async deleteMe(){return this.weg('fokus_delete_me',()=>sb.auth.updateUser({data:{consent:null}}))}, // die Zustimmung ist damit widerrufen

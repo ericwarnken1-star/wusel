@@ -4,25 +4,29 @@ const W=path.join(__dirname,'../www'),FOTO=process.argv[2];
 const MIME={html:'text/html',js:'text/javascript',mjs:'text/javascript',css:'text/css',json:'application/json',png:'image/png',webp:'image/webp',woff2:'font/woff2',wasm:'application/wasm'};
 const srv=http.createServer((q,r)=>{const f=path.join(W,decodeURIComponent(q.url.split('?')[0].replace(/\/$/,'/index.html')));
   fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':MIME[f.split('.').pop()]||'application/octet-stream'});r.end(d)})});
-const PL={LocalNotifications:['checkPermissions','requestPermissions','createChannel','schedule','getPending','cancel','registerActionTypes','listChannels','getDeliveredNotifications','removeDeliveredNotifications'],Share:['share'],Filesystem:['writeFile'],Browser:['open'],App:['getInfo','minimizeApp'],CapacitorCalendar:['createEventWithPrompt'],SpeechRecognition:['requestPermissions','available','start','stop'],TextToSpeech:['speak','stop','getSupportedVoices'],Haptics:['notification']};
+const PL={LocalNotifications:['checkPermissions','requestPermissions','createChannel','schedule','getPending','cancel','registerActionTypes','listChannels','getDeliveredNotifications','removeDeliveredNotifications','removeAllDeliveredNotifications'],Share:['share'],Filesystem:['writeFile'],Browser:['open'],App:['getInfo','minimizeApp'],CapacitorCalendar:['createEventWithPrompt'],SpeechRecognition:['requestPermissions','available','start','stop','isListening'],TextToSpeech:['speak','stop','getSupportedVoices'],Haptics:['notification']};
 function bruecke({PL,plat}){
-  const log=window.__log=[],pend=new Map(),hoerer=window.__hoerer={};let ok='prompt';
+  const log=window.__log=[],pend=new Map(),hoerer=window.__hoerer={};let ok='prompt';const kam=n=>!!n&&Date.parse(n.schedule.at)<=Date.now();
   if(plat==='ios')window.webkit={messageHandlers:{bridge:{postMessage(){}}}};else window.androidBridge={};
   const antwort={checkPermissions:()=>({display:ok}),requestPermissions:p=>p==='SpeechRecognition'?{speechRecognition:'granted'}:(ok='granted',{display:ok}),
-    schedule:(p,o)=>{o.notifications.forEach(n=>pend.set(n.id,n));return {}},getPending:()=>({notifications:[...pend.values()]}),cancel:(p,o)=>{o.notifications.forEach(n=>pend.delete(n.id));return {}},
+    schedule:(p,o)=>{o.notifications.forEach(n=>pend.set(n.id,n));return {}},getPending:()=>({notifications:[...pend.values()]}),cancel:(p,o)=>{o.notifications.forEach(n=>{if(!kam(pend.get(n.id)))pend.delete(n.id)});return {}},removeAllDeliveredNotifications:()=>{for(const [k,n] of pend)if(kam(n))pend.delete(k)}, // wie das Plugin: cancel lässt schon Angezeigtes stehen
+    
     listChannels:()=>({channels:[{id:'erinnerungen',importance:window.__laut??4}]}),getDeliveredNotifications:()=>({notifications:[...pend.values()].filter(n=>Date.parse(n.schedule.at)<=Date.now()).map(n=>({id:n.id}))}),removeDeliveredNotifications:(p,o)=>{o.notifications.forEach(n=>pend.delete(n.id));return {}},
     createEventWithPrompt:()=>({id:'1'}),available:()=>({available:true}),getSupportedVoices:()=>({voices:[{lang:'en-US',name:'Samantha'},{lang:'de-DE',name:'Eddy (Deutsch (Deutschland))'},{lang:'de-DE',name:'Anna'}]}),getInfo:()=>({version:'1.0.0'}),writeFile:(p,o)=>({uri:'file:///'+o.path})};
   window.__pend=pend;
   window.Capacitor={PluginHeaders:Object.entries(PL).map(([name,m])=>({name,methods:m.map(n=>({name:n,rtype:'promise'})).concat([{name:'addListener',rtype:'callback'},{name:'removeListener'}])})),
-    nativePromise:async(p,m,o)=>{o=o&&JSON.parse(JSON.stringify(o));log.push([p+'.'+m,o]);return (antwort[m]||(()=>({})))(p,o)},
+    nativePromise:async(p,m,o)=>{o=o&&JSON.parse(JSON.stringify(o));log.push([p+'.'+m,o]);
+      // Wie das echte Plugin: Auf Android antwortet „stop“ nie, und bei Stille kommt keine Nachricht, nur isListening kippt
+      if(p==='SpeechRecognition'){if(m==='start')window.__hoert=true;if(m==='stop'){window.__hoert=false;if(plat==='android')return new Promise(()=>{})}if(m==='isListening')return {listening:!!window.__hoert}}
+      return (antwort[m]||(()=>({})))(p,o)},
     nativeCallback:(p,m,o,cb)=>{(hoerer[p+'.'+o.eventName]??=[]).push(cb);return Promise.resolve('1')}};
 }
 const UID='11111111-1111-4111-8111-111111111111',b=o=>Buffer.from(JSON.stringify(o)).toString('base64url');
 const JWT=b({alg:'HS256',typ:'JWT'})+'.'+b({sub:UID,exp:Math.floor(Date.now()/1000)+3600,role:'authenticated'})+'.x',USER={id:UID,email:'test@example.org',aud:'authenticated',role:'authenticated'};
 // Kurze Stille als Ton-Antwort
 const WAV=(()=>{const n=800,w=Buffer.alloc(44+n);w.write('RIFF',0);w.writeUInt32LE(36+n,4);w.write('WAVEfmt ',8);w.writeUInt32LE(16,16);w.writeUInt16LE(1,20);w.writeUInt16LE(1,22);w.writeUInt32LE(8000,24);w.writeUInt32LE(8000,28);w.writeUInt16LE(1,32);w.writeUInt16LE(8,34);w.write('data',36);w.writeUInt32LE(n,40);w.fill(128,44);return w})();
-async function seite(br,{plat,acc,login=true,ja=false,items=[],neu='v1.0.0',gross=false,stimme=()=>200,ki=()=>'Fang mit einem kleinen Schritt an.'}){
-  const c=await br.newContext({viewport:gross?{width:402,height:874}:{width:393,height:852},deviceScaleFactor:gross?3:FOTO?2:1,isMobile:true,hasTouch:true,locale:'de-DE',timezoneId:'Europe/Berlin'}),p=await c.newPage(),netz=[],fehler=[];
+async function seite(br,{plat,acc,login=true,ja=false,items=[],neu='v1.0.0',gross=false,ua,stimme=()=>200,ki=()=>'Fang mit einem kleinen Schritt an.'}){
+  const c=await br.newContext({viewport:gross?{width:402,height:874}:{width:393,height:852},deviceScaleFactor:gross?3:FOTO?2:1,isMobile:true,hasTouch:true,locale:'de-DE',timezoneId:'Europe/Berlin',...(ua?{userAgent:ua}:{})}),p=await c.newPage(),netz=[],fehler=[];
   p.on('pageerror',e=>fehler.push(e.message));
   await c.route(/supabase\.co/,async r=>{const q=r.request(),u=new URL(q.url()),k=u.pathname.split('/').pop();const h={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'};
     if(q.method()==='OPTIONS')return r.fulfill({status:200,headers:h});if(/realtime/.test(u.pathname))return r.abort();
@@ -95,13 +99,37 @@ if(require.main===module)(async()=>{
       await P.sync([a,{...b,title:'B neu'},bald,j]);o.anders=ab();o.da=[...window.__pend.values()].map(n=>n.title).sort();o.gross=[...window.__pend.values()].find(n=>n.title==='A').largeBody;
       await P.aufraeumen(k=>k==='t_c_2027-01-01'||k==='t_a_2027-01-01');o.weg=[...window.__pend.values()].map(n=>n.title).sort();
       await P.sync([a]);o.nurA=[...window.__pend.values()].map(n=>n.title);
-      window.__laut=0;o.stumm=await P.state();window.__laut=4;o.an=await P.state();localStorage.setItem('wusel.push','1');return o});
-    assert.deepEqual(r,{erst:[['C','A','B']],gleich:[],anders:[['B neu']],da:['A','B neu','C'],gross:'Text',weg:['A','B neu'],nurA:['A'],stumm:'denied',an:'on'});
+      window.__laut=0;o.stumm=await P.state();window.__laut=4;o.an=await P.state();await P.sync([a,{...bald,key:'t_d_2027-01-01',at:Date.now()+300}]);await new Promise(r=>setTimeout(r,400));o.vor=window.__pend.size;await FLUSELO_NATIV.abmelden();o.raus=[window.__pend.size,await P.state()];localStorage.setItem('wusel.push','1');return o});
+    assert.deepEqual(r,{erst:[['C','A','B']],gleich:[],anders:[['B neu']],da:['A','B neu','C'],gross:'Text',weg:['A','B neu'],nurA:['A'],stumm:'denied',an:'on',vor:2,raus:[0,'off']});
     assert.deepEqual(s.fehler,[]);await s.c.close()});
+  await t('Einsprechen: Stopp wirkt sofort, später Text zählt noch, Stille hört von selbst auf',async()=>{
+    for(const plat of ['android','ios']){const s=await seite(br,{plat,acc:OK});await s.p.waitForFunction(()=>window.fokusPush&&!document.querySelector('#gate'));
+      const r=await s.p.evaluate(async plat=>{const D=FLUSELO_NATIV.dict,txt=[],st=[],o={},los=(k,v)=>window.__hoerer['SpeechRecognition.'+k].forEach(f=>f(v)),w=ms=>new Promise(r=>setTimeout(r,ms));D.onFinal(e=>txt.push(e.text));D.onState(e=>st.push(e.state+(e.reason?':'+e.reason:'')));
+        await D.start();const p=D.stop();o.nachStopp=st.at(-1);await w(400);los('partialResults',{matches:['Kommt erst spät']});await p;o.spaet=txt.splice(0);
+        await D.start();los('partialResults',{matches:['Halber']});los('listeningState',{status:'stopped'});await w(500);los('partialResults',{matches:['Halber Satz fertig']});await w(500);o.voll=txt.splice(0);o.aus=D.active();
+        await D.start();D.stop();const t=Date.now();await D.stop();o.zweimal=Date.now()-t<200;
+        st.length=0;await D.start();if(plat==='android')window.__hoert=false;else los('listeningState',{status:'stopped'});await w(4200);o.stille=st.at(-1);return o},plat);
+      assert.deepEqual(r,{nachStopp:'processing',spaet:['Kommt erst spät'],voll:['Halber Satz fertig'],aus:false,zweimal:true,stille:'idle:leer'},plat);assert.deepEqual(s.fehler,[]);await s.c.close()}});
   const heute=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'});
   const alles=[{id:'t_1',kind:'task',title:'Bericht schreiben',mins:25,prio:'high',slot:'11:00',plan:'today',day:heute,steps:[],created:1},{id:'t_2',kind:'task',title:'Wäsche',mins:15,prio:'mid',plan:'today',day:heute,steps:[{t:'Korb holen',d:false}],done:true,doneAt:Date.now(),created:2},
     {id:'profile',kind:'profile',name:'Test',lastOpen:heute,goal:100,xp:50,stats:{done:1,focusMin:0,parked:0,cheers:0,early:0},rewards:[],einst:true,teile:{zuhause:true,laden:true},buddy:{on:true,met:true,tourDone:true,name:'Mia',who:'f',vibe:'warm'}}];
   const drueck=p=>(a,o={})=>p.evaluate(([a,o])=>{const b=document.createElement('button');b.dataset.act=a;Object.assign(b.dataset,o);document.body.append(b);b.click();b.remove()},[a,o]);
+  await t('Zurück-Taste: schließt von oben nach unten, laufender Timer bleibt, erst dann raus',async()=>{
+    const s=await seite(br,{plat:'android',acc:OK,items:alles}),k=drueck(s.p);await s.p.waitForFunction(()=>!document.querySelector('#gate')&&document.querySelector('#nav'));await s.p.waitForTimeout(1200);
+    const zur=async()=>{await s.p.evaluate(()=>window.__hoerer['App.backButton'].forEach(f=>f({})));await s.p.waitForTimeout(150)},raus=async()=>(await s.log()).filter(x=>x[0]==='App.minimizeApp').length,hat=q=>s.p.locator(q).count();
+    await k('tab',{id:'tasks'});await k('capture');await zur();assert.equal(await hat('#cap-t'),0);await zur();assert.equal(await s.p.getAttribute('#nav [data-id=today]','aria-current'),'page');assert.equal(await raus(),0);
+    await k('focus',{id:'t_1'});await zur();assert.equal(await hat('#focus.on'),0);assert.equal(await raus(),0);
+    await k('focus',{id:'t_1'});await k('fstart');await zur();assert.equal(await hat('#focus.on'),1);assert.equal(await raus(),1);await k('fclose');
+    await zur();assert.equal(await raus(),2);assert.deepEqual(s.fehler,[]);await s.c.close()});
+  await t('Plus-Fenster: Text bleibt nach Zurück und Neustart, „Abbrechen“ und „Festhalten“ räumen ihn weg',async()=>{
+    const s=await seite(br,{plat:'android',acc:OK,items:alles}),{p}=s,k=drueck(p),da=()=>p.waitForFunction(()=>!document.querySelector('#gate')&&document.querySelector('#nav')),wert=async()=>{await k('capture');return p.inputValue('#cap-t')};await da();await p.waitForTimeout(1200);
+    await k('capture');await p.fill('#cap-t','Halber Gedanke');await p.evaluate(()=>window.__hoerer['App.backButton'].forEach(f=>f({})));assert.equal(await wert(),'Halber Gedanke');
+    await p.fill('#cap-t','Mama anrufen morgen 18 Uhr');await p.reload();await da();await p.waitForTimeout(800);assert.equal(await wert(),'Mama anrufen morgen 18 Uhr');assert.match(await p.textContent('#cap-when'),/morgen um 18:00/);
+    await p.click('.sheet [data-act=close]');assert.equal(await wert(),'');await p.fill('#cap-t','Fertig');await p.click('[data-act=capsave]');assert.equal(await wert(),'');assert.deepEqual(s.fehler,[]);await s.c.close()});
+  await t('Android: Zettel fotografieren und Bild auswählen, eigener Kalender zuerst',async()=>{
+    for(const plat of ['android','ios']){const s=await seite(br,{plat,acc:MIT_KI,ja:true,items:alles,ua:plat==='android'?'Mozilla/5.0 (Linux; Android 16; Pixel 7) AppleWebKit/537.36 Chrome/140.0 Mobile Safari/537.36':'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148'}),{p}=s,k=drueck(p);await p.waitForFunction(()=>!document.querySelector('#gate')&&document.querySelector('#nav'));await p.waitForTimeout(1200);
+      await k('capture');assert.deepEqual(await p.$$eval('[data-foto]',l=>l.map(i=>i.parentNode.innerText.trim()+(i.hasAttribute('capture')?'*':''))),plat==='android'?['Zettel fotografieren*','Bild auswählen']:['Foto von Zettel oder Brief']);await s.foto('foto-knopf');
+      await k('close');await k('cal',{id:'t_1'});assert.deepEqual(await p.$$eval('[data-act=calgo]',l=>l.map(b=>b.innerText+(b.classList.contains('pri')?'*':''))),plat==='android'?['In meinen Kalender*','Google im Browser']:['Apple Kalender*','Google Kalender']);await s.foto('kalender');assert.deepEqual(s.fehler,[]);await s.c.close()}});
   await t('Normales Konto: nirgends KI, Pakete oder Preise, keine KI-Anfrage',async()=>{
     const s=await seite(br,{plat:'ios',acc:OK,items:alles}),k=drueck(s.p);await s.p.waitForFunction(()=>!document.querySelector('#gate')&&document.querySelector('#nav'));await s.p.waitForTimeout(2500);
     const pruef=async(n,w)=>{const x=await s.p.evaluate(()=>document.body.innerText+[...document.querySelectorAll('body [aria-label],body [placeholder]')].map(e=>'\n'+(e.getAttribute('aria-label')||'')+' '+(e.placeholder||'')).join(''));assert(!KI_WORT.test(x),n+': '+(x.match(new RegExp('.{0,60}(?:'+KI_WORT.source+').{0,60}'))||[])[0]);if(w)assert(x.includes(w),n+' ohne „'+w+'“');await s.foto('frei-'+n)};
