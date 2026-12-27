@@ -200,10 +200,10 @@ const css=`#gate{position:fixed;inset:0;z-index:999;overflow-y:auto;overflow-x:h
 #gate label small{font-weight:400;color:var(--mute,#5b6074)}#gate label.ck{display:flex;gap:12px;align-items:flex-start;font-size:14px;font-weight:400;line-height:1.45;color:var(--ink,#12141f)}
 #gate label.ck input{width:22px;height:22px;flex:none;margin-top:0}#gate a{color:inherit}#gate .msg{padding:0;margin:0;max-width:none;background:none;font-size:15px;font-weight:600;line-height:1.4}#gate .msg:empty{display:none}#gate .hin{background:var(--surface,#fff);border-radius:14px;padding:12px 14px;font-size:15px}
 #gate .plan{border:2px solid var(--line,#e2e2ec);border-radius:14px;padding:14px;display:grid;gap:6px;background:var(--surface,#fff)}#gate .plan b{font-size:17px}#gate .price{font:700 20px var(--f-body,system-ui)}
-#gate .legal{font-size:13px;color:var(--mute,#5b6074);display:flex;gap:6px 16px;flex-wrap:wrap;justify-content:center;margin-top:10px}#gate .legal a{padding:6px 0}`;
+#gate .legal{font-size:13px;color:var(--mute,#5b6074);display:flex;gap:0 14px;flex-wrap:wrap;justify-content:center;margin-top:6px}#gate .legal a{padding:12px 0}`;
 const recht='<a href="impressum.html" target="_blank">Impressum</a><a href="datenschutz.html" target="_blank">Datenschutz</a><a href="agb.html" target="_blank">AGB</a>';
 const legalKurz='<div class="legal">'+recht+'</div>';
-const legal='<div class="legal">'+(NAT?'':'<a href="installieren.html" target="_blank">Aufs Handy holen</a><a href="preise.html" target="_blank">Preise</a>')+recht+'</div>';
+const legal='<div class="legal">'+(NAT?'':'<a href="installieren.html" target="_blank">Aufs Handy</a><a href="preise.html" target="_blank">Preise</a>')+recht+'</div>';
 const domReady=()=>document.body?Promise.resolve():new Promise(r=>addEventListener('DOMContentLoaded',r,{once:true}));
 let G2=null;
 async function shell(html){await domReady();if(!document.getElementById('gate-css')){const st=document.createElement('style');st.id='gate-css';st.textContent=css;document.head.appendChild(st)}
@@ -228,9 +228,11 @@ const authFehler=e=>{const c=e&&e.code||'',m=e&&e.message||'',st=e&&e.status;
   if(c==='email_address_invalid'||c==='validation_failed')return 'Die E-Mail-Adresse sieht nicht richtig aus.';
   if(!st||/fetch|network/i.test(m))return 'Gerade keine Verbindung. Prüf dein Internet und versuch es noch mal.';
   return 'Das hat gerade nicht geklappt. Versuch es gleich noch mal.'};
+const marke='<div class="marke"><i></i>Fluselo</div>';
+const auge=(a,i)=>a.addEventListener('click',()=>{const zu=i.type==='password';i.type=zu?'text':'password';a.textContent=zu?'Verbergen':'Zeigen';a.setAttribute('aria-label',zu?'Passwort verbergen':'Passwort zeigen')});
 function loginUi(){return new Promise(async resolve=>{
   let mail='',pw='',g;
-  const marke='<div class="marke"><i></i>Fluselo</div>',$=q=>g.querySelector(q);
+  const $=q=>g.querySelector(q);
   const msg=t=>{const m=$('#g-msg');if(m)m.textContent=t};
   const merk=()=>{if($('#g-mail'))mail=$('#g-mail').value.trim();if($('#g-pw'))pw=$('#g-pw').value};
   const feldMail='<label>E-Mail<input id="g-mail" type="email" autocomplete="email" inputmode="email" required></label>';
@@ -241,12 +243,12 @@ function loginUi(){return new Promise(async resolve=>{
       ${eingeladen()?'<p class="hin"><b>Du bist eingeladen.</b> Leg ein Konto an oder melde dich an, dann könnt ihr euch verbinden.</p>':''}
       <button type="button" data-zu="neu">Konto anlegen</button><button type="button" class="alt" data-zu="an">Ich habe schon ein Konto</button>${legal}`,
     an:()=>`${marke}<h1>Anmelden</h1><form>${feldMail}${feldPw()}${meldung}<button type="submit">Anmelden</button></form>
-      <button type="button" class="link" data-zu="weg">Passwort vergessen?</button><button type="button" class="alt" data-zu="neu">Neu hier? Konto anlegen</button><p><small>Dein Konto von DigiFit gilt auch hier.</small></p>${legalKurz}`,
+      <button type="button" class="link" data-zu="weg">Passwort vergessen?</button><button type="button" class="alt" data-zu="neu">Neu hier? Konto anlegen</button><p style="text-align:center"><small>Dein Konto von DigiFit gilt auch hier.</small></p>${legalKurz}`,
     neu:()=>`${marke}<h1>Konto anlegen</h1><form>${feldMail}${feldPw(true)}
       ${HAKEN}
       ${meldung}<button type="submit">Konto anlegen</button></form><button type="button" class="link" data-zu="an">Ich habe schon ein Konto, auch von DigiFit</button>${legalKurz}`,
     post:()=>`${marke}<h1>Schau in dein Postfach</h1><p>Wir haben eine Mail an <b>${esc(mail)}</b> geschickt. Tippe dort auf den Link${NAT?' und komm dann hierher zurück':''}.</p>
-      ${meldung}<button type="button" id="g-fertig">Link angetippt, weiter</button><button type="button" class="link" id="g-noch">Mail noch mal schicken</button>
+      ${meldung}<button type="button" id="g-fertig">Link angetippt, weiter</button><button type="button" class="link" id="g-noch">Mail noch mal schicken</button><button type="button" class="link" data-zu="neu">Adresse ändern</button>
       <p><small>Nichts da? Schau auch im Spam-Ordner. Hattest du schon ein Konto, kommt keine Mail. Dann <a href="#" data-zu="an">melde dich an</a>.</small></p>`,
     weg:()=>`${marke}<h1>Passwort vergessen?</h1><p>Kein Problem. Du bekommst einen Link per Mail.</p><form>${feldMail}${meldung}<button type="submit">Link schicken</button></form><button type="button" class="link" data-zu="an">Zurück zum Anmelden</button>`
   };
@@ -268,7 +270,7 @@ function loginUi(){return new Promise(async resolve=>{
     if($('#g-mail'))$('#g-mail').value=mail;if($('#g-pw'))$('#g-pw').value=pw;if(t)msg(t);
     g.querySelectorAll('[data-zu]').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();merk();zeig(b.dataset.zu)}));
     const f=$('form');if(f)f.addEventListener('submit',e=>{e.preventDefault();merk();los(f.querySelector('[type=submit]'),tun[k])});
-    const a=$('#g-auge');if(a)a.addEventListener('click',()=>{const i=$('#g-pw'),zu=i.type==='password';i.type=zu?'text':'password';a.textContent=zu?'Verbergen':'Zeigen';a.setAttribute('aria-label',zu?'Passwort verbergen':'Passwort zeigen')});
+    if($('#g-auge'))auge($('#g-auge'),$('#g-pw'));
     if(k==='post'){
       $('#g-fertig').addEventListener('click',e=>los(e.currentTarget,async()=>{if(!pw){await zeig('an');return}const x=await an();if(x)msg(x==='unbestaetigt'?'Der Link wurde noch nicht angetippt. Lass dir Zeit.':x)}));
       $('#g-noch').addEventListener('click',e=>los(e.currentTarget,async()=>{const {error}=await sb.auth.resend({type:'signup',email:mail,options:{emailRedirectTo:seite()}});msg(error?authFehler(error):'Ist noch mal unterwegs.')}));
@@ -279,8 +281,9 @@ function loginUi(){return new Promise(async resolve=>{
   await zeig(LINK.kaputt||kontoDa()?'an':'start',LINK.kaputt?'Der Link ist abgelaufen oder wurde schon benutzt. Probier einfach, dich anzumelden.':'');
   const {data:sub}=sb.auth.onAuthStateChange((ev,s)=>{if(ev==='PASSWORD_RECOVERY'){newPwUi()}else if(s&&s.user){sub.subscription.unsubscribe();uid=s.user.id;resolve(true)}});
 })}
-async function newPwUi(){const g=await shell(`<h1>Neues Passwort</h1><label>Mindestens 8 Zeichen<input id="g-npw" type="password" minlength="8" autocomplete="new-password"></label><button id="g-save">Speichern</button><div class="msg" id="g-msg" role="status"></div>`);
-  g.querySelector('#g-save').addEventListener('click',async()=>{const pw=g.querySelector('#g-npw').value;if(pw.length<8){g.querySelector('#g-msg').textContent='Das Passwort braucht mindestens 8 Zeichen.';return}const {error}=await sb.auth.updateUser({password:pw});g.querySelector('#g-msg').textContent=error?(error.code==='same_password'?'Das ist dein altes Passwort. Nimm ein anderes.':authFehler(error)):'Gespeichert. Einen Moment …';if(!error)setTimeout(()=>location.reload(),800)})}
+async function newPwUi(){const g=await shell(`${marke}<h1>Neues Passwort</h1><form novalidate><label for="g-npw">Passwort <small>Mindestens 8 Zeichen</small><span class="pw"><input id="g-npw" type="password" minlength="8" autocomplete="new-password"><button type="button" id="g-auge" aria-label="Passwort zeigen">Zeigen</button></span></label><div class="msg" id="g-msg" role="status"></div><button id="g-save" type="submit">Speichern</button></form>`);
+  auge(g.querySelector('#g-auge'),g.querySelector('#g-npw'));
+  g.querySelector('form').addEventListener('submit',async e=>{e.preventDefault();const pw=g.querySelector('#g-npw').value;if(pw.length<8){g.querySelector('#g-msg').textContent='Das Passwort braucht mindestens 8 Zeichen.';return}const {error}=await sb.auth.updateUser({password:pw});g.querySelector('#g-msg').textContent=error?(error.code==='same_password'?'Das ist dein altes Passwort. Nimm ein anderes.':authFehler(error)):'Gespeichert. Einen Moment …';if(!error)setTimeout(()=>location.reload(),800)})}
 const money=c=>(c/100).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
 const BILL={monat:'pro Monat',jahr:'pro Jahr',einmalig:'einmalig',kostenlos:''};
 async function paywallUi(acc){
@@ -290,7 +293,7 @@ async function paywallUi(acc){
   const {data:set}=await sb.from('fokus_settings').select('*').eq('key','contact').maybeSingle();
   const contact=set&&set.value?String(set.value):'';
   const {data:{user}}=await sb.auth.getUser();
-  if(acc&&acc.status==='pending'){const g=await shell(`<h1>Fast geschafft</h1><p>Dein Konto ist angelegt und wartet auf Freischaltung. Du bekommst Bescheid, sobald es losgehen kann. Schau dann einfach wieder rein.</p>
+  if(acc&&acc.status==='pending'){const g=await shell(`<h1>Fast geschafft</h1><p>Dein Konto ist angelegt und wartet auf Freischaltung. Schau einfach später wieder rein, dann geht es los.</p>
     <form id="g-einl"><label>Hat dich jemand eingeladen? Dann geht es sofort los.<input id="g-code" type="text" maxlength="12" placeholder="Code, zum Beispiel ABCD-EFGH" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><div class="msg" role="status" id="g-msg"></div><button type="submit">Mit Code starten</button></form>${contact?'<p><small>Fragen? '+esc(contact)+'</small></p>':''}<button class="alt" id="g-re">Neu prüfen</button><button class="alt" id="g-out">Abmelden</button><button class="link" id="g-del">Konto löschen</button>${legal}`);
     g.querySelector('#g-re').addEventListener('click',()=>location.reload());g.querySelector('#g-out').addEventListener('click',()=>window.fokusAccount.signOut());g.querySelector('#g-del').addEventListener('click',delUi);
     g.querySelector('#g-einl').addEventListener('submit',async e=>{e.preventDefault();const c=g.querySelector('#g-code').value.trim(),b=e.target.querySelector('button');if(!c||b.disabled)return;b.disabled=true;
@@ -304,7 +307,8 @@ async function paywallUi(acc){
    ${(plans||[]).filter(p=>p.price_cents>0).map(p=>`<div class="plan"><b>${esc(p.name)}</b><span class="price">${money(p.price_cents)} <small style="font-size:14px;font-weight:500">${BILL[p.billing]||''}</small></span><p>${esc(p.description)}</p>
      ${/^https:\/\//.test(p.checkout_url)?`<a class="buy" href="${esc(p.checkout_url)}${p.checkout_url.includes('?')?'&':'?'}prefilled_email=${encodeURIComponent(user&&user.email||'')}&client_reference_id=${encodeURIComponent(uid+'__'+p.id)}" target="_blank" rel="noopener">Buchen</a>`:'<p><small>Buchung bald möglich.</small></p>'}</div>`).join('')}
    <p><small>Nach der Zahlung wird dein Zugang freigeschaltet. ${contact?'Fragen? '+esc(contact):''}</small></p>
-   <button class="alt" id="g-re">Ich habe bezahlt, neu prüfen</button><button class="alt" id="g-out">Abmelden</button>${legal}`);
+   <button class="alt" id="g-re">Ich habe bezahlt, neu prüfen</button><button class="alt" id="g-out">Abmelden</button><button class="link" id="g-del">Konto löschen</button>${legal}`);
+  g.querySelector('#g-del').addEventListener('click',delUi);
   g.querySelector('#g-re').addEventListener('click',()=>location.reload());
   g.querySelector('#g-out').addEventListener('click',()=>window.fokusAccount.signOut());
 }
@@ -341,7 +345,7 @@ async function kiPruefen(acc){
   if(error){kiAn=kiMerk()==='an';return}
   kiAn=!!(data&&data.length);if(kiAn){kiMerk('an');return}
   if(kiMerk()==='aus')return;
-  const g=await shell(`<h1>KI ist für dich frei</h1><p>Für dein Konto wurden KI-Funktionen freigeschaltet: mit dem Buddy reden, Aufgaben zerlegen, den Tag planen.</p><p>Dafür gehen deine Eingaben und der nötige Zusammenhang (zum Beispiel Aufgaben und Akku-Stand) an den KI-Anbieter Anthropic in den USA. Darin können Angaben zu deiner Gesundheit stecken. Das passiert nur, wenn du zustimmst (Art. 9 Abs. 2 lit. a DSGVO). Du kannst es jederzeit im Profil wieder ausschalten.</p>
+  const g=await shell(`<h1>KI ist für dich frei</h1><p>Für dein Konto wurden KI-Funktionen freigeschaltet: mit deinem Helfer reden, Aufgaben zerlegen, den Tag planen.</p><p>Dafür gehen deine Eingaben und der nötige Zusammenhang (zum Beispiel Aufgaben und Akku-Stand) an den KI-Anbieter Anthropic in den USA. Darin können Angaben zu deiner Gesundheit stecken. Das passiert nur, wenn du zustimmst (Art. 9 Abs. 2 lit. a DSGVO). Du kannst es jederzeit im Profil wieder ausschalten.</p>
    <button id="g-kia">Zustimmen und KI nutzen</button><button class="alt" id="g-kio">Ohne KI weiter</button><div class="msg" id="g-msg" role="status"></div>${legal}`);
   await new Promise(r=>{g.querySelector('#g-kia').addEventListener('click',async()=>{try{await kiSetzen(true);r()}catch{g.querySelector('#g-msg').textContent='Das Speichern hat nicht geklappt. Versuch es gleich noch mal.'}});
     g.querySelector('#g-kio').addEventListener('click',()=>{kiMerk('aus');r()})});
