@@ -78,6 +78,7 @@ const user={id:async()=>uid,me:async()=>({id:uid}),isOwner:async()=>true,canEdit
 /* ---- KI über die Edge Function ---- */
 const toB64=b=>new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(',')[1]);fr.onerror=rej;fr.readAsDataURL(b)});
 async function ask(input,o={}){
+  if(!kiAn)throw {code:'not_granted'};
   const messages=typeof input==='string'?[{role:'user',content:input}]:input;
   const images=o.images?await Promise.all(o.images.slice(0,3).map(async b=>({type:b.type||'image/jpeg',data:await toB64(b)}))):undefined;
   const {data:{session}}=await sb.auth.getSession();
@@ -184,7 +185,7 @@ const css=`#gate{position:fixed;inset:0;z-index:999;overflow-y:auto;overflow-x:h
 #gate .marke{display:flex;align-items:center;gap:10px;font-family:var(--f-display,system-ui);font-weight:800;font-size:20px;letter-spacing:-.03em;margin-bottom:6px}#gate .marke i{width:24px;height:24px;border-radius:50%;background:conic-gradient(var(--red,#f0432b) 0 62%,var(--surface,#fff) 0);box-shadow:inset 0 0 0 2px var(--line,#dfe1ea)}
 #gate input[type=email],#gate input[type=password],#gate input[type=text]{width:100%;font:16px var(--f-body,system-ui);min-height:50px;padding:12px 14px;border:2px solid var(--line,#cfcfdc);border-radius:12px;background:var(--surface,#fff);color:inherit}
 #gate input:focus{border-color:var(--blue,#3552ff);outline:none}#gate :is(button,a,input[type=checkbox]):focus-visible{outline:3px solid var(--blue,#3552ff);outline-offset:2px}
-#gate button,#gate .buy{font:700 16px var(--f-body,system-ui);min-height:50px;padding:12px 16px;border-radius:14px;border:0;background:var(--red,#f0432b);color:var(--on,#fff);cursor:pointer;text-align:center;text-decoration:none;display:block}#gate button[disabled]{opacity:.6;cursor:default}
+#gate button,#gate .buy{font:700 16px var(--f-body,system-ui);min-height:50px;padding:12px 16px;border-radius:14px;border:0;background:var(--red-f,#d4331b);color:var(--on,#fff);cursor:pointer;text-align:center;text-decoration:none;display:block}#gate button[disabled]{opacity:.6;cursor:default}
 #gate button.alt{background:var(--surface,#fff);color:inherit;border:2px solid var(--line,#cfcfdc)}#gate button.link{background:none;color:inherit;min-height:44px;padding:8px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 #gate .pw{position:relative;display:block}#gate .pw input{padding-right:96px}#gate .pw button{position:absolute;right:4px;top:3px;min-height:44px;padding:0 12px;background:none;color:var(--mute,#5b6074);font-size:14px;font-weight:600}
 #gate label small{font-weight:400;color:var(--mute,#5b6074)}#gate label.ck{display:flex;gap:12px;align-items:flex-start;font-size:14px;font-weight:400;line-height:1.45;color:var(--ink,#12141f)}
@@ -309,9 +310,28 @@ async function kiPruefen(acc){
   await new Promise(r=>{g.querySelector('#g-kia').addEventListener('click',async()=>{try{await kiSetzen(true);r()}catch{g.querySelector('#g-msg').textContent='Das Speichern hat nicht geklappt. Versuch es gleich noch mal.'}});
     g.querySelector('#g-kio').addEventListener('click',()=>{kiMerk('aus');r()})});
 }
+const accAlt=()=>{try{const c=JSON.parse(localStorage.getItem('fokus.acc')||'null');if(c&&c.ok&&(!c.valid_until||new Date(c.valid_until)>new Date()))return c}catch{}return null};
+const accFrag=()=>sb.rpc('fokus_my_access').then(({data,error})=>{if(error)throw error;try{localStorage.setItem('fokus.acc',JSON.stringify({...data,at:Date.now()}))}catch{}return data});
+/* Bekanntes Gerät: Konto, Zugang und letzter Stand liegen schon hier. Dann startet die App sofort, und der Server wird nebenher gefragt.
+   Er prüft ohnehin jede Anfrage selbst. Alles, was eine Seite braucht (Anmeldung, Links aus Mails, Zustimmungen), geht den normalen Weg. */
+let schnell=false;
+function schnellStart(){
+  const wer=gemerkt(),acc=accAlt(),ls=k=>{try{return localStorage.getItem(k)}catch{return null}};
+  if(!wer||!acc||LINK.neuesPw||LINK.kaputt||/[?#&](access_token|code)=/.test(location.href)||ls('fokus.consent')||ls('fokus.srv')!==CFG.url||ls('fokus.v1.mu')!==wer||(ls('fokus.v1.m')||'').length<3)return false;
+  if(acc.ki&&!acc.admin&&!kiMerk())return false;
+  uid=wer;ACC=acc;kiAn=!!acc.ki&&(!!acc.admin||kiMerk()==='an');schnell=true;
+  accFrag().then(async d=>{
+    if(!d.ok)return location.reload(); // Zugang ist zu: Der Neustart zeigt die passende Seite
+    ACC=d;
+    if(!d.ki||d.admin){if(kiAn&&!d.ki)kiAn=false;return}
+    const {data,error}=await sb.from('fokus_consents').select('kind').eq('uid',uid).eq('kind','ki').limit(1);if(error)return;
+    if(data&&data.length)kiMerk('an');
+    else if(kiAn){kiAn=false;try{localStorage.removeItem(KI_M)}catch{}} // auf einem anderen Gerät zurückgezogen
+  }).catch(()=>{});
+  return true;
+}
 async function checkAccess(){
-  let alt=null;try{const c=JSON.parse(localStorage.getItem('fokus.acc')||'null');if(c&&c.ok&&(!c.valid_until||new Date(c.valid_until)>new Date()))alt=c}catch{}
-  const frag=sb.rpc('fokus_my_access').then(({data,error})=>{if(error)throw error;try{localStorage.setItem('fokus.acc',JSON.stringify({...data,at:Date.now()}))}catch{}return data});
+  const alt=accAlt(),frag=accFrag();
   try{
     const d=await(alt?flott(frag,null):frag);if(d){ACC=d;return d}
     // Antwort kommt später: Ist der Zugang inzwischen zu, zeigt der Neustart das an
@@ -322,11 +342,13 @@ async function checkAccess(){
 }
 async function gate(){
   if(!sb){await shell('<h1>Fluselo</h1><p>Die Verbindung zum Server ist nicht eingerichtet (config.js).</p>');return new Promise(()=>{})}
+  const wacht=()=>sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&!raus)location.reload()});
+  if(schnellStart()){wacht();return true}
   const wer=gemerkt(),{data:{session}}=await(wer?flott(sb.auth.getSession(),{data:{}}):sb.auth.getSession());
   if(session&&session.user)uid=session.user.id;
   else if(wer&&gemerkt()){uid=wer;ohneNetz=true} // noch gemerkt, also nur gerade nicht erneuert. Eine ungültige Anmeldung räumt supabase-js weg.
   else await loginUi();
-  sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&!raus)location.reload()});
+  wacht();
   try{localStorage.setItem(KONTO_M,'1')}catch{}
   // Der Link aus „Passwort vergessen?“ meldet gleich an, das neue Passwort muss trotzdem noch gesetzt werden
   if(LINK.neuesPw){await newPwUi();return new Promise(()=>{})}
@@ -350,6 +372,8 @@ window.fokusAccount={
   get uid(){return uid},
   // Beim Start kam keine Antwort: Die App wartet dann nicht lange, sondern zeigt gleich den Stand vom Gerät
   get ohneNetz(){return ohneNetz},
+  // Der letzte Stand vom Gerät darf sofort zu sehen sein
+  get schnell(){return schnell},
   get access(){return ACC},
   // Nur gesetzt, wenn KI für dieses Konto frei ist und man sie selbst an- und ausschalten kann
   get kiWahl(){return ACC&&ACC.ki&&!ACC.admin?{an:kiAn}:null},
