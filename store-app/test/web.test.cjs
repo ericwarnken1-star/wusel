@@ -4,7 +4,7 @@ const W=path.join(__dirname,'../../wusel-app');
 const MIME={html:'text/html',js:'text/javascript',mjs:'text/javascript',wasm:'application/wasm',css:'text/css',json:'application/json',png:'image/png',webp:'image/webp',woff2:'font/woff2'};
 const ANDERS=new Map(); // Pfad: neuer Inhalt, oder null = Verbindung bricht ab
 // Dieselbe Schutzschicht wie online. Was sie blockt, zählt als Fehler.
-const CSP=/Content-Security-Policy: (.+)/.exec(fs.readFileSync(path.join(W,'_headers'),'utf8'))[1];
+let CSP=/Content-Security-Policy: (.+)/.exec(fs.readFileSync(path.join(W,'_headers'),'utf8'))[1];
 const srv=http.createServer((q,r)=>ANDERS.has(q.url)?ANDERS.get(q.url)===null?r.destroy():(r.writeHead(200,{'content-security-policy':CSP,'content-type':'text/html'}),r.end(ANDERS.get(q.url))):fs.readFile(path.join(W,decodeURIComponent(q.url.split('?')[0].replace(/\/$/,'/index.html'))),(e,d)=>{if(e){r.writeHead(404);return r.end()}r.writeHead(200,{'content-security-policy':CSP,'content-type':MIME[q.url.split('?')[0].split('.').pop()]||(q.url.startsWith('/?')||q.url==='/'?'text/html':'application/octet-stream')});r.end(d)}));
 const UID='11111111-1111-4111-8111-111111111111',b=o=>Buffer.from(JSON.stringify(o)).toString('base64url');
 const JWT=b({alg:'HS256',typ:'JWT'})+'.'+b({sub:UID,exp:4102444800,role:'authenticated'})+'.x',USER={id:UID,email:'test@example.org',aud:'authenticated',role:'authenticated'};
@@ -204,6 +204,8 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     const schau=()=>p.evaluate(()=>new Promise(r=>{navigator.serviceWorker.addEventListener('message',e=>r(e.data),{once:true});navigator.serviceWorker.controller.postMessage('schau');setTimeout(()=>r(''),2500)})),nochmal=()=>w.evaluate(()=>{zuletzt=0});
     ANDERS.set('/',mit('Zwei'));ANDERS.set('/shim.js',null);await nochmal();assert.equal(await schau(),'','halbe Fassung');await S.los();await p.waitForSelector('.now');assert.equal(await marke(),'Fluselo');
     ANDERS.delete('/shim.js');await nochmal();assert.equal(await schau(),'neu');await S.los();await p.waitForSelector('.now');assert.equal(await marke(),'Zwei');
+    // Nur die Schutzschicht geändert: kommt auch an
+    const alt=CSP;await nochmal();assert.equal(await schau(),'');CSP=alt.replace("img-src 'self'","img-src 'self' https://neu.example");assert.notEqual(CSP,alt);await nochmal();assert.equal(await schau(),'neu');CSP=alt;
     for(const f of ['/','/shim.js','/supabase.js','/teile.js'])ANDERS.set(f,null);await S.los();await p.waitForSelector('.now');ANDERS.clear();assert.deepEqual(S.fehler,[]);await S.c.close()});
   await t('Lesen und Bedienen: Eingaben zoomen nicht, Tippflächen, Fokus, Vorlesen, kleine Handys',async()=>{
     const S=await seite(br,{profile:PROF,t_a:TASK('Bericht'),t_b:TASK('Anruf')}),{p}=S,aktiv=()=>p.evaluate(()=>{const a=document.activeElement;return (a.id||'')+(a.dataset.act||'')});await S.los();await p.waitForSelector('.now');

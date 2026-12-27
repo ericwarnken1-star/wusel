@@ -18,13 +18,15 @@ function schau(){
     const c=await caches.open(C),da=await Promise.all(FILES.map(async f=>{
       const r=await fetch(f,{cache:'no-cache'});if(!gut(r))throw 0;
       const alt=await c.match(f),neu=await r.clone().arrayBuffer(),a=alt&&await alt.arrayBuffer();
-      return {f,r,gleich:!!a&&gleich(a,neu)}}));
+      return {f,r,gleich:!!a&&gleich(a,neu)&&schutz(alt)===schutz(r)}}));
     zuletzt=Date.now();if(da.every(x=>x.gleich))return;
     await caches.delete(M); // neue Fassung, vielleicht auch neue Bilder
     await Promise.all(da.filter(x=>!x.gleich).map(x=>c.put(x.f,x.r)));
     for(const w of await self.clients.matchAll({type:'window'}))w.postMessage('neu');
   })().catch(()=>{}).finally(()=>{laeuft=null});
 }
+// Die Schutzschicht aus _headers liegt mit in der Gerätekopie. Ändert sie sich, zählt das auch als neue Fassung.
+const schutz=r=>r.headers.get('content-security-policy');
 function gleich(a,b){if(a.byteLength!==b.byteLength)return false;const x=new Uint8Array(a),y=new Uint8Array(b);for(let i=0;i<x.length;i++)if(x[i]!==y[i])return false;return true}
 self.addEventListener('message',e=>{if(e.data==='schau')e.waitUntil(Promise.resolve(schau()))});
 const SCHALE=new Set(FILES.map(f=>new URL(f,self.registration.scope).pathname));
