@@ -66,7 +66,7 @@ await bis(()=>existsSync(D+'bereit'),400e3,'Bediener läuft');
 if(ALT&&(!NUR||NUR.test('Update')))await pruef('Update von der alten Version: nichts geht verloren',async()=>{
   sim('install',ID,ALT);await starte();const v=await version();merke('Alte Version: '+v);const T=new Date(Date.now()+40*60e3),hm=String(T.getHours()).padStart(2,'0')+':'+String(T.getMinutes()).padStart(2,'0');
   // In 1.0.1 liegt „Festhalten“ unter der Tastatur, deshalb dort ohne Finger
-  await neu('Vor dem Update '+hm,true);await bis(async()=>(await titel()).some(t=>/^Vor dem Update/.test(t)),8e3,'Aufgabe beim Server');await klick('pushon');await knopf(DARF);await bis(async()=>(await notif()).length,15e3,'Erinnerungen geplant');
+  await neu('Vor dem Update '+(T.getDate()===new Date().getDate()?'':'morgen ')+hm,true);await bis(async()=>(await titel()).some(t=>/^Vor dem Update/.test(t)),8e3,'Aufgabe beim Server');await klick('pushon');await knopf(DARF);await bis(async()=>(await notif()).length,15e3,'Erinnerungen geplant');
   await js(`localStorage['probe.aus']='1'`);await plus();foto('alt-tastatur');merke('Alte Version: '+await masse());await neu('Ohne Netz notiert',true);await warte(1500);foto('alt-vor-update');const vor=await db(),n0=(await notif()).length;assert(!Object.values(vor).some(x=>x.title==='Ohne Netz notiert'));
   await beende();await warte(1000);sim('install',ID,NEU);await starte();foto('neu-nach-update');assert.notEqual(await version(),v);const t=await text();assert.match(t,/Vor dem Update/);assert.match(t,/Ohne Netz notiert/);
   await js(`localStorage.removeItem('probe.aus');dispatchEvent(new Event('online'))`);await bis(async()=>(await titel()).includes('Ohne Netz notiert'),40e3,'offline Notiertes kommt nach');

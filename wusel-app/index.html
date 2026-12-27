@@ -1932,7 +1932,9 @@ function parseWhen(txt){
       let h=+m[1],mi=+(m[2]||0);if(h<24&&mi<60){if(spaet&&h<12)h+=12;slot=pad(h)+':'+pad(mi)}}
   }
   if(slot||day||repeat)t=t.replace(/\s(?:abends?|nachmittags?|morgens|vormittags?)\b/i,' ');
-  const fest=!!day;if(slot&&!day&&!repeat)day=new Date(base); // fest: Der Tag steht wirklich da, zum Beispiel „heute“
+  const fest=!!day;if(slot&&!day&&!repeat){day=new Date(base); // fest: Der Tag steht wirklich da, zum Beispiel „heute“
+    // „Arzt 8 Uhr“, abends um elf notiert: Heute ist das längst vorbei, gemeint ist morgen. Sonst käme die Erinnerung nie.
+    const j=new Date(Date.now()),tagMin=m=>m<SH()*60?m+1440:m;if(tagMin(j.getHours()*60+j.getMinutes())-tagMin(toMin(slot))>60)day.setDate(day.getDate()+1)}
   if(repeat)frist=false;if(day&&!repeat)t=t.replace(RX.bis,' ');t=t.replace('\u0001',sp);if(!slot)t+=wegTxt; // ohne Uhrzeit nützt die Wegzeit nichts, im Titel geht sie nicht verloren
   return {frist,fest,title:t.replace(/\s{2,}/g,' ').replace(/\s+([,.!?])/g,'$1').replace(/^[\s,.]+|[\s,]+$/g,'').trim()||txt.trim(),day,slot,repeat,repDay,repTag,...(jede>1?{repEvery:jede,repStart,abFest:!!von}:{}),...(slots.length?{slots}:{}),weg:slot?weg:0,found:!!(day||slot||repeat)};
 }
