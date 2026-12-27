@@ -50,7 +50,7 @@ if(ALT)await pruef('Update von der alten Version: nichts geht verloren',async()=
   await beende();await warte(1000);sim('install',ID,NEU);await starte();foto('neu-nach-update');assert.notEqual(await version(),v);const t=await text();assert.match(t,/Vor dem Update/);assert.match(t,/Ohne Netz notiert/);
   await js(`localStorage.removeItem('probe.aus');dispatchEvent(new Event('online'))`);await bis(async()=>(await titel()).includes('Ohne Netz notiert'),40e3,'offline Notiertes kommt nach');
   const nach=await db();for(const [k,x] of Object.entries(vor)){assert(nach[k],k+' fehlt nach dem Update');if(x.kind==='task')assert.deepEqual([nach[k].title,nach[k].plan,nach[k].slot,!!nach[k].done,nach[k].steps],[x.title,x.plan,x.slot,!!x.done,x.steps],k)}assert(nach.profile.xp>=vor.profile.xp);
-  assert.equal(await js('window.fokusPush.state()'),'on');const n=await bis(async()=>{const n=await notif();return n.length>=n0&&n},15e3,'Erinnerungen neu geplant');merke(`Erinnerungen vorher ${n0}, nachher ${n.length}`);assert.equal(n.filter(x=>/Vor dem Update/.test(x.t)&&!/_n/.test(x.k||'')).length,1,'nicht doppelt')});
+  assert.equal(await js('window.fokusPush.state()'),'on');const n=await bis(async()=>{const n=await notif();return n.length>=n0&&n},15e3,'Erinnerungen neu geplant');merke(`Erinnerungen vorher ${n0}, nachher ${n.length}`);assert.equal(n.filter(x=>/^In 5 Min.*Vor dem Update/i.test(x.t)).length,1,'nicht doppelt')});
 if(!ALT||schlecht.length){sim('install',ID,NEU);await starte()}
 
 await pruef('Nichts geht nach draußen: alles liegt in der App',async()=>assert.deepEqual(await js(`performance.getEntriesByType('resource').map(e=>e.name).filter(u=>!/^(capacitor:|blob:|data:|http:\\/\\/127)/.test(u))`),[]));

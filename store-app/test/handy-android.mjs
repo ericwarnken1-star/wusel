@@ -102,7 +102,7 @@ if(ALT)await pruef('Update von der alten Version: nichts geht verloren',async()=
   const nach=await db();for(const [k,x] of Object.entries(vorher.db)){assert(nach[k],k+' fehlt nach dem Update');if(x.kind==='task')assert.deepEqual([nach[k].title,nach[k].plan,nach[k].slot,!!nach[k].done,nach[k].steps],[x.title,x.plan,x.slot,!!x.done,x.steps],k)}
   assert(nach.profile.xp>=vorher.db.profile.xp,'Punkte');assert.deepEqual(nach.profile.rewards,vorher.db.profile.rewards);assert.equal(nach.profile.buddy.name,'Mia');
   assert.equal(await js(`window.fokusPush.state()`),'on','Erinnerungen bleiben an');const n=await bis(async()=>{const n=await notif();return n.length>=vorher.n.length&&n},15e3,'Erinnerungen neu geplant');merke('Erinnerungen nach dem Update: '+n.length);
-  assert.equal(n.filter(x=>/Vor dem Update/i.test(x.t)&&!/_n/.test(x.k||'')).length,1,'nicht doppelt: '+Q(n.map(x=>x.t)))});
+  assert.equal(n.filter(x=>/^In 5 Min.*Vor dem Update/i.test(x.t)).length,1,'nicht doppelt: '+Q(n.map(x=>x.t)))});
 else{sh('pm uninstall '+APP);adb('install','-r',NEU)}
 if(schlecht.length)adb('install','-r',NEU); // sonst würde der Rest die alte Version prüfen
 if(schlecht.length||!pid()||!ws)await starte();
@@ -133,7 +133,9 @@ await pruef('Tastatur: Feld im Fokus-Timer und im Chat bleibt sichtbar',async()=
 
 await pruef('Text im Plus-Fenster überlebt Zurück-Taste und Wegwischen',async()=>{
   await heute();await tipp('[data-act=capture]');await tipp('#cap-t');await tippe('Halber Gedanke');if(tastatur())await zurueck();await zurueck();await tipp('[data-act=capture]');const a=await js(`document.querySelector('#cap-t').value`);
-  if(!a){await tipp('#cap-t');await tippe('Halber Gedanke')}await warte(400);await toete();await starte(false);await tipp('[data-act=capture]');const b=await js(`document.querySelector('#cap-t').value`);assert.deepEqual([a,b].map(x=>x.toLowerCase()),['halber gedanke','halber gedanke'],'nach Zurück / nach dem Beenden durch Android')});
+  if(!a){await tipp('#cap-t');await tippe('Halber Gedanke')}await warte(400);await toete();await starte(false);await tipp('[data-act=capture]');const b=await js(`document.querySelector('#cap-t').value`);assert.deepEqual([a,b].map(x=>x.toLowerCase()),['halber gedanke','halber gedanke'],'nach Zurück / nach dem Beenden durch Android');
+  // Schließen hebt den Entwurf auf. Für die nächsten Prüfungen muss das Feld leer sein.
+  await js(`(t=>{t.value='';t.dispatchEvent(new Event('input',{bubbles:true}))})(document.querySelector('#cap-t'))`);await heute();assert.equal(await js(`localStorage.getItem('fluselo.entwurf')`),null)});
 
 await pruef('Mikrofon: Nein wird verstanden, Ja hört zu und lässt sich stoppen',async()=>{
   sh(`pm revoke ${APP} android.permission.RECORD_AUDIO`);sh(`pm clear-permission-flags ${APP} android.permission.RECORD_AUDIO user-set user-fixed`);await starte();await tipp('[data-act=capture]');if(tastatur())await zurueck();
