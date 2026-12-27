@@ -130,6 +130,7 @@ jobs:
       # Nach dem ersten Start richtet sich der Simulator noch ein (Suche, Widgets, Hintergrundbilder)
       - name: Warten, bis der Simulator zur Ruhe kommt
         timeout-minutes: 10
+        continue-on-error: true # nur eine Atempause, kein Prüfpunkt
         run: |
           for i in $(seq 1 8); do
             F=$(top -l 2 -s 10 -n 0 | grep 'CPU usage' | tail -1 | sed -E 's/.* ([0-9]+)[0-9.]*% idle.*/\1/'); echo "$(date +%T) frei: $F %"

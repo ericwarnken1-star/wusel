@@ -657,7 +657,9 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     await p.evaluate(()=>{const b=document.createElement('button');b.dataset.act='focus';b.dataset.id='t_a';document.body.append(b);b.click();b.remove()});const feld=p.locator('#focus [name=p]');await feld.focus();
     // In der App wird das Fenster um die Tastatur niedriger
     await p.evaluate(()=>document.querySelector('#focus').scrollTo(0,0));await p.setViewportSize({width:402,height:440});await p.waitForTimeout(400);
-    const r=await feld.evaluate(e=>{const b=e.getBoundingClientRect();return [b.top,b.bottom,innerHeight]});assert(r[0]>=0&&r[1]<=r[2],'verdeckt: '+r);assert.deepEqual(S.fehler,[]);await S.c.close()});
+    const frei=async()=>{const r=await feld.evaluate(e=>{const b=e.getBoundingClientRect();return [b.top,b.bottom,innerHeight]});assert(r[0]>=0&&r[1]<=r[2],'verdeckt: '+r)};await frei();
+    // Die Tastatur meldet sich noch mal, und das Blatt steht inzwischen wieder oben
+    await p.waitForTimeout(1500);await p.evaluate(()=>{document.querySelector('#focus').scrollTo(0,0);dispatchEvent(new Event('keyboardDidShow'))});await p.waitForTimeout(200);await frei();assert.deepEqual(S.fehler,[]);await S.c.close()});
   await t('Sätze stimmen: Einzahl, „Warum jetzt?“, Schritt und Datum',async()=>{
     const S=await seite(br,{profile:{...PROF,xp:39,rewards:[{id:'r1',name:'Kaffee',cost:40}]},t_a:{...TASK('Bericht'),prio:'high',mins:45,steps:[{t:'Datei öffnen',d:true},{t:'Titel tippen',d:false}]}}),{p}=S;await p.clock.setFixedTime(new Date('2026-12-28T09:00:00Z'));await S.los();await p.waitForSelector('.now');
     assert.match(await p.innerText('.now .step'),/Nächster Schritt: Titel tippen/);await p.click('[data-act=why]');

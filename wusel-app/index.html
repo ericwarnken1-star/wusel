@@ -4659,8 +4659,10 @@ function tourEnd(){
 }
 addEventListener('resize',()=>{if(G.tour)tourShow()});
 // Geht in der App die Tastatur auf, wird das Fenster niedriger. Das Feld, in das man gerade schreibt, soll dabei zu sehen bleiben.
-addEventListener('resize',()=>setTimeout(()=>{const a=document.activeElement;if(!a||!a.matches('textarea,input:not([type=range],[type=checkbox],[type=color])'))return;
-  const r=a.getBoundingClientRect();if(r.bottom>innerHeight-6||r.top<0)a.scrollIntoView({block:'center'})},120));
+// Mehrmals nachsehen: Auf dem iPhone wechselt die Tastatur beim Aufgehen manchmal kurz die Höhe, und danach steht das Blatt wieder oben.
+const feldZeigen=()=>{const a=document.activeElement;if(!a||!a.matches('textarea,input:not([type=range],[type=checkbox],[type=color])'))return;
+  const r=a.getBoundingClientRect();if(r.bottom>innerHeight-6||r.top<0)a.scrollIntoView({block:'center'})};
+addEventListener('resize',()=>[120,600,1500].forEach(ms=>setTimeout(feldZeigen,ms)));addEventListener('keyboardDidShow',()=>setTimeout(feldZeigen,60));
 
 /* ---------- Gespräch mit dem Buddy ---------- */
 const VIBE_TXT={
