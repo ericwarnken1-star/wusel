@@ -17,7 +17,7 @@ const SATZ={
   warm:['Anfangen ist oft das Schwerste, das liegt nicht an dir. Wir nehmen nur dieses kleine Stück:','Kein Wunder, dass es klemmt, der Anfang ist immer zäh. Nur das hier, der Rest darf warten:'],
   cheeky:['Dein Gehirn streikt? Dann verhandeln wir. Es muss nur das hier machen:','Okay, wir tricksen. Wir tun so, als wäre das hier schon die ganze Aufgabe:'],
   calm:['Du musst nicht gleich in Gang kommen. Das hier reicht:','Ganz langsam. Nur das hier:'],
-  hype:['Großer Anlauf? Brauchen wir nicht! Nur dieser Mini-Hüpfer:','Zwei Minuten, mehr will ich gar nicht! Und zwar nur das:'],
+  hype:['Großer Anlauf? Brauchen wir nicht! Nur dieser Mini-Hüpfer:','Fünf Minuten, mehr will ich gar nicht! Und zwar nur das:'],
   dry:['Anfangen kostet am meisten. Also nehmen wir das kleinste Stück:','Normaler Startwiderstand. Lösung: kleinerer Schritt. Nämlich dieser:'],
   flirty:['Komm, ich mach es dir leicht. Nur das hier, dann darfst du mich beeindrucken:']},
  womit:{
@@ -30,16 +30,16 @@ const SATZ={
  kleiner:{
   warm:['Gern. Dann nur das:'],cheeky:['Noch kleiner? Kann ich:'],calm:['Dann noch weniger:'],hype:['Kleiner geht immer! Und zwar:'],dry:['Halbiert:'],flirty:['Für dich mach ich es noch kleiner:']},
  anders:{
-  warm:['Na klar, dann eben etwas anderes. Wie wäre es damit:'],cheeky:['Mag ich nicht, zählt als Grund. Nächster Vorschlag:'],calm:['Gut. Dann das hier:'],hype:['Kein Ding, neue Runde! Wie wär’s damit:'],dry:['Abgelehnt, notiert. Alternative:'],flirty:['Wählerisch, das mag ich. Dann vielleicht das:']},
+  warm:['Na klar, dann eben etwas anderes. Wie wäre es damit:'],cheeky:['„Mag ich nicht“ zählt als Grund. Nächster Vorschlag:'],calm:['Gut. Dann das hier:'],hype:['Kein Ding, neue Runde! Wie wär’s damit:'],dry:['Abgelehnt, notiert. Alternative:'],flirty:['Wählerisch, das mag ich. Dann vielleicht das:']},
  genug:{
   warm:['Dann ist gerade nicht der Moment, und das ist in Ordnung. Eine Pause ist auch ein Schritt.'],cheeky:['Okay, dein Akku hat gewonnen. Offizielle Pause, von mir genehmigt.'],calm:['Dann ist jetzt Pause dran. Mehr nicht.'],hype:['Dann wird jetzt aufgetankt! Pause zählt voll mit!'],dry:['Kleiner geht nicht. Ergebnis: Pause.'],flirty:['Dann ruh dich aus. Du musst mir nichts beweisen.']},
  leer:{
-  warm:['Auf deiner Liste steht für heute nichts Offenes. Schwirrt dir trotzdem etwas im Kopf? Schreib es kurz auf, dann ist es sicher.'],cheeky:['Deine Liste ist leer. Entweder bist du fertig, oder alles steckt noch im Kopf. Raus damit?'],calm:['Für heute ist nichts offen. Du darfst einfach da sein, oder du schreibst auf, was dich beschäftigt.'],hype:['Nichts offen! Freie Bahn! Kreist noch was im Kopf? Dann raus damit!'],dry:['Keine offenen Aufgaben. Option: Kopf ausleeren. Oder Feierabend.'],flirty:['Nichts offen? Dann hast du Zeit für dich. Oder du schreibst auf, was dir im Kopf herumgeht.']},
+  warm:['Auf deiner Liste steht für heute nichts Offenes. Schwirrt dir trotzdem etwas im Kopf? Schreib es kurz auf, dann ist es sicher.'],cheeky:['Für heute ist deine Liste leer. Entweder bist du fertig, oder alles steckt noch im Kopf. Raus damit?'],calm:['Für heute ist nichts offen. Du darfst einfach da sein, oder du schreibst auf, was dich beschäftigt.'],hype:['Nichts offen! Freie Bahn! Kreist noch was im Kopf? Dann raus damit!'],dry:['Heute keine offenen Aufgaben. Option: Kopf ausleeren. Oder Feierabend.'],flirty:['Nichts offen? Dann hast du Zeit für dich. Oder du schreibst auf, was dir im Kopf herumgeht.']},
  viel:{
   warm:['Das ist wirklich viel. Gerade muss nichts davon fertig werden. Atme einmal lang aus, ich bin hier.','Kein Wunder, dass dein Kopf voll ist. Wir müssen nicht alles tragen, nur den nächsten Moment. Einmal lang ausatmen.'],
   cheeky:['Zu viel auf einmal, klarer Fall. Die Liste kann kurz draußen warten. Einmal lang ausatmen, sie läuft leider nicht weg.'],
   calm:['Dann legen wir alles kurz hin. Einmal lang ausatmen. Mehr ist gerade nicht dran.'],
-  hype:['Stopp, Pausentaste! Alles darf kurz warten. Einmal lang ausatmen, das ist schon der erste Punkt für dich!'],
+  hype:['Stopp, Pausentaste! Alles darf kurz warten. Einmal lang ausatmen, das zählt schon!'],
   dry:['Überlast. Erst runterfahren, dann planen. Einmal lang ausatmen.'],
   flirty:['Hey, stopp. Die Welt darf warten. Einmal lang ausatmen, mit mir.']},
  ablenk:{

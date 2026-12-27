@@ -16,7 +16,7 @@ ersetze('index.html',[
 ]);
 // Rechtstexte ohne Navigation, sie öffnen sich in der App als Fenster
 for(const f of ['impressum.html','datenschutz.html','agb.html'])ersetze(f,[[/<nav>[\s\S]*?<\/nav>/,'']]);
-ersetze('agb.html',[[/<a href="installieren\.html">[^<]*<\/a><a href="preise\.html">Preisseite<\/a>/,'Webseite']]);
+ersetze('agb.html',[[/<a href="preise\.html">Preisseite<\/a>/,'Webseite']]);
 const rest=['index.html','impressum.html','datenschutz.html','agb.html'].filter(f=>f!=='index.html'&&/preise\.html|installieren\.html/.test(readFileSync(join(aus,f),'utf8')));
 if(rest.length)throw new Error('Noch Links auf entfernte Seiten in '+rest);
 // Nur für test/erinnern-emulator.sh: plant beim ersten Start Probe-Erinnerungen

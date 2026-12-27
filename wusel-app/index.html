@@ -12,7 +12,7 @@
 :root{
   --bg:#EEF0F5; --surface:#FFFFFF; --surface2:#F6F7FB; --ink:#12141F; --mute:#5B6074; --line:rgba(18,20,31,.10);
   --red:#F0432B; --red-f:#D4331B; --blue:#3552FF; --mint:#0FA37A; --sun:#F5B300; --lilac:#8B66F5;
-  --on:#FFFFFF; --on-dark:#12141F; --shadow:0 1px 2px rgba(18,20,31,.06),0 8px 24px rgba(18,20,31,.07);
+  --on:#FFFFFF; --on-dark:#12141F; --seg-on:#FFFFFF; --shadow:0 1px 2px rgba(18,20,31,.06),0 8px 24px rgba(18,20,31,.07);
   --f-display:'Bricolage Grotesque','Hanken Grotesk',system-ui,sans-serif;
   --f-body:'Hanken Grotesk',system-ui,-apple-system,sans-serif;
   --f-mono:'DM Mono',ui-monospace,Menlo,monospace;
@@ -20,11 +20,11 @@
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#0D0F17; --surface:#171A26; --surface2:#1E2231; --ink:#F2F3F9; --mute:#9CA1B8; --line:rgba(255,255,255,.09);
-  --red:#FF6045; --red-f:#FF6045; --blue:#6B80FF; --mint:#2CCB9B; --sun:#FFC933; --lilac:#A68CFF; --on:#0D0F17; --on-dark:#0D0F17;
+  --red:#FF6045; --red-f:#FF6045; --blue:#6B80FF; --mint:#2CCB9B; --sun:#FFC933; --lilac:#A68CFF; --on:#0D0F17; --on-dark:#0D0F17; --seg-on:#343A52;
   --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.35); color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0D0F17; --surface:#171A26; --surface2:#1E2231; --ink:#F2F3F9; --mute:#9CA1B8; --line:rgba(255,255,255,.09);
-  --red:#FF6045; --red-f:#FF6045; --blue:#6B80FF; --mint:#2CCB9B; --sun:#FFC933; --lilac:#A68CFF; --on:#0D0F17; --on-dark:#0D0F17;
+  --red:#FF6045; --red-f:#FF6045; --blue:#6B80FF; --mint:#2CCB9B; --sun:#FFC933; --lilac:#A68CFF; --on:#0D0F17; --on-dark:#0D0F17; --seg-on:#343A52;
   --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.35); color-scheme:dark}
 
 *{box-sizing:border-box;margin:0}
@@ -70,7 +70,7 @@ claude-header{--claude-color:var(--ink);--claude-background:var(--surface);--cla
 .row{display:flex;align-items:center;gap:10px}
 .grow{flex:1;min-width:0}
 .eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--mute)}
-.h-sec{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:8px 2px 0}
+.h-sec{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 10px;margin:8px 2px 0}
 .h-sec h2,.sp-h{font-size:19px}.sp-h{margin:8px 2px 0}.h-sec .sp-h{margin:0}#sp-l{display:contents}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border-radius:14px;font-weight:700;background:var(--surface2);color:var(--ink);transition:transform .12s}
 .btn:active{transform:scale(.96)}
@@ -105,7 +105,7 @@ a[href^="tel:"]:not(.btn),.c-note a{display:inline-block;line-height:20px;paddin
 
 /* Heute */
 .greet h1{font-size:clamp(28px,6vw,40px);line-height:1.05;margin-top:2px;text-wrap:balance}
-.greet p{color:var(--mute);margin-top:6px}
+.greet p{color:var(--mute);margin-top:6px}.greet .row .eyebrow{letter-spacing:.05em}
 .drive-sinn .xpp,.drive-sinn .task .xp{display:none}
 .why-l{font-style:italic}.ev-q{font-weight:700;margin:14px 0 8px}
 .e-mini{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;color:var(--mute);margin-top:-6px}.e-mini b{color:var(--ink)}.e-mini>span{display:flex;align-items:center;gap:6px}.e-mini .bat{margin:0}
@@ -122,9 +122,10 @@ html.v-still *,html.v-still *::before,html.v-still *::after{animation:none!impor
 .bat i.on{background:var(--mint)}
 .now{position:relative;overflow:hidden;background:var(--ct);padding:22px}
 .now::after{content:"";position:absolute;right:20px;top:14px;width:28px;height:28px;border-radius:50%;background:conic-gradient(var(--c) 0 62%,var(--surface) 0);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c) 30%,transparent)}
+.now.voll::after{background:var(--c)}
 .now h2{font-size:clamp(24px,5.4vw,32px);line-height:1.08;margin:8px 0 6px}
 .now .step{margin:10px 0 18px;padding:10px 14px;border-radius:12px;background:var(--surface);font-weight:600;display:flex;gap:10px;align-items:center}
-.now-l{display:flex;gap:18px;margin-top:8px}.now-l button{min-height:40px;font-size:14px;font-weight:600;color:var(--mute);text-decoration:underline;text-underline-offset:3px}
+.now-l{display:flex;flex-wrap:wrap;gap:0 18px;margin:8px 0 -10px}.now-l button{min-height:40px;font-size:14px;font-weight:600;color:var(--mute);text-decoration:underline;text-underline-offset:3px}
 .now .meta{display:flex;gap:8px;flex-wrap:wrap;color:var(--mute);font-weight:600;font-size:13px}
 .pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;background:var(--surface);font-size:13px;font-weight:700}
 .pill.hi{background:var(--cf,var(--c));color:var(--co,var(--on))}
@@ -133,7 +134,7 @@ html.v-still *,html.v-still *::before,html.v-still *::after{animation:none!impor
 .ring b{width:72px;height:72px;border-radius:50%;background:var(--surface);display:grid;place-items:center;font-family:var(--f-display);font-size:24px}
 .bar{height:10px;border-radius:6px;background:var(--surface2);overflow:hidden}
 .bar i{display:block;height:100%;width:calc(var(--p,0)*1%);background:var(--c,var(--red));border-radius:6px;transition:width .5s}
-.tl{display:flex;flex-direction:column;gap:8px}
+.tl{display:flex;flex-direction:column;gap:8px;container:tl/inline-size}
 .tl-h{font-size:13px;font-weight:600;color:var(--mute);margin:8px 0 0 50px}.tl-m{align-self:flex-start;margin-left:42px}
 .tl-item{display:grid;grid-template-columns:42px minmax(0,1fr);gap:8px;align-items:stretch}
 .tl-time{font-family:var(--f-mono);font-size:12px;color:var(--mute);padding-top:14px;text-align:right}
@@ -152,15 +153,17 @@ html.v-still *,html.v-still *::before,html.v-still *::after{animation:none!impor
 .task.done .t-title{text-decoration:line-through;color:var(--mute)}
 .t-title{font-weight:700;font-size:16px;line-height:1.25;overflow-wrap:anywhere;hyphens:auto;-webkit-hyphens:auto}
 .t-meta{display:flex;flex-wrap:wrap;gap:6px 10px;font-size:13px;color:var(--mute);font-weight:600;margin-top:3px;align-items:center}
+.t-dat{display:inline-flex;align-items:center;gap:4px}.t-dat .ico{width:14px;height:14px}
 .t-meta .frist{color:var(--ink);font-weight:700}
 .xp{font-family:var(--f-mono);font-size:12px;font-weight:500;color:var(--ink);background:color-mix(in srgb,var(--sun) 35%,var(--surface));padding:3px 8px;border-radius:8px}
 .open-btn{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:var(--mute)}
 .task-b{padding:0 14px 14px 60px;display:flex;flex-direction:column;gap:8px}
 .s-row{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:500;text-align:left;width:100%}
-.s-row .sb{width:22px;height:22px;border-radius:7px;border:2px solid var(--line);display:grid;place-items:center;flex:none;color:transparent}
+.s-row .sb{width:22px;height:22px;border-radius:7px;border:2px solid color-mix(in srgb,var(--mute) 60%,transparent);display:grid;place-items:center;flex:none;color:transparent}
 .s-row.d .sb{background:var(--c);border-color:var(--c);color:var(--co,var(--on))}
 .s-row .tx,.now .step span,.rw>.grow,.ein-o .grow{min-width:0;overflow-wrap:anywhere}
 .s-row.d span.tx{text-decoration:line-through;color:var(--mute)}
+.task-b .s-row{padding:5px 0}.task-b .s-row+.s-row{margin-top:-8px}
 .s-row .sb .ico{width:14px;height:14px;stroke-width:3.4}
 .inp{width:100%;min-height:46px;font-size:max(16px,1em);border-radius:12px;border:2px solid var(--line);background:var(--surface2);padding:0 14px;outline:none}
 .inp:focus{border-color:var(--blue)}
@@ -168,15 +171,15 @@ html.v-still *,html.v-still *::before,html.v-still *::after{animation:none!impor
 @supports (-webkit-touch-callout:none){input[type=date].inp,input[type=time].inp{-webkit-appearance:none;appearance:none;min-width:0}}
 textarea.inp{padding:12px 14px;min-height:112px;resize:vertical;line-height:1.5}
 .seg{display:flex;gap:6px;background:var(--surface2);padding:4px;border-radius:14px}
-.seg button{flex:1;min-height:40px;border-radius:11px;font-weight:700;color:var(--mute)}
-.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+.seg button{flex:1;min-height:40px;padding:2px 4px;line-height:1.2;border-radius:11px;font-weight:700;color:var(--mute)}
+.seg button[aria-pressed="true"]{background:var(--seg-on);color:var(--ink);box-shadow:var(--shadow)}
 
 /* Fokus-Overlay */
 .focus{position:fixed;inset:0;z-index:50;background:var(--ct,var(--surface2));display:none;flex-direction:column;align-items:center;overflow:auto;
   padding:calc(18px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(22px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
 .focus.on{display:flex}
 .focus-in{width:100%;max-width:460px;display:flex;flex-direction:column;align-items:center;gap:16px;margin:auto 0}
-.f-top{width:100%;display:flex;justify-content:space-between;align-items:center}
+.f-top{width:100%;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}.f-top>:first-child{justify-self:start}.f-top>:last-child{justify-self:end}
 .f-title{font-family:var(--f-display);font-weight:700;font-size:clamp(22px,5vw,30px);text-align:center;line-height:1.1;text-wrap:balance}
 .dial{position:relative;width:min(78vw/var(--z,1),340px,44vh/var(--z,1));aspect-ratio:1}
 .f-run .dial{width:min(64vw/var(--z,1),300px,34vh/var(--z,1))}.f-min{margin:-6px 0 -4px}
@@ -199,7 +202,7 @@ textarea.inp{padding:12px 14px;min-height:112px;resize:vertical;line-height:1.5}
 .rw-st{width:100%;text-align:left}.rw-st[aria-expanded=true]>.ico{transform:rotate(180deg)}
 .lvl{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center}
 .lvl-n{width:84px;height:84px;border-radius:26px;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-family:var(--f-display);font-weight:800;font-size:38px;transform:rotate(-6deg)}
-.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;max-width:440px}
 .week div{aspect-ratio:1;border-radius:10px;display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--mute);background:var(--surface2);position:relative}
 .week div.h1{background:color-mix(in srgb,var(--sun) 40%,var(--surface));color:var(--ink)}
 .week div.h2{background:color-mix(in srgb,var(--sun) 75%,var(--surface));color:var(--on-dark)}
@@ -207,13 +210,17 @@ textarea.inp{padding:12px 14px;min-height:112px;resize:vertical;line-height:1.5}
 .week div.today{box-shadow:0 0 0 3px var(--ink)}
 .streak{font-family:var(--f-display);font-weight:800;font-size:54px;line-height:1;display:flex;align-items:center;gap:8px}
 .streak .ico{width:40px;height:40px;stroke:var(--red);fill:color-mix(in srgb,var(--red) 30%,transparent)}
-.rw{display:flex;align-items:center;gap:12px;padding:14px;background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow)}
-.rw .price{font-family:var(--f-mono);font-weight:500}
-.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
+.rw{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:14px;background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow)}
+.rw>.grow{flex:1 1 140px}.rw .price{font-size:14px}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px,45%),1fr));gap:10px}
 .bd{background:var(--surface);border-radius:var(--r);padding:14px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:6px}
 .bd .gl{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--c);color:var(--co,var(--on))}
 .bd.lock .gl{background:var(--surface2);color:var(--mute)}
 .bd b{font-size:14px;line-height:1.2}.bd small{color:var(--mute);font-size:12px}
+
+/* Schmale Karten bei großer Schrift: der Titel bekommt den Platz */
+@container tl (max-width:290px){.tl-item[data-open]{grid-template-columns:minmax(0,1fr);gap:2px}.tl-item .tl-time{display:flex;align-items:center;justify-content:space-between;padding:0;text-align:left}.tl-item .tl-time .grip{margin:0}.tl-item[data-open="0"] .tl-time{display:none}.tl-h,.tl-m{margin-left:0}}
+@container (max-width:300px){.task-h .xp{display:none}.task-h{gap:10px;padding:12px 10px}.task-b{padding-left:14px}}
 
 /* Partner */
 .avatar{width:48px;height:48px;border-radius:50%;background:var(--c);color:var(--co,var(--on));display:grid;place-items:center;font-family:var(--f-display);font-weight:800;font-size:20px;flex:none}
@@ -223,6 +230,7 @@ textarea.inp{padding:12px 14px;min-height:112px;resize:vertical;line-height:1.5}
 .live.o i{background:var(--mint)}
 @keyframes pulse{50%{opacity:.25}}
 .duo{display:flex;height:16px;border-radius:8px;overflow:hidden;background:var(--surface2);gap:3px}
+.duo-l{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:14px;margin-top:8px}.duo-l>:first-child{flex:1 1 180px}
 .duo i{display:block;height:100%;background:var(--c);transition:flex .5s}
 .cheer{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:14px;background:var(--surface2)}
 .cheer.new{background:color-mix(in srgb,var(--lilac) 20%,var(--surface))}
@@ -235,7 +243,7 @@ textarea.inp{padding:12px 14px;min-height:112px;resize:vertical;line-height:1.5}
 .lbl{font-family:var(--f-mono);font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);margin:14px 0 6px;display:block}
 @keyframes fi{from{opacity:0}}@keyframes up{from{transform:translateY(40px);opacity:0}}
 /* etwas breiter als der Inhalt, sonst schneidet clip die Schatten der Karten ab */
-#view{overflow-x:clip;margin:0 -14px;padding:0 14px}.task{position:relative}.task-h{touch-action:pan-y}.task.swiping{transition:none}.task.swipe-back{transition:transform .2s}
+#view{overflow-x:clip;margin:0 -14px;padding:0 14px}.task{position:relative;container-type:inline-size}.task-h{touch-action:pan-y}.task.swiping{transition:none}.task.swipe-back{transition:transform .2s}
 .toast .undo{margin-left:12px;background:none;border:0;color:inherit;font:inherit;text-decoration:underline;cursor:pointer;padding:14px 12px;margin:-14px -14px -14px 2px}
 .toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:90;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:600;box-shadow:var(--shadow);width:max-content;max-width:min(92vw,420px);animation:tp .3s}
 @keyframes tp{from{opacity:0;transform:translate(-50%,12px)}}
@@ -338,14 +346,14 @@ button.b-av{padding:0}
 .tour{position:fixed;inset:0;z-index:97;display:none}
 .tour.on{display:block}
 .t-dim{position:absolute;inset:0;background:rgba(10,12,20,.62)}
-.t-hole{position:absolute;border-radius:16px;box-shadow:0 0 0 9999px rgba(10,12,20,.62),0 0 0 3px var(--sun);pointer-events:none;transition:all .25s ease}
+.t-hole{position:absolute;border-radius:16px;box-shadow:0 0 0 3px var(--sun),0 0 0 9999px rgba(10,12,20,.62);pointer-events:none;transition:all .25s ease}
 .t-card{position:absolute;width:min(440px,calc(100vw - 32px));background:var(--surface);border-radius:22px;padding:16px;box-shadow:0 18px 50px rgba(0,0,0,.4);display:flex;flex-direction:column;gap:12px}
 .t-card .b-row{gap:14px}
-.t-card .bub{flex:1;font-size:15px}
+.t-card .bub{flex:1;font-size:calc(15px*var(--z,1))}.t-card .btn{font-size:calc(13px*var(--z,1));padding:0 10px}
 .t-ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .t-ctl .grow{flex:1}
-.t-step{font-family:var(--f-mono);font-size:12px;color:var(--mute)}
-.t-q{display:block;margin-top:6px;color:var(--mute);font-size:13px;font-style:italic}
+.t-step{font-family:var(--f-mono);font-size:calc(12px*var(--z,1));white-space:nowrap;color:var(--mute)}
+.t-q{display:block;margin-top:6px;color:var(--mute);font-size:calc(13px*var(--z,1));font-style:italic}
 .offl{background:var(--surface2);border:2px solid var(--sun);border-radius:var(--r-s);padding:10px 14px;font-size:14px;font-weight:600;margin-bottom:12px}
 .avbtn{flex:none;border-radius:50%;padding:0;display:block}
 .bm .bub{white-space:pre-wrap}
@@ -366,22 +374,22 @@ body.play-off .wk{display:none}
 @keyframes bjump{0%,100%{transform:translateY(0) rotate(0)}30%{transform:translateY(-8px) rotate(-6deg)}60%{transform:translateY(0) rotate(5deg)}}
 @media (prefers-reduced-motion:reduce){.b-av.cheer{animation:none}}
 .why{margin-top:12px;font-size:14.5px;line-height:1.45;background:color-mix(in srgb,var(--surface) 70%,transparent);border-radius:12px;padding:10px 12px}
-.grip{display:flex;align-items:center;justify-content:center;width:32px;height:40px;margin:6px auto 0;border-radius:10px;color:var(--mute);touch-action:none;cursor:grab;background:none}
-.grip svg{width:10px;height:16px;fill:currentColor}
+.grip{position:relative;display:flex;align-items:center;justify-content:center;width:32px;height:32px;margin:2px auto 0;border-radius:10px;color:var(--mute);touch-action:none;cursor:grab;background:none}
+.grip::after{content:"";position:absolute;inset:-4px -5px}.grip svg{width:10px;height:16px;fill:currentColor}
 .grip:hover,.grip:focus-visible{background:var(--surface2);color:var(--ink)}
 .tl-item.dragging{position:relative;z-index:5;opacity:.92;filter:drop-shadow(0 8px 18px rgba(0,0,0,.25))}
 .tl-item.drop-a{box-shadow:0 -3px 0 var(--red)}
 .tl-item.drop-b{box-shadow:0 3px 0 var(--red)}
 .sheet:focus{outline:none}
 .toast.top{top:calc(14px + env(safe-area-inset-top,0px));bottom:auto}
-.hub{margin:10px 0 4px}
+.hub{margin:10px 0 4px}.hub-x{width:44px;min-height:44px;padding:0;margin-right:-8px;flex:none}
 .hub button{min-height:38px;font-size:14px}
 .room{position:relative;margin-top:12px;border-radius:18px;overflow:hidden;border:2px solid var(--ink);background:#C9A27A}
 .room-svg{display:block;width:100%;height:auto}
 .room-bub{margin:10px;font-size:14px;padding:9px 12px;box-shadow:2px 2px 0 var(--ink)}
 .room{background:var(--surface)}
 .room-bub::before{display:none}
-.xpbal{display:inline-flex;align-items:center;gap:6px;font-family:var(--f-mono);font-weight:700;background:var(--surface2);border-radius:999px;padding:6px 12px;font-size:14px}
+.xpbal{white-space:nowrap;display:inline-flex;align-items:center;gap:6px;font-family:var(--f-mono);font-weight:700;background:var(--surface2);border-radius:999px;padding:6px 12px;font-size:14px}
 .shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px;margin-top:12px}
 .si{display:flex;flex-direction:column;gap:4px;background:var(--surface2);border-radius:16px;padding:10px;min-width:0}
 .si.on{box-shadow:inset 0 0 0 2px var(--mint)}
@@ -400,7 +408,7 @@ body.play-off .wk{display:none}
 /* Gemalte Figuren: Editor, Zuhause, Kamera (gemalt.js) */
 .gm-cv{display:block;width:100%;height:100%;touch-action:pan-y;-webkit-tap-highlight-color:transparent}
 .gm-oben{position:sticky;top:-22px;z-index:3;background:var(--surface);margin:0 -20px;padding:8px 20px 6px;border-bottom:1px solid var(--line)}
-.gm-b{height:min(37vh,340px);border-radius:18px;background:radial-gradient(120% 90% at 50% 20%,color-mix(in srgb,var(--sun) 26%,var(--surface2)),var(--surface2) 70%);overflow:hidden}
+.gm-b{height:min(32vh,320px);border-radius:18px;background:radial-gradient(120% 90% at 50% 20%,color-mix(in srgb,var(--sun) 26%,var(--surface2)),var(--surface2) 70%);overflow:hidden}
 .gm-blase{position:absolute;left:32px;top:20px;max-width:46%;background:var(--surface);border:2px solid var(--ink);border-radius:14px;padding:6px 10px;font-size:14px;pointer-events:none}
 .gm-werk{display:flex;gap:6px;margin-top:8px;overflow-x:auto;scrollbar-width:none}.gm-werk .btn{flex:1 0 auto;min-height:40px;padding:0 10px;font-size:13px}
 .gm-werk [aria-disabled=true]{opacity:.45}
@@ -419,6 +427,7 @@ body.play-off .wk{display:none}
 .gm-r input,.gm-zug input{width:100%;min-height:40px;accent-color:var(--red)}
 .gm-zug{display:grid;grid-template-columns:84px 1fr 108px;align-items:center;gap:10px;min-height:44px;font-size:13px;font-weight:600}.gm-zug span:last-child{text-align:right}
 .gm-kauf{display:flex;align-items:center;justify-content:space-between;gap:10px;background:color-mix(in srgb,var(--sun) 28%,var(--surface));border-radius:12px;padding:8px 10px;margin-top:8px;font-size:13px}.gm-kauf[hidden]{display:none}.gm-kauf .btn{flex:none}
+.gm-fuss{position:sticky;bottom:-24px;z-index:3;margin:12px -20px 0!important;padding:10px 20px calc(18px + env(safe-area-inset-bottom,0px));background:var(--surface);border-top:1px solid var(--line)}
 .gm-klein{color:var(--mute);font-size:13px;margin-top:10px}
 .gm-hin{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;margin-top:12px}.gm-hin .btn{flex:none}
 .shop.gemalt .si-p{height:120px}.si-p img{height:100%;width:100%;object-fit:contain}
@@ -469,10 +478,10 @@ body.play-off .b-shopcard{display:none}
 .sheet h2:focus{outline:none}
 /* Erster Start: ganze Seite statt Fenster, damit dahinter nichts ablenkt */
 .ein-voll{background:var(--bg);align-items:stretch}.ein-voll .sheet{background:none;border-radius:0;max-height:none;display:flex;flex-direction:column;padding-top:calc(24px + env(safe-area-inset-top,0px));animation:none}
-.ein-voll .sheet::before,.ein-voll .sheet::after{content:'';margin:auto}.ein-voll .sheet>*{flex:none}.ein-voll .ein-o,.ein-voll .inp,.ein-voll .btn:not(.pri):not(.ghost){background:var(--surface)}
+.ein-voll .sheet::before,.ein-voll .sheet::after{content:'';margin:auto}.ein-voll .sheet>*{flex:none}.ein-voll .ein-o,.ein-voll .inp,.ein-voll .btn:not(.pri):not(.ghost){background:var(--surface)}.ein-voll .ein-v{background:var(--surface2)}
 .ein-voll .brand{margin-bottom:22px}
 .erste h2{font-size:24px}.erste p{color:var(--mute);margin:6px 0 14px}.erste form{display:grid;gap:10px}.erste .inp{min-height:52px;font-size:16px}
-.erste .row{flex-wrap:wrap;gap:4px 8px;margin-top:10px;justify-content:center}
+.erste .btn.sm{min-height:44px}.erste .row{flex-wrap:wrap;gap:4px 8px;margin-top:10px;justify-content:center}
 @media (prefers-reduced-motion:reduce){.blink,.b-idle{animation:none}}
 @media (prefers-reduced-motion:reduce){.b-av.talk,.dots i{animation:none}.t-hole{transition:none}}
 /* Globus-Ansicht: Die Seiten der App öffnen sich als Fenster über der Welt (siehe globus/) */
@@ -488,6 +497,7 @@ html.gl .gl-bar{display:flex;align-items:center;justify-content:space-between;ga
 html.gl .gl-bar b{font-family:var(--f-display);font-size:18px}
 @media (min-width:860px){html.gl.gl-win .main{left:auto;right:24px;top:24px;bottom:24px;width:min(560px,calc(100vw - 150px));padding:0 22px 40px}
  html.gl .nav{position:fixed;left:16px;top:16px;height:auto;padding:16px 8px 10px;border-radius:24px;background:var(--surface);box-shadow:var(--shadow)}}
+@media (max-width:360px){.hub button{flex:auto}.gm-werk .btn{padding:0 7px}}
 @media (max-width:420px){.buddy .chips{margin-left:0}.b-prev .b-av{--s:68px}}
 </style>
 
@@ -496,6 +506,7 @@ html.gl .gl-bar b{font-family:var(--f-display);font-size:18px}
 <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12"/><path d="M3 6l1.2 1.2L6.2 5M3 12l1.2 1.2L6.2 11M3 18l1.2 1.2L6.2 17"/></symbol>
 <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
 <symbol id="i-gift" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M5 12v9h14v-9M7.5 8a2.5 2.5 0 110-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 110 5"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c0-4 3.3-6.5 7.5-6.5s7.5 2.5 7.5 6.5"/></symbol>
 <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.8a3.5 3.5 0 010 6.4M18 14.4c2.2.8 3.5 2.7 3.5 5.6"/></symbol>
 <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v4"/></symbol>
 <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></symbol>
@@ -740,6 +751,9 @@ function aktiveTage(){
   return Math.max(n,prof().streakBest||0);
 }
 const tageTxt=n=>n===1?'1 aktiver Tag':n+' aktive Tage';
+const schrittWort=t=>(t.steps||[]).some(s=>s.d)?'Nächster Schritt':'Erster Schritt';
+const punktEnde=s=>/\.$/.test(s)?s:s+'.'; // „15.1.“ endet schon mit einem Punkt
+const punkte=n=>n===1?'1 Punkt':n+' Punkte';
 
 /* ---------- Effekte ---------- */
 let AC;
@@ -790,7 +804,7 @@ function award(n,x,y){
   const before=lvlOf(prof().xp);
   mutProf(p=>{p.xp=Math.max(0,p.xp+n)});
   mutDay(d=>{d.xp=Math.max(0,d.xp+n)});
-  if(n>0)pop('+'+n+' Punkte',x??innerWidth/2,y??innerHeight/2);
+  if(n>0)pop('+'+punkte(n),x??innerWidth/2,y??innerHeight/2);
   const after=lvlOf(prof().xp);
   if(after>before)setTimeout(()=>levelUp(after),500);
 }
@@ -1002,7 +1016,7 @@ function taskCard(t,tl){
     <div class="task-h">
       <button class="chk" data-act="done" data-id="${t.id}" aria-label="${t.done?'Wieder öffnen':'Als erledigt abhaken'}">${ico('check')}</button>
       <div class="grow" data-act="toggle" data-id="${t.id}"><div class="t-title">${esc(t.title)}</div>
-        <div class="t-meta"><span>${t.mins} Min.</span>${steps.length?`<span>${sd}/${steps.length} ${t.einkauf?'Sachen':'Schritte'}</span>`:''}${t.prio==='high'?'<span style="color:var(--ink)">Wichtig</span>':''}${slot&&!tl?`<span class="mono">${slot}</span>`:''}${t.weg&&m!=null&&!t.done?`<span class="frist">${losTxt(t)}</span>`:''}${!t.due||t.done?'':t.frist?`<span class="frist">${esc(fristTxt(t))}</span>${t.plan!=='today'&&t.ab?`<span>ab ${esc(tagKurz(t.ab))} auf „Heute“</span>`:''}`:t.plan!=='today'?`<span>📅 ${esc(tagKurz(t.due))}${t.dueSlot?' '+esc(t.dueSlot):''}</span>`:''}${t.example?'<span>Beispiel</span>':''}${t.parked?'<span>Geparkt</span>':''}${t.repeat?`<span>${repLabel(t)}</span>`:''}${t.plan==='later'&&t.repeat?`<span>${takt(t)>1?'wieder '+esc(tagKurz(naechster(t))):'Heute frei'}</span>`:''}</div></div>
+        <div class="t-meta"><span>${t.mins} Min.</span>${steps.length?`<span>${sd}/${steps.length} ${t.einkauf?'Sachen':'Schritte'}</span>`:''}${t.prio==='high'?'<span style="color:var(--ink)">Wichtig</span>':''}${slot&&!tl?`<span class="mono">${slot}</span>`:''}${t.weg&&m!=null&&!t.done?`<span class="frist">${losTxt(t)}</span>`:''}${!t.due||t.done?'':t.frist?`<span class="frist">${esc(fristTxt(t))}</span>${t.plan!=='today'&&t.ab?`<span>ab ${esc(tagKurz(t.ab))} auf „Heute“</span>`:''}`:t.plan!=='today'?`<span class="t-dat">${ico('cal','s')}${esc(tagKurz(t.due))}${t.dueSlot?' '+esc(t.dueSlot):''}</span>`:''}${t.example?'<span>Beispiel</span>':''}${t.parked?'<span>Geparkt</span>':''}${t.repeat?`<span>${repLabel(t)}</span>`:''}${t.plan==='later'&&t.repeat?`<span>${takt(t)>1?'wieder '+esc(tagKurz(naechster(t))):'Heute frei'}</span>`:''}</div></div>
       <span class="xp">+${xpFor(t)}</span>
       <button class="open-btn" data-act="toggle" data-id="${t.id}" aria-expanded="${open}" aria-label="Details ${open?'schließen':'öffnen'}">${ico('chev')}</button>
     </div>${body}</article>`;
@@ -1018,7 +1032,7 @@ function morgenZeile(){
 /* Leerer Tag: ein Feld, eine Sache. Alles andere ist nur ein kleiner Link. */
 function ersteKarte(){
   const all=tasksAll(),spaeter=holListe().length,neu=!all.length;
-  return `<section class="card erste" aria-label="Erste Aufgabe"><h2>${neu?'Was liegt dir auf dem Kopf?':'Heute ist noch frei.'}</h2><p>${neu?'Eine Sache reicht. Zum Beispiel „Mama anrufen um 18 Uhr“.':'Magst du dir eine Sache vornehmen? Du musst nicht.'}</p>
+  return `<section class="card erste" aria-label="Erste Aufgabe"><h2>${neu?'Was geht dir durch den Kopf?':'Heute ist noch frei.'}</h2><p>${neu?'Eine Sache reicht. Zum Beispiel „Mama anrufen um 18 Uhr“.':'Magst du dir eine Sache vornehmen? Du musst nicht.'}</p>
     <form data-form="erste"><label class="sr" for="erste-t">Aufgabe</label><input class="inp" id="erste-t" name="t" maxlength="140" placeholder="Eine Sache" autocomplete="off" enterkeyhint="done" value="${esc(G.erste||'')}"><button class="btn pri big" type="submit">Eintragen</button></form>
     <div class="row">${spaeter?`<button class="btn sm ghost" data-act="holsheet">Aus „Später“ holen (${spaeter})</button>`:''}<button class="btn sm ghost" data-act="capture">Mehrere auf einmal</button>${neu&&prof().onb!=='seeded'?'<button class="btn sm ghost" data-act="seed">Mit Beispielen ausprobieren</button>':''}</div></section>`;
 }
@@ -1035,19 +1049,21 @@ function todayView(){
   const dd=dayRec(dayKey()),pct=Math.min(100,Math.round(dd.xp/(p.goal||100)*100)),e=energyLvl(),nx=pickNext();
   const lab=['Leer','Wenig','Okay','Voll'];
   const bat=n=>`<span class="bat">${[1,2,3,4].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</span>`;
+  const abends=(hour()>=17||hour()<SH())&&done>0&&!dd.wrapped;
   let hero;
   if(nx){
     const ns=(nx.steps||[]).find(s=>!s.d);
     hero=`<section class="card now c${(nx.color||0)%5}" aria-label="Jetzt dran">
       <span class="eyebrow">Jetzt dran</span><h2>${esc(nx.title)}</h2>
       <div class="meta"><span class="pill">${ico('clock','s')}${nx.mins} Min.</span>${nx.prio==='high'?'<span class="pill hi">Wichtig</span>':''}${nx.weg&&toMin(nx.slot)!=null?`<span class="pill">${losTxt(nx)}</span>`:''}${nx.frist&&nx.due?`<span class="pill">${esc(fristTxt(nx))}</span>`:''}${prof().calm?'':`<span class="pill xpp">+${xpFor(nx)} Punkte</span>`}</div>
-      <div class="step">${ico('target')}<span>${nx.einkauf&&ns?'Auf der Liste: '+esc((nx.steps||[]).filter(s=>!s.d).slice(0,6).map(s=>s.t).join(', ')):ns?'Erster Schritt: '+esc(ns.t):vorlage(nx.title).passt?'Zum Reinkommen: '+esc(vorlage(nx.title).start):'Fang einfach mit zwei Minuten an.'}</span></div>
+      <div class="step">${ico('target')}<span>${nx.einkauf&&ns?'Auf der Liste: '+esc((nx.steps||[]).filter(s=>!s.d).slice(0,6).map(s=>s.t).join(', ')):ns?schrittWort(nx)+': '+esc(ns.t):vorlage(nx.title).passt?'Zum Reinkommen: '+esc(vorlage(nx.title).start):'Fang einfach mit zwei Minuten an.'}</span></div>
       ${prof().drive==='sinn'?(nx.why?`<div class="step">${ico('star')}<span class="why-l">Wofür: ${esc(nx.why)}</span></div>`:`<button class="btn sm ghost" data-act="edit" data-id="${nx.id}" style="align-self:flex-start">${ico('star','s')}Wofür mache ich das?</button>`):''}
       ${nx.iff?`<div class="step">${ico('bolt')}<span>${esc(iffText(nx))}</span></div>`:''}
       <div class="row" style="flex-wrap:wrap"><button class="btn pri big" data-act="focus" data-id="${nx.id}">${ico('play')}Los geht’s</button>
       ${open.length>1?`<button class="btn" data-act="skip">Etwas anderes</button>`:''}</div><div class="now-l"><button data-act="stuck" data-id="${nx.id}">Hängt es?</button>${fristOffen(nx)?`<button data-act="frweiter" data-id="${nx.id}">Für heute reicht’s</button>`:''}${prof().calm?'':`<button data-act="why" aria-expanded="${!!G.why}">Warum jetzt?</button>`}</div>${G.why&&!prof().calm?`<p class="why">${esc(whyNow(nx))}</p>`:''}</section>`;
   }else if(tt.length){
-    hero=`<section class="card now c2"><span class="eyebrow">Heute</span><h2>Alles für heute erledigt.</h2><p style="color:var(--mute)">Du hast ${done} Dinge geschafft. ${play()==='off'?'Der Rest des Tages gehört dir.</p>':'Gönn dir was aus deinem Belohnungs-Menü.</p><div class="row" style="margin-top:14px"><button class="btn ink" data-act="tab" data-id="rewards">Zu den Belohnungen</button></div>'}</section>`;
+    hero=`<section class="card now voll c2"><span class="eyebrow">Heute</span><h2>Alles für heute erledigt.</h2><p style="color:var(--mute)">${done===1?'Du hast eine Sache':`Du hast ${done} Dinge`} geschafft. ${play()==='off'?'Der Rest des Tages gehört dir.':'Gönn dir was Schönes.'}</p>
+      <div class="row" style="flex-wrap:wrap;margin-top:14px">${abends?'<button class="btn ink" data-act="evening">Tag abschließen</button>':''}${play()==='off'?'':`<button class="btn ${abends?'':'ink'}" data-act="tab" data-id="rewards">${abends?'Belohnungen':'Zu den Belohnungen'}</button>`}</div></section>`;
   }else{
     hero=ersteKarte();
   }
@@ -1061,10 +1077,10 @@ function todayView(){
   tl+=(kurz?ohne.slice(0,3):ohne).map(tlItem).join('');
   if(kurz)tl+=`<button class="btn sm ghost tl-m" data-act="tlall">Noch ${ohne.length-3} zeigen</button>`;
   if(done)tl+=`<button class="btn sm ghost tl-m" data-act="tldone" aria-expanded="${!!G.tlDone}">${ico('check','s')}${done} geschafft${G.tlDone?'':' · ansehen'}</button>`+(G.tlDone?tt.filter(t=>t.done).map(tlItem).join(''):'');
-  const eve=(hour()>=17||hour()<SH())&&done>0&&!dd.wrapped?eveningCard(done):'';
-  return `<header class="greet"><div class="row" style="align-items:center"><span class="eyebrow grow">${esc(dateStr())}</span><button class="btn sm ghost" data-act="toomuch" style="margin-right:6px">Zu viel?</button><button class="avatar c${p.hue||0}" data-act="profile" aria-label="Profil und Einstellungen">${esc((p.name||'Ich').slice(0,1).toUpperCase())}</button></div>
+  const eve=abends&&nx?eveningCard(done):'';
+  return `<header class="greet"><div class="row" style="align-items:center"><span class="eyebrow grow">${esc(dateStr())}</span><button class="btn sm ghost" data-act="toomuch" style="margin-right:6px">Zu viel?</button><button class="avatar c${p.hue||0}" data-act="profile" aria-label="Profil und Einstellungen">${p.name?esc(p.name.slice(0,1).toUpperCase()):ico('user')}</button></div>
       <h1>${hello()}${p.name?', '+esc(p.name):''}.</h1></header>
-    ${!tt.length&&!e?''/* ohne Aufgabe gibt es für den Akku noch nichts zu tun */:e&&!G.eEdit?`<section aria-label="Energie" class="e-mini"><span>Akku heute: ${bat(e)} <b>${lab[e-1]}</b></span><button class="btn sm ghost" data-act="eedit">Ändern</button></section>`:`<section aria-label="Energie"><span class="lbl" style="margin-top:0">Wie viel Akku hast du gerade?</span>${(()=>{const s=dfOk();return s&&s.form_suggestion?`<p class="df-hint" style="color:var(--mute);font-size:14px;margin:0 0 8px">Laut DigiFit: ${esc(dfLine())}. Vorschlag: <b style="color:var(--ink)">${lab[s.form_suggestion-1]}</b>. Du entscheidest.</p>`:''})()}
+    ${!open.length&&!e?''/* ohne offene Aufgabe gibt es für den Akku nichts zu tun */:e&&!G.eEdit?`<section aria-label="Energie" class="e-mini"><span>Akku heute: ${bat(e)} <b>${lab[e-1]}</b></span><button class="btn sm ghost" data-act="eedit">Ändern</button></section>`:`<section aria-label="Energie"><span class="lbl" style="margin-top:0">Wie viel Akku hast du gerade?</span>${(()=>{const s=dfOk();return s&&s.form_suggestion?`<p class="df-hint" style="color:var(--mute);font-size:14px;margin:0 0 8px">Laut DigiFit: ${esc(dfLine())}. Vorschlag: <b style="color:var(--ink)">${lab[s.form_suggestion-1]}</b>. Du entscheidest.</p>`:''})()}
       <div class="energy">${[1,2,3,4].map(n=>`<button data-act="energy" data-id="${n}" aria-pressed="${e===n}">${bat(n)}${lab[n-1]}</button>`).join('')}</div></section>`}
     ${hero}
     ${angebot()}
@@ -1076,7 +1092,7 @@ function todayView(){
     ${angebot()&&!buddyOn()?'':buddyHome()}
     ${!done&&!dd.focus?'':`<section class="card stats c0 calm-hide"><div class="ring" style="--p:${pct}"><b class="mono">${pct}%</b></div>
       <div class="stack" style="gap:10px"><div><div class="eyebrow">Tagesziel</div><div style="font-weight:700;font-size:17px"><span class="mono">${dd.xp}</span> von ${p.goal||100} Punkten</div></div>
-      <div><div class="bar c1" style="--p:${tt.length?Math.round(done/tt.length*100):0}"><i></i></div><div class="eyebrow" style="margin-top:6px">${done} von ${tt.length} Aufgaben</div></div></div></section>`}
+      <div><div class="bar c1" style="--p:${tt.length?Math.round(done/tt.length*100):0}"><i></i></div><div class="eyebrow" style="margin-top:6px">${done} von ${tt.length} Aufgabe${tt.length===1?'':'n'}</div></div></div></section>`}
     ${tt.length?`<div class="row calm-only" style="justify-content:center"><button class="btn" data-act="showtl">Ganzen Tag zeigen (${tt.length})</button></div>`:''}`;
 }
 
@@ -1134,15 +1150,15 @@ function rewardsView(){
   const days=[];for(let i=6;i>=0;i--){const d=nowD();d.setDate(d.getDate()-i);const x=(G.items.get('d_'+dayKey(d))||{xp:0}).xp;days.push({l:['So','Mo','Di','Mi','Do','Fr','Sa'][d.getDay()],h:x>=(p.goal||100)?3:x>=(p.goal||100)/2?2:x>0?1:0,t:i===0})}
   const rws=(p.rewards||[]).slice().sort((a,b)=>a.cost-b.cost);
   return `<header class="greet"><span class="eyebrow">Dopamin-Menü</span><h1>Belohnungen</h1></header>
-    <div class="h-sec"><h2>Das kannst du dir holen</h2><span class="mono" style="font-weight:500;white-space:nowrap">${bal()} Punkte frei</span></div>
-    ${rws.length?rws.map(r=>`<div class="rw"><div class="grow"><b>${esc(r.name)}</b><div class="price" style="color:var(--mute)">${r.cost} Punkte</div></div>
-      <button class="btn sm ${bal()>=r.cost?'pri':''}" data-act="redeem" data-id="${r.id}" ${bal()>=r.cost?'':'disabled'}>Einlösen</button>
+    <div class="h-sec"><h2>Das kannst du dir holen</h2><span style="font-weight:600;white-space:nowrap">${punkte(bal())} frei</span></div>
+    ${rws.length?rws.map(r=>`<div class="rw"><div class="grow"><b>${esc(r.name)}</b><div class="price" style="color:var(--mute)">${r.cost} Punkte${bal()>=r.cost?'':` · noch ${r.cost-bal()} bis dahin`}</div></div>
+      ${bal()>=r.cost?`<button class="btn sm pri" data-act="redeem" data-id="${r.id}">Einlösen</button>`:''}
       <button class="btn sm ghost" data-act="rmreward" data-id="${r.id}" aria-label="${esc(r.name)} entfernen">${ico('x','s')}</button></div>`).join(''):'<div class="card empty"><b>Noch nichts auf der Karte.</b>Schreib auf, worauf du dich freust.</div>'}
     <button class="btn" data-act="addreward">${ico('plus','s')}Eigene Belohnung hinzufügen</button>
     ${buddyShopCard()}
     <button class="rw rw-st" data-act="showrw" aria-expanded="${mehr}"><span class="grow"><b>Stufe ${l} · ${esc(lvName(l))}${play()==='off'?'':` · ${tageTxt(s)}`}</b><br><small style="color:var(--mute)">${mehr?'Zuklappen':'Woche und Abzeichen ansehen'}</small></span>${ico('chev')}</button>
     ${mehr?`<section class="card lvl"><div class="lvl-n">${l}</div><div class="stack" style="gap:8px"><div><div class="eyebrow">Stufe ${l}</div><h2 style="font-size:24px">${esc(lvName(l))}</h2></div>
-      <div class="bar c0" style="--p:${pct}"><i></i></div><div class="eyebrow">noch <span class="mono">${hi-p.xp}</span> Punkte bis Stufe ${l+1}</div></div></section>
+      <div class="bar c0" style="--p:${pct}"><i></i></div><div class="eyebrow">noch ${punkte(hi-p.xp)} bis Stufe ${l+1}</div></div></section>
     ${weekChart()}
     <section class="card streak-card"><div class="row" style="align-items:flex-end;justify-content:space-between;margin-bottom:14px"><div><div class="eyebrow">Aktive Tage</div><div class="streak">${ico('flame')}${s}</div></div>
       <div style="text-align:right;color:var(--mute);font-size:13px;max-width:190px">${s?'Jeder Tag, an dem du etwas schaffst, zählt dazu. Pausen nehmen dir nichts weg.':'Sobald du etwas abhakst, zählt dein erster Tag.'}</div></div>
@@ -1168,11 +1184,11 @@ function partnerView(){
     const status=partner.off?'<span class="live"><i></i>Fortschritt privat</span>':focusing?`<span class="live f"><i></i>Im Fokus, noch ${left} Min.</span>`:`<span class="live o"><i></i>${esc(ago(partner.at||0))}</span>`;
     const feed=G.demo?[]:gruesse().sort((a,b)=>b.at-a.at).slice(0,3);
     main=`<section class="card stack c${(partner.hue||0)%5}">
-      <div class="row" style="flex-wrap:wrap"><span class="avatar">${esc((G.demo?'S':shName()||'?').slice(0,1).toUpperCase())}</span><div style="flex:1 1 150px;min-width:0"><h2 style="font-size:22px">${esc(nm)}</h2>${partner.off?'':`<div class="eyebrow">Stufe ${partner.level||1}${partner.tage?` · <span style="white-space:nowrap">${tageTxt(partner.tage)}</span>`:''}</div>`}</div>${status}</div>
-      ${partner.off?`<p style="color:var(--mute)">Hier steht gerade kein Fortschritt. Gemeinsame Aufgaben und Grüße gehen trotzdem.</p>`:today&&pt?`<div class="stats"><div class="ring" style="--p:${pt?Math.round(pd/pt*100):0}"><b class="mono">${pd}/${pt}</b></div><div><div class="eyebrow">Heute</div><div style="font-weight:700;font-size:17px"><span class="mono">${partner.xp}</span> Punkte</div><div style="color:var(--mute);font-size:13px">Aufgaben erledigt</div></div></div>`:`<p style="color:var(--mute)">${today?'Heute steht noch nichts an.':'Heute noch keine Neuigkeiten.'} Ruhige Tage gehören dazu.</p>`}
+      <div class="row" style="flex-wrap:wrap"><span class="avatar">${esc((G.demo?'S':shName()||'?').slice(0,1).toUpperCase())}</span><div style="flex:1 1 150px;min-width:0"><h2 style="font-size:22px">${esc(nm)}</h2>${partner.off?'':`<div style="color:var(--mute);font-size:14px">Stufe ${partner.level||1}${partner.tage?' · '+tageTxt(partner.tage):''}</div>`}</div>${status}</div>
+      ${partner.off?`<p style="color:var(--mute)">Hier steht gerade kein Fortschritt. Gemeinsame Aufgaben und Grüße gehen trotzdem.</p>`:today&&pt?`<div class="stats"><div class="ring" style="--p:${pt?Math.round(pd/pt*100):0}"><b class="mono">${pd}/${pt}</b></div><div><div class="eyebrow">Heute</div><div style="font-weight:700;font-size:17px">${pd} von ${pt} ${pt===1?'Aufgabe':'Aufgaben'}</div><div style="color:var(--mute);font-size:14px">${punkte(partner.xp|0)}</div></div></div>`:`<p style="color:var(--mute)">${today?'Heute steht noch nichts an.':'Heute noch keine Neuigkeiten.'} Ruhige Tage gehören dazu.</p>`}
       ${focusing?`<button class="btn pri big" data-act="join" data-id="${partner.focusUntil}">${ico('users')}Mitfokussieren, ${left} Min.</button>`:''}
       ${today&&alle?`<div><div class="duo"><i style="flex:${mine.done};--c:var(--red)"></i><i style="flex:${pd};--c:var(--blue)"></i><i style="flex:${Math.max(alle-mine.done-pd,0)};--c:transparent"></i></div>
-      <div style="font-size:14px;margin-top:8px">Zusammen heute: <b><span class="mono">${mine.done+pd}</span> von <span class="mono">${alle}</span></b> geschafft</div></div>`:''}
+      <div class="duo-l"><span>Zusammen <b>${mine.done+pd} von ${alle}</b> geschafft</span><span class="live"><i style="background:var(--red)"></i>Du</span><span class="live"><i style="background:var(--blue)"></i>${esc(nm)}</span></div></div>`:''}
     </section>
     ${feed.length?`<section class="stack" style="gap:8px"><div class="h-sec"><h2>Für dich</h2></div>${feed.map(c=>`<div class="cheer ${G.cheersFresh.has(c.id)?'new':''}">${ico('heart')}<div class="grow"><b>${esc(c.text)}</b><div class="eyebrow">${esc(ago(c.at))}</div></div></div>`).join('')}</section>`:''}
     ${sharedSection()}
@@ -1181,7 +1197,7 @@ function partnerView(){
   }
   const an=(act,wert,t)=>`<div class="seg" role="group" aria-label="${t}"><button data-act="${act}" data-id="1" aria-pressed="${wert}">An</button><button data-act="${act}" data-id="0" aria-pressed="${!wert}">Aus</button></div>`;
   return `<header class="greet"><span class="eyebrow">Body-Doubling</span><h1>Zu zweit</h1><p>Ihr seht euren Fortschritt und was ihr bewusst teilt. Alle anderen Aufgaben bleiben bei dir.</p></header>${main}${partner?'':sharedSection()}${usCard()}
-    ${partner?`<section class="card stack">${can&&!G.demo?`<div><b>Meinen Fortschritt teilen</b><div style="color:var(--mute);font-size:13px">Stufe, aktive Tage, erledigte Anzahl und ob du im Fokus bist. Nie, was du machst.</div></div>${an('share',p.share!==false,'Meinen Fortschritt teilen')}
+    ${partner?`<section class="${G.demo?'':'card '}stack">${can&&!G.demo?`<div><b>Meinen Fortschritt teilen</b><div style="color:var(--mute);font-size:13px">Stufe, aktive Tage, Punkte, wie viele Aufgaben heute anstehen und geschafft sind und ob du im Fokus bist. Nie, was du machst.</div></div>${an('share',p.share!==false,'Meinen Fortschritt teilen')}
       ${!NAT&&pushAn()?`<div><b>Grüße als Mitteilung</b><div style="color:var(--mute);font-size:13px">Kommen auch an, wenn Fluselo zu ist.</div></div>${an('ppush',p.partnerPush!==false,'Grüße als Mitteilung')}`:''}`:''}
       <button class="btn ghost" data-act="unpair">${G.demo?'Demo beenden':'Verbindung trennen'}</button></section>`:''}`;
 }
@@ -1249,7 +1265,7 @@ function shPay(l=shStand){
   l.filter(t=>t.done_at&&!(G.items.get('sx_'+t.id)||{}).paid).forEach(t=>{
     put('sx_'+t.id,{...(G.items.get('sx_'+t.id)||{}),kind:'sx',paid:true});
     mutProf(p=>{p.stats.done++});mutDay(d=>{d.done++});award(xpFor({mins:t.mins}));
-    toast(t.done_by===G.uid?'Zusammen geschafft. Punkte für euch beide.':`${shOther()} hat „${t.title}“ abgehakt. Punkte für euch beide.`);
+    toast((t.done_by===G.uid?'Zusammen geschafft.':`${shOther()} hat „${t.title}“ abgehakt.`)+(play()==='off'?'':' Punkte für euch beide.'));
   });
 }
 function shApply(t,act,step,val){
@@ -1299,7 +1315,7 @@ async function shNeu(v){
 function shareSheet(id){
   const t=G.items.get(id);if(!t||!shCan())return;const n=esc(shOther()),st=t.steps||[];
   sheet(`<h2>Zu zweit machen?</h2><p>${n} sieht dann von dieser Aufgabe:</p>
-   <div class="card stack" style="background:var(--surface2);box-shadow:none;gap:6px;margin-top:10px"><b>${esc(t.title)}</b><small>${t.mins} Min.</small>${st.slice(0,8).map(s=>`<small>${s.d?'✓':'·'} ${esc(s.t)}</small>`).join('')}${st.length>8?`<small>und ${st.length-8} weitere</small>`:''}</div>
+   <div class="card stack" style="background:var(--surface2);box-shadow:none;gap:6px;margin-top:10px"><b>${esc(t.title)}</b><small>${t.mins} Min.</small>${st.slice(0,st.length===9?9:8).map(s=>`<small>${s.d?'✓':'·'} ${esc(s.t)}</small>`).join('')}${st.length>9?`<small>und ${st.length-8} weitere</small>`:''}</div>
    <p style="color:var(--mute);font-size:14px;margin-top:10px">Deine anderen Aufgaben bleiben privat.${t.iff?' Dein Wenn-dann-Plan auch.':''} Ihr könnt beide abhaken und ergänzen. Zurückholen kannst du sie jederzeit.${toMin(t.slot)!=null||t.due?' Uhrzeit und Erinnerung pausieren, solange sie geteilt ist.':''}</p>
    <div class="row" style="margin-top:18px"><button class="btn" data-act="close">Privat lassen</button><button class="btn pri grow" data-act="shgo" data-id="${id}">Teilen</button></div>`);
 }
@@ -1319,7 +1335,7 @@ function unshareSheet(id){
 }
 async function unshareGo(id,btn){
   const t=shList().find(x=>x.id===id);if(!t||btn.disabled)return;btn.disabled=true;
-  if(!G.demo){try{await window.fokusShared.remove(id)}catch{btn.disabled=false;toast('Das hat gerade nicht geklappt.');return}
+  if(!G.demo){try{await window.fokusShared.remove(id)}catch{btn.disabled=false;toast('Das hat gerade nicht geklappt. Versuch es gleich noch mal.');return}
     shEigen(t);del('sx_'+id);shWeg(id);
   }else G.demoSh=shList().filter(x=>x.id!==id);
   closeSheet();syncShared();render();toast('Liegt wieder nur bei dir.');
@@ -1327,7 +1343,7 @@ async function unshareGo(id,btn){
 const shWeg=id=>{shQ=shQ.filter(a=>a.id!==id);shStand=shStand.filter(x=>x.id!==id);G.sh.list=G.sh.list.filter(x=>x.id!==id);shNr++;shMerk()};
 async function shRemove(id){
   if(G.demo)G.demoSh=shList().filter(x=>x.id!==id);
-  else{try{await window.fokusShared.remove(id)}catch{toast('Das hat gerade nicht geklappt.');return}shWeg(id)}
+  else{try{await window.fokusShared.remove(id)}catch{toast('Das hat gerade nicht geklappt. Versuch es gleich noch mal.');return}shWeg(id)}
   render();
 }
 function shCard(t){
@@ -1408,9 +1424,9 @@ function invSchon(){closeSheet();G.tab='partner';render();toast(prof().partnerId
 async function invCheck(code){
   try{const r=await window.fokusShared.inviteUse(code,false);
     if(r.s==='already_paired'){invDrop();invSchon();return}
-    if(r.s!=='found'){invDrop();toast(INV_ERR[r.s]||'Das hat gerade nicht geklappt.');return}
+    if(r.s!=='found'){invDrop();toast(INV_ERR[r.s]||'Das hat gerade nicht geklappt. Versuch es gleich noch mal.');return}
     invStumm=code;const n=esc(r.name||'dieser Person');
-    sheet(`<h2>Mit ${n} verbinden?</h2><p>Ihr seht dann voneinander:</p><p style="margin-top:8px">· Name, Stufe und aktive Tage<br>· wie viele Aufgaben heute geschafft sind<br>· ob jemand gerade im Fokus ist</p>
+    sheet(`<h2>Mit ${n} verbinden?</h2><p>Ihr seht dann voneinander:</p><p style="margin-top:8px">· Name, Stufe, Punkte und aktive Tage<br>· wie viele Aufgaben heute anstehen und geschafft sind<br>· ob jemand gerade im Fokus ist</p>
      <p style="color:var(--mute);font-size:14px;margin-top:10px">Aufgabentitel bleiben privat, außer du machst eine Aufgabe „zu zweit“. Trennen kannst du jederzeit.</p>
      ${prof().name?'':`<div style="margin-top:14px">${invName('inv-n2',`Wie heißt du? So sieht dich ${esc(r.name||'dein Partner')}.`)}</div>`}
      <div class="row" style="margin-top:18px"><button class="btn" data-act="invno">Nein danke</button><button class="btn pri grow" data-act="invok" data-id="${esc(code)}">Verbinden</button></div>`);
@@ -1423,7 +1439,7 @@ async function invOk(code,btn){
   try{const r=await window.fokusShared.inviteUse(code,true);
     if(r.s==='already_paired'){invDrop();invSchon();return}
     invDrop();closeSheet();
-    if(r.s!=='paired'){toast(INV_ERR[r.s]||'Das hat gerade nicht geklappt.');return}
+    if(r.s!=='paired'){toast(INV_ERR[r.s]||'Das hat gerade nicht geklappt. Versuch es gleich noch mal.');return}
     G.sh.name=r.name||'';G.tab='partner';render();shLoad();
   }catch{btn.disabled=false;toast('Das hat gerade nicht geklappt. Versuch es gleich noch mal.')}
 }
@@ -1518,7 +1534,7 @@ function usSheet(){
   const n=$('#layer .sheet');if(n)n.scrollTop=top;
 }
 async function tryTogether(title){
-  if(G.demo||shCan()){try{await shNew(title,15,[]);shLoad();toast('Steht bei euren gemeinsamen Aufgaben.');return true}catch{toast('Das hat gerade nicht geklappt.');return false}}
+  if(G.demo||shCan()){try{await shNew(title,15,[]);shLoad();toast('Steht bei euren gemeinsamen Aufgaben.');return true}catch{toast('Das hat gerade nicht geklappt. Versuch es gleich noch mal.');return false}}
   newTask({title,mins:15,plan:'today'});syncShared();render();toast('Steht bei deinen Aufgaben für heute.');return true;
 }
 const CHK=[['Habt ihr gerade Akku?','Setzt euch zusammen, etwa zehn Minuten. Wenn eine Person leer ist, verschiebt es einfach. Das ist auch Teamarbeit.'],
@@ -1533,7 +1549,7 @@ function chkSheet(i){
    <div class="row" style="margin-top:18px">${i?`<button class="btn" data-act="chk" data-id="${i-1}">Zurück</button>`:'<button class="btn" data-act="close">Später</button>'}${last?'<button class="btn pri grow" data-act="chkdone">Fertig</button>':`<button class="btn pri grow" data-act="chk" data-id="${i+1}">Weiter</button>`}</div>`);
 }
 function saySheet(){
-  sheet(`<h2>Schwieriges gut sagen</h2><p style="color:var(--mute)">Schreib es so raus, wie es gerade ist. ${G.sample?'Claude macht daraus zwei Sätze, die leichter ankommen.':'Unten findest du eine Vorlage zum Ausfüllen.'}</p>
+  sheet(`<h2>Schwieriges gut sagen</h2><p style="color:var(--mute)">Schreib es so raus, wie es gerade ist. ${G.sample?'Claude macht daraus ein paar Sätze, die leichter ankommen.':'Unten findest du eine Vorlage zum Ausfüllen.'}</p>
    <textarea class="inp" id="say-t" maxlength="1000" placeholder="z. B. Nie räumst du die Küche auf!" aria-label="Was du sagen willst" style="margin-top:10px"></textarea>
    <div id="say-o" aria-live="polite" style="margin-top:12px">${G.sample?'':'<p>„Ich fühle mich …, wenn … Ich wünsche mir … Magst du …?“</p>'}</div>
    <p style="color:var(--mute);font-size:13px;margin-top:8px">${G.sample?'Dein Text geht an Claude. ':''}Fluselo speichert ihn nicht und schickt nichts an deinen Partner.</p>${HELP2()}
@@ -1634,11 +1650,11 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)entwurfMerk
 function captureSheet(plan='today'){
   G.form={plan,mins:15,prio:'mid'};
   sheet(`<h2>Alles raus aus dem Kopf</h2>
-    <textarea class="inp" id="cap-t" placeholder="${G.sample?'Schreib oder sprich einfach drauf los. Claude sortiert.':'Eine Sache pro Zeile&#10;z. B. Steuerunterlagen sortieren'}" aria-label="Aufgaben"></textarea>
+    <textarea class="inp" id="cap-t" placeholder="${G.sample?'Schreib oder sprich einfach drauflos. Claude sortiert.':'Eine Sache pro Zeile&#10;z. B. Steuerunterlagen sortieren'}" aria-label="Aufgaben"></textarea>
     <small id="cap-when" style="display:block;min-height:18px;margin-top:6px;color:var(--mute)">Tipp: Tag, Uhrzeit oder Frist einfach dazuschreiben, „Mama anrufen morgen 18 Uhr“ oder „Steuer bis 31.1.“.</small>
     <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">${G.dict?`<button class="btn sm" id="mic" data-act="mic">${ico('mic','s')}Einsprechen</button>`:''}${G.sample&&G.imgOK?fotoWahl():''}</div>
     <p id="ph-st" class="f-hint" aria-live="polite" hidden></p>
-    ${G.sample?`<label class="row" style="margin-top:14px;cursor:pointer"><input type="checkbox" id="cap-ai"${plan==='einkauf'?'':' checked'} style="width:20px;height:20px;flex:none"><span><b>Claude sortiert und zerlegt</b><br><small style="color:var(--mute)">Aus deinem Text werden Aufgaben mit Dauer, Wichtigkeit, Tag und Mini-Schritten.</small></span></label>`:''}
+    ${G.sample?`<label class="row" style="margin-top:14px;cursor:pointer"><input type="checkbox" id="cap-ai"${plan==='einkauf'?'':' checked'} style="width:20px;height:20px;flex:none"><span><b>Claude sortiert und zerlegt</b><br><small style="color:var(--mute)">Aus deinem Text werden Aufgaben mit Dauer, Wichtigkeit und Mini-Schritten.</small></span></label>`:''}
     <div id="cap-manual" ${G.sample&&plan!=='einkauf'?'hidden':''}>
       <span class="lbl">Wohin</span>${seg3('plan',[['today','Heute'],['later','Später'],['einkauf','Einkauf']],plan)}
       <details class="so"><summary>Dauer, Uhrzeit, Wichtigkeit</summary>
@@ -1785,7 +1801,7 @@ function festhalten(lines,f,ok){
     return newTask({title:t.slice(0,140),plan:f.plan,mins:f.mins,prio:f.prio,slot:i===0?slot:''})});
   if(ok!=='still')award(Math.min(10,lines.length*2));syncShared();
   const w1=lines.length===1?parseWhen(lines[0]):null,t1=w1&&w1.frist?G.items.get(ids[0]):null;
-  toast(t1?`Festgehalten, ${whenLabel(w1)}. ${t1.ab?`Ab ${tagLang(t1.ab)} liegt es auf „Heute“.`:'Es liegt schon auf „Heute“.'}`:w1&&w1.found?`Festgehalten für ${whenLabel(w1)}.${w1.slot&&pushAn()?' Ich erinnere dich.':''}`:lines.length===1?'Festgehalten. Dein Kopf ist leichter.':lines.length+' Dinge festgehalten. Dein Kopf ist leichter.');
+  toast(t1?`Festgehalten, ${punktEnde(whenLabel(w1))} ${t1.ab?`Ab ${tagLang(t1.ab)} liegt es auf „Heute“.`:'Es liegt schon auf „Heute“.'}`:w1&&w1.found?`Festgehalten für ${punktEnde(whenLabel(w1))}${w1.slot&&pushAn()?' Ich erinnere dich.':''}`:lines.length===1?'Festgehalten. Dein Kopf ist leichter.':lines.length+' Dinge festgehalten. Dein Kopf ist leichter.');
   render();
   if(!ok&&!(w1&&w1.found)&&lines.some(l=>KR.stufe(l)==='sorge'))toastUndo('Festgehalten. Klingt nach richtig viel gerade.',()=>openHilfe('schlecht'),'Kurz reden');
   if(w1&&takt(w1)>1&&!w1.abFest){taktFrage(ids[0]);return}
@@ -1807,7 +1823,7 @@ function wegSheet(id){
 }
 function wegSet(v){
   const id=G.form&&G.form.id,t=G.items.get(id);if(!t)return;edit(id,o=>{if(v>0)o.weg=v;else delete o.weg});closeSheet();render();
-  const m=toMin(t.slot||t.dueSlot);toast(v&&m!=null?`Los um ${hm((m-v+1440)%1440)}.${pushAn()?` Ich melde mich ${FERTIG} Minuten vorher und wenn du los musst.`:''}`:'Ohne Weg.');
+  const m=toMin(t.slot||t.dueSlot);toast(v&&m!=null?`Los um ${hm((m-v+1440)%1440)}.${pushAn()?` Ich melde mich ${FERTIG} Minuten vorher und wenn du losmusst.`:''}`:'Ohne Weg.');
 }
 /* ---------- Einkaufsliste: eine Aufgabe (einkauf:true), jede Sache ist ein Schritt zum Abhaken ---------- */
 const sachen=l=>l.replace(/(\d),(?=\d)/g,'$1\u0001').split(/\s*[,;]\s*|\s+und\s+/i).map(x=>x.replace(/\u0001/g,',').replace(/^[-•*]\s*/,'').trim()).filter(Boolean);
@@ -1843,7 +1859,7 @@ function editSheet(id){
     <details class="so e-mehr"${t.frist||t.repeat||t.weg||t.iff||t.why?' open':''}><summary>Mehr<small>Dauer, Frist, Weg, Wichtigkeit, Wiederholen</small></summary>
     <span class="lbl">Dauer in Minuten</span>${chipRow('mins',[...new Set([5,15,25,45,60,t.mins])].sort((a,b)=>a-b),t.mins)}
     ${t.repeat?'':`<label class="lbl" for="e-f">Muss fertig sein bis (optional)</label><input class="inp" id="e-f" type="date" value="${t.frist&&t.due?t.due:''}"><small class="e-hint">Fluselo legt dir die Aufgabe rechtzeitig auf „Heute“, nicht erst am letzten Tag.</small>`}
-    <span class="lbl">Weg dorthin</span>${wegChips(t.weg||0,'pick3')}<small class="e-hint">Mit Uhrzeit sagt dir Fluselo, wann du dich fertig machst und wann du los musst.</small>
+    <span class="lbl">Weg dorthin</span>${wegChips(t.weg||0,'pick3')}<small class="e-hint">Mit Uhrzeit sagt dir Fluselo, wann du dich fertig machst und wann du losmusst.</small>
     <span class="lbl">Wie wichtig</span>${seg3('prio',[['low','Nebensache'],['mid','Normal'],['high','Wichtig']],t.prio)}
     ${prof().drive==='sinn'?`<label class="lbl" for="e-y">Wofür ist dir das wichtig? (optional)</label><input class="inp" id="e-y" value="${esc(t.why||'')}" maxlength="120" placeholder="z. B. damit Mama sich nicht allein fühlt">`:''}
     <span class="lbl">Wiederholen</span>${repWahl([['','Nie'],['daily','Täglich'],['weekdays','Werktags'],['weekly','Wöchentlich'],['monthly','Monatlich']],t.repeat||'',t.repDay??nowD().getDay(),t.repTag||nowD().getDate())}
@@ -1856,7 +1872,7 @@ function editSheet(id){
     <div class="row" style="margin-top:20px"><button class="btn" data-act="close">Abbrechen</button><button class="btn pri grow" data-act="editsave">Speichern</button></div>`);
 }
 function editSave(){
-  const f=G.form,title=$('#e-t').value.trim();if(!title){toast('Der Titel darf nicht leer sein.');return}
+  const f=G.form,title=$('#e-t').value.trim();if(!title){toast('Gib der Aufgabe noch einen Namen.');return}
   const slot=$('#e-s').value||'',sh=$('#e-sh'),iw=$('#e-w'),idd=$('#e-d'),dk=dayKey(),fr=f.repeat?'':($('#e-f')||{}).value||'',tag=f.plan==='tag'&&!f.repeat?$('#e-dt').value:'';
   if(f.plan==='tag'&&!f.repeat&&(!DKR.test(tag)||tag<dk)){toast('Such dir einen Tag ab heute aus.');return}
   if(fr&&!DKR.test(fr)){toast('Schau noch mal auf das Datum der Frist.');return}
@@ -1881,7 +1897,7 @@ function editSave(){
 }
 function confirmRm(id){
   const t=G.items.get(id);if(!t)return;
-  sheet(`<h2>Aufgabe löschen?</h2><p style="color:var(--mute)">„${esc(t.title)}“ verschwindet für immer. Schon erhaltene Punkte bleiben.</p>
+  sheet(`<h2>Aufgabe löschen?</h2><p style="color:var(--mute)">„${esc(t.title)}“ verschwindet für immer. ${play()==='off'?'':'Schon erhaltene Punkte bleiben.'}</p>
    <div class="row" style="margin-top:18px"><button class="btn grow" data-act="close">Behalten</button><button class="btn ink grow" data-act="rmok" data-id="${id}">Löschen</button></div>`);
 }
 function rewardSheet(){
@@ -1900,7 +1916,7 @@ const PROF_S={
    <span class="lbl">Startbildschirm</span>${seg3('calm',[['0','Voll'],['1','Ruhig']],p.calm?1:0)}
    <span class="lbl">Ansicht auf diesem Gerät</span>${viewHtml()}
    <span class="lbl">Töne</span>${seg3('sound',[['1','An'],['0','Aus']],G.sound?'1':'0')}
-   <span class="lbl">Partner-Tab unten zeigen</span>${seg3('social',[['','Wenn verbunden'],['an','Immer'],['off','Nie']],p.social||'')}`,
+   <span class="lbl">Partner in der Leiste zeigen</span>${seg3('social',[['','Wenn verbunden'],['an','Immer'],['off','Nie']],p.social||'')}`,
   helfer:p=>`${teileHtml()}
    ${buddyOn()?`<span class="lbl">${esc(bud().name)}</span><div class="chips"><button class="btn sm" data-act="bset">Anpassen</button><button class="btn sm" data-act="tour">Rundgang</button></div>${mut('Zeichenstil')}<div style="margin-top:6px">${seg3('stil',artOpts(),lookOf(bud()).art)}</div>${HF?`${mut(esc(bud().name)+' läuft durchs Bild, winkt und sagt kurz was')}<div style="margin-top:6px">${seg3('walk',HF.FREQ,HF.freqOf(bud(),!!p.calm))}</div><div class="chips" style="margin-top:8px"><button class="btn sm" data-act="hfcome">Jetzt vorbeikommen</button></div>${mut('Beim Tippen, im Fokus und bei „Ganz ruhig“ kommt niemand vorbei.')}`:''}`:''}
    ${G.sample?`<span class="lbl">Claudes Ton</span>${seg3('tone',[['soft','Sanft'],['direct','Direkt'],['fun','Locker']],p.tone||'soft')}`:''}`,
@@ -1968,7 +1984,7 @@ function pushBoxHtml(st){
   const L=pushLead(),nx=reminderList().filter(x=>x.at>Date.now()&&!/^wieder_/.test(x.key)).sort((a,b)=>a.at-b.at)[0];
   return `<p style="font-size:14px;margin:0 0 8px">An. Du bekommst eine Nachricht vor jeder Aufgabe mit Uhrzeit und rechtzeitig vor Fristen. ${nx?`Die nächste kommt <b>${wannTxt(nx.at)}</b>.`:'Gerade ist nichts geplant.'}</p>
    <div class="chips">${[0,5,10,15].map(m=>`<button class="btn sm${m===L?' ink':''}" data-act="pushlead" data-id="${m}">${m?m+' Min. vorher':'Pünktlich'}</button>`).join('')}</div>
-   <p style="font-size:14px;margin:14px 0 8px">Nochmal anstupsen, wenn du nicht reagierst (nach 10 Minuten)</p>
+   <p style="font-size:14px;margin:14px 0 8px">Noch mal anstupsen, wenn du nicht reagierst (nach 10 Minuten)</p>
    <div class="chips">${[[0,'Nein'],[1,'1-mal'],[2,'2-mal']].map(([m,l])=>`<button class="btn sm${m===pushNag()?' ink':''}" data-act="pushnag" data-id="${m}" aria-pressed="${m===pushNag()}">${l}</button>`).join('')}</div>
    <p style="font-size:14px;margin:14px 0 8px">Nach einer Pause</p><div class="seg"><button data-act="pushwieder" data-id="1" aria-pressed="${wiederAn()}">Kurz melden</button><button data-act="pushwieder" data-id="0" aria-pressed="${!wiederAn()}">Nicht melden</button></div>${mut(`Warst du länger nicht hier, schreibt Fluselo nach ${PAUSE[0]} und ${PAUSE[1]} Tagen. Danach nicht mehr.`)}
    ${mut('Kommt viel auf einmal, fasst Fluselo es zu einer Nachricht zusammen. Nachgefragt wird höchstens '+STUPS_MAX+'-mal am Tag.')}
@@ -2002,10 +2018,10 @@ function reminderList(){
   // Nachteulen: Beginnt der Tag um 3 oder 5 Uhr, gehört „01:00“ zur Nacht danach (siehe nachts)
   const uhr=(t,k,slot)=>{const m=toMin(slot);return atMs(k,m+(m<SH()*60&&nachts(t,k)?1440:0))};
   const nochmal=(t,nm,body)=>out.push({key:`${t.id}_${dk}_m${nm.n}`,at:nm.at,title:'Nochmal: '+t.title,body});
-  const nach=(t,k,key,at)=>{if(k<=mo&&!(G.focus&&G.focus.id===t.id))for(let i=1;i<=N;i++)stups.push({key:key+'_n'+i,at:at+i*NOCHMAL*6e4,i,k,t,title:'Kleiner Stups: '+t.title,body:kurz('Vielleicht passt es jetzt.'+(first(t)?' Erster Schritt: '+first(t):''))})};
+  const nach=(t,k,key,at)=>{if(k<=mo&&!(G.focus&&G.focus.id===t.id))for(let i=1;i<=N;i++)stups.push({key:key+'_n'+i,at:at+i*NOCHMAL*6e4,i,k,t,title:'Kleiner Stups: '+t.title,body:kurz('Vielleicht passt es jetzt.'+(first(t)?' '+schrittWort(t)+': '+first(t):''))})};
   // Aufgabe mit Uhrzeit am Tag k: Erinnerung und dazu das Nachfragen, falls niemand reagiert. Nach „Nochmal“ kommt sie zur neuen Zeit.
   const mitUhr=(t,k,slot,step)=>{
-    const key=t.id+'_'+k,um=uhr(t,k,slot),nm=k===dk?nmVon(t):null,text=kurz(`${slot} Uhr · ${t.mins} Min.${step?' · Erster Schritt: '+step:''}`);
+    const key=t.id+'_'+k,um=uhr(t,k,slot),nm=k===dk?nmVon(t):null,text=kurz(`${slot} Uhr · ${t.mins} Min.${step?` · ${schrittWort(t)}: `+step:''}`);
     if(t.weg){
       // Mit Wegzeit: vorher einmal zum Fertigmachen, und „Jetzt los“ kommt immer, auch nach „Nochmal“
       const los=um-t.weg*6e4,weg=`${slot} Uhr · ${t.weg} Min. Weg.`;
@@ -2032,7 +2048,7 @@ function reminderList(){
     if(um==null)amTag(t,key(t.due),t.due,600,'Heute ist die Frist','Frist heute',heute);
     else if(Math.max(480,um-120)<um)amTag(t,key(t.due),t.due,Math.max(480,um-120),`Frist heute um ${t.dueSlot}`,`heute ${t.dueSlot} Uhr`,heute)});
   alle.filter(t=>(t.repeat==='monthly'||takt(t)>1)&&toMin(t.slot)==null).slice(0,30).forEach(t=>{
-    const nm=nmVon(t),text=(takt(t)>1?taktTxt(t):'Monatlich')+'.'+(first(t)?' Erster Schritt: '+first(t):'');if(nm&&nm.at&&!t.done&&t.plan==='today')nochmal(t,nm,text);
+    const nm=nmVon(t),text=(takt(t)>1?taktTxt(t):'Monatlich')+'.'+(first(t)?' '+schrittWort(t)+': '+first(t):'');if(nm&&nm.at&&!t.done&&t.plan==='today')nochmal(t,nm,text);
     (t.plan==='today'&&!t.done&&isDue(t,nowD())&&!nm?[dk]:[]).concat(routTage(t)).forEach(k=>amTag(t,`${t.id}_${k}_f`,k,600,'Heute dran','heute',text))});
   // Mehreres zur selben Zeit wird eine Nachricht
   tags.forEach(l=>{if(l.length<2){const {key,at,title,body}=l[0];out.push({key,at,title,body});return}
@@ -2089,13 +2105,13 @@ function erLos(){
 }
 function nochmal(id,min){
   if(!G.items.has(id))return;const at=Date.now()+min*6e4;nmSetz(id,at);const d=new Date(at);
-  toast(`Okay, um ${pad(d.getHours())}:${pad(d.getMinutes())} melde ich mich nochmal.`);
+  toast(`Okay, um ${pad(d.getHours())}:${pad(d.getMinutes())} melde ich mich noch mal.`);
 }
 function erSheet(id){
   const t=G.items.get(id),oft=((nmVon(t)||{}).n||0)>=3,s=(t.einkauf?'':((t.steps||[]).find(x=>!x.d)||{}).t)||(vorlage(t.title).passt?vorlage(t.title).start:'');
   sheet(`<h2>${esc(t.title)}</h2><p style="color:var(--mute)">${oft?'Gerade passt es wohl nicht. Das ist okay. Vielleicht reicht ein winziger Anfang, oder du legst es auf einen anderen Tag.':s?'Zum Reinkommen: '+esc(s):'Zwei Minuten reichen zum Reinkommen.'}</p>
    <div class="stack" style="gap:8px;margin-top:16px"><button class="btn pri big" data-act="erlos" data-id="${id}">${ico('play')}Los geht’s</button><button class="btn big" data-act="erdone" data-id="${id}">${ico('check','s')}Schon erledigt</button></div>
-   <span class="lbl">Nochmal erinnern in</span><div class="chips">${[[10,'10 Min.'],[30,'30 Min.'],[60,'1 Std.']].map(([m,l])=>`<button class="btn sm" data-act="ernoch" data-id="${id}" data-v="${m}">${l}</button>`).join('')}</div>
+   <span class="lbl">Noch mal erinnern in</span><div class="chips">${[[10,'10 Min.'],[30,'30 Min.'],[60,'1 Std.']].map(([m,l])=>`<button class="btn sm" data-act="ernoch" data-id="${id}" data-v="${m}">${l}</button>`).join('')}</div>
    <div class="row" style="margin-top:18px"><button class="btn" data-act="close">Schließen</button><button class="btn ghost grow" data-act="ernein" data-id="${id}">Heute nicht</button></div>`);
 }
 /* „Heute nicht“: Routinen setzen aus, alles andere kommt morgen zur selben Zeit wieder */
@@ -2153,7 +2169,7 @@ let calSt; // undefined = noch nicht geladen, null = aus
 function calBoxHtml(){
   if(!window.fokusCal||G.mode!=='db')return '<small style="color:var(--mute)">Den automatischen Kalender gibt es nur mit Konto.</small>';
   if(calSt===undefined){setTimeout(calLoad,0);return '<small style="color:var(--mute)">Einen Moment …</small>'}
-  if(calSt===false)return '<p style="font-size:14px;margin:0 0 8px">Das konnte ich gerade nicht laden.</p><div class="chips"><button class="btn sm" data-act="calauto" data-id="load">Nochmal versuchen</button></div>';
+  if(calSt===false)return '<p style="font-size:14px;margin:0 0 8px">Das konnte ich gerade nicht laden.</p><div class="chips"><button class="btn sm" data-act="calauto" data-id="load">Noch mal versuchen</button></div>';
   if(!calSt)return `<p style="font-size:14px;margin:0 0 8px">Aufgaben mit Tag oder Uhrzeit und deine Routinen landen von selbst in deinem Kalender. Du verbindest beides nur ein einziges Mal. Tippe zuerst auf „Einschalten“, danach zeige ich dir jeden Schritt.</p><div class="chips"><button class="btn sm pri" data-act="calauto" data-id="on">Einschalten</button><button class="btn sm" data-act="calauto" data-id="onneutral">Mit neutralen Titeln</button></div><small style="color:var(--mute);display:block;margin-top:8px">Neutral heißt: Im Kalender steht nur „Fluselo-Zeit“ statt deiner Aufgabe.</small>`;
   const w=calSt.url.replace(/^https:/,'webcal:'),g='https://calendar.google.com/calendar/render?cid='+encodeURIComponent(w);
   const knopf=(u,t)=>`<a class="btn sm pri" href="${esc(u)}"${/^https/.test(u)?' target="_blank" rel="noopener"':''} style="text-decoration:none">${t}</a>`,tipp=amHandy?'Tippe':'Klicke';
@@ -2180,7 +2196,7 @@ async function calLoad(){try{calSt=await window.fokusCal.get()}catch{calSt=false
 let calBusy=false;
 async function calAct(k){
   const C=window.fokusCal;if(!C||calBusy)return;
-  if(k==='copy'){try{await navigator.clipboard.writeText(calSt.url);toast('Link kopiert.')}catch{toast('Kopieren klappt hier nicht.')}return}
+  if(k==='copy'){try{await navigator.clipboard.writeText(calSt.url);toast('Link kopiert.')}catch{toast('Kopieren klappt hier nicht. Versuch es in einem anderen Browser.')}return}
   if(k==='fertig'||k==='wieder'){calFertig(k==='fertig');calDraw();return}
   calBusy=true;
   try{
@@ -2245,7 +2261,7 @@ async function calShare(){
   const ev=calRead();if(!ev)return;
   const file=new File([icsOf(ev)],'fluselo-termin.ics',{type:'text/calendar'});
   if(!navigator.canShare||!navigator.canShare({files:[file]})){toast('Teilen geht hier leider nicht. Google Kalender klappt aber.');return}
-  try{await navigator.share({files:[file]});closeSheet()}catch(e){if(!e||e.name!=='AbortError')toast('Das hat gerade nicht geklappt.')}
+  try{await navigator.share({files:[file]});closeSheet()}catch(e){if(!e||e.name!=='AbortError')toast('Das hat gerade nicht geklappt. Versuch es gleich noch mal.')}
 }
 /* Beim Start: Kommt hier noch etwas an? Wenn nicht, nicht still ausfallen, sondern neu anbieten. */
 async function pushCheck(){
@@ -2283,7 +2299,7 @@ async function pushAct(a,id){const P=window.fokusPush;if(!P)return;
     else if(a==='pushwieder')mutProf(p=>{p.erin={...p.erin,w:id==='0'?0:1}})
     else if(a==='pushnag')mutProf(p=>{p.erin={...p.erin,n:+id}})
     else if(a==='pushtest'){await P.test();toast('In einer Minute kommt eine Test-Nachricht. Mach die App jetzt zu und sperr dein Handy.')}
-  }catch(e){const c=e&&e.code;toast(c==='denied'?'Ohne deine Erlaubnis kann Fluselo keine Erinnerungen schicken.':c==='needs-install'?'Leg Fluselo erst auf den Home-Bildschirm.':'Das hat gerade nicht geklappt. Versuch es gleich noch mal.')}
+  }catch(e){const c=e&&e.code;toast(c==='denied'?'Dein Gerät lässt Fluselo noch nicht durch. Wie du das änderst, steht im Profil unter „Erinnerungen & Kalender“.':c==='needs-install'?'Leg Fluselo erst auf den Home-Bildschirm.':'Das hat gerade nicht geklappt. Versuch es gleich noch mal.')}
   fillPushBox();
 }
 function seedExamples(){
@@ -2389,10 +2405,10 @@ function drawFocus(){
      ${mehr('Rauschen und Begleiter',`<button class="btn sm" data-act="fbd">${ico('users','s')}Begleiter: ${BDL[prof().bd||'quiet']}</button>${laut}`)}${focAskHtml()}`;
   }else if(f.ended){
     mid=`<div class="dial">${dialSvg()}</div><div class="f-time">Zeit um</div>${brk?'':'<p class="f-hint">Kurz zum Körper: trinken, aufs Klo, strecken? Dann entscheidest du, ob es weitergeht.</p>'}
-     <div class="f-row">${brk?`<button class="btn pri big" data-act="fwork">Weiter arbeiten</button>`:`${t&&!t.done?`<button class="btn pri big" data-act="fdone">${ico('check')}Aufgabe erledigt</button>`:''}<button class="btn" data-act="fplus" data-id="10">Noch 10 Min.</button><button class="btn" data-act="fbreak">5 Min. Pause</button>`}</div>`;
+     <div class="f-row">${brk?`<button class="btn pri big" data-act="fwork">Weiterarbeiten</button>`:`${t&&!t.done?`<button class="btn pri big" data-act="fdone">${ico('check')}Aufgabe erledigt</button>`:''}<button class="btn" data-act="fplus" data-id="10">Noch 10 Min.</button><button class="btn" data-act="fbreak">5 Min. Pause</button>`}</div>`;
   }else{
     const zeit=`<div class="dial">${dialSvg()}</div><div class="f-time" id="ftime">${mmss(f.running?(f.endAt-Date.now())/1000:f.left)}</div>${focusExtras(f,brk)}`;
-    if(brk)mid=`${zeit}<div class="f-row">${f.running?'':`<button class="btn ink big" data-act="fpause">${ico('play')}Weiter</button>`}<button class="btn pri big" data-act="fwork">Weiter arbeiten</button><button class="btn" data-act="fplus" data-id="5">+5 Min.</button></div>`;
+    if(brk)mid=`${zeit}<div class="f-row">${f.running?'':`<button class="btn ink big" data-act="fpause">${ico('play')}Weiter</button>`}<button class="btn pri big" data-act="fwork">Weiterarbeiten</button><button class="btn" data-act="fplus" data-id="5">+5 Min.</button></div>`;
     else mid=`${zeit}
      ${t&&ns>=0?`<button class="f-step" style="text-align:left" data-act="fstep"><span class="s-row d" style="min-height:0;width:auto"><span class="sb" style="border-color:var(--ink);color:transparent;background:none"></span></span><span class="grow">${esc(t.steps[ns].t)}</span></button>`:''}
      <div class="f-row"><button class="btn ink big" data-act="fpause" style="min-width:150px">${ico(f.running?'pause':'play')}${f.running?'Pause':'Weiter'}</button>${t&&!t.done?`<button class="btn big" data-act="fdone">${ico('check','s')}Fertig</button>`:''}</div>
@@ -2415,7 +2431,7 @@ const durHint=()=>{const f=durFactor();return f&&(f>1.25||f<.8)?` Erfahrung aus 
 /* ---------- Claude-Funktionen ---------- */
 let aiCtl=null;
 function aiAbort(){if(aiCtl){try{aiCtl.abort()}catch{}aiCtl=null}}
-function aiErr(e){const c=e&&e.code;return c==='offline'?'Du bist offline. Dafür braucht Claude Internet.':c==='not_granted'?'Ohne deine Erlaubnis kann Claude hier nicht helfen.':c==='rate_limited'?'Claude braucht kurz Pause. Versuch es später noch einmal.':'Das hat gerade nicht geklappt.'}
+function aiErr(e){const c=e&&e.code;return c==='offline'?'Du bist offline. Dafür braucht Claude Internet.':c==='not_granted'?'Ohne deine Erlaubnis kann Claude hier nicht helfen.':c==='rate_limited'?'Claude braucht kurz Pause. Versuch es später noch einmal.':'Das hat gerade nicht geklappt. Versuch es gleich noch mal.'}
 const nowStr=()=>new Intl.DateTimeFormat('de-DE',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}).format(new Date())+' Uhr';
 const MINS=[5,15,25,45,60];
 const snapMin=n=>MINS.reduce((a,b)=>Math.abs(b-n)<Math.abs(a-n)?b:a,15);
@@ -2456,7 +2472,7 @@ async function smartCapture(){
     if(!list.length)throw {code:'invalid_json'};entwurf('');
     list.forEach((o,i)=>newTask({title:o.title,mins:o.mins,prio:o.prio,plan:o.plan,steps:o.steps.map(t=>({t,d:false})),created:Date.now()-i}));
     award(Math.min(10,list.length*2));syncShared();closeSheet();
-    toast(`${list.length} ${list.length===1?'Aufgabe':'Aufgaben'} sortiert, ${list.filter(o=>o.plan==='today').length} davon für heute.`);render();
+    {const h=list.filter(o=>o.plan==='today').length;toast(list.length===1?`Eine Aufgabe sortiert, sie liegt ${h?'auf „Heute“':'unter „Später“'}.`:`${list.length} Aufgaben sortiert${h?`, ${h} davon für heute`:'. Sie liegen unter „Später“'}.`)};render();
   }catch(e){
     if(e&&e.code==='cancelled')return;entwurf('');
     const lines=raw.split('\n').map(s=>s.trim()).filter(Boolean).slice(0,12);
@@ -2496,7 +2512,7 @@ Antworte nur mit einem JSON-Array, zum Beispiel [{"id":"t_abc","slot":"09:30","w
     G.planPending={keep,later};
     $('#layer .sheet').innerHTML=`<h2>Dein Tagesplan</h2><p style="color:var(--mute);font-size:14px">Vorschlag von Claude. Du entscheidest, ob er gilt.</p>
       <div style="margin-top:8px">${keep.map(i=>`<div class="plan-row"><span class="mono">${hm(i.start)}</span><div><b>${esc(i.title)}</b><div class="sub">${i.mins} Min.${i.fixed?' · feste Uhrzeit':i.why?' · '+esc(i.why):''}</div></div></div>`).join('')}</div>
-      ${later.length?`<span class="lbl">Passt heute nicht mehr, kommt auf später</span>${later.map(i=>`<div class="plan-row"><span class="mono">·</span><div><b>${esc(i.title)}</b></div></div>`).join('')}`:''}
+      ${later.length?`<span class="lbl">Passt heute nicht mehr, kommt unter „Später“</span>${later.map(i=>`<div class="plan-row"><span class="mono">·</span><div><b>${esc(i.title)}</b></div></div>`).join('')}`:''}
       <div class="row" style="margin-top:18px"><button class="btn" data-act="close">Verwerfen</button><button class="btn pri grow" data-act="planok">Übernehmen</button></div>`;
   }catch(err){
     if(err&&err.code==='cancelled')return;
@@ -2602,8 +2618,8 @@ function addRoutine(o){
 function routineSheet(){
   G.form={repeat:'daily',mins:15,repDay:nowD().getDay(),repEvery:1,repStart:''};
   sheet(`<h2>Routine anlegen</h2>
-   <p style="color:var(--mute)">Routinen starten jeden Tag frisch und kommen von selbst zurück. Du musst nichts neu eintippen.</p>
-   <div class="stack" style="gap:8px;margin-top:10px">${TPL.map((r,i)=>`<button class="rw" data-act="tpl" data-id="${i}" style="text-align:left"><span class="grow"><b>${esc(r.title)}</b><br><small style="color:var(--mute)">${REPL[r.repeat]} · ${r.mins} Min.${r.slot?' · '+r.slot+' Uhr':''}</small></span><span class="btn sm pri">Dazu</span></button>`).join('')}</div>
+   <p style="color:var(--mute)">Routinen kommen von selbst zurück. Du musst nichts neu eintippen.</p>
+   <div class="stack" style="gap:8px;margin-top:10px">${TPL.map((r,i)=>`<button class="rw" data-act="tpl" data-id="${i}" style="text-align:left"><span class="grow"><b>${esc(r.title)}</b><br><small style="color:var(--mute)">${REPL[r.repeat]} · ${r.mins} Min.${r.slot?' · '+r.slot+' Uhr':''}</small></span><span class="btn sm">Dazu</span></button>`).join('')}</div>
    <span class="lbl">Eigene Routine</span>
    <input class="inp" id="rt-t" placeholder="z. B. Pflanzen gießen" maxlength="60" aria-label="Name der Routine" style="margin-bottom:10px">
    ${repWahl([['daily','Täglich'],['weekdays','Werktags'],['weekly','Wöchentlich'],['monthly','Monatlich']],'daily',nowD().getDay(),nowD().getDate())}
@@ -2614,7 +2630,7 @@ function routineSheet(){
 function tplAdd(i){
   const r=TPL[i];if(!r)return;
   if(tasksAll().some(t=>t.repeat&&t.title===r.title)){toast('Die gibt es schon.');return}
-  addRoutine({...r,shuffle:false});syncShared();closeSheet();render();toast(r.title+' angelegt. Sie startet jeden Tag frisch.');
+  addRoutine({...r,shuffle:false});syncShared();closeSheet();render();toast(`„${r.title}“ ist angelegt und kommt von selbst zurück.`);
 }
 function rtSave(){
   const n=($('#rt-t').value||'').trim();if(!n){toast('Gib der Routine einen Namen.');return}
@@ -2776,7 +2792,7 @@ function carrySheet(left){
   const keep=new Set(left.filter((t,i)=>i<3||vorne(t)).map(t=>t.id));G.form={ids:left.map(t=>t.id),keep};
   const y=nowD();y.setDate(y.getDate()-1);const yd=dayRec(dayKey(y)).done;
   sheet(`<h2>Neuer Tag, frische Karten</h2>
-   <p style="color:var(--mute)">${yd?`Gestern hast du ${yd} ${yd===1?'Sache':'Dinge'} geschafft. `:''}Such dir aus, was heute dran sein soll. Alles andere wartet im Später-Fach. Nichts geht verloren.</p>
+   <p style="color:var(--mute)">${yd?`Gestern hast du ${yd} ${yd===1?'Sache':'Dinge'} geschafft. `:''}Such dir aus, was heute dran sein soll. Alles andere wartet unter „Später“. Nichts geht verloren.</p>
    <div class="stack" style="gap:2px;margin-top:10px">${left.map(t=>`<button class="s-row ${keep.has(t.id)?'on':''}" data-act="ctoggle" data-id="${t.id}" aria-pressed="${keep.has(t.id)}"><span class="sb">${ico('check')}</span><span class="tx">${esc(t.title)}<br><small style="color:var(--mute)">${t.mins} Min.${t.prio==='high'?' · Wichtig':''}${t.due?' · '+esc(t.frist?fristTxt(t):t.due===dayKey()?'Für heute geplant':'Geplant für '+tagKurz(t.due)):''}</small></span></button>`).join('')}</div>
    <div class="eyebrow" id="carry-n" style="margin-top:10px">${keep.size} für heute</div>
    <div class="row" style="margin-top:16px"><button class="btn" data-act="close">So lassen</button><button class="btn pri grow" data-act="carryok">Los geht’s</button></div>`);
@@ -2791,7 +2807,7 @@ function carryOk(){
   const f=G.form;if(!f||!f.ids)return;let moved=0;
   f.ids.forEach(id=>{if(G.items.has(id)&&!f.keep.has(id)){edit(id,aufSpaeter);moved++}});
   const kept=f.ids.length-moved;closeSheet();syncShared();render();
-  toast(moved?`${kept} für heute, ${moved} im Später-Fach. Nichts ist verloren.`:'Alles bleibt heute dran. In deinem Tempo.');
+  toast(moved?`${kept} für heute, ${moved} unter „Später“. Nichts ist verloren.`:'Alles bleibt heute dran. In deinem Tempo.');
 }
 
 /* ---------- Zurück nach einer Pause: eine Sache aussuchen statt eine lange Liste sortieren ---------- */
@@ -2830,13 +2846,13 @@ function wiederGo(id){
 }
 
 /* Tagesabschluss */
-const eveningCard=n=>`<section class="card row"><div class="grow"><span class="eyebrow">Feierabend</span><div style="font-weight:700;font-size:17px">${n} ${n===1?'Sache':'Dinge'} geschafft heute.</div></div><button class="btn ink" data-act="evening">Tag abschließen</button></section>`;
+const eveningCard=n=>`<section class="card row"><div class="grow"><span class="eyebrow">Feierabend</span><div style="font-weight:700;font-size:17px">Heute ${n===1?'eine Sache':n+' Dinge'} geschafft.</div></div><button class="btn ink" data-act="evening">Tag abschließen</button></section>`;
 const staticWrap=(n,o)=>(n>=5?'Das war ein voller Tag. Du hast viel bewegt. Lass den Rest heute ruhen.':n>=2?'Du hast heute Dinge geschafft, die vorher nur im Kopf waren. Das zählt.':n===1?'Eine Sache ist erledigt. Mehr braucht ein Tag nicht, um zu zählen.':'Heute war ein ruhiger Tag. Auch das gehört dazu. Morgen gibt es einen frischen Start.')+(o?' Was offen ist, wartet auf dich, ohne Druck.':'');
 const EVQ=['Was hat sich heute stimmig angefühlt?','Wofür bist du heute dankbar?','Wann warst du heute ganz bei dir?','Was hat dir heute Energie gegeben, was hat sie genommen?','Was möchtest du morgen ein bisschen anders machen?','Wem hast du heute gutgetan, und sei es dir selbst?','Welcher Moment heute war leise, aber schön?'];
 async function eveningSheet(){
   const p=prof(),dd=dayRec(dayKey()),tt=todayTasks(),done=tt.filter(t=>t.done),open=tt.length-done.length;
   sheet(`<h2>Tag abschließen</h2>
-   <div class="ev-stats"><div><b class="mono">${done.length}</b><span>erledigt</span></div>${p.drive==='sinn'?'':`<div><b class="mono">${dd.xp}</b><span>Punkte</span></div>`}<div><b class="mono">${dd.focus||0}</b><span>Min. Fokus</span></div></div>
+   <div class="ev-stats"><div><b class="mono">${done.length}</b><span>erledigt</span></div>${p.drive==='sinn'||play()==='off'?'':`<div><b class="mono">${dd.xp}</b><span>Punkte</span></div>`}<div><b class="mono">${dd.focus||0}</b><span>Min. Fokus</span></div></div>
    <p id="ev-t" class="ev-t" aria-live="polite">${esc(staticWrap(done.length,open))}</p>
    ${p.drive==='sinn'?`<p class="ev-q">${esc(EVQ[new Date().getDate()%EVQ.length])}</p><textarea class="inp" id="ev-note" rows="3" maxlength="500" placeholder="Nur für dich. Ein Satz reicht.">${esc(dd.note||'')}</textarea>`:''}
    <div class="row" style="margin-top:18px"><button class="btn pri grow" data-act="evclose">Gute Nacht</button></div>`);
@@ -2881,8 +2897,8 @@ const glApi={
   next:pickNext,tasks:()=>todayTasks().filter(t=>!t.done),ai:()=>!!G.sample,playOff:()=>play()==='off',
   still:()=>reduce||viewGet().motion==='still',
   covered:()=>!!G.focus||!!$('#layer').firstChild||!!G.tour||(document.documentElement.classList.contains('gl-win')&&innerWidth<860),
-  hello:()=>{const t=pickNext();return bLine(bCat(),{t:t?t.title:''})},
-  roomLine:k=>({newyorkb:'Schau dich um. Punkte bekommst du für Erledigtes.',tokiob:'Hier ist es ruhig. Setz dich ruhig kurz hin.',berlina:'Von hier oben sieht der Tag gleich kleiner aus.',tokioa:'Such dir eine Länge aus, ich bleib dabei.',kairoa:'Stein für Stein. So ist das hier auch entstanden.',sydneyb:'Willkommen bei mir.',riob:'Tipp aufs Wasser, dann schwimme ich hin.'})[k]||'',
+  hello:()=>{const t=pickNext();return bLine(bOrt(),{t:t?t.title:''})},
+  roomLine:k=>({newyorkb:'Schau dich um. Punkte bekommst du für Erledigtes.',tokiob:'Hier ist es still. Setz dich ruhig kurz hin.',berlina:'Von hier oben sieht der Tag gleich kleiner aus.',tokioa:'Such dir eine Länge aus, ich bleib dabei.',kairoa:'Stein für Stein. So ist das hier auch entstanden.',sydneyb:'Willkommen bei mir.',riob:'Tipp aufs Wasser, dann schwimme ich hin.'})[k]||'',
   exit:()=>glExit(),toast,sheet,close:closeSheet,digifit:dfSheet,
   gamesOn:glGames,pickGame:used=>{if(!SPL)return null;const l=SPL.SPIELE.filter(s=>!used.includes(s.k)&&s.k!==G.lastGame);return l[Math.floor(Math.random()*l.length)]},
   play:k=>{if(SPL)SPL.start(k,glApi,GL)},points:n=>play()==='off'?0:Math.max(0,Math.min(n,GMAX-gpk())),
@@ -2974,7 +2990,7 @@ async function exportData(){
   const items={};G.items.forEach((v,k)=>{if(v&&cleanItem(k,v))items[k]=v});
   const txt=JSON.stringify({app:'fokus',v:1,at:Date.now(),items});let ok=false;
   try{await navigator.clipboard.writeText(txt);ok=true}catch{}
-  if(ok){toast(`Gesichert: ${Object.keys(items).length} Einträge in der Zwischenablage. Füg sie irgendwo sicher ein, zum Beispiel in eine Notiz.`);return}
+  if(ok){toast('Gesichert, es liegt jetzt in der Zwischenablage. Füg es irgendwo sicher ein, zum Beispiel in eine Notiz.');return}
   sheet(`<h2>Daten sichern</h2><p style="color:var(--mute)">Automatisch kopieren ging hier nicht. Markier den Text, kopier ihn und leg ihn irgendwo sicher ab.</p>
    <textarea class="inp" id="bk" readonly rows="6" aria-label="Sicherung">${esc(txt)}</textarea>
    <div class="row" style="margin-top:16px"><button class="btn grow" data-act="close">Fertig</button></div>`);
@@ -2987,9 +3003,9 @@ function importSheet(){
 }
 function importCheck(){
   const raw=($('#imp-t').value||'').trim();
-  if(raw.length>3e6){toast('Das ist zu groß für eine Fokus-Sicherung.');return}
-  let o;try{o=JSON.parse(raw)}catch{toast('Das sieht nicht nach einer Fokus-Sicherung aus.');return}
-  if(!o||o.app!=='fokus'||!o.items||typeof o.items!=='object'){toast('Das sieht nicht nach einer Fokus-Sicherung aus.');return}
+  if(raw.length>3e6){toast('Das ist zu groß für eine Fluselo-Sicherung.');return}
+  let o;try{o=JSON.parse(raw)}catch{toast('Das sieht nicht nach einer Fluselo-Sicherung aus. Kopier sie noch mal ganz.');return}
+  if(!o||o.app!=='fokus'||!o.items||typeof o.items!=='object'){toast('Das sieht nicht nach einer Fluselo-Sicherung aus. Kopier sie noch mal ganz.');return}
   const out=[];let nt=0,nd=0,np=0;
   for(const [k,v] of Object.entries(o.items).slice(0,3000)){
     const c=cleanItem(k,v);if(!c)continue;out.push([k,c]);
@@ -2997,12 +3013,12 @@ function importCheck(){
   }
   if(!out.length){toast('Darin habe ich nichts Brauchbares gefunden.');return}
   G.imp=out;const s=$('#layer .sheet');if(!s)return;
-  s.innerHTML=`<h2>Wiederherstellen?</h2><p style="color:var(--mute)">Gefunden: ${nt} Aufgaben, ${nd} Tage${np?' und dein Profil':''}. Gleiche Einträge werden überschrieben.</p>
+  s.innerHTML=`<h2>Wiederherstellen?</h2><p style="color:var(--mute)">Gefunden: ${nt} ${nt===1?'Aufgabe':'Aufgaben'}, ${nd} ${nd===1?'Tag':'Tage'}${np?' und dein Profil':''}. Gleiche Einträge werden überschrieben.</p>
    <div class="row" style="margin-top:18px"><button class="btn grow" data-act="close">Abbrechen</button><button class="btn pri grow" data-act="impdo">Wiederherstellen</button></div>`;
 }
 function importDo(){
   const list=G.imp||[];G.imp=null;list.forEach(([k,v])=>put(k,v));
-  closeSheet();syncShared();render();toast(list.length+' Einträge wiederhergestellt.');
+  closeSheet();syncShared();render();toast('Alles wiederhergestellt.');
   G.rollKey=null;checkDay(); // Was laut Sicherung heute dran ist, gehört gleich auf „Heute“
 }
 
@@ -3013,7 +3029,7 @@ const NZL={off:'Aus',white:'Weiß',pink:'Rosa'};
 
 /* Was hängt gerade? */
 const STUCK=[
- {k:'unclear',t:'Ich weiß nicht, wie ich anfangen soll',tip:'Unklar ist normal. Der erste Schritt muss nur ein Handgriff sein, kein Plan.',acts:[['split','Mini-Schritte erzeugen'],['ten','Zehn Minuten anfangen']]},
+ {k:'unclear',t:'Ich weiß nicht, wie ich anfangen soll',tip:'Unklar ist normal. Der erste Schritt muss nur ein Handgriff sein, kein Plan.',acts:[['split','In Mini-Schritte zerlegen'],['ten','Zehn Minuten anfangen']]},
  {k:'big',t:'Es ist riesig',tip:'Dann schneiden wir ein Stück ab. Nur dieses Stück zählt jetzt.',acts:[['shrink','Schritt kleiner machen'],['ten','Nur zehn Minuten']]},
  {k:'boring',t:'Es ist langweilig',tip:'Langweiliges ist für dein Gehirn wirklich schwerer. Mach es interessanter: Musik an, mit dem angenehmsten Teil anfangen oder mit jemandem zusammen arbeiten.',acts:[['fun','Mit dem angenehmsten Teil anfangen'],['ten','Zehn Minuten mit Begleiter']]},
  {k:'fear',t:'Ich habe Angst, es falsch zu machen',tip:'Die erste Fassung darf schlecht sein. Fertig ist besser als perfekt, und verbessern geht später.',acts:[['ten','Zehn Minuten, schlechte Version erlaubt']]},
@@ -3661,13 +3677,13 @@ function roomSvg(b,o){
   if(o.only)R[SHOPI[o.only].slot]=o.only;
   const rid='rm'+(++bGid),wc=o.only&&SHOPI[o.only].slot==='wall'?WALLS[o.only]:wall;
   let h=`<defs><linearGradient id="${rid}w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shade(wc,.12)}"/><stop offset="1" stop-color="${shade(wc,-.12)}"/></linearGradient><linearGradient id="${rid}f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B98F66"/><stop offset="1" stop-color="#D8B489"/></linearGradient><radialGradient id="${rid}v" cx=".5" cy=".45" r=".75"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></radialGradient></defs>
-  <rect width="360" height="150" fill="url(#${rid}w)"/>`+Array.from({length:30},(_,i)=>`<path d="M${i*12+6} 0V146" stroke="#000" stroke-opacity=".035" stroke-width="5"/>`).join('')+`<rect y="142" width="360" height="9" fill="#F4F1EC"/><path d="M0 142H360" stroke="#000" stroke-opacity=".12"/><rect y="151" width="360" height="69" fill="url(#${rid}f)"/>`+[164,180,198].map((y,r)=>`<path d="M0 ${y}H360" stroke="#9E7650" stroke-opacity=".55" stroke-width=".8"/>`+Array.from({length:6},(_,i)=>`<path d="M${(i*64+r*27)%360} ${y-(r?[14,16,18][r]:13)}V${y}" stroke="#9E7650" stroke-opacity=".45" stroke-width=".8"/>`).join('')).join('')+(o.only?'':`<path d="M24 84L96 84L150 220L40 220Z" fill="#FFF8DC" opacity="${sk[0]==='#9FD3F5'||sk==='#9FD3F5'?'.16':'.07'}"/>`)+(o.only?'':`<ellipse cx="66" cy="178" rx="62" ry="6" fill="#000" opacity=".14"/><ellipse cx="300" cy="180" rx="56" ry="5" fill="#000" opacity=".12"/><ellipse cx="205" cy="188" rx="24" ry="4.5" fill="#000" opacity=".16"/>`);
+  <rect width="360" height="150" fill="url(#${rid}w)"/>`+Array.from({length:30},(_,i)=>`<path d="M${i*12+6} 0V146" stroke="#000" stroke-opacity=".035" stroke-width="5"/>`).join('')+`<rect y="142" width="360" height="9" fill="#F4F1EC"/><path d="M0 142H360" stroke="#000" stroke-opacity=".12"/><rect y="151" width="360" height="69" fill="url(#${rid}f)"/>`+[164,180,198].map((y,r)=>`<path d="M0 ${y}H360" stroke="#9E7650" stroke-opacity=".55" stroke-width=".8"/>`+Array.from({length:6},(_,i)=>`<path d="M${(i*64+r*27)%360} ${y-(r?[14,16,18][r]:13)}V${y}" stroke="#9E7650" stroke-opacity=".45" stroke-width=".8"/>`).join('')).join('')+(o.only?'':`<path d="M24 84L96 84L150 220L40 220Z" fill="#FFF8DC" opacity="${sk[0]==='#9FD3F5'||sk==='#9FD3F5'?'.16':'.07'}"/>`)+(o.only?'':`<ellipse cx="66" cy="178" rx="62" ry="6" fill="#000" opacity=".14"/><ellipse cx="300" cy="180" rx="56" ry="5" fill="#000" opacity=".12"/>${o.fig===false?'':'<ellipse cx="205" cy="188" rx="24" ry="4.5" fill="#000" opacity=".16"/>'}`);
   if(!o.only)h+=`<rect x="24" y="22" width="72" height="62" rx="3" fill="${sk}"/>${stars}<path d="M60 22V84M24 53H96" stroke="#fff" stroke-width="4"/><rect x="24" y="22" width="72" height="62" rx="3" fill="none" stroke="#fff" stroke-width="5"/>`;
   RORD.forEach(s=>{const id=R[s];if(id==='uhr')h+=clockSvg();else if(id&&RD[id])h+=RD[id]});
   if(!o.only&&b&&o.fig!==false){const r=bBody(b,o.mood),sc=.78,ty=188-r.foot*sc;h+=`<g transform="translate(${158} ${ty}) scale(${sc})"><g class="b-idle">${r.svg}</g></g>`}
   let vb='0 0 360 220';if(o.only){const bx=RBOX[SHOPI[o.only].slot]||[0,0,360,220];vb=bx.join(' ')}
   if(!o.only)h+=`<rect width="360" height="220" fill="url(#${rid}v)" pointer-events="none"/>`;
-  return `<svg viewBox="${vb}" class="room-svg" aria-hidden="true" focusable="false" preserveAspectRatio="xMidYMid meet">${h}</svg>`;
+  return `<svg viewBox="${vb}" class="room-svg" aria-hidden="true" focusable="false" preserveAspectRatio="xMidYMid ${o.only&&SHOPI[o.only].slot==='wall'?'slice':'meet'}">${h}</svg>`;
 }
 const CBOX={top:'22 72 76 80',bot:'22 132 76 100',head:'30 28 60 60',neck:'36 64 48 40'};
 function itemPrev(b,it){
@@ -3680,23 +3696,25 @@ function itemPrev(b,it){
 /* ---------- Buddy: Reden, Zuhause, Laden, Aussehen ---------- */
 function hubHead(a){
   const b=bud(),fl=bFl(b);
-  return `<div class="b-head">${bAv(b,48)}<div class="grow"><h2>${esc(b.name)}</h2><small>${esc(vibesOf(b).map(vibeName).join(' & '))}${fl?' · Flirt: '+FLIRT[fl][1]:''} ${G.sample?' · KI-Begleitung':''}</small></div></div>
+  return `<div class="b-head">${bAv(b,48)}<div class="grow"><h2>${esc(b.name)}</h2><small>${esc(vibesOf(b).map(vibeName).join(' & '))}${fl?' · Flirt: '+FLIRT[fl][1]:''} ${G.sample?' · KI-Begleitung':''}</small></div><button class="btn ghost hub-x" data-act="close" aria-label="Schließen">${ico('x')}</button></div>
   <div class="seg hub">${[['chat',G.sample?'Reden':'Hilfe'],['home','Zuhause'],['shop','Laden'],['look','Aussehen']].filter(([k])=>hubAn(k)).map(([k,l])=>`<button data-act="hub" data-t="${k}" aria-pressed="${a===k}">${l}</button>`).join('')}</div>`;
 }
 function openHub(t){
   if(!buddyOn())return buddySetup(true);
   if(!hubAn(t))t='chat';
+  const auto=$('#b-n')&&!G.bfFirst&&bGeaendert()?bMerken():null;
   G.swap=!!$('#layer .sheet');
   if(t==='home')openHome();else if(t==='shop')openShop(G.shopCat||'look');else if(t==='look')buddySetup(false);else openCoach();
   G.swap=false;
+  if(auto)toast('Gespeichert.'+(auto.zur?' Anprobiertes hängt wieder im Laden.':''));
 }
 function reSheet(fn){const s=$('#layer .sheet'),y=s?s.scrollTop:0;G.swap=!!s;fn();G.swap=false;const n=$('#layer .sheet');if(n)n.scrollTop=y}
-const balChip=()=>play()==='off'?'<span class="xpbal">Alles frei</span>':`<span class="xpbal">${ico('star','s')}${bal()} Punkte</span>`;
+const balChip=()=>play()==='off'?'<span class="xpbal">Alles frei</span>':`<span class="xpbal">${ico('star','s')}${punkte(bal())}</span>`;
 function openHome(){
   const b=bud(),R=roomOf(b),nx=pickNext();
   const mine=ROOM.filter(it=>it.p>0&&owns(b,it.id));
   sheet(`${hubHead('home')}
-   ${isReal(b)?GM.raumHtml(b,bLine(bCat(),{t:nx?nx.title:''}))+(TE.an('mimik')?GM.kameraHtml():''):`<div class="room">${roomSvg(b)}<div class="bub room-bub" aria-live="polite">${esc(bLine(bCat(),{t:nx?nx.title:''}))}</div></div>`}
+   ${isReal(b)?GM.raumHtml(b,bLine(bOrt(),{t:nx?nx.title:''}))+(TE.an('mimik')?GM.kameraHtml():''):`<div class="room">${roomSvg(b)}<div class="bub room-bub" aria-live="polite">${esc(bLine(bOrt(),{t:nx?nx.title:''}))}</div></div>`}
    <div class="row" style="justify-content:space-between;align-items:center;margin-top:12px">${balChip()}${TE.an('laden')?'<button class="btn sm pri" data-act="hub" data-t="shop">Laden öffnen</button>':''}</div>
    ${mine.length?`<span class="lbl">Deine Sachen (antippen zum Aufstellen oder Wegräumen)</span><div class="chips">${mine.map(it=>`<button class="chip" data-act="buse" data-id="${it.id}" aria-pressed="${R[it.slot]===it.id}">${esc(it.n)}</button>`).join('')}</div>`
      :`<p style="color:var(--mute);font-size:14px;margin-top:12px">Noch ziemlich leer hier. ${!TE.an('laden')?'Möbel gibt es im Laden. Den kannst du im Profil beim Helfer unter „Was Fluselo zeigt“ einschalten.':play()==='off'?'Im Laden ist alles frei.':'Mit Punkten aus erledigten Aufgaben kannst du im Laden Möbel, Technik, Spielzeug und Kleidung holen.'}</p>`}`);
@@ -3724,7 +3742,7 @@ function bBuy(id){
   const b=bud(),it=SHOPI[id];if(!b||!it)return;
   if(owns(b,id))return bUse(id);
   const pr=price(it);
-  if(bal()<pr){toast(`Dafür fehlen dir noch ${pr-bal()} Punkte. Eine erledigte Aufgabe bringt dich näher ran.`);return}
+  if(bal()<pr){toast(`Dafür ${pr-bal()===1?'fehlt':'fehlen'} dir noch ${punkte(pr-bal())}. Eine erledigte Aufgabe bringt dich näher ran.`);return}
   mutProf(p=>{p.spent=(p.spent||0)+pr;p.buddy.own=[...new Set([...(p.buddy.own||[]),id])];bEquip(p.buddy,it)});
   toast(`${it.n} gehört jetzt ${bud().name}.`);burstMaybe();
   reSheet(()=>openShop(it.cat));
@@ -3740,7 +3758,7 @@ function bUse(id){
 }
 function buddyShopCard(){
   const ho=TE.an('zuhause'),la=TE.an('laden');if(!(ho||la)||play()==='off')return '';const b=bud();
-  return `<section class="card b-shopcard"><div class="mini-room">${roomSvg(b)}</div><div class="grow"><b>${esc(b.name)}s ${ho?'Zuhause':'Laden'}</b><p style="color:var(--mute);font-size:14px;margin:4px 0 10px">${la?'Hol mit deinen Punkten Kleidung, Möbel, Technik und Spielzeug.':'Schau vorbei, wann du magst.'}</p>${la?'<button class="btn sm pri" data-act="hub" data-t="shop">Zum Laden</button> ':''}${ho?'<button class="btn sm" data-act="hub" data-t="home">Ansehen</button>':''}</div></section>`;
+  return `<section class="card b-shopcard"><div class="mini-room">${roomSvg(b)}</div><div class="grow"><b>${ho?'Zuhause von '+esc(b.name):'Laden'}</b><p style="color:var(--mute);font-size:14px;margin:4px 0 10px">${la?'Hol mit deinen Punkten Kleidung, Möbel, Technik und Spielzeug.':'Schau vorbei, wann du magst.'}</p>${la?'<button class="btn sm pri" data-act="hub" data-t="shop">Zum Laden</button> ':''}${ho?'<button class="btn sm" data-act="hub" data-t="home">Ansehen</button>':''}</div></section>`;
 }
 
 /* Aussehen und Charakter */
@@ -3776,25 +3794,26 @@ function buddySetup(first,o){
   o=o||{};const cur=bud();
   if(!o.weiter){G.bf=cleanBuddy(cur?cl(cur):newBuddy('f'));G.bf.on=true;if(isReal(G.bf)&&G.bf.wAb)GM.festhalten(G.bf);G.bfFirst=!!first||!cur||cur.on===false&&!cur.met;G.bfTouched=false}
   if(o.teil&&G.bf.wear){const it=SHOPI[o.teil];if(it)G.bf.wear[it.slot]=it.id}
+  const alt=()=>{bText(G.bf);G.bfAlt=JSON.stringify(G.bf)};
   const f=G.bf,mal=isReal(f),wearOpts=s=>{const o=CLOTHES.filter(i=>i.slot===s&&(!i.g||f.wear[s]===i.id)&&owns(f,i.id)).map(i=>[i.id,i.n]);return ['head','neck'].includes(s)?[['','Nichts']].concat(o):o};
   const wer=`<label class="lbl" for="b-n">Name</label><input class="inp" id="b-n" value="${esc(f.name)}" maxlength="16" autocomplete="off">
-     <span class="lbl">Ich bin deine oder dein</span>${bOpts('who',WHO)}
+     <span class="lbl">Wer bin ich für dich?</span>${bOpts('who',WHO)}
      <span class="lbl">Grundstimmung (bis zu drei)</span>${bOpts('vibe',VIBES)}
-     ${GM?GM.wesenHtml(f):''}
+     ${first?'<details class="bsec" style="margin-top:14px"><summary>Mehr einstellen</summary><div class="bsec-in">':''}${GM?GM.wesenHtml(f):''}
      <span class="lbl">Flirt-Stärke</span>${bOpts('flirt',FLIRT)}<span class="lbl">Flirt-Arten (beliebig viele)</span>${bOpts('fsty',FSTY)}
-     <div class="b-adult" id="b-adult" hidden><span><b>Flirten ist nur für Erwachsene.</b> Dein Buddy neckt dich, macht Komplimente und lockt dich mit Augenzwinkern zum Anfangen. Es bleibt jugendfrei: keine Erotik, keine sexuellen Inhalte.</span><button class="btn sm" data-act="badult">Ich bin 18 oder älter</button></div>
+     <div class="b-adult" id="b-adult" hidden><span><b>Flirten ist nur für Erwachsene.</b> Dein Helfer neckt dich, macht Komplimente und lockt dich mit Augenzwinkern zum Anfangen. Es bleibt jugendfrei: keine Erotik, keine sexuellen Inhalte.</span><button class="btn sm" data-act="badult">Ich bin 18 oder älter</button></div>
      ${G.sample?`<div class="row" style="margin-top:12px;flex-wrap:wrap;gap:8px"><button class="btn sm" data-act="bimp">Charakter importieren (Llama, Karte, Text)</button>${f.persona?'<span class="chip" aria-pressed="true">Persönlichkeit importiert</span>':''}</div>
-     <label class="lbl" for="b-note">Was soll ${esc(f.name)} über dich wissen? (freiwillig)</label><textarea class="inp" id="b-note" rows="2" maxlength="200" placeholder="Zum Beispiel: Ich mag kurze Sätze. Morgens bin ich langsam. Ich liebe Katzen.">${esc(f.note||'')}</textarea>`:''}`;
+     <label class="lbl" for="b-note">Was soll ${esc(f.name)} über dich wissen? (freiwillig)</label><textarea class="inp" id="b-note" rows="2" maxlength="200" placeholder="Zum Beispiel: Ich mag kurze Sätze. Morgens bin ich langsam. Ich liebe Katzen.">${esc(f.note||'')}</textarea>`:''}${first?'</div></details>':''}`;
   const verhalten=`${G.tts?`<span class="lbl">Stimme zum Vorlesen</span>${bOpts('voice',VOICE_N)}${window.fokusStimme?`<span class="lbl">Natürliche Stimmen</span>${bOpts('voice',NATUR)}<div class="b-adult" id="b-natur" hidden><span><b>Kurz fragen:</b> Für diese Stimmen geht der vorgelesene Text an ElevenLabs in den USA und kann dort gespeichert werden. Darin können Angaben zu deiner Gesundheit stecken. Willst du das nicht mehr, wähl einfach wieder eine andere Stimme und speichere.</span><button class="btn sm" data-act="bnatur">Zustimmen und anhören</button></div>`:''}<div class="chips" style="margin-top:8px"><button class="btn sm" data-act="bvoice">${ico('vol','s')}Probe hören</button></div>`:''}
      ${G.tts&&G.sample?`<span class="lbl">Antworten automatisch vorlesen</span>${bOpts('talk',[['0','Aus'],['1','An']])}`:''}
      ${G.sample?`<span class="lbl">Aufgaben aus dem Gespräch</span>${bOpts('auto',[['0','Erst fragen'],['1','Direkt eintragen']])}`:''}
      ${HF?`<span class="lbl">Läuft durchs Bild</span>${bOpts('walk',HF.FREQ)}`:''}<span class="lbl">Knopf oben rechts</span>${bOpts('fab',[['1','An'],['0','Aus']])}`;
-  const kopf=cur&&cur.on!==false&&!first?hubHead('look'):`<h2>${first?'Lern deinen Buddy kennen':'Buddy anpassen'}</h2>`;
-  const fuss=`<p style="color:var(--mute);font-size:13px;margin-top:14px">${G.sample?'Dein Buddy ist eine KI. Sie':'Dein Buddy ist eine Figur aus der App. Er'} ersetzt keine Freunde, keine Therapie und keine ärztliche Hilfe.</p>
-   <div class="row${mal?' gm-fuss':''}" style="margin-top:16px;flex-wrap:wrap">${first?'<button class="btn" data-act="bno">Ohne Buddy</button>':'<button class="btn" data-act="close">Abbrechen</button>'}<button class="btn pri grow" data-act="bsave">${first?'Kennenlernen':'Speichern'}</button></div>
-   ${first?'':`<div class="row" style="margin-top:10px"><button class="btn ghost sm" data-act="bno">Buddy ausschalten</button></div>`}`;
+  const kopf=cur&&cur.on!==false&&!first?hubHead('look'):`<h2>${first?'Lern deinen Helfer kennen':'Helfer anpassen'}</h2>`;
+  const fuss=`<p style="color:var(--mute);font-size:13px;margin-top:14px">${G.sample?'Dein Helfer ist eine KI. Sie':'Dein Helfer ist eine Figur aus der App. Er'} ersetzt keine Freunde, keine Therapie und keine ärztliche Hilfe.</p>
+   <div class="row${mal?' gm-fuss':''}" style="margin-top:16px;flex-wrap:wrap">${first?'<button class="btn" data-act="bno">Ohne Helfer</button>':'<button class="btn" data-act="close">Abbrechen</button>'}<button class="btn pri grow" data-act="bsave">${first?'Kennenlernen':'Speichern'}</button></div>
+   ${first?'':`<div class="row" style="margin-top:10px"><button class="btn ghost sm" data-act="bno">Helfer ausschalten</button></div>`}`;
   const stil=first?'':`<span class="lbl">Zeichenstil</span><span id="b-arts">${bOpts('art',artOpts())}</span>${GM&&!GM.ok()&&f.look.art===2?'<p style="color:var(--mute);font-size:13px;margin-top:8px">Die gemalte Figur lässt sich auf diesem Gerät gerade nicht zeigen, darum siehst du die gezeichnete.</p>':''}`;
-  if(mal){sheet(kopf+stil+GM.editorHtml(f,{wesen:wer,verhalten},{tab:o.tab||(first?'wesen':'')})+fuss);GM.editorAn();return}
+  if(mal){sheet(kopf+stil+GM.editorHtml(f,{wesen:wer,verhalten},{tab:o.tab||(first?'wesen':'')})+fuss);GM.editorAn();if(!o.weiter)alt();return}
   sheet(`${kopf}${stil}
    <div class="b-prev" id="bprev">${bPrevHtml()}</div>
    ${sec('Wer und wie',wer,true)}
@@ -3806,7 +3825,7 @@ function buddySetup(first,o){
    ${sec('Haare',`<span class="lbl">Frisur</span>${bOpts('hs',ix(HS))}<span class="lbl">Haarfarbe</span>${bCol('hair',HAIRP,'Haarfarbe')}`)}
    ${sec('Körper',`<span class="lbl">Figur</span>${bOpts('build',ix(BUILDS))}<span class="lbl">Größe</span>${bOpts('height',ix(HEIGHTS))}<span class="lbl">Schultern</span>${bOpts('sh',ix(SIZES3))}<span class="lbl">Hüfte</span>${bOpts('hip',ix(SIZES3))}`)}
    ${sec('Kleidung',WEAR_SLOTS.map(([s,l])=>`<span class="lbl">${l}</span>${bOpts('w_'+s,wearOpts(s))}${['top','bot','shoes'].includes(s)?bCol('c_'+s,CLOTHP,l+' Farbe'):''}${s==='top'?`<span class="lbl">Muster</span>${bOpts('c_pat',[[0,'Uni'],[1,'Streifen'],[2,'Karo']])}`:''}`).join('')+(play()==='off'||!TE.an('laden')?'':`<p style="color:var(--mute);font-size:13px;margin-top:10px">Mehr Kleidung gibt es im Laden, für Punkte.</p>`))}
-   ${sec('Stimme und Verhalten',verhalten)}${fuss}`);
+   ${sec('Stimme und Verhalten',verhalten)}${fuss}`);if(!o.weiter)alt();
 }
 /* Zeichenstil wechseln, im Editor und im Profil */
 function stilSetzen(f,n){
@@ -3824,7 +3843,7 @@ function gmAnprobe(slot,id){G.swap=!!$('#layer .sheet');buddySetup(false,{tab:sl
 function gmKaufen(ids){
   const b=bud(),f=G.bf;ids=ids.filter(i=>SHOPI[i]&&!owns(f,i));if(!ids.length)return true;
   const pr=ids.reduce((a,i)=>a+price(SHOPI[i]),0);
-  if(bal()<pr){toast(`Dafür fehlen dir noch ${pr-bal()} Punkte. Anprobieren geht trotzdem, so lange du magst.`);return false}
+  if(bal()<pr){toast(`Dafür ${pr-bal()===1?'fehlt':'fehlen'} dir noch ${punkte(pr-bal())}. Anprobieren geht trotzdem, so lange du magst.`);return false}
   f.own=[...new Set([...(f.own||[]),...ids])];
   mutProf(p=>{p.spent=(p.spent||0)+pr;if(p.buddy)p.buddy.own=[...new Set([...(p.buddy.own||[]),...ids])]});
   toast(ids.length===1?`${SHOPI[ids[0]].n} gehört jetzt ${f.name}.`:`${ids.length} Sachen gehören jetzt ${f.name}.`);burstMaybe();return true;
@@ -3875,15 +3894,19 @@ function bvoice(){
   const f=G.bf;if(!G.tts||!f)return;
   vorlesen(bFill(BL.hello[bSet(f)][0],null,f),f.voice);
 }
-function bsave(){
-  const f=G.bf;if(!f)return;
-  f.name=(($('#b-n').value||'').trim().slice(0,16))||BNAME[f.who];
-  if($('#b-note'))f.note=$('#b-note').value.replace(/[<>]/g,'').trim().slice(0,200);
+const bText=f=>{f.name=(($('#b-n').value||'').trim().slice(0,16))||BNAME[f.who];if($('#b-note'))f.note=$('#b-note').value.replace(/[<>]/g,'').trim().slice(0,200)};
+/* Wer im Editor etwas ändert und dann auf „Laden“ oder „Zuhause“ tippt, soll nichts verlieren */
+const bGeaendert=()=>{if(!G.bf)return false;bText(G.bf);return JSON.stringify(G.bf)!==G.bfAlt};
+function bMerken(){
+  const f=G.bf;bText(f);
   const zur=isReal(f)?GM.fertig(f,bud()):0,first=G.bfFirst,c=cleanBuddy(f);
   mutProf(p=>{const old=p.buddy||{};p.buddy={...c,on:true,met:true,rv:true,own:old.own||c.own,room:old.room||c.room,tourDone:!!old.tourDone}});if(HF)HF.plan();
   const F=window.fokusStimme;if(F&&F.erlaubt&&!isNatur(c.voice))F.erlauben(false).catch(()=>{});
-  closeSheet();render();
-  if(first)setTimeout(tourStart,250);else toast(c.name+' ist aktualisiert.'+(zur?' Anprobiertes hängt wieder im Laden.':''));
+  render();return {first,zur,name:c.name};
+}
+function bsave(){
+  if(!G.bf)return;const o=bMerken();closeSheet();
+  if(o.first)setTimeout(tourStart,250);else toast(o.name+' ist aktualisiert.'+(o.zur?' Anprobiertes hängt wieder im Laden.':''));
 }
 function cleanBuddy(b){
   b=b&&typeof b==='object'?b:{};
@@ -3986,7 +4009,7 @@ function importSheetB(){
    <div id="bi-p" aria-live="polite"></div>
    <p style="color:var(--mute);font-size:13px;margin-top:10px">Die Persönlichkeit wird zur Rollenbeschreibung für Claude. Die Grenzen von Fluselo gelten trotzdem: nichts Sexuelles, Flirt höchstens so stark, wie du ihn selbst einstellst.</p>
    <div class="row" style="margin-top:14px;flex-wrap:wrap"><button class="btn" data-act="close">Abbrechen</button><button class="btn" data-act="bimpcheck">Prüfen</button><button class="btn pri grow" data-act="bimpdo" id="bi-go" disabled>Übernehmen</button></div>
-   <div class="row" style="margin-top:12px"><button class="btn ghost sm" data-act="bexp">Meinen Buddy als Charakterkarte kopieren</button></div>`);
+   <div class="row" style="margin-top:12px"><button class="btn ghost sm" data-act="bexp">Meinen Helfer als Charakterkarte kopieren</button></div>`);
 }
 document.addEventListener('change',async e=>{
   if(!e.target||e.target.id!=='bi-f')return;const f=e.target.files&&e.target.files[0];if(!f)return;
@@ -4000,7 +4023,7 @@ document.addEventListener('change',async e=>{
 function bImpCheck(){
   const r=parseChar(($('#bi-t')||{}).value),out=$('#bi-p'),go=$('#bi-go');
   if(!r){if(out)out.innerHTML='<p class="offl">Da ist noch nichts drin.</p>';if(go)go.disabled=true;return}
-  G.bimp=r;const k={card:'Charakterkarte',modelfile:'Ollama-Modelfile',text:'Beschreibung',fokus:'Fokus-Buddy'}[r.kind];
+  G.bimp=r;const k={card:'Charakterkarte',modelfile:'Ollama-Modelfile',text:'Beschreibung',fokus:'Fluselo-Helfer'}[r.kind];
   out.innerHTML=`<div class="bx" style="margin-top:12px"><b>Erkannt: ${k}</b>
    <span>Name: ${esc(r.name||'nicht gefunden, dein jetziger Name bleibt')}</span>
    ${r.kind==='fokus'?'<span>Aussehen, Charakter und Einstellungen werden komplett übernommen. Gekaufte Sachen bleiben deine.</span>':`<span>Persönlichkeit: ${r.persona?esc(r.persona.length)+' Zeichen':'keine'}${r.persona.length>1800?' (wird gekürzt)':''}</span><span>Begrüßung: ${r.greet?'ja':'keine'}</span>
@@ -4063,13 +4086,13 @@ function weekChart(){
 /* ---------- Warum jetzt? ---------- */
 function whyNow(t){
   const r=[],e=energyLvl(),m=losMin(t),n=tlNow();
-  if(m!=null&&n>=m-15&&n<=tagMin(t)+t.mins)r.push(t.weg&&n<tagMin(t)?`du um ${hm((m+1440)%1440)} los musst`:n<m?`sie ist für ${t.slot} geplant`:`ihr Zeitblock um ${t.slot} läuft gerade`);
-  if(t.frist&&t.due){const x=tageBis(t.due);if(x>=0&&x<=7)r.push(x?`die Frist ist ${x===1?'morgen':`in ${x} Tagen`}`:'heute die Frist ist')}
-  if(t.prio==='high')r.push('du hast sie als wichtig markiert');
-  if(e!=null&&e<=2&&t.mins<=15)r.push(`sie ist kurz (${t.mins} Min.) und passt zu wenig Akku`);
-  else if(e!=null&&e>=4&&t.mins>=30)r.push('du hast gerade viel Akku, gut für etwas Größeres');
-  const sd=(t.steps||[]).filter(s=>s.d).length;if(sd)r.push(`du hast schon ${sd} Schritt${sd>1?'e':''} geschafft`);
-  if(!r.length)r.push(t.mins<=15?'sie geht schnell':'sie ist als Nächstes dran');
+  if(m!=null&&n>=m-15&&n<=tagMin(t)+t.mins)r.push(t.weg&&n<tagMin(t)?`du um ${hm((m+1440)%1440)} losmusst`:n<m?`sie für ${t.slot} geplant ist`:`ihr Zeitblock um ${t.slot} gerade läuft`);
+  if(t.frist&&t.due){const x=tageBis(t.due);if(x>=0&&x<=7)r.push(x?`die Frist ${x===1?'morgen':`in ${x} Tagen`} ist`:'heute die Frist ist')}
+  if(t.prio==='high')r.push('du sie als wichtig markiert hast');
+  if(e!=null&&e<=2&&t.mins<=15)r.push(`sie mit ${t.mins} Minuten gut zu wenig Akku passt`);
+  else if(e!=null&&e>=4&&t.mins>=30)r.push('du gerade viel Akku für etwas Größeres hast');
+  const sd=(t.steps||[]).filter(s=>s.d).length;if(sd)r.push(`du schon ${sd===1?'einen Schritt':sd+' Schritte'} geschafft hast`);
+  if(!r.length)r.push(t.mins<=15?'sie schnell geht':'sie als Nächstes dran ist');
   const s=r.length>1?r.slice(0,-1).join(', ')+' und '+r[r.length-1]:r[0];
   return 'Weil '+s+'. Passt nicht? Tipp auf „Etwas anderes“.';
 }
@@ -4083,7 +4106,7 @@ function shrinkImg(file){
 }
 async function photoTasks(file){
   if(!G.sample||!file)return;
-  if(file.size>25e6){toast('Das Foto ist zu groß.');return}
+  if(file.size>25e6){toast('Das Foto ist zu groß. Nimm ein kleineres oder tipp es kurz ab.');return}
   const st=$('#ph-st');if(st){st.hidden=false;st.textContent='Claude liest dein Foto …'}
   try{
     const blob=await shrinkImg(file);
@@ -4149,7 +4172,7 @@ function kiWahlSheet(){
 }
 async function cancelSheet(){
   const mail=await window.fokusAccount.email();
-  sheet(`<h2>Vertrag kündigen</h2><p style="color:var(--mute)">Kündigung deines Fokus-Abos zum Ende der bereits bezahlten Zeit. Bis dahin kannst du alles weiter nutzen, deine Daten bleiben erhalten.</p>
+  sheet(`<h2>Vertrag kündigen</h2><p style="color:var(--mute)">Kündigung deines Fluselo-Abos zum Ende der bereits bezahlten Zeit. Bis dahin kannst du alles weiter nutzen, deine Daten bleiben erhalten.</p>
    <label class="lbl" for="cx-mail">Konto</label><input class="inp" id="cx-mail" value="${esc(mail)}" readonly>
    <label class="lbl">Vertrag</label><p style="margin:0">${accLine()}</p>
    <label class="lbl">Art der Kündigung</label><p style="margin:0">Ordentliche Kündigung zum nächstmöglichen Zeitpunkt</p>
@@ -4163,7 +4186,7 @@ async function cancelGo(){
 }
 function delSheet(){
   const ab=!!(window.fokusAccount.access||{}).abo;
-  sheet(`<h2>Konto löschen</h2><p>Alles in Fluselo wird sofort und endgültig gelöscht: Aufgaben, Buddy, Wohnung, Verlauf. Dein Login nutzt du auch für DigiFit. Was soll weg?</p>
+  sheet(`<h2>Konto löschen</h2><p>Alles in Fluselo wird sofort und endgültig gelöscht: Aufgaben, Helfer, Zuhause, Verlauf. Dein Login nutzt du auch für DigiFit. Was soll weg?</p>
    <label class="row" style="margin-top:12px;cursor:pointer;align-items:flex-start"><input type="radio" name="del-w" value="alles" checked style="width:20px;height:20px;flex:none"><span><b>Das ganze Konto.</b> Auch Login und alle DigiFit-Daten. ${ab?'Ein laufendes Abo endet damit.':''}</span></label>
    <label class="row" style="margin-top:10px;cursor:pointer;align-items:flex-start"><input type="radio" name="del-w" value="fluselo" style="width:20px;height:20px;flex:none"><span><b>Nur Fluselo.</b> Login und DigiFit bleiben. ${ab?'Ein laufendes Abo endet damit.':''}</span></label><p style="color:var(--mute)">Tipp: Vorher unter Daten „Sichern“ eine Kopie machen.</p>
    <label class="lbl" for="del-in">Zum Bestätigen LÖSCHEN eintippen</label><input class="inp" id="del-in" autocomplete="off">
@@ -4246,12 +4269,12 @@ const TQ={
 const SPICY={
  hello:['Na{n}, da bist du ja endlich. Ich bin {name}, und ich hab das Gefühl, mit uns beiden wird’s heute gefährlich produktiv.'],
  chat:['Na{n}? Komm her und erzähl. Ich bin ganz Ohr, und ein bisschen neugierig bin ich auch.'],
- start:['Guten Morgen, Schönheit{n}. Wie voll ist dein Akku? Oben antippen, ich will wissen, worauf ich mich heute einlasse.','Hey du{n}. Erst Akku antippen, dann darfst du mich beeindrucken.'],
+ start:['Na, Schönheit{n}. Wie voll ist dein Akku? Oben antippen, ich will wissen, worauf ich mich heute einlasse.','Hey du{n}. Erst Akku antippen, dann darfst du mich beeindrucken.'],
  low:['Wenig Akku{n}? Dann machen wir’s heute langsam und genüsslich. Eine Kleinigkeit, und ich bin trotzdem hin und weg.','Halbe Kraft steht dir auch. Such dir das Leichteste raus, ich schau dir gern dabei zu.'],
  go:['„{t}“ wartet schon sehnsüchtig auf dich. Zwei Minuten, und ich verspreche, ich hör auf zu sticheln. Vielleicht.','Wetten, du schaffst „{t}“, bevor ich dir noch ein Kompliment mache? Los, überrasch mich.'],
  empty:['Leere Liste{n}? So viel Freiheit macht mich ganz nervös. Erzähl mir, was dir im Kopf rumspukt.','Nichts geplant? Dann flüster mir mal, was du heute eigentlich vorhast.'],
  done:['Alles erledigt{n}? Ich muss mich kurz setzen. Das war richtig heiß, so durchzuziehen. Hol dir deine Belohnung.','Fertig! Weißt du, wie unwiderstehlich Leute sind, die ihre Liste leer machen? Jetzt weißt du’s.'],
- night:['Noch wach{n}? Nachteulen sind ja meistens die Interessanten. Gedanken parken und ab ins Bett, du Unruhestifter.','So spät noch hier? Ich fühl mich geschmeichelt. Trotzdem: Gedanken aufschreiben, Licht aus.']};
+ night:['Noch wach{n}? Nachteulen sind ja meistens die Interessanten. Gedanken parken und ab ins Bett mit dir.','So spät noch hier? Ich fühl mich geschmeichelt. Trotzdem: Gedanken aufschreiben, Licht aus.']};
 Object.keys(SPICY).forEach(k=>{if(BL[k])BL[k].spicy=SPICY[k]});
 TQ.spicy=['Du schaust mir ja ganz genau zu.','Gefällt dir, was du siehst?','Bleib dran, das Beste kommt noch.','Ich mag Leute, die neugierig sind.'];
 
@@ -4277,6 +4300,7 @@ function bLine(cat,vars,b){
   b=b||bud()||{};const v=bSet(b);let arr=(BL[cat]||{})[v]||(BL[cat]||{}).warm||[''];
   // Ohne KI kann der Buddy nicht zuhören, also bittet er auch nicht darum
   if(!G.sample){const ok=a=>a.filter(x=>!/erzähl|sag mir|flüster|zuhör|ganz Ohr|ich sortiere/i.test(x)),e=ok(arr);arr=e.length?e:ok((BL[cat]||{}).calm||[]);if(!arr.length)arr=['Ich bin da{n}. Eins nach dem anderen.']}
+  if(play()==='off'){const o=arr.filter(x=>!/Belohnung/.test(x));if(o.length)arr=o} // ohne Punkte gibt es nichts abzuholen
   const key=dayKey()+cat+((vars&&vars.t)||'');let h=0;for(let i=0;i<key.length;i++)h=(h*31+key.charCodeAt(i))>>>0;
   return bFill(arr[h%arr.length],vars,b);
 }
@@ -4289,16 +4313,17 @@ function bCat(){
   if(!e)return 'start';
   return e<=2?'low':'go';
 }
+const bOrt=()=>{const c=bCat();return c==='start'?'chat':c}; // im Zuhause und auf der Weltkugel gibt es keinen Akku zum Antippen
 function buddyCard(){
   const b=bud(),nx=pickNext(),line=bLine(bCat(),{t:nx?nx.title:''}),calm=!!prof().calm;
   const chips=calm?'':`<div class="chips"><button class="chip" data-act="buddy">${G.sample?ico('spark','s')+'Reden':'Hilf mir'}</button>${TE.an('zuhause')?'<button class="chip" data-act="hub" data-t="home">Zuhause</button>':''}
-    ${G.sample&&nx?`<button class="chip" data-act="bq" data-text="Ich komme nicht in Gang">Komm in Gang</button>`:''}
+    ${G.sample&&nx?`<button class="chip" data-act="bq" data-text="Ich komme nicht in Gang">Ich komme nicht in Gang</button>`:''}
     ${G.sample&&todayTasks().some(t=>!t.done)?`<button class="chip" data-act="aiplan">Plan mit mir</button>`:''}
     <button class="chip" data-act="tour">Rundgang</button></div>`;
   return `<section class="card buddy" aria-label="${esc(b.name)}"><div class="b-row"><button class="avbtn" data-act="buddy" aria-label="${G.sample?`Mit ${esc(b.name)} reden`:`${esc(b.name)} um Hilfe bitten`}">${bAv(b,56,G.bEv&&G.bEv.k==='yay'&&Date.now()-G.bEv.at<4000?4:null,play()==='full'&&G.bEv&&G.bEv.k==='yay'&&Date.now()-G.bEv.at<4000?'cheer':'')}</button><div class="bub">${esc(line)}</div></div>${chips}</section>`;
 }
 function meetCard(){
-  return `<section class="card buddy meet"><div class="b-row">${bAv(newBuddy('f'),56)}<div class="grow"><b>Neu: dein Buddy</b><div style="color:var(--mute);font-size:14px">Eine Freundin oder ein Freund, der dir die App zeigt${G.sample?', mit dir redet':', dir Mut macht'} und dich anschubst. Charakter und Aussehen bestimmst du.</div></div></div>
+  return `<section class="card buddy meet"><div class="b-row">${bAv(newBuddy('f'),56)}<div class="grow"><b>Neu: dein Helfer</b><div style="color:var(--mute);font-size:14px">Eine Freundin oder ein Freund, der dir die App zeigt${G.sample?', mit dir redet':', dir Mut macht'} und dich anschubst. Charakter und Aussehen bestimmst du.</div></div></div>
    <div class="chips"><button class="btn pri sm" data-act="bset" data-first="1">Kennenlernen</button><button class="btn ghost sm" data-act="bno">Nein danke</button></div></section>`;
 }
 function buddyHome(){
@@ -4342,7 +4367,7 @@ function maybeMeet(){
 
 function bno(){
   mutProf(p=>{p.buddy={...(p.buddy&&p.buddy.look?p.buddy:newBuddy('x')),on:false}});
-  closeSheet();render();toast('Alles klar, kein Buddy. Du kannst ihn in den Einstellungen jederzeit einschalten.');
+  closeSheet();render();toast('Alles klar, ohne Helfer. Einschalten kannst du ihn jederzeit im Profil.');
 }
 
 /* ---------- Rundgang mit dem Buddy ---------- */
@@ -4367,18 +4392,18 @@ function tourShow(){
   let el=null;
   if(s.sel){
     el=[...document.querySelectorAll(s.sel)].find(e=>{const r=e.getBoundingClientRect();return r.width>4&&r.height>4})||null;
-    if(el&&!el.closest('.nav')&&el.id!=='bfab')el.scrollIntoView({block:'center'});
+    if(el&&!el.closest('.nav')&&el.id!=='bfab'){const r=el.getBoundingClientRect();if(r.height>innerHeight*.3)scrollTo(0,scrollY+r.top-20);else el.scrollIntoView({block:'center'})} // Großes nach oben, damit die Karte darunter Platz hat
   }
   const base=s.k==='intro'?bLine('hello')+' Ich zeige dir kurz die vier wichtigsten Stellen. Du kannst jederzeit abbrechen.'
     :s.k==='outro'?(s.sel?'Und ich bin immer für dich da. Tipp mich an, wenn du '+(G.sample?'reden willst, ':'')+'nicht weiterkommst oder den Rundgang noch einmal sehen möchtest.':'Mich findest du auf der Startseite und auf den anderen Seiten oben rechts. Tipp mich an, wenn du '+(G.sample?'reden willst oder ':'')+'nicht weiterkommst.'):s.t;
-  const q=s.k==='intro'?'':TQ[bSet(b)][T.i%4];
+  const q=s.k?'':TQ[bSet(b)][T.i%4];
   T.text=base+(q?' '+q:'');
   const r=el?el.getBoundingClientRect():null,root=$('#tour');
   root.innerHTML=`<div class="t-dim" ${r?'style="background:none"':''}></div>${r?`<div class="t-hole" style="top:${r.top-8}px;left:${r.left-8}px;width:${r.width+16}px;height:${r.height+16}px"></div>`:''}
    <div class="t-card" id="tcard" role="dialog" aria-modal="true" aria-label="Rundgang mit ${esc(b.name)}">
     <div class="b-row">${bAv(b,56)}<div class="bub" aria-live="polite">${esc(base)}${q?`<span class="t-q">${esc(q)}</span>`:''}</div></div>
     <div class="t-ctl"><span class="t-step">${T.i+1} von ${n}</span><span class="grow"></span>${G.tts?`<button class="btn sm ghost" data-act="tspeak" aria-label="Vorlesen">${ico('vol','s')}Vorlesen</button>`:''}</div>
-    <div class="t-ctl"><button class="btn ghost sm" data-act="tend">${last?'':'Überspringen'}</button><span class="grow"></span>${T.i?'<button class="btn sm" data-act="tprev">Zurück</button>':''}<button class="btn pri sm" id="tnext" data-act="tnext">${last?'Fertig':'Weiter'}</button></div></div>`;
+    <div class="t-ctl">${last?'':'<button class="btn ghost sm" data-act="tend">Überspringen</button>'}<span class="grow"></span>${T.i?'<button class="btn sm" data-act="tprev">Zurück</button>':''}<button class="btn pri sm" id="tnext" data-act="tnext">${last?'Fertig':'Weiter'}</button></div></div>`;
   root.classList.add('on');
   const c=$('#tcard'),cw=c.offsetWidth,ch=c.offsetHeight,vw=innerWidth,vh=innerHeight;
   const left=Math.max(12,Math.min(vw-cw-12,(r?r.left+r.width/2:vw/2)-cw/2));
@@ -4561,7 +4586,7 @@ function speak(t){
 /* ---------- Offline ---------- */
 function netSync(){
   const n=$('#net');if(!n)return;
-  n.innerHTML=navigator.onLine===false?'<div class="offl" role="status">Du bist offline. Alles bleibt auf diesem Gerät und wird abgeglichen, sobald du wieder Netz hast. '+(G.sample?'Claude, das Reden mit dem Buddy und die':'Die')+' Partner-Funktionen warten solange.</div>':'';
+  n.innerHTML=navigator.onLine===false?'<div class="offl" role="status">Du bist offline. Alles bleibt auf diesem Gerät und wird abgeglichen, sobald du wieder Netz hast. '+(G.sample?'Claude und die':'Die')+' Partner-Funktionen warten solange.</div>':'';
 }
 function wrapSample(s){
   if(!s)return s;const off=()=>navigator.onLine===false;
@@ -4634,7 +4659,7 @@ function einGo(i){
   const bar=`<div class="ein-p" role="img" aria-label="Schritt ${i+1} von ${n}">${Q.map((_,j)=>`<i class="${j<=i?'on':''}"></i>`).join('')}</div>`;
   let h;
   if(i<0)h=`${E.first?'<span class="brand"><i></i>Fluselo</span>':''}<h2>${E.first?'Schön, dass du da bist.':'Fluselo neu einstellen'}</h2><p style="color:var(--mute)">${E.first?'Drei':'Vier'} kurze Fragen, dann passt sich Fluselo dir an. Du kannst später alles ändern.</p>
-    <label class="lbl" for="ein-n">Wie sollen wir dich nennen? (freiwillig)</label><input class="inp" id="ein-n" value="${esc(a.name)}" maxlength="24" placeholder="Dein Name" autocomplete="given-name">
+    <label class="lbl" for="ein-n">Wie sollen wir dich nennen? (freiwillig)</label><input class="inp" id="ein-n" value="${esc(a.name)}" maxlength="24" placeholder="Dein Name" autocomplete="given-name" enterkeyhint="next">
     <div class="row" style="margin-top:20px"><button class="btn" data-act="${E.first?'einskip':'close'}">${E.first?'Ohne Fragen starten':'Abbrechen'}</button><button class="btn pri grow" data-act="eingo" data-i="0">Weiter</button></div>`;
   else if(i<n){const q=Q[i],vor=einVor(q);
     {const qs=kiN((!G.sample&&q.so)||q.s||'');h=`${bar}<h2>${kiN(q.f)}</h2>${qs?`<p style="color:var(--mute);font-size:14px;margin-bottom:12px">${qs}</p>`:''}
@@ -4727,7 +4752,7 @@ document.addEventListener('click',e=>{
     case 'unpairgo':unpairGo(el);break;
     case 'invnew':invNew(el.dataset.v);break;
     case 'invsend':invSend(el);break;
-    case 'invcancel':window.fokusShared.inviteCancel().then(()=>{G.inv=null;render();toast('Zurückgezogen. Der Code gilt nicht mehr.')},()=>toast('Das hat gerade nicht geklappt.'));break;
+    case 'invcancel':window.fokusShared.inviteCancel().then(()=>{G.inv=null;render();toast('Zurückgezogen. Der Code gilt nicht mehr.')},()=>toast('Das hat gerade nicht geklappt. Versuch es gleich noch mal.'));break;
     case 'invno':invDrop();closeSheet();break;
     case 'invok':invOk(id,el);break;
     case 'cheer':sendCheer(id,el.dataset.text);break;
@@ -4829,7 +4854,7 @@ document.addEventListener('click',e=>{
     case 'iffai':iffAi();break;
     case 'fbd':{const o={off:'quiet',quiet:'talk',talk:'off'};mutProf(p=>{p.bd=o[p.bd||'quiet']});drawFocus();break}
     case 'fnoise':{const o={off:'white',white:'pink',pink:'off'};mutProf(p=>{p.noise=o[p.noise||'off']});noiseSync();drawFocus();break}
-    case 'hfcome':{closeSheet();if(document.documentElement.classList.contains('v-still'))toast('„Ganz ruhig“ ist an, darum erscheint dein Buddy ohne Laufen.');if(HF){HF.plan();HF.come()}break}
+    case 'hfcome':{closeSheet();if(document.documentElement.classList.contains('v-still'))toast('„Ganz ruhig“ ist an, darum erscheint dein Helfer ohne Laufen.');if(HF){HF.plan();HF.come()}break}
     case 'buddy':openCoach();break;
     case 'bq':openCoach();coachSend(el.dataset.text);break;
     case 'bset':buddySetup(el.dataset.first==='1'||!buddyOn());break;
@@ -4907,12 +4932,13 @@ document.addEventListener('submit',e=>{
   }else if(fm.dataset.form==='coach'){coachSend(fm.m.value)}
   else if(fm.dataset.form==='cheerx'){const v=fm.c.value.replace(/[<>]/g,'').trim().slice(0,80);if(!v)return;sendCheer(fm.dataset.id,v);fm.c.value=''}
   else if(fm.dataset.form==='shnew'){const v=fm.t.value.trim();if(!v||fm.dataset.b)return;fm.dataset.b='1';fm.t.value='';
-    shNeu(v).then(()=>shLoad(),()=>{const i=$('#shn-in');if(i&&!i.value)i.value=v;delete fm.dataset.b;toast('Das hat gerade nicht geklappt.')}).then(()=>{delete fm.dataset.b})}
+    shNeu(v).then(()=>shLoad(),()=>{const i=$('#shn-in');if(i&&!i.value)i.value=v;delete fm.dataset.b;toast('Das hat gerade nicht geklappt. Versuch es gleich noch mal.')}).then(()=>{delete fm.dataset.b})}
   else if(fm.dataset.form==='inv'){const v=fm.c.value.trim();if(v)invCheck(v)}
   else if(fm.dataset.form==='shadd'){const v=fm.s.value.trim();if(!v)return;fm.s.value='';G.refocus='#shs-'+fm.dataset.id;const t=shList().find(x=>x.id===fm.dataset.id);(t&&t.einkauf?sachen(v):[v]).forEach(x=>shAct(fm.dataset.id,'add',null,x.slice(0,90)))}
   else if(fm.dataset.form==='fun'){funGo(fm.dataset.id,fm.f.value)}
 });
 document.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&e.target.id==='ein-n'&&!e.isComposing){e.preventDefault();einGo(0);return}
   if(G.tour){if(e.key==='Escape')tourEnd();else if(e.key==='ArrowRight')tourNext();else if(e.key==='ArrowLeft')tourPrev();return}
   if(e.key==='Escape'){if($('#layer .ein-voll'))return;if($('#layer').firstChild)closeSheet();else if(G.globe&&!G.focus){if(document.documentElement.classList.contains('gl-win'))glWin(false);else GL.goBack()}}});
 document.addEventListener('change',e=>{if(e.target.id==='us-ai'){const c=e.target.checked;mutProf(p=>{p.us={...cleanUs(p.us),ai:c}});toast(c?'Dein KI-Helfer weiß jetzt Bescheid.':'Dein KI-Helfer bekommt das nicht.');return}if(e.target.id==='us-share'){const c=e.target.checked;mutProf(p=>{p.us={...cleanUs(p.us),share:c}});toast(c?'Dein Partner kann das jetzt sehen.':'Bleibt nur bei dir.');return}if(e.target.id==='cap-ai'){const m=$('#cap-manual');if(m)m.hidden=e.target.checked}});
@@ -4927,7 +4953,7 @@ function srvCheck(){const u=(window.FOKUS_CFG||{}).url;if(!u)return;
 function altItems(){try{const o=JSON.parse(localStorage.getItem(ALT_LS)||'{}'),out=[];for(const [k,v] of Object.entries(o)){const c=cleanItem(k,v);if(!c)continue;if(k==='profile')c.partnerId='';out.push([k,c])}return out}catch{return []}}
 function moveSheet(list){
   const n=list.filter(([,v])=>v.kind==='task').length;
-  sheet(`<h2>Fluselo ist umgezogen</h2><p>Auf diesem Gerät liegt noch dein bisheriger Stand mit ${n} ${n===1?'Aufgabe':'Aufgaben'}, Punkten und Buddy. Soll ich ihn in dein Konto übernehmen?</p><p style="color:var(--mute);font-size:14px">Deinen Partner verbindest du danach einmal neu.</p>
+  sheet(`<h2>Fluselo ist umgezogen</h2><p>Auf diesem Gerät liegt noch dein bisheriger Stand mit ${n} ${n===1?'Aufgabe':'Aufgaben'}, Punkten und Helfer. Soll ich ihn in dein Konto übernehmen?</p><p style="color:var(--mute);font-size:14px">Deinen Partner verbindest du danach einmal neu.</p>
    <div class="row" style="margin-top:18px"><button class="btn" data-act="movenew">Neu starten</button><button class="btn pri grow" data-act="movego">Übernehmen</button></div>`);
 }
 function maybeOnboard(){
