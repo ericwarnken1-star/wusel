@@ -2702,7 +2702,7 @@ function tagSheet(id){
   const t=G.items.get(id);if(!t)return;const dk=dayKey(),bis=t.frist&&t.due&&t.due>dk?t.due:'',cur=t.plan==='today'?'':t.frist?t.ab:t.due,l=[2,3,4,5,6,7].map(n=>tagAb(dk,n)).filter(k=>!bis||k<=bis);
   sheet(`<h2>Wann passt es?</h2><p style="color:var(--mute)">${esc(t.title)}${bis?' · '+esc(fristTxt(t)):''}</p>
    <div class="tg">${l.map((k,i)=>`<button class="btn big" data-act="wanntag" data-id="${id}" data-v="${k}" aria-pressed="${k===cur}">${i?esc(new Date(k+'T12:00').toLocaleDateString('de-DE',{weekday:'long'})):'Übermorgen'}<small>${esc(tagKurz(k))}</small></button>`).join('')}</div>
-   <div data-ruhig><label class="lbl" for="tg-d">Oder später</label><div class="row" style="gap:8px"><input class="inp grow" id="tg-d" type="date" min="${tagAb(dk,1)}"${bis?` max="${bis}"`:''} value="${cur&&cur>tagAb(dk,7)?cur:''}"><button class="btn" data-act="wanntag" data-id="${id}">Nehmen</button></div></div>
+   <div data-ruhig><label class="lbl" for="tg-d">Oder später</label><div class="row" style="gap:8px;flex-wrap:wrap"><input class="inp grow" id="tg-d" type="date" style="flex-basis:170px" min="${tagAb(dk,1)}"${bis?` max="${bis}"`:''} value="${cur&&cur>tagAb(dk,7)?cur:''}"><button class="btn" data-act="wanntag" data-id="${id}">Nehmen</button></div></div>
    <div class="row" style="margin-top:20px"><button class="btn grow" data-act="close">Abbrechen</button></div>`);
 }
 function wannTag(id,v){
