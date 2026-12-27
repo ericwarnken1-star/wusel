@@ -978,7 +978,7 @@ function taskCard(t,tl){
     <div class="task-h">
       <button class="chk" data-act="done" data-id="${t.id}" aria-label="${t.done?'Wieder öffnen':'Als erledigt abhaken'}">${ico('check')}</button>
       <div class="grow" data-act="toggle" data-id="${t.id}"><div class="t-title">${esc(t.title)}</div>
-        <div class="t-meta"><span>${t.mins} Min.</span>${steps.length?`<span>${sd}/${steps.length} ${t.einkauf?'Sachen':'Schritte'}</span>`:''}${t.prio==='high'?'<span style="color:var(--ink)">Wichtig</span>':''}${slot&&!tl?`<span class="mono">${slot}</span>`:''}${t.weg&&m!=null&&!t.done?`<span class="frist">${losTxt(t)}</span>`:''}${!t.due||t.done?'':t.frist?`<span class="frist">${esc(fristTxt(t))}</span>${t.plan!=='today'&&t.ab?`<span>ab ${esc(tagKurz(t.ab))} auf „Heute“</span>`:''}`:t.plan!=='today'?`<span>📅 ${esc(tagKurz(t.due))}${t.dueSlot?' '+esc(t.dueSlot):''}</span>`:''}${t.example?'<span>Beispiel</span>':''}${t.parked?'<span>Geparkt</span>':''}${t.repeat?`<span>${repLabel(t)}</span>`:''}${t.plan==='later'&&t.repeat?'<span>Heute frei</span>':''}</div></div>
+        <div class="t-meta"><span>${t.mins} Min.</span>${steps.length?`<span>${sd}/${steps.length} ${t.einkauf?'Sachen':'Schritte'}</span>`:''}${t.prio==='high'?'<span style="color:var(--ink)">Wichtig</span>':''}${slot&&!tl?`<span class="mono">${slot}</span>`:''}${t.weg&&m!=null&&!t.done?`<span class="frist">${losTxt(t)}</span>`:''}${!t.due||t.done?'':t.frist?`<span class="frist">${esc(fristTxt(t))}</span>${t.plan!=='today'&&t.ab?`<span>ab ${esc(tagKurz(t.ab))} auf „Heute“</span>`:''}`:t.plan!=='today'?`<span>📅 ${esc(tagKurz(t.due))}${t.dueSlot?' '+esc(t.dueSlot):''}</span>`:''}${t.example?'<span>Beispiel</span>':''}${t.parked?'<span>Geparkt</span>':''}${t.repeat?`<span>${repLabel(t)}</span>`:''}${t.plan==='later'&&t.repeat?`<span>${takt(t)>1?'wieder '+esc(tagKurz(naechster(t))):'Heute frei'}</span>`:''}</div></div>
       <span class="xp">+${xpFor(t)}</span>
       <button class="open-btn" data-act="toggle" data-id="${t.id}" aria-expanded="${open}" aria-label="Details ${open?'schließen':'öffnen'}">${ico('chev')}</button>
     </div>${body}</article>`;
@@ -1507,6 +1507,7 @@ function pick3(el){
   if(G.form.prof)profSet(k,v);
   if(k==='plan'){const z=$('#e-tag');if(z)z.hidden=v!=='tag'}
   if(k==='repeat'){const w=$('#rep-w'),m=$('#rep-m');if(w)w.hidden=v!=='weekly';if(m)m.hidden=v!=='monthly'}
+  if(k==='repDay'||k==='repEvery'){const n=$('#rep-n');if(n)n.innerHTML=repNaechst()}
 }
 
 let dictOff=[];
@@ -1571,15 +1572,29 @@ const RX={
   spanne:/\d+\.?(?:\s*uhr)?\s+bis\s+\d+(?![.:\d])(?:\s*uhr)?/i,
   // steht direkt vor dem Datum und macht daraus eine Frist
   bis:/\s(?:(?:spätestens\s+)?bis(?:\s+spätestens)?(?:\s+zum)?|spätestens(?:\s+(?:am|zum))?|(?:frist|deadline):?(?:\s+(?:am|ist))?)\s*$/i,
+  // „alle 2 Wochen“, „alle 14 Tage“, „jeden zweiten Montag“, „14-tägig“, „zweiwöchentlich“
+  alleN:reI('\\salle\\s+(vierzehn|'+ZWR+')\\s+(wochen|tage)(?=[\\s,.!?])'),
+  jedeN:reI('\\sjede[nrs]?\\s+(?:(?:2\\.|zweite[nrs]?)\\s+(woche|'+WDR+')|(3\\.|dritte[nrs]?|4\\.|vierte[nrs]?)\\s+woche)(?=[\\s,.!?])'),
+  taegig:/\s(?:(?:14|vierzehn)-?\s?täg(?:ig|lich)|(2|3|4|zwei|drei|vier)-?\s?wöchentlich)(?=[\s,.!?])/i,
+  // „ab 4.1.“, „ab Montag, den 4.1.“: sagt, welche Woche dran ist
+  abTag:reI('\\s(?:(?:erstmals|beginnend|das\\s+erste\\s+mal)\\s+)?(?:ab|am)\\s+(?:de[mn]\\s+)?(?=(?:(?:'+WDR+'|mo|di|mi|do|fr|sa|so)\\.?,?\\s+(?:de[mn]\\s+)?)?\\d{1,2}\\.\\s?(?:\\d|'+MON.map(m=>'(?:'+m+')').join('|')+'))'),
   amErsten:/\s(?:am|zum|bis\s+zum|ab\s+dem)\s+(\d{1,2})\.(?=\s*$|\s+(?:um|gegen|ab)\s|\s+\d{1,2}(?::\d{2})?\s*uhr)/i,
   halb:reI('\\s(?:(?:um|gegen|ab)\\s+)?(halb|viertel\\s+nach|viertel\\s+vor|dreiviertel)\\s+('+ZWR+')(?:\\s*uhr)?(?=[\\s,.!?])')};
 function parseWhen(txt){
   let t=' '+txt+' ',day=null,slot='',repeat='',repDay=null;const now=nowD(),base=new Date(now.getFullYear(),now.getMonth(),now.getDate());
   const cut=(re,ok)=>{const m=re.exec(t);if(m&&(!ok||ok(m))){t=t.slice(0,m.index)+' '+t.slice(m.index+m[0].length);return m}return null};
   let m,weg=0,wegTxt='',repTag=null;
+  // jede = Abstand in Wochen
+  let jede=0,repStart='',von=null;
+  if(!/\smonat/i.test(t)){
+    const z=x=>/^vierzehn$/i.test(x)?14:zahl(x),wo=x=>/^t/i.test(x[2])?z(x[1])/7:z(x[1]);
+    if(m=cut(RX.alleN,x=>wo(x)>0&&wo(x)<=TAKT_MAX&&wo(x)%1===0))jede=wo(m);
+    else if(m=cut(RX.jedeN)){jede=m[2]?(/^[3d]/i.test(m[2])?3:4):2;if(m[1]&&!/^woche/i.test(m[1]))repDay=WDN.indexOf(m[1].toLowerCase())}
+    else if(m=cut(RX.taegig))jede=m[1]?zahl(m[1]):2;
+  }
   if(RX.nterTag.test(t))return {title:txt.trim(),day:null,slot:'',found:false};
   if(m=cut(RX.weg)){weg=Math.min(300,+(m[1]||m[2]));wegTxt=m[0]}
-  if(m=cut(RX.monat1)||cut(RX.monat2)||cut(RX.monat3)){repeat='monthly';repTag=+m[1]}
+  if(!jede&&(m=cut(RX.monat1)||cut(RX.monat2)||cut(RX.monat3))){repeat='monthly';repTag=+m[1]}
   else if(cut(RX.monat)){repeat='monthly';repTag=(m=cut(/\s(?:am|zum)\s+(\d{1,2})\.(?:(?!\s?\d)|(?=\s\d{1,2}(?::\d{2}|\s*uhr)))/i))?+m[1]:cut(/\s(?:am|zum)\s+(?:monatsende|ende|letzten(?:\s+tag)?)(?=[\s,.!?])/i)?31:base.getDate()}
   if(repTag!=null&&(repTag<1||repTag>31))return {title:txt.trim(),day:null,slot:'',found:false};
   // Rhythmen, die Fluselo nicht kennt, bleiben lieber im Titel, als falsch im Kalender zu landen
@@ -1592,7 +1607,17 @@ function parseWhen(txt){
   const datum=(d,mo,y)=>{if(y)y=y.length===2?2000+ +y:+y;let x=new Date(y||base.getFullYear(),mo-1,d);if(!y&&x<base)x=new Date(base.getFullYear()+1,mo-1,d);if(x.getMonth()!==mo-1||x.getDate()!==d||x<base)return false;day=x;return true};
   const plus=n=>{day=new Date(base);day.setDate(day.getDate()+n)};
   if(m=cut(RX.inMin)){const n=/halben/i.test(m[1])?.5:/viertel/i.test(m[1])?.25:zahl(m[1]),d=new Date(Date.now()+(/^m/i.test(m[2])?n*6e4:n*36e5));d.setMinutes(Math.ceil(d.getMinutes()/5)*5,0,0);day=new Date(d.getFullYear(),d.getMonth(),d.getDate());slot=pad(d.getHours())+':'+pad(d.getMinutes())}
-  if(repeat);
+  if(jede){
+    repeat='weekly';t=t.replace(RX.abTag,' am ');
+    // Ohne Jahr ist der nächstgelegene Tag gemeint, der darf auch schon vorbei sein
+    const nah=(d,mo,y)=>{const j=base.getFullYear(),l=(y?[y.length===2?2000+ +y:+y]:[j-1,j,j+1]).map(j=>new Date(j,mo-1,d)).filter(x=>x.getMonth()===mo-1&&x.getDate()===d).sort((a,b)=>Math.abs(a-base)-Math.abs(b-base));von=l[0]||null;return !!von};
+    const wTag=x=>{if(x&&repDay==null)repDay=WDN.indexOf(x[1].toLowerCase())},ab=n=>{von=new Date(base);von.setDate(von.getDate()+n)};
+    if((m=cut(RX.tagMon,m=>!/^bis/i.test(m[1]||'')&&nah(+m[2],MON.findIndex(r=>reI('^(?:'+r+')$').test(m[3]))+1,m[4])))||(m=cut(RX.tagPkt,m=>!/^bis/i.test(m[1]||'')&&(m[1]||m[4]||m[5])&&nah(+m[2],+m[3],m[5]))))wTag(reI('('+WDR+')').exec(m[0]));
+    else if(m=cut(/\s(?:ab|erstmals)\s+(heute|morgen|übermorgen)(?=[\s,.!?])/i))ab({h:0,m:1}[m[1][0].toLowerCase()]??2);
+    else if(cut(/\s(?:ab\s+)?(?:nächste[rn]?|kommende[rn]?)\s+woche(?=[\s,.!?])/i)){ab((8-base.getDay())%7||7);if(repDay==null){wTag(cut(reI('\\s(?:(?:immer|am)\\s+)*('+WDR+')s?(?=[\\s,.!?])')));repDay??=base.getDay()}}
+    wTag(repDay==null?cut(reI('\\s(?:(?:immer|am|ab|jeden|nächsten|kommenden)\\s+)*('+WDR+')s?(?=[\\s,.!?])')):null);
+    repDay??=(von||base).getDay();const s=new Date(von||base);s.setDate(s.getDate()+(repDay-s.getDay()+7)%7);if(jede>1)repStart=dayKey(s)}
+  else if(repeat);
   else if(cut(/\s(?:jeden\s+(?:tag|morgen|abend|nachmittag|vormittag)|täglich)(?=[\s,.!?])/i))repeat='daily';
   else if(cut(/\s(?:jeden\s+werktag|werktags)\b/i))repeat='weekdays';
   else if(m=cut(reI('\\s(?:jeden\\s+('+WDR+')|('+WDR+')s)\\b'))){repeat='weekly';repDay=WDN.indexOf((m[1]||m[2]).toLowerCase())}
@@ -1621,9 +1646,9 @@ function parseWhen(txt){
   if(slot||day||repeat)t=t.replace(/\s(?:abends?|nachmittags?|morgens|vormittags?)\b/i,' ');
   if(slot&&!day&&!repeat)day=new Date(base);
   if(repeat)frist=false;if(day&&!repeat)t=t.replace(RX.bis,' ');t=t.replace('\u0001',sp);if(!slot)t+=wegTxt; // ohne Uhrzeit nützt die Wegzeit nichts, im Titel geht sie nicht verloren
-  return {frist,title:t.replace(/\s{2,}/g,' ').replace(/\s+([,.!?])/g,'$1').replace(/^[\s,.]+|[\s,]+$/g,'').trim()||txt.trim(),day,slot,repeat,repDay,repTag,weg:slot?weg:0,found:!!(day||slot||repeat)};
+  return {frist,title:t.replace(/\s{2,}/g,' ').replace(/\s+([,.!?])/g,'$1').replace(/^[\s,.]+|[\s,]+$/g,'').trim()||txt.trim(),day,slot,repeat,repDay,repTag,...(jede>1?{repEvery:jede,repStart,abFest:!!von}:{}),weg:slot?weg:0,found:!!(day||slot||repeat)};
 }
-function whenLabel(w){if(!w.found)return '';const um=(w.slot?' um '+w.slot:'')+(w.weg?`, los um ${hm((toMin(w.slot)-w.weg+1440)%1440)}`:'');if(w.repeat)return (w.repeat==='monthly'?(w.repTag>28?'jeden Monat am '+w.repTag+'. oder letzten Tag':'jeden Monat am '+w.repTag+'.'):w.repeat==='weekly'?'jeden '+WD[w.repDay]:w.repeat==='daily'?'jeden Tag':'jeden Werktag')+um;
+function whenLabel(w){if(!w.found)return '';const um=(w.slot?' um '+w.slot:'')+(w.weg?`, los um ${hm((toMin(w.slot)-w.weg+1440)%1440)}`:'');if(w.repeat)return (w.repeat==='monthly'?(w.repTag>28?'jeden Monat am '+w.repTag+'. oder letzten Tag':'jeden Monat am '+w.repTag+'.'):w.repeat==='weekly'?(takt(w)>1?taktTxt(w).replace('A','a'):'jeden '+WD[w.repDay]):w.repeat==='daily'?'jeden Tag':'jeden Werktag')+um+(takt(w)>1?', ab '+tagNah(naechster(w,0)).replace(/^[HM](?=eute|orgen)/,x=>x.toLowerCase()):'');
   const k=dayKey(w.day),d0=dayKey(),t=new Date(nowD());t.setDate(t.getDate()+1);
   const dl=k===d0?'heute':k===dayKey(t)?'morgen':w.day.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'numeric',...(w.day-nowD()>180*864e5&&w.day.getFullYear()!==nowD().getFullYear()?{year:'numeric'}:{})});return (w.frist?'bis ':'')+dl+um}
 document.addEventListener('input',e=>{if(e.target.id==='erste-t'){G.erste=e.target.value;return}if(e.target.id!=='cap-t')return;const el=$('#cap-when');if(!el)return;
@@ -1650,7 +1675,7 @@ function festhalten(lines,f,ok){
   const ek=[];lines=lines.filter(l=>{const w=parseWhen(l),s=w.repeat?null:einkaufAus(w.title);if(s)ek.push([s,w]);return !s});
   if(ek.length){const alle=ek.flatMap(x=>x[0]),w=(ek.find(x=>x[1].found)||[])[1];einkaufDazu(alle,w,lines.length);if(!lines.length)return}
   const ids=lines.map((t,i)=>{const w=parseWhen(t),weg=w.weg?{weg:w.weg}:{};
-    if(w.repeat)return addRoutine({title:w.title.slice(0,140),mins:f.mins,prio:f.prio,slot:w.slot,repeat:w.repeat,repDay:w.repDay,repTag:w.repTag,...weg});
+    if(w.repeat)return addRoutine({title:w.title.slice(0,140),mins:f.mins,prio:f.prio,slot:w.slot,repeat:w.repeat,repDay:w.repDay,repTag:w.repTag,repEvery:w.repEvery,repStart:w.repStart,...weg});
     if(w.found){const k=dayKey(w.day);if(w.frist){const ab=fristStart(k);return newTask({title:w.title.slice(0,140),mins:f.mins,prio:f.prio,slot:'',due:k,dueSlot:w.slot,frist:true,...(ab<=today?{plan:'today'}:{plan:'later',ab})})}
       if(k<=today)return newTask({title:w.title.slice(0,140),plan:'today',mins:f.mins,prio:f.prio,slot:w.slot,...weg});
       return newTask({...weg,title:w.title.slice(0,140),plan:'later',mins:f.mins,prio:f.prio,slot:'',due:k,dueSlot:w.slot})}
@@ -1660,7 +1685,13 @@ function festhalten(lines,f,ok){
   toast(t1?`Festgehalten, ${whenLabel(w1)}. ${t1.ab?`Ab ${tagLang(t1.ab)} liegt es auf „Heute“.`:'Es liegt schon auf „Heute“.'}`:w1&&w1.found?`Festgehalten für ${whenLabel(w1)}.${w1.slot&&pushAn()?' Ich erinnere dich.':''}`:lines.length===1?'Festgehalten. Dein Kopf ist leichter.':lines.length+' Dinge festgehalten. Dein Kopf ist leichter.');
   render();
   if(!ok&&!(w1&&w1.found)&&lines.some(l=>KR.stufe(l)==='sorge'))toastUndo('Festgehalten. Klingt nach richtig viel gerade.',()=>openHilfe('schlecht'),'Kurz reden');
+  if(w1&&takt(w1)>1&&!w1.abFest){taktFrage(ids[0]);return}
   if(w1&&w1.found&&w1.slot&&!t1){const termin=!w1.weg&&TERMIN.test(w1.title);toastUndo(`Festgehalten für ${whenLabel(w1)}.${pushAn()?' Ich erinnere dich.':''}`,()=>termin?wegSheet(ids[0]):calSheet(ids[0]),termin?'Wegzeit dazu':'In den Kalender')}
+}
+/* „Alle 2 Wochen“ ohne Startdatum: Welche Woche dran ist, kann Fluselo nicht wissen. Ein Tipp verschiebt um eine Woche. */
+function taktFrage(id,noch){
+  const t=G.items.get(id);if(!t)return;const k=naechster(t,0);
+  toastUndo(`${noch?'Okay.':'Festgehalten.'} ${k===dayKey()?'Heute ist es dran.':'Nächstes Mal: '+tagNah(k)}`,()=>{if(!G.items.has(id))return;edit(id,o=>{o.repStart=tagAb(o.repStart,7);if(!o.done)o.plan=isDue(o)?'today':'later'});syncShared();render();taktFrage(id,1)},takt(t)===2?'Andere Woche':'Eine Woche später');
 }
 /* ---------- Wegzeit: Fluselo sagt, wann du dich fertig machst und wann du los musst ---------- */
 const TERMIN=/arzt|ärztin|praxis|klinik|therap|friseur|termin|treffen|date\b|kino|konzert|theater|flug|\bzug\b|bahn|\bbus\b|vorstellung|kurs|training|abholen|besuch|geburtstag|hochzeit|\bamt\b|werkstatt|massage|\btüv\b|elternabend/i;
@@ -1701,7 +1732,7 @@ function einkaufRest(t){
   setTimeout(()=>toastUndo(r.length===1?`„${r[0]}“ fehlt noch.`:r.length+' Sachen fehlen noch.',()=>{if(!einkaufOffen())einkaufDazu(r,null,1);toast('Steht auf der neuen Liste.')},'Auf neue Liste'),60);
 }
 function editSheet(id){
-  const t=G.items.get(id);if(!t)return;const plan=t.plan==='today'||t.repeat?t.plan:t.due&&(!t.frist||t.ab)?'tag':'later',dk=dayKey();G.form={id,mins:t.mins,prio:t.prio,plan,repeat:t.repeat||'',repDay:t.repDay??nowD().getDay(),weg:t.weg||0};
+  const t=G.items.get(id);if(!t)return;const plan=t.plan==='today'||t.repeat?t.plan:t.due&&(!t.frist||t.ab)?'tag':'later',dk=dayKey();G.form={id,mins:t.mins,prio:t.prio,plan,repeat:t.repeat||'',repDay:t.repDay??nowD().getDay(),repEvery:takt(t),repStart:t.repStart||'',weg:t.weg||0};
   sheet(`<h2>Aufgabe bearbeiten</h2><label class="lbl" for="e-t" style="margin-top:0">Titel</label><input class="inp" id="e-t" value="${esc(t.title)}" maxlength="140">
     <span class="lbl">Wann</span>${seg3('plan',t.repeat?[['today','Heute'],['later','Später']]:[['today','Heute'],['tag','Anderer Tag'],['later','Später']],plan)}
     <div id="e-tag"${plan==='tag'?'':' hidden'}><label class="lbl" for="e-dt">An welchem Tag?</label><input class="inp" id="e-dt" type="date" min="${dk}" value="${plan==='tag'?(t.frist?t.ab:t.due):tagAb(dk,1)}"></div>
@@ -1734,9 +1765,12 @@ function editSave(){
     else if(tag&&plan==='later'){o.due=tag;if(slot)o.dueSlot=slot}
     if(plan==='today')delete o.ruht;else if(warHeute&&!o.due&&!f.repeat)ruhe(o,ALT_TAGE);
     if(f.weg&&(slot||o.dueSlot))o.weg=f.weg;else delete o.weg;
-    if(f.repeat){const vor=[o.repeat,o.repDay,o.repTag].join();if(o.repeat!==f.repeat)o.lastReset=dayKey();o.repeat=f.repeat;if(f.repeat==='weekly')o.repDay=f.repDay;else delete o.repDay;if(f.repeat==='monthly')o.repTag=repTagLies();else delete o.repTag;
-      delete o.offen;if(vor!==[o.repeat,o.repDay,o.repTag].join())o.plan=isDue(o)?'today':'later';if(sh)o.shuffle=sh.checked}
-    else{delete o.repeat;delete o.repTag;delete o.offen;delete o.repDay;delete o.lastReset;delete o.shuffle}
+    if(f.repeat){const rhy=()=>[o.repeat,o.repDay,o.repTag,o.repEvery,o.repStart].join(),vor=rhy();if(o.repeat!==f.repeat)o.lastReset=dayKey();
+      // Gleiche Woche wie bisher: nichts anfassen, sonst springt eine Routine beim Speichern von „Heute“
+      const jede=f.repeat==='weekly'&&f.repEvery>1;if(!jede){delete o.repEvery;delete o.repStart}else if(takt(o)!==f.repEvery||o.repDay!==f.repDay||!taktDran(o,f.repStart)){o.repEvery=f.repEvery;o.repStart=f.repStart}
+      o.repeat=f.repeat;if(f.repeat==='weekly')o.repDay=f.repDay;else delete o.repDay;if(f.repeat==='monthly')o.repTag=repTagLies();else delete o.repTag;
+      delete o.offen;if(vor!==rhy())o.plan=isDue(o)?'today':'later';if(sh)o.shuffle=sh.checked}
+    else{delete o.repeat;delete o.repTag;delete o.offen;delete o.repDay;delete o.repEvery;delete o.repStart;delete o.lastReset;delete o.shuffle}
     const ey=$('#e-y');if(ey){const y=ey.value.trim().slice(0,120);if(y)o.why=y;else delete o.why}
     if(iw&&idd){const w=iw.value.trim().replace(/^wenn\s+/i,'').slice(0,80),d=idd.value.trim().replace(/^dann\s+/i,'').slice(0,80);if(w&&d)o.iff={w,t:d};else delete o.iff}});
   syncShared();closeSheet();render();
@@ -1883,7 +1917,7 @@ function reminderList(){
   todayTasks().filter(t=>!t.done&&!t.example&&toMin(t.slot)!=null).forEach(t=>mitUhr(t,dk,t.slot,first(t)));
   alle.filter(t=>!t.done&&!t.repeat&&!t.frist&&t.plan!=='today'&&t.due&&toMin(t.dueSlot)!=null&&t.due>dk).slice(0,50).forEach(t=>mitUhr(t,t.due,t.dueSlot,first(t)));
   alle.filter(t=>t.repeat&&toMin(t.slot)!=null).slice(0,30).forEach(t=>routTage(t).forEach(k=>mitUhr(t,k,t.slot,'')));
-  /* Ohne Uhrzeit, aber mit Datum: Fristen, wenn sie auf „Heute“ kommen, am Tag davor und am letzten Tag, dazu Monatliches. Vormittags um 10, ohne Nachfragen. */
+  /* Ohne Uhrzeit, aber mit Datum: Fristen, wenn sie auf „Heute“ kommen, am Tag davor und am letzten Tag, dazu was selten kommt (monatlich, alle paar Wochen). Vormittags um 10, ohne Nachfragen. */
   const amTag=(t,key,k,m,title,wann,body)=>{const at=atMs(k,m);if(k>=dk)tags.set(at,[...(tags.get(at)||[]),{key,at,k,m,title:title+': '+t.title,body:kurz(body),kurz:t.title+' ('+wann+')'}])};
   alle.filter(t=>!t.done&&!t.repeat&&t.frist&&t.due).slice(0,30).forEach(t=>{
     const nm=nmVon(t);if(nm&&nm.at&&toMin(t.slot)==null)nochmal(t,nm,fristTxt(t));
@@ -1893,8 +1927,8 @@ function reminderList(){
     amTag(t,key(vor),vor,600,'Morgen ist die Frist','Frist morgen',klein);
     if(um==null)amTag(t,key(t.due),t.due,600,'Heute ist die Frist','Frist heute',heute);
     else if(Math.max(480,um-120)<um)amTag(t,key(t.due),t.due,Math.max(480,um-120),`Frist heute um ${t.dueSlot}`,`heute ${t.dueSlot} Uhr`,heute)});
-  alle.filter(t=>t.repeat==='monthly'&&toMin(t.slot)==null).slice(0,30).forEach(t=>{
-    const nm=nmVon(t),text='Monatlich.'+(first(t)?' Erster Schritt: '+first(t):'');if(nm&&nm.at&&!t.done&&t.plan==='today')nochmal(t,nm,text);
+  alle.filter(t=>(t.repeat==='monthly'||takt(t)>1)&&toMin(t.slot)==null).slice(0,30).forEach(t=>{
+    const nm=nmVon(t),text=(takt(t)>1?taktTxt(t):'Monatlich')+'.'+(first(t)?' Erster Schritt: '+first(t):'');if(nm&&nm.at&&!t.done&&t.plan==='today')nochmal(t,nm,text);
     (t.plan==='today'&&!t.done&&isDue(t,nowD())&&!nm?[dk]:[]).concat(routTage(t)).forEach(k=>amTag(t,`${t.id}_${k}_f`,k,600,'Heute dran','heute',text))});
   // Mehreres zur selben Zeit wird eine Nachricht
   tags.forEach(l=>{if(l.length<2){const {key,at,title,body}=l[0];out.push({key,at,title,body});return}
@@ -1988,7 +2022,7 @@ function pushOffer(){
 const isApple=/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent),isIosDev=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
 const isAndroid=/Android/.test(navigator.userAgent),amHandy=isIosDev||isAndroid,appModus=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const calStamp=ms=>{const d=new Date(ms);return `${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`};
-const calRule=t=>t.repeat==='daily'?'FREQ=DAILY':t.repeat==='weekdays'?'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR':t.repeat==='weekly'?'FREQ=WEEKLY;BYDAY='+['SU','MO','TU','WE','TH','FR','SA'][t.repDay??1]:t.repeat==='monthly'?'FREQ=MONTHLY;BYMONTHDAY='+((t.repTag||1)<29?t.repTag||1:Array.from({length:t.repTag-27},(_,i)=>28+i).join(',')+';BYSETPOS=-1'):'';
+const calRule=t=>t.repeat==='daily'?'FREQ=DAILY':t.repeat==='weekdays'?'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR':t.repeat==='weekly'?`FREQ=WEEKLY${takt(t)>1?';INTERVAL='+takt(t):''};BYDAY=`+['SU','MO','TU','WE','TH','FR','SA'][t.repDay??1]:t.repeat==='monthly'?'FREQ=MONTHLY;BYMONTHDAY='+((t.repTag||1)<29?t.repTag||1:Array.from({length:t.repTag-27},(_,i)=>28+i).join(',')+';BYSETPOS=-1'):'';
 /* ev: {id,title,start (ms),mins,rule,alarm (Minuten vorher oder null)} – Zeiten ohne Zeitzone, der Kalender nimmt die des Geräts */
 function icsOf(ev){
   const tx=s=>String(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
@@ -2056,7 +2090,7 @@ async function calAct(k){
 }
 function calSheet(id){
   const t=G.items.get(id);if(!t)return;G.form={id};
-  const d=nowD();if(t.repeat)for(let i=0;i<31&&!isDue(t,d);i++)d.setDate(d.getDate()+1);
+  const d=nowD();if(t.repeat)for(let i=0;i<TAKT_MAX*7&&!isDue(t,d);i++)d.setDate(d.getDate()+1);
   const dk=dayKey(),day=t.repeat?dayKey(d):(t.frist||t.plan!=='today')&&t.due>=dk?t.due:dk;
   const next=new Date(Date.now()+36e5),slot=toMin(t.slot)!=null?t.slot:toMin(t.dueSlot)!=null?t.dueSlot:pad(next.getHours())+':00';
   const on=pushAn(),L=pushLead();
@@ -2418,15 +2452,29 @@ async function shrinkStep(id){
 /* ---------- Runde 1: Routinen, Tagesstart, Tagesabschluss ---------- */
 const REPL={daily:'Täglich',weekdays:'Werktags',weekly:'Wöchentlich',monthly:'Monatlich'};
 const WD=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
-const repLabel=t=>t.repeat==='monthly'?`Monatlich am ${t.repTag||1}.`:t.repeat==='weekly'?'Jeden '+WD[t.repDay??1]:(REPL[t.repeat]||'');
-const isDue=(t,d)=>{d=d||nowD();const w=d.getDay();return t.repeat==='daily'||(t.repeat==='weekdays'&&w>=1&&w<=5)||(t.repeat==='weekly'&&w===(t.repDay??1))||(t.repeat==='monthly'&&d.getDate()===monatTag(t,d))};
+const repLabel=t=>t.repeat==='monthly'?`Monatlich am ${t.repTag||1}.`:t.repeat==='weekly'?(takt(t)>1?taktTxt(t):'Jeden '+WD[t.repDay??1]):(REPL[t.repeat]||'');
+/* „Alle 2 Wochen“: weekly mit repEvery (2 bis 12) und repStart, einem Tag, an dem es dran ist. Von dort wird gezählt, vor und zurück. */
+const TAKT_MAX=12,takt=t=>t.repeat==='weekly'&&t.repEvery>1?t.repEvery:1;
+const taktTxt=t=>`Alle ${takt(t)} Wochen ${WD[t.repDay??1].toLowerCase()}s`;
+const taktDran=(t,k)=>takt(t)===1||!t.repStart||Math.floor((kZahl(k)-kZahl(t.repStart))/7)%takt(t)===0;
+const naechster=(t,ab=1)=>{const d=nowD();d.setDate(d.getDate()+ab);for(let i=0;i<TAKT_MAX*7;i++){if(isDue(t,d))return dayKey(d);d.setDate(d.getDate()+1)}return dayKey()};
+const isDue=(t,d)=>{d=d||nowD();const w=d.getDay();return t.repeat==='daily'||(t.repeat==='weekdays'&&w>=1&&w<=5)||(t.repeat==='weekly'&&w===(t.repDay??1)&&taktDran(t,dayKey(d)))||(t.repeat==='monthly'&&d.getDate()===monatTag(t,d))};
 // Der 31. ist in kurzen Monaten der letzte Tag
 const monatTag=(t,d)=>Math.min(t.repTag||1,new Date(d.getFullYear(),d.getMonth()+1,0).getDate());
 // Lag zwischen dem letzten Öffnen und heute ein Termin? Monatliches soll nicht untergehen, nur weil die App zu war.
 const monatVerpasst=(t,d)=>[0,-1].some(i=>{const x=new Date(d.getFullYear(),d.getMonth()+i,1);x.setDate(monatTag(t,x));const k=dayKey(x);return k>t.lastReset&&k<=dayKey(d)});
-/* Auswahl für Routinen: Rhythmus, dazu Wochentag oder Tag im Monat */
+/* Ab zwei Wochen Abstand: Welche Woche ist dran? Zur Wahl stehen nur Tage, die passen. */
+function repNaechst(){
+  const f=G.form,n=f.repEvery||1;if(n<2)return '';
+  const d=nowD();d.setDate(d.getDate()+(f.repDay-d.getDay()+7)%7);const l=Array.from({length:n},(_,i)=>tagAb(dayKey(d),i*7)),alt={repeat:'weekly',repEvery:n,repStart:f.repStart};
+  if(!l.includes(f.repStart))f.repStart=l.find(k=>taktDran(alt,k))||l[0];
+  return `<span class="lbl">Wann ist das nächste Mal?</span><div class="chips" data-grp="repStart">${l.map(k=>`<button class="chip" data-act="pick3" data-k="repStart" data-v="${k}" aria-pressed="${k===f.repStart}">${tagNah(k)}</button>`).join('')}</div>`;
+}
+const tagNah=k=>{const r=tageBis(k);return r===0?'Heute':r===1?'Morgen':tagKurz(k)};
+/* Auswahl für Routinen: Rhythmus, dazu Wochentag und Abstand oder Tag im Monat */
 const repWahl=(items,r,tag,mon)=>`<div class="chips" data-grp="repeat">${items.map(([v,l])=>`<button class="chip" data-act="pick3" data-k="repeat" data-v="${v}" aria-pressed="${r===v}">${l}</button>`).join('')}</div>
-   <div id="rep-w"${r==='weekly'?'':' hidden'}><span class="lbl">An welchem Tag?</span><div class="chips" data-grp="repDay">${[1,2,3,4,5,6,0].map(i=>`<button class="chip" data-act="pick3" data-k="repDay" data-v="${i}" aria-pressed="${i===tag}">${WD[i].slice(0,2)}</button>`).join('')}</div></div>
+   <div id="rep-w"${r==='weekly'?'':' hidden'}><span class="lbl">An welchem Tag?</span><div class="chips" data-grp="repDay">${[1,2,3,4,5,6,0].map(i=>`<button class="chip" data-act="pick3" data-k="repDay" data-v="${i}" aria-pressed="${i===tag}">${WD[i].slice(0,2)}</button>`).join('')}</div>
+     <span class="lbl">Wie oft?</span><div class="chips" data-grp="repEvery">${[...new Set([1,2,3,4,G.form.repEvery||1])].map(n=>`<button class="chip" data-act="pick3" data-k="repEvery" data-v="${n}" aria-pressed="${n===(G.form.repEvery||1)}">${n===1?'Jede Woche':`Alle ${n} Wochen`}</button>`).join('')}</div><div id="rep-n">${repNaechst()}</div></div>
    <div id="rep-m"${r==='monthly'?'':' hidden'}><label class="lbl" for="rep-t">Am wievielten im Monat?</label><input class="inp" id="rep-t" type="number" inputmode="numeric" min="1" max="31" value="${mon}"></div>`;
 const repTagLies=()=>num(($('#rep-t')||{}).value,1,31,nowD().getDate());
 const shuffled=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -2441,14 +2489,14 @@ function addRoutine(o){
   const t={title:o.title,mins:o.mins||15,prio:o.prio||'mid',slot:o.slot||'',repeat:o.repeat,lastReset:dayKey(),
     steps:(o.steps||[]).map(s=>({t:s,d:false}))};
   if(o.shuffle)t.shuffle=true;
-  if(o.repeat==='weekly')t.repDay=o.repDay??nowD().getDay();
+  if(o.repeat==='weekly'){t.repDay=o.repDay??nowD().getDay();if(o.repEvery>1){t.repEvery=o.repEvery;t.repStart=o.repStart||naechster({repeat:'weekly',repDay:t.repDay},0)}}
   if(o.repeat==='monthly')t.repTag=o.repTag||nowD().getDate();
   if(o.weg)t.weg=o.weg;
   t.plan=isDue(t)?'today':'later';
   return newTask(t);
 }
 function routineSheet(){
-  G.form={repeat:'daily',mins:15,repDay:nowD().getDay()};
+  G.form={repeat:'daily',mins:15,repDay:nowD().getDay(),repEvery:1,repStart:''};
   sheet(`<h2>Routine anlegen</h2>
    <p style="color:var(--mute)">Routinen starten jeden Tag frisch und kommen von selbst zurück. Du musst nichts neu eintippen.</p>
    <div class="stack" style="gap:8px;margin-top:10px">${TPL.map((r,i)=>`<button class="rw" data-act="tpl" data-id="${i}" style="text-align:left"><span class="grow"><b>${esc(r.title)}</b><br><small style="color:var(--mute)">${REPL[r.repeat]} · ${r.mins} Min.${r.slot?' · '+r.slot+' Uhr':''}</small></span><span class="btn sm pri">Dazu</span></button>`).join('')}</div>
@@ -2466,7 +2514,7 @@ function tplAdd(i){
 }
 function rtSave(){
   const n=($('#rt-t').value||'').trim();if(!n){toast('Gib der Routine einen Namen.');return}
-  addRoutine({title:n.slice(0,60),mins:G.form.mins,repeat:G.form.repeat,repDay:G.form.repDay,repTag:repTagLies(),shuffle:$('#rt-sh')?.checked});
+  addRoutine({title:n.slice(0,60),mins:G.form.mins,repeat:G.form.repeat,repDay:G.form.repDay,repEvery:G.form.repEvery,repStart:G.form.repStart,repTag:repTagLies(),shuffle:$('#rt-sh')?.checked});
   syncShared();closeSheet();render();toast('Routine angelegt. Sie kommt von selbst zurück.');
 }
 
@@ -2507,7 +2555,7 @@ function verschiebe(id,wann){
   syncShared();render();
   toastUndo(wann==='today'?'Liegt jetzt auf „Heute“.':wann==='morgen'?'Morgen liegt es auf „Heute“.':t.repeat?routFrei(t):fristWeg(id)||'Liegt jetzt unter „Später“.',()=>{zeitZurueck(id,prev);syncShared();render()});
 }
-const routFrei=t=>t.repeat==='monthly'?'Okay. Morgen liegt es wieder auf „Heute“.':'Okay, heute ist frei. Beim nächsten Mal wieder.';
+const routFrei=t=>t.repeat==='monthly'?'Okay. Morgen liegt es wieder auf „Heute“.':takt(t)>1?`Okay, heute ist frei. Wieder dran: ${tagKurz(naechster(t))}`:'Okay, heute ist frei. Beim nächsten Mal wieder.';
 const fristWeg=id=>{const t=G.items.get(id);return t&&t.frist&&t.ab?`Okay. ${gross(tagLang(t.ab))} zeige ich es dir wieder.`:''};
 const gross=x=>(/^morgen/.test(x)?'':'Am ')+x[0].toUpperCase()+x.slice(1);
 const ZEITF=['plan','slot','due','dueSlot','frist','ab','offen','ruht'];
@@ -2790,7 +2838,7 @@ function cleanItem(k,v){
     if(v.spent)t.spent=num(v.spent,0,1e5);
     if(v.example)t.example=true;
     if(v.einkauf===true)t.einkauf=true;if(v.weg)t.weg=num(v.weg,0,300);if(v.offen===true)t.offen=true;if(DKR.test(v.ruht||''))t.ruht=v.ruht;
-    if(['daily','weekdays','weekly','monthly'].includes(v.repeat)){if(v.repeat==='monthly')t.repTag=num(v.repTag,1,31,1);t.repeat=v.repeat;t.lastReset=DKR.test(v.lastReset||'')?v.lastReset:dayKey();if(v.repeat==='weekly')t.repDay=num(v.repDay,0,6,1);if(v.shuffle)t.shuffle=true}
+    if(['daily','weekdays','weekly','monthly'].includes(v.repeat)){if(v.repeat==='monthly')t.repTag=num(v.repTag,1,31,1);t.repeat=v.repeat;t.lastReset=DKR.test(v.lastReset||'')?v.lastReset:dayKey();if(v.repeat==='weekly'){t.repDay=num(v.repDay,0,6,1);const n=num(v.repEvery,1,TAKT_MAX,1);if(n>1&&DKR.test(v.repStart||'')){t.repEvery=n;t.repStart=v.repStart}}if(v.shuffle)t.shuffle=true}
     return t;
   }
   if(/^d_\d{4}-\d{2}-\d{2}$/.test(k)){

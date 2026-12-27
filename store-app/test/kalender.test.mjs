@@ -8,4 +8,7 @@ assert.deepEqual(tage({plan:'later',due:'2027-02-01',dueSlot:'15:00'}),[['A','20
 assert.deepEqual(tage({plan:'today',due:'2027-01-24',slot:'15:00'}),[['A','2027-01-24',900]]);
 assert.deepEqual(tage({plan:'later',repeat:'monthly',repTag:31,slot:'10:00',lastReset:'2027-01-24'}),[['A','2027-01-31',600],['A','2027-02-28',600]]);
 assert.deepEqual(tage({plan:'later',done:true,due:'2027-01-31',frist:true}),[]);
+// Alle 2 Wochen montags: nur jede zweite Woche, auch wenn der Zähltag in der Zukunft oder Vergangenheit liegt
+for(const repStart of ['2027-02-01','2026-12-07','2027-03-01'])assert.deepEqual(tage({plan:'later',repeat:'weekly',repDay:1,repEvery:2,repStart,slot:'07:00',lastReset:'2027-01-24'}).map(x=>x[1]),['2027-02-01','2027-02-15','2027-03-01','2027-03-15'],repStart);
+assert.equal(tage({plan:'later',repeat:'weekly',repDay:1,slot:'07:00',lastReset:'2027-01-24'}).length,9);
 console.log('✓ Kalender-Abo');
