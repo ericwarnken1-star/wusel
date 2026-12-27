@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Wie --bg in index.html. Zu sehen, bis Fluselo gezeichnet ist, und bei älteren Webansichten hinter Status- und Navigationsleiste -->
+    <color name="hintergrund">#EEF0F5</color>
+</resources>

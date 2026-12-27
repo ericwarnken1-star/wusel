@@ -18,8 +18,8 @@ if(!L.getItem('probe.neu')&&!L.getItem(TOK))L.setItem(TOK,JSON.stringify(sitzung
 const echt=window.fetch.bind(window),netz=window.PROBE_NETZ=[];
 window.fetch=async(ein,o={})=>{
   const q=ein instanceof Request?ein:null,u=new URL(q?q.url:ein,location.href);if(u.origin===location.origin||/^(blob|data):/.test(u.protocol))return echt(ein,o);
-  const m=(o.method||q&&q.method||'GET').toUpperCase(),k=u.pathname.split('/').pop(),body=o.body?String(o.body):q?await q.text():'';netz.push([m,k]);
-  await new Promise(r=>setTimeout(r,60));if(L.getItem('probe.aus')||navigator.onLine===false)throw new TypeError('Failed to fetch');
+  const m=(o.method||q&&q.method||'GET').toUpperCase(),k=u.pathname.split('/').pop(),body=o.body?String(o.body):q?await q.text():'';const eintrag=[m,k];netz.push(eintrag);
+  await new Promise(r=>setTimeout(r,60));if(L.getItem('probe.aus')||navigator.onLine===false){eintrag.push('✗');throw new TypeError('Failed to fetch')}
   const j=(x,s=200)=>new Response(JSON.stringify(x),{status:s,headers:{'content-type':'application/json'}});
   if(/api\.github\.com/.test(u.host))return j({tag_name:L.getItem('probe.version')||'v1.0.0'});
   if(k==='token')return j(sitzung());if(k==='user')return j(user);if(k==='logout')return new Response(null,{status:204});

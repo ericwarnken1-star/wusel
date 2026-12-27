@@ -9,13 +9,11 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-concurrency:
-  group: handy-check-${{ github.ref }}
-  cancel-in-progress: true
 env:
   ALT: v1.0.3
 jobs:
   apk:
+    concurrency: { group: 'handy-apk-${{ github.ref }}', cancel-in-progress: true }
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -36,6 +34,7 @@ jobs:
         with: { name: apk, path: apk/, retention-days: 3 }
   android:
     needs: apk
+    concurrency: { group: 'handy-android-${{ matrix.api }}-${{ github.ref }}', cancel-in-progress: true }
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy: { fail-fast: false, matrix: { api: [35, 36] } }
@@ -60,7 +59,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'handy-android-${{ matrix.api }}', path: 'store-app/fotos/', if-no-files-found: ignore }
+  # Dauert rund 40 Minuten. Ein laufender Check wird deshalb nicht abgebrochen, der nächste wartet.
   iphone:
+    concurrency: { group: 'handy-iphone-${{ github.ref }}', cancel-in-progress: false }
     runs-on: macos-26-intel
     timeout-minutes: 75
     env: { ALT: v1.0.1 } # der Stand, der bei Apple liegt
@@ -69,7 +70,7 @@ jobs:
       - run: git fetch --depth 1 origin tag $ALT && git worktree add "$RUNNER_TEMP/alt" $ALT
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: npm, cache-dependency-path: store-app/package-lock.json }
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         with: { path: app/alt.app, key: "iphone-${{ env.ALT }}-${{ hashFiles('store-app/test/handy-probe.js', 'store-app/test/handy-einbauen.mjs') }}" }
       - name: Simulator auf Deutsch starten
         run: |
@@ -87,6 +88,8 @@ jobs:
             cp -R "$1/bau/Build/Products/Debug-iphonesimulator/App.app" "app/$2.app"
             /usr/libexec/PlistBuddy -c 'Add :NSAppTransportSecurity dict' -c 'Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true' "app/$2.app/Info.plist"; }
           [ -d app/alt.app ] || baue "$RUNNER_TEMP/alt/store-app" alt 1.0.1; baue store-app neu 9.0.0
+      - uses: actions/cache/save@v4
+        with: { path: app/alt.app, key: "iphone-${{ env.ALT }}-${{ hashFiles('store-app/test/handy-probe.js', 'store-app/test/handy-einbauen.mjs') }}" }
       - name: App bedienen
         run: |
           curl -sL -o x.zip https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip; echo '85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  x.zip' | shasum -a 256 -c; unzip -q x.zip -d "$RUNNER_TEMP"
