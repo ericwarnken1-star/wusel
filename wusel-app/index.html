@@ -678,19 +678,13 @@ async function flush(id){
 }
 function banner(t){const b=$('#banner');if(b)b.innerHTML=t?`<div class="banner">${esc(t)}</div>`:''}
 
-/* ---------- Serie (mit einem freien Tag) ---------- */
-function streak(){
-  const act=k=>{const x=G.items.get('d_'+k);return !!(x&&x.xp>0)};
-  const d=nowD();let n=0,grace=1,since=0;
-  if(!act(dayKey(d)))d.setDate(d.getDate()-1);
-  for(let i=0;i<400;i++){
-    if(act(dayKey(d))){n++;since++;if(since>=7)grace=1}
-    else if(grace>0&&n>0){grace--;since=0}
-    else break;
-    d.setDate(d.getDate()-1);
-  }
-  return n;
+/* ---------- Aktive Tage: werden nur mehr, Pausen nehmen nichts weg ---------- */
+// streakBest ist die längste Serie aus der Zeit davor. Darunter fällt die Zahl nie, auch wenn alte Tage fehlen.
+function aktiveTage(){
+  let n=0;G.items.forEach((x,k)=>{if(k.startsWith('d_')&&x&&x.xp>0)n++});
+  return Math.max(n,prof().streakBest||0);
 }
+const tageTxt=n=>n===1?'1 aktiver Tag':n+' aktive Tage';
 
 /* ---------- Effekte ---------- */
 let AC;
@@ -741,7 +735,6 @@ function award(n,x,y){
   if(n>0)pop('+'+n+' Punkte',x??innerWidth/2,y??innerHeight/2);
   const after=lvlOf(prof().xp);
   if(after>before)setTimeout(()=>levelUp(after),500);
-  mutProf(p=>{p.streakBest=Math.max(p.streakBest||0,streak())});
 }
 const CHEERS=['Stark. Das war ein Brocken.','Haken dran. Weiter so.','Genau so geht das.','Geliefert. Dein Gehirn sagt Danke.','Eins weniger im Kopf.'];
 function toastUndo(t,fn,label='Rückgängig'){
@@ -867,10 +860,12 @@ async function splitTask(id){
 
 /* ---------- Teilen mit dem Partner ---------- */
 function myPublic(){
-  const p=prof(),tt=todayTasks();
-  return {name:p.name||'Ich',hue:p.hue||0,day:dayKey(),done:tt.filter(t=>t.done).length,total:tt.length,xp:dayRec(dayKey()).xp,level:lvlOf(p.xp),streak:streak(),
+  const p=prof(),tt=todayTasks(),tage=aktiveTage(); // streak: für ältere App-Versionen beim Partner
+  return {name:p.name||'Ich',hue:p.hue||0,day:dayKey(),done:tt.filter(t=>t.done).length,total:tt.length,xp:dayRec(dayKey()).xp,level:lvlOf(p.xp),streak:tage,tage,
     focusUntil:G.focus&&G.focus.running?G.focus.endAt:0};
 }
+// Kommt von einem anderen Konto: Zahlen müssen wirklich Zahlen sein, bevor sie in der Ansicht landen
+const vonPartner=d=>{const o={...d};['hue','done','total','xp','level','tage','focusUntil','at'].forEach(k=>{o[k]=+o[k]||0});return o};
 let lastSig='',syncT;
 function syncShared(){clearTimeout(syncT);syncT=setTimeout(doSync,800)}
 async function doSync(){
@@ -896,7 +891,7 @@ const hello=()=>hour()<5?'Noch wach':hour()<11?'Guten Morgen':hour()<17?'Hallo':
 const dateStr=()=>new Intl.DateTimeFormat('de-DE',{weekday:'long',day:'numeric',month:'long'}).format(nowD());
 const nowMin=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
 const tlNow=()=>nowMin()+(new Date().getHours()<SH()?1440:0);
-const DEMO={name:'Sarah',hue:4,day:dayKey(),done:5,total:7,xp:140,level:4,streak:9,focusUntil:0,at:Date.now()-120000};
+const DEMO={name:'Sarah',hue:4,day:dayKey(),done:5,total:7,xp:140,level:4,tage:23,focusUntil:0,at:Date.now()-120000};
 const energyLvl=()=>{const e=prof().energy;return e&&e.day===dayKey()?e.lvl:null};
 const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<2?'gerade eben':m<60?`vor ${m} Min.`:m<1440?`vor ${Math.round(m/60)} Std.`:'zuletzt gestern oder früher'};
 
@@ -1021,14 +1016,14 @@ const BADGES=[
  {n:'Erster Haken',d:'Eine Aufgabe erledigen',ic:'check',c:2,cur:p=>p.stats.done,max:1},
  {n:'Zehnerpack',d:'10 Aufgaben erledigen',ic:'list',c:1,cur:p=>p.stats.done,max:10},
  {n:'Eine Stunde Fokus',d:'60 Minuten fokussieren',ic:'timer',c:0,cur:p=>p.stats.focusMin,max:60},
- {n:'Drei am Stück',d:'3 Tage in Folge aktiv',ic:'flame',c:3,cur:p=>p.streakBest||0,max:3},
+ {n:'Drei Tage dabei',d:'An 3 Tagen etwas schaffen',ic:'flame',c:3,cur:aktiveTage,max:3},
  {n:'Frühstarter',d:'Etwas vor 9 Uhr abhaken',ic:'sunrise',c:4,cur:p=>p.stats.early,max:1},
  {n:'Gedankenparker',d:'5 Ablenkungen parken',ic:'park',c:1,cur:p=>p.stats.parked,max:5},
  {n:'Stufe 5',d:'Stufe 5 erreichen',ic:'bolt',c:0,cur:p=>lvlOf(p.xp),max:5},
  {n:'Teamplayer',d:'3 Aufmunterungen senden',ic:'heart',c:2,cur:p=>p.stats.cheers,max:3}];
 
 function rewardsView(){
-  const p=prof(),l=lvlOf(p.xp),lo=50*(l-1)*(l-1),hi=50*l*l,pct=Math.round((p.xp-lo)/(hi-lo)*100),s=streak(),mehr=!!G.showRw;
+  const p=prof(),l=lvlOf(p.xp),lo=50*(l-1)*(l-1),hi=50*l*l,pct=Math.round((p.xp-lo)/(hi-lo)*100),s=aktiveTage(),mehr=!!G.showRw;
   const days=[];for(let i=6;i>=0;i--){const d=nowD();d.setDate(d.getDate()-i);const x=(G.items.get('d_'+dayKey(d))||{xp:0}).xp;days.push({l:['So','Mo','Di','Mi','Do','Fr','Sa'][d.getDay()],h:x>=(p.goal||100)?3:x>=(p.goal||100)/2?2:x>0?1:0,t:i===0})}
   const rws=(p.rewards||[]).slice().sort((a,b)=>a.cost-b.cost);
   return `<header class="greet"><span class="eyebrow">Dopamin-Menü</span><h1>Belohnungen</h1></header>
@@ -1038,12 +1033,12 @@ function rewardsView(){
       <button class="btn sm ghost" data-act="rmreward" data-id="${r.id}" aria-label="${esc(r.name)} entfernen">${ico('x','s')}</button></div>`).join(''):'<div class="card empty"><b>Noch nichts auf der Karte.</b>Schreib auf, worauf du dich freust.</div>'}
     <button class="btn" data-act="addreward">${ico('plus','s')}Eigene Belohnung hinzufügen</button>
     ${buddyShopCard()}
-    <button class="rw rw-st" data-act="showrw" aria-expanded="${mehr}"><span class="grow"><b>Stufe ${l} · ${esc(lvName(l))}${play()==='off'?'':` · Serie ${s}`}</b><br><small style="color:var(--mute)">${mehr?'Zuklappen':'Woche und Abzeichen ansehen'}</small></span>${ico('chev')}</button>
+    <button class="rw rw-st" data-act="showrw" aria-expanded="${mehr}"><span class="grow"><b>Stufe ${l} · ${esc(lvName(l))}${play()==='off'?'':` · ${tageTxt(s)}`}</b><br><small style="color:var(--mute)">${mehr?'Zuklappen':'Woche und Abzeichen ansehen'}</small></span>${ico('chev')}</button>
     ${mehr?`<section class="card lvl"><div class="lvl-n">${l}</div><div class="stack" style="gap:8px"><div><div class="eyebrow">Stufe ${l}</div><h2 style="font-size:24px">${esc(lvName(l))}</h2></div>
       <div class="bar c0" style="--p:${pct}"><i></i></div><div class="eyebrow">noch <span class="mono">${hi-p.xp}</span> Punkte bis Stufe ${l+1}</div></div></section>
     ${weekChart()}
-    <section class="card streak-card"><div class="row" style="align-items:flex-end;justify-content:space-between;margin-bottom:14px"><div><div class="eyebrow">Serie</div><div class="streak">${ico('flame')}${s}</div></div>
-      <div style="text-align:right;color:var(--mute);font-size:13px;max-width:190px">${s?'Ein freier Tag pro Woche unterbricht deine Serie nicht. Kein Druck.':'Heute etwas abhaken startet deine Serie.'}</div></div>
+    <section class="card streak-card"><div class="row" style="align-items:flex-end;justify-content:space-between;margin-bottom:14px"><div><div class="eyebrow">Aktive Tage</div><div class="streak">${ico('flame')}${s}</div></div>
+      <div style="text-align:right;color:var(--mute);font-size:13px;max-width:190px">${s?'Jeder Tag, an dem du etwas schaffst, zählt dazu. Pausen nehmen dir nichts weg.':'Sobald du etwas abhakst, zählt dein erster Tag.'}</div></div>
       <div class="week">${days.map(d=>`<div class="h${d.h} ${d.t?'today':''}">${d.l}</div>`).join('')}</div></section>
     ${G.sample?`<button class="btn ai" data-act="review">${ico('spark','s')}Wochenrückblick mit Claude</button>`:''}
     <div class="h-sec"><h2>Abzeichen</h2></div>
@@ -1065,8 +1060,8 @@ function partnerView(){
     const left=focusing?Math.ceil((partner.focusUntil-Date.now())/60000):0;
     const status=partner.off?'<span class="live"><i></i>Fortschritt privat</span>':focusing?`<span class="live f"><i></i>Im Fokus, noch ${left} Min.</span>`:`<span class="live o"><i></i>${esc(ago(partner.at||0))}</span>`;
     main=`<section class="card stack c${(partner.hue||0)%5}">
-      <div class="row" style="flex-wrap:wrap"><span class="avatar">${esc((partner.name||'?').slice(0,1).toUpperCase())}</span><div style="flex:1 1 150px;min-width:0"><h2 style="font-size:22px">${esc(partner.name||'Partner')}</h2><div class="eyebrow">Stufe ${partner.level||1} · Serie ${partner.streak||0}</div></div>${status}</div>
-      <div class="stats"><div class="ring" style="--p:${pt?Math.round(pd/pt*100):0}"><b class="mono">${pd}/${pt}</b></div><div><div class="eyebrow">Heute</div><div style="font-weight:700;font-size:17px"><span class="mono">${today?partner.xp:0}</span> Punkte</div><div style="color:var(--mute);font-size:13px">${today?'Aufgaben erledigt':partner.off?'Teilt gerade keinen Fortschritt':'Heute noch nicht gestartet'}</div></div></div>
+      <div class="row" style="flex-wrap:wrap"><span class="avatar">${esc((partner.name||'?').slice(0,1).toUpperCase())}</span><div style="flex:1 1 150px;min-width:0"><h2 style="font-size:22px">${esc(partner.name||'Partner')}</h2><div class="eyebrow">Stufe ${partner.level||1}${partner.tage?` · <span style="white-space:nowrap">${tageTxt(partner.tage)}</span>`:''}</div></div>${status}</div>
+      <div class="stats"><div class="ring" style="--p:${pt?Math.round(pd/pt*100):0}"><b class="mono">${today?pd+'/'+pt:'–'}</b></div><div><div class="eyebrow">Heute</div><div style="font-weight:700;font-size:17px">${today?`<span class="mono">${partner.xp}</span> Punkte`:partner.off?'Privat':'Noch keine Neuigkeiten'}</div><div style="color:var(--mute);font-size:13px">${today?'Aufgaben erledigt':partner.off?'Teilt gerade keinen Fortschritt':'Ruhige Tage gehören dazu.'}</div></div></div>
       ${focusing?`<button class="btn pri big" data-act="join" data-id="${partner.focusUntil}">${ico('users')}Mitfokussieren, ${left} Min.</button>`:''}
     </section>
     <section class="card stack"><div class="eyebrow">Gemeinsam heute</div>
@@ -1080,7 +1075,7 @@ function partnerView(){
   const feed=G.cheers.slice().sort((a,b)=>b.at-a.at).slice(0,8);
   return `<header class="greet"><span class="eyebrow">Body-Doubling</span><h1>Zu zweit</h1><p>Ihr seht euren Fortschritt und was ihr bewusst teilt. Alle anderen Aufgaben bleiben bei dir.</p></header>${main}${partner?'':sharedSection()}${usCard()}
     ${feed.length?`<div class="h-sec"><h2>Für dich</h2></div><div class="stack" style="gap:8px">${feed.map(c=>`<div class="cheer ${G.cheersFresh.has(c.id)?'new':''}">${ico('heart')}<div class="grow"><b>${esc(c.name||'Jemand')}</b>: ${esc(c.text)}<div class="eyebrow">${esc(ago(c.at))}</div></div></div>`).join('')}</div>`:''}
-    ${can?`<section class="card stack"><div class="row"><div class="grow"><b>Meinen Fortschritt teilen</b><div style="color:var(--mute);font-size:13px">Name, Stufe, Serie, erledigte Anzahl und Fokus-Status.</div></div></div>
+    ${can?`<section class="card stack"><div class="row"><div class="grow"><b>Meinen Fortschritt teilen</b><div style="color:var(--mute);font-size:13px">Name, Stufe, aktive Tage, erledigte Anzahl und Fokus-Status.</div></div></div>
       <div class="seg"><button data-act="share" data-id="1" aria-pressed="${p.share!==false}">An</button><button data-act="share" data-id="0" aria-pressed="${p.share===false}">Aus</button></div></section>`:''}`;
 }
 
@@ -1102,7 +1097,7 @@ async function shLoad(){
     if(G.items.has('profile')){
       const was=prof().partnerId||'',fresh=pid&&pid!==was;
       if(pid!==was)mutProf(p=>{p.partnerId=pid});
-      if(pid&&!G.people.has(pid))try{const d=await G.db.doc('people/'+pid).get();if(d.exists)G.people.set(pid,d.data())}catch{}
+      if(pid&&!G.people.has(pid))try{const d=await G.db.doc('people/'+pid).get();if(d.exists)G.people.set(pid,vonPartner(d.data()))}catch{}
       if(fresh){G.inv=null;G.demo=false;shSig='';syncShared();tone([660,880],.12,.07);toast(`Du bist jetzt mit ${shOther()} verbunden.`)}
       if(was&&!pid){G.people.delete(was);shSig=''}
       G.sh={ok:r.ok,paired:!!pid,style:r.style,name:G.sh.name,list:r.ok?r.list:G.sh.list,pid};
@@ -1236,7 +1231,7 @@ async function invCheck(code){
   try{const r=await window.fokusShared.inviteUse(code,false);
     if(r.s!=='found'){invDrop();toast(INV_ERR[r.s]||'Das hat gerade nicht geklappt.');return}
     const n=esc(r.name||'dieser Person');
-    sheet(`<h2>Mit ${n} verbinden?</h2><p>Ihr seht dann voneinander:</p><p style="margin-top:8px">· Name, Stufe und Serie<br>· wie viele Aufgaben heute geschafft sind<br>· ob jemand gerade im Fokus ist</p>
+    sheet(`<h2>Mit ${n} verbinden?</h2><p>Ihr seht dann voneinander:</p><p style="margin-top:8px">· Name, Stufe und aktive Tage<br>· wie viele Aufgaben heute geschafft sind<br>· ob jemand gerade im Fokus ist</p>
      <p style="color:var(--mute);font-size:14px;margin-top:10px">Aufgabentitel bleiben privat, außer du machst eine Aufgabe „zu zweit“. Trennen kannst du jederzeit.</p>
      <div class="row" style="margin-top:18px"><button class="btn" data-act="invno">Nein danke</button><button class="btn pri grow" data-act="invok" data-id="${esc(code)}">Verbinden</button></div>`);
   }catch{toast('Das hat gerade nicht geklappt. Versuch es gleich noch mal.')}
@@ -1660,12 +1655,13 @@ function pushBoxHtml(st){
       :isAndroid&&(NAT||appModus())
       ?soGehts('denied','So erlaubst du sie',['Geh auf deinen Startbildschirm und halte den Finger auf das <b>Fluselo-Symbol</b>.','Tippe auf <b>„App-Info“</b> oder auf das kleine <b>i</b>.','Tippe auf <b>„Benachrichtigungen“</b> und schalte sie ein.',ende],true)
       :soGehts('denied','So erlaubst du sie',[`${isAndroid?'Tippe':'Klicke'} oben auf das kleine <b>Symbol links neben der Adresse</b>.`,`${isAndroid?'Tippe auf <b>„Berechtigungen“</b> und dann auf':'Such dort'} <b>„Benachrichtigungen“</b>.`,'Stell sie auf <b>„Zulassen“</b> oder schalte sie ein.','Lade die Seite neu.',ende],true))}
-  if(st!=='on')return `<p style="font-size:14px;margin:0 0 8px">Fluselo stupst dich kurz vor Aufgaben mit Uhrzeit an, auch wenn die App zu ist.</p><div class="chips"><button class="btn sm pri" data-act="pushon">Erinnerungen einschalten</button></div><small style="color:var(--mute);display:block;margin-top:8px">Dein Gerät fragt dann, ob Fluselo dir Nachrichten schicken darf. Tippe auf „Erlauben“ oder „Zulassen“.</small>`;
+  if(st!=='on')return `<p style="font-size:14px;margin:0 0 8px">Fluselo stupst dich kurz vor Aufgaben mit Uhrzeit an, auch wenn die App zu ist. Nach einer längeren Pause meldet es sich höchstens zweimal.</p><div class="chips"><button class="btn sm pri" data-act="pushon">Erinnerungen einschalten</button></div><small style="color:var(--mute);display:block;margin-top:8px">Dein Gerät fragt dann, ob Fluselo dir Nachrichten schicken darf. Tippe auf „Erlauben“ oder „Zulassen“.</small>`;
   const L=pushLead();
   return `<p style="font-size:14px;margin:0 0 8px">An. Du bekommst eine Nachricht vor jeder Aufgabe mit Uhrzeit und rechtzeitig vor Fristen.</p>
    <div class="chips">${[0,5,10,15].map(m=>`<button class="btn sm${m===L?' ink':''}" data-act="pushlead" data-id="${m}">${m?m+' Min. vorher':'Pünktlich'}</button>`).join('')}</div>
    <p style="font-size:14px;margin:14px 0 8px">Nochmal anstupsen, wenn du nicht reagierst (nach 10 Minuten)</p>
    <div class="chips">${[[0,'Nein'],[1,'1-mal'],[2,'2-mal']].map(([m,l])=>`<button class="btn sm${m===pushNag()?' ink':''}" data-act="pushnag" data-id="${m}" aria-pressed="${m===pushNag()}">${l}</button>`).join('')}</div>
+   <p style="font-size:14px;margin:14px 0 8px">Nach einer Pause</p><div class="seg"><button data-act="pushwieder" data-id="1" aria-pressed="${wiederAn()}">Kurz melden</button><button data-act="pushwieder" data-id="0" aria-pressed="${!wiederAn()}">Nicht melden</button></div>${mut(`Warst du länger nicht hier, schreibt Fluselo nach ${PAUSE[0]} und ${PAUSE[1]} Tagen. Danach nicht mehr.`)}
    <div class="chips" style="margin-top:14px"><button class="btn sm" data-act="pushtest">Test in 1 Minute</button><button class="btn sm ghost" data-act="pushoff">Ausschalten</button></div>`;
 }
 async function fillPushBox(){const b=$('#push-box');if(!b||!window.fokusPush)return;const st=await window.fokusPush.state();const b2=$('#push-box');if(b2)b2.innerHTML=pushBoxHtml(st)}
@@ -1702,7 +1698,7 @@ function reminderList(){
   // Ende vom Fokus-Timer. Fünf Sekunden Luft: Ist die App offen, klingelt sie selbst und nimmt die Meldung vorher zurück.
   const f=G.focus;if(f&&(f.running||(f.ended&&document.hidden))){const t=f.id&&G.items.get(f.id),brk=f.phase==='break';
     out.push({key:focRemKey(),at:Math.round(f.endAt)+5000,title:brk?'Pause vorbei':'Deine Fokuszeit ist um',body:(brk?'Weiter geht es, wenn du so weit bist.':(t?t.title+' · ':'')+'Kurz strecken, dann entscheidest du, wie es weitergeht.').slice(0,200)})}
-  return out;
+  return out.concat(wiederList());
 }
 /* ---------- Auf eine Erinnerung reagieren: „Nochmal“, „Erledigt“ oder antippen ----------
    nm merkt sich das je Aufgabe und Tag: at = neue Zeit, 0 = schon angefangen, also Ruhe. Gilt nur für dieselbe Uhrzeit (s). */
@@ -1898,6 +1894,7 @@ async function pushAct(a,id){const P=window.fokusPush;if(!P)return;
     if(a==='pushon'){await P.enable();localStorage.setItem(PUSH_LS,'1');pushSync();toast('Erinnerungen sind an.');render();if(G.focus)drawFocus()}
     else if(a==='pushoff'){await P.disable();localStorage.removeItem(PUSH_LS);toast('Erinnerungen sind aus.')}
     else if(a==='pushlead'){localStorage.setItem(LEAD_LS,String(+id));pushSync()}
+    else if(a==='pushwieder'){localStorage.setItem(WIEDER_LS,id==='0'?'0':'1');pushSync()}
     else if(a==='pushnag'){localStorage.setItem(NAG_LS,String(+id));pushSync()}
     else if(a==='pushtest'){await P.test();toast('Gleich kommt eine Test-Nachricht. Du kannst die App dafür schließen.')}
   }catch(e){const c=e&&e.code;toast(c==='denied'?'Ohne deine Erlaubnis kann Fluselo keine Erinnerungen schicken.':c==='needs-install'?'Leg Fluselo erst auf den Home-Bildschirm.':'Das hat gerade nicht geklappt. Versuch es gleich noch mal.')}
@@ -2138,7 +2135,7 @@ async function aiReview(){
   sheet(`<h2>Wochenrückblick</h2><div id="rv" class="ai-wait"><span class="dotsp"></span><p>Claude schaut sich deine Woche an …</p></div><div class="row" style="margin-top:18px"><button class="btn grow" data-act="close">Schließen</button></div>`);
   const ctl=newCtl();
   try{
-    await G.sample(`Du bist ein freundlicher Coach für Menschen mit ADHS. Hier sind die letzten sieben Tage der Person (Tagesziel ${prof().goal||100} Punkte, aktuelle Serie ${streak()} Tage):\n${rows.join('\n')}\n\nSchreibe einen kurzen Rückblick auf Deutsch, höchstens 90 Wörter, ohne Markdown und ohne Listen: eine Sache, die gut lief, ein Muster, das dir auffällt, und ein konkreter kleiner Vorschlag für die nächste Woche. Kein Tadel, keine Schuldgefühle. ${toneRule()} Gibt es kaum Daten, sag das freundlich und mach einen leichten Startvorschlag.`,
+    await G.sample(`Du bist ein freundlicher Coach für Menschen mit ADHS. Hier sind die letzten sieben Tage der Person (Tagesziel ${prof().goal||100} Punkte, insgesamt bisher ${tageTxt(aktiveTage())}):\n${rows.join('\n')}\n\nSchreibe einen kurzen Rückblick auf Deutsch, höchstens 90 Wörter, ohne Markdown und ohne Listen: eine Sache, die gut lief, ein Muster, das dir auffällt, und ein konkreter kleiner Vorschlag für die nächste Woche. Kein Tadel, keine Schuldgefühle. ${toneRule()} Gibt es kaum Daten, sag das freundlich und mach einen leichten Startvorschlag.`,
       {modelTier:'default',cache:false,signal:ctl.signal,onText:({text})=>{const el=$('#rv');if(el){el.className='';el.style.whiteSpace='pre-wrap';el.style.fontSize='16px';el.textContent=text}}});
   }catch(e){
     if(e&&e.code==='cancelled')return;
@@ -2260,11 +2257,13 @@ function carryList(){
     .sort((a,b)=>f(b)-f(a)||(w[b.prio]||2)-(w[a.prio]||2)||(a.created||0)-(b.created||0));
 }
 function morningCheck(k){
-  const p=G.items.get('profile');if(!p||G.onb||G.focus||G.tour||$('#layer').firstChild)return;
+  // Ein vergessener Tab im Hintergrund zählt nicht als Öffnen
+  const p=G.items.get('profile');if(!p||document.hidden||G.onb||G.focus||G.tour||$('#layer').firstChild)return;
   if(p.lastOpen&&p.lastOpen>=k)return;
+  const weg=p.lastOpen?Math.round((Date.parse(k)-Date.parse(p.lastOpen))/864e5):0;
   mutProf(o=>{o.lastOpen=k});
   const left=carryList().slice(0,30);
-  if(left.length)carrySheet(left);
+  if(left.length)weg>=PAUSE[0]?wiederSheet(left):carrySheet(left);
 }
 function carrySheet(left){
   const keep=new Set(left.filter((t,i)=>i<3||vorne(t)).map(t=>t.id));G.form={ids:left.map(t=>t.id),keep};
@@ -2286,6 +2285,41 @@ function carryOk(){
   f.ids.forEach(id=>{if(G.items.has(id)&&!f.keep.has(id)){edit(id,aufSpaeter);moved++}});
   const kept=f.ids.length-moved;closeSheet();syncShared();render();
   toast(moved?`${kept} für heute, ${moved} im Später-Fach. Nichts ist verloren.`:'Alles bleibt heute dran. In deinem Tempo.');
+}
+
+/* ---------- Zurück nach einer Pause: eine Sache aussuchen statt eine lange Liste sortieren ---------- */
+const PAUSE=[4,10],WIEDER_LS='fluselo.wieder'; // Tage ohne Fluselo bis zur ersten und zur letzten Nachricht
+const wiederAn=()=>{try{return localStorage.getItem(WIEDER_LS)!=='0'}catch{return true}};
+/* Zählt ab dem letzten Öffnen. Jedes Öffnen schiebt beide Nachrichten nach hinten. */
+function wiederList(){
+  if(!wiederAn())return [];
+  const heute=dayKey(),l=prof().lastOpen,ab=l&&l<heute?l:heute;
+  return [['Magst du neu anfangen?','Eine kleine Sache reicht. Du musst nichts nachholen.'],['Heute ist ein frischer Tag','Fluselo ist da, wenn du magst. Danach frage ich nicht mehr nach.']]
+    .map(([title,body],i)=>{const d=new Date(ab+'T12:00');d.setDate(d.getDate()+PAUSE[i]);return {key:'wieder_'+(i+1),at:atMs(dayKey(d),17*60),title,body}});
+}
+const bleibt=t=>!!t.due&&(!!t.frist||t.due===dayKey()); // geht nach einer Pause nicht nach „Später“
+/* Höchstens drei Vorschläge: erst Fristen und Wichtiges, dann das Kürzeste und Neueste */
+function wiederWahl(left){
+  const vor=left.filter(t=>bleibt(t)||t.prio==='high').sort((a,b)=>(a.due||'9').localeCompare(b.due||'9')).slice(0,2);
+  return vor.concat(left.filter(t=>!vor.includes(t)).sort((a,b)=>a.mins-b.mins||(b.created||0)-(a.created||0))).slice(0,3);
+}
+function wiederSheet(left){
+  const w=wiederWahl(left),n=(prof().name||'').trim(),fest=left.some(bleibt);G.form={ids:left.map(t=>t.id)};
+  sheet(`<h2>Schön, dass du da bist${n?', '+esc(n):''}.</h2>
+   <p style="color:var(--mute);margin-bottom:12px">Du musst nichts nachholen. ${w.length>1?'Womit magst du anfangen?':'Magst du damit anfangen?'}</p>
+   <div class="stack" style="gap:8px">${w.map(t=>`<button class="ein-o" data-act="wiego" data-id="${t.id}"><span class="grow"><b>${esc(t.title)}</b><small>${t.mins} Min.${t.frist&&t.due?' · '+esc(fristTxt(t)):bleibt(t)?' · Für heute geplant':t.prio==='high'?' · Wichtig':''}</small></span></button>`).join('')}</div>
+   ${left.length>1?`<p style="color:var(--mute);font-size:14px;margin-top:12px">Der Rest wartet dann unter „Später“.${fest?' Fristen und Termine von heute bleiben auf „Heute“.':''}</p>`:''}
+   <div class="row" style="margin-top:16px"><button class="btn" data-act="close">Nur schauen</button>${left.length>1?'<button class="btn ghost grow" data-act="wiesel">Selbst aussuchen</button>':''}</div>`);
+}
+function wiederGo(id){
+  const f=G.form;if(!f||!f.ids||!G.items.has(id))return;
+  const alt=f.ids.filter(x=>G.items.has(x)).map(x=>[x,cl(G.items.get(x))]);
+  // Die Uhrzeit von vor der Pause gilt nicht mehr
+  let weg=0;alt.forEach(([x,t])=>{if(bleibt(t))return;if(x===id){if(t.slot)edit(x,o=>{o.slot=''})}else{edit(x,aufSpaeter);weg++}});
+  // Die ausgesuchte Sache steht oben, auch wenn etwas anderes wichtiger wäre
+  const n=todayTasks().filter(t=>!t.done).length;for(G.skip=0;G.skip<n&&(pickNext()||{}).id!==id;)G.skip++;
+  G.tab='today';closeSheet();syncShared();render();
+  if(weg)toastUndo('Nur das zählt jetzt. Der Rest liegt unter „Später“.',()=>{alt.forEach(([x,t])=>{if(!(G.items.get(x)||{}).done)zeitZurueck(x,t)});G.skip=0;syncShared();render()});
 }
 
 /* Tagesabschluss */
@@ -4058,6 +4092,8 @@ document.addEventListener('click',e=>{
     case 'rtsave':rtSave();break;
     case 'ctoggle':carryToggle(el);break;
     case 'carryok':carryOk();break;
+    case 'wiego':wiederGo(id);break;
+    case 'wiesel':{const l=carryList().slice(0,30);if(l.length)carrySheet(l);else closeSheet();break}
     case 'evening':eveningSheet();break;
     case 'showrw':G.showRw=!G.showRw;render();break;
     case 'showtl':G.showTl=true;render();break;
@@ -4112,7 +4148,7 @@ document.addEventListener('click',e=>{
     case 'calauto':calAct(id);break;
     case 'calgo':calGo(id);break;
     case 'calshare':calShare();break;
-    case 'pushon':case 'pushoff':case 'pushlead':case 'pushnag':case 'pushtest':pushAct(a,id);break;
+    case 'pushon':case 'pushoff':case 'pushlead':case 'pushnag':case 'pushwieder':case 'pushtest':pushAct(a,id);break;
     case 'kiwahl':kiWahlSheet();break;
     case 'kiwahlgo':window.fokusAccount.kiSetzen(!window.fokusAccount.kiWahl.an).catch(()=>toast('Das hat gerade nicht geklappt. Versuch es gleich noch mal.'));break;
     case 'signout':if(window.fokusAccount)window.fokusAccount.signOut();break;
@@ -4220,7 +4256,7 @@ async function boot(){
     if(G.focus&&G.tab)paintDial();
   },()=>{clearTimeout(tmo);ohneNetz('Der Speicher ist gerade nicht erreichbar. Du kannst trotzdem loslegen, alles wird nachgetragen.')});
   if(window.fokusShared)window.fokusShared.watch(shLoad);
-  db.collection('people').onSnapshot(s=>{G.people=new Map(s.docs.map(d=>[d.id,d.data()]));if(G.tab==='partner')render()},()=>{});
+  db.collection('people').onSnapshot(s=>{G.people=new Map(s.docs.map(d=>[d.id,vonPartner(d.data())]));if(G.tab==='partner')render()},()=>{});
   let first=true;
   db.collection('cheers').where('to','==',id).limit(40).onSnapshot(s=>{
     G.cheers=s.docs.map(d=>({id:d.id,...d.data()}));

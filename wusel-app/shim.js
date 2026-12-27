@@ -44,12 +44,18 @@ function collection(path,wh,lim){
       return ()=>{alive=false;clearInterval(poll);document.removeEventListener('visibilitychange',vis);sb.removeChannel(ch)};
     }
   };
+  // Der Server gibt höchstens 1000 Zeilen auf einmal heraus. Aufgaben und Tage deshalb seitenweise holen, sonst fehlen irgendwann welche.
+  async function alle(){
+    const S=1000,data=[];
+    for(;;){const {data:d,error}=await r.filter(sb.from(r.t).select('*')).order(r.key).range(data.length,data.length+S-1);if(error)return {error};
+      data.push(...d);if(d.length<S)return {data}}
+  }
   async function fetchSnap(){
     let q=r.filter(sb.from(r.t).select('*'));
     if(wh&&wh[0]==='to')q=q.eq('to_uid',wh[1]);
     if(r.t==='fokus_cheers')q=q.order('created_at',{ascending:false});
     if(lim)q=q.limit(lim);
-    const {data,error}=await q;if(error)throw error;
+    const {data,error}=await(r.t==='fokus_items'?alle():q);if(error)throw error;
     const docs=(data||[]).map(row=>snapDoc(String(row[r.key]),row.data||{}));
     return {docs,size:docs.length,empty:!docs.length,metadata:{fromCache:false},docChanges:()=>[]};
   }
