@@ -6,13 +6,14 @@ const warte=ms=>new Promise(r=>setTimeout(r,ms)),sim=(...a)=>execFileSync('xcrun
 const bis=async(f,ms=20e3,was='')=>{const E=Date.now()+ms*2.5;let l; // die Macs bei GitHub sind langsam
  for(;;){try{l=await f();if(l)return l}catch(e){l=e}if(Date.now()>E)throw new Error('Nicht eingetreten: '+(was||f)+(l instanceof Error?' ('+l.message+')':''));await warte(400)}};
 
-/* ---- JavaScript in der App: Sie fragt hier nach und schickt das Ergebnis zurück ---- */
-let holt=null,nr=0;const schlange=[],offen=new Map();
-const gib=()=>{if(!holt||!schlange.length)return;const r=holt;holt=null;const b=schlange.shift();r.b=b;r.end(JSON.stringify(b))};
+/* ---- JavaScript in der App: Sie fragt hier nach und schickt das Ergebnis zurück. Bleibt das aus, bekommt dieselbe Seite den Befehl noch mal. ---- */
+let holt=null,nr=0;const offen=new Map();
+const weg=()=>{const h=holt;holt=null;if(h){clearTimeout(h.t);h.r.end('{}')}};
+const gib=()=>{if(!holt)return;for(const [id,o] of offen)if(!o.wem||o.wem===holt.wer&&Date.now()-o.wann>5e3){o.wem=holt.wer;o.wann=Date.now();const {r,t}=holt;holt=null;clearTimeout(t);r.end(JSON.stringify({id,x:o.x}));return}};
 createServer((q,r)=>{r.setHeader('access-control-allow-origin','*');r.setHeader('access-control-allow-headers','*');if(q.method==='OPTIONS')return r.end();
-  if(q.method==='GET'){if(holt)holt.end('{}');holt=r;r.on('close',()=>{if(holt===r)holt=null});return gib()}
-  let t='';q.on('data',d=>t+=d);q.on('end',()=>{r.end('{}');const id=q.url.split('/').pop(),o=offen.get(id);if(!o)return;offen.delete(id);const a=JSON.parse(t);a.f?o[1](new Error(a.f)):o[0](a.v)})}).listen(9334,'127.0.0.1');
-const js=(x,ms=45e3)=>new Promise((ok,no)=>{const id=String(++nr);offen.set(id,[ok,no]);schlange.push({id,x});gib();setTimeout(()=>{if(offen.delete(id)){const i=schlange.findIndex(b=>b.id===id);if(i>=0)schlange.splice(i,1);no(new Error('Keine Antwort aus der App'))}},ms)});
+  if(q.method==='GET'){weg();holt={r,wer:q.url.split('?')[1]||'-',t:setTimeout(()=>holt&&holt.r===r&&weg(),4e3)};r.on('close',()=>{if(holt&&holt.r===r){clearTimeout(holt.t);holt=null}});return gib()}
+  let t='';q.on('data',d=>t+=d);q.on('end',()=>{r.end('{}');const id=q.url.split('/').pop(),o=offen.get(id);if(!o)return;offen.delete(id);const a=JSON.parse(t);a.f?o.no(new Error(a.f)):o.ok(a.v)})}).listen(9334,'127.0.0.1');
+const js=(x,ms=45e3)=>new Promise((ok,no)=>{const id=String(++nr);offen.set(id,{x,ok,no});gib();setTimeout(()=>{if(offen.delete(id))no(new Error('Keine Antwort aus der App'))},ms)});
 
 /* ---- Finger ---- */
 let bn=0;const D='/tmp/handy/',geh=(...a)=>{try{sim(...a)}catch{}};
