@@ -178,5 +178,20 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     await p.click('#nav [data-id=tasks]');await p.waitForTimeout(200);assert.equal(await p.locator('#nav-partner:visible').count(),0);
     await p.click('#nav [data-id=today]');await p.click('.avatar[data-act=profile]');await p.click('.p-z[data-id=partner]');await p.click('[data-act=demo]');await p.click('#nav [data-id=tasks]');await p.waitForTimeout(200);assert.equal(await p.locator('#nav-partner:visible').count(),1);
     assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('Hilfe finden: Land, Krisennummer, sichere Links, neutrale Aufgabe, nichts auf dem Server',async()=>{
+    const S=await seite(br,{profile:PROF},{timezoneId:'Europe/Vienna'}),p=S.p,foto=async n=>process.env.FOTO&&(await p.waitForTimeout(400),await p.screenshot({path:`${process.env.FOTO}/${n}.png`}));
+    await S.los();await p.click('.avatar[data-act=profile]');assert.match(await p.innerText('#layer .sheet'),/Telefonseelsorge 142/);await foto('profil');await p.click('[data-act=hilfe]');
+    const an=()=>p.getAttribute('#layer [data-act=hland][aria-pressed=true]','data-id'),num=()=>p.getAttribute('#layer .banner a','href');
+    assert.deepEqual([await an(),await num()],['AT','tel:142']);await p.waitForTimeout(800);const vor=JSON.stringify([...S.db]);
+    for(const [k,tel,host] of [['CH','tel:143','psychologie.ch'],['LU','tel:+352454545','collegemedical.lu'],['DE','tel:08001110111','116117-termine.de']]){
+      await p.click(`[data-act=hland][data-id=${k}]`);assert.deepEqual([await an(),await num()],[k,tel]);
+      const L=await p.$$eval('#layer a.p-z',a=>a.map(x=>[x.href,x.rel,x.target]));assert(L.length>=2&&L[0][0].includes(host));for(const [h,r,z] of L){assert(h.startsWith('https://'));assert.equal(r,'noopener noreferrer');assert.equal(z,'_blank')}
+      await foto('hilfe-'+k)}
+    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.querySelector('#layer .sheet').scrollWidth<=document.querySelector('#layer .sheet').clientWidth));
+    await p.waitForTimeout(800);assert.equal(JSON.stringify([...S.db]),vor,'Land landet auf dem Server');
+    for(const x of await p.$$('#layer details summary'))await x.click();await p.locator('#spick').scrollIntoViewIfNeeded();await foto('hilfe-offen');
+    await p.click('[data-act=hanruf]');await p.waitForTimeout(900);const A=[...S.db.values()].filter(x=>x.kind==='task');assert.deepEqual([A.length,A[0].title,A[0].steps.length],[1,'Anruf machen',4]);assert(!/therap|adhs|psych/i.test(JSON.stringify(A)));
+    await p.click('.avatar[data-act=profile]');await p.click('[data-act=hilfe]');assert.equal(await an(),'DE');await p.click('[data-act=hanruf]');await p.waitForTimeout(900);assert.equal([...S.db.values()].filter(x=>x.kind==='task').length,1);
+    assert.deepEqual(S.fehler,[]);await S.c.close()});
   await br.close();srv.close();console.log(n+' Tests ok')
 })().catch(e=>{console.error(e);process.exit(1)});
