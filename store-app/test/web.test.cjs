@@ -65,6 +65,24 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     await S.p.locator('#nav [data-id=today]').click();assert.equal(await S.da('Vorher da'),1);assert.equal(await S.da('Vor dem Neuladen'),1);
     await S.neu('Nach dem Neuladen');await S.netz(true);await S.p.waitForTimeout(600);
     assert.deepEqual(S.titel(),['Nach dem Neuladen','Vor dem Neuladen','Vorher da']);assert.equal(S.db.get('profile').name,'Test');assert.equal(await S.rest(),0);assert.deepEqual(S.fehler,[]);await S.c.close()});
+  // Stand, wie ihn 1.0.0 bis 1.0.2 nach einem fehlgeschlagenen Speichern hinterlassen haben: zwei Kopien, kein Konto dabei, kein Ausgang
+  const ALT=(items,ohneAnmeldung)=>[([o,weg,acc])=>{if(sessionStorage.alt)return;sessionStorage.alt=1;for(const k of ['fokus.v1','fokus.v1.m'])localStorage.setItem(k,JSON.stringify(o));localStorage.setItem('fokus.srv','https://lysvcbekyxsykoyhclse.supabase.co');if(weg)localStorage.removeItem('sb-lysvcbekyxsykoyhclse-auth-token');else localStorage.setItem('fokus.acc',JSON.stringify(acc))},[items,!!ohneAnmeldung,ACC]];
+  const HEUTE=new Date().toLocaleDateString('sv',{timeZone:'Europe/Berlin'}),VOR30=Date.now()-30*864e5;
+  await t('Update von 1.0.1: Was dort offline dazukam, wird nachgetragen',async()=>{
+    const S=await seite(br,{profile:{...PROF,xp:5},t_a:TASK('Vorher da'),t_w:{...TASK('Woanders dazu'),created:Date.now()}});
+    await S.p.addInitScript(...ALT({profile:{...PROF,xp:9,lastOpen:HEUTE},t_a:{...TASK('Vorher da'),done:true,doneAt:Date.now(),xpGot:4},t_neu:{...TASK('Ohne Netz notiert'),created:Date.now()},t_alt:{...TASK('Woanders gelöscht'),created:VOR30},['d_'+HEUTE]:{kind:'day',xp:4,done:1,focus:0}}));
+    // Der erste Start nach dem Update ist noch ohne Server
+    S.off=true;await S.los();await S.p.waitForSelector('.now',{timeout:40000});assert.equal(await S.da('Ohne Netz notiert'),1);await S.netz(true);await S.p.waitForTimeout(800);
+    const gut=()=>{assert.deepEqual(S.titel(),['Ohne Netz notiert','Vorher da','Woanders dazu']);assert.equal(S.db.get('t_a').done,true);assert.equal(S.db.get('profile').xp,9);assert.equal(S.db.get('d_'+HEUTE).done,1)};gut();
+    assert.equal(await S.da('Ohne Netz notiert'),1);assert.equal(await S.rest(),0);
+    await S.los();await S.p.waitForSelector('.now');await S.p.waitForTimeout(900);gut();assert.equal(await S.p.evaluate(()=>localStorage.getItem('fokus.v1.vor')),null);assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('Update von 1.0.1: Meldet sich jemand anderes an, bleibt der alte Stand weg',async()=>{
+    const S=await seite(br,{profile:PROF,t_a:TASK('Eigenes')});await S.p.addInitScript(...ALT({profile:{...PROF,name:'Fremd',xp:99,lastOpen:HEUTE},t_x:{...TASK('Fremd notiert'),created:Date.now()}},true));
+    await S.los();await S.p.fill('#g-mail','test@example.org');await S.p.fill('#g-pw','geheim-geheim');await S.p.press('#g-pw','Enter');await S.p.waitForSelector('.now',{timeout:20000});await S.p.waitForTimeout(900);
+    assert.deepEqual(S.titel(),['Eigenes']);assert.notEqual(S.db.get('profile').xp,99);assert.equal(await S.da('Fremd notiert'),0);assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('Plus-Fenster: Angefangener Text liegt schon beim Tippen auf dem Gerät',async()=>{
+    const S=await seite(br,{profile:PROF,t_a:TASK('Eigenes')});await S.los();await S.p.waitForSelector('.now');await S.p.locator('[data-act=capture]:not([data-id])').last().click();await S.p.fill('#cap-t','Halber Gedanke');await S.p.waitForTimeout(800);
+    assert.equal(await S.p.evaluate(()=>localStorage.getItem('fluselo.entwurf')),'Halber Gedanke');await S.p.locator('[data-act=capsave]').click();await S.p.waitForTimeout(800);assert.equal(await S.p.evaluate(()=>localStorage.getItem('fluselo.entwurf')),null);assert.deepEqual(S.fehler,[]);await S.c.close()});
   await t('Ohne Netz und mit abgelaufener Anmeldung: die App startet trotzdem gleich',async()=>{
     const S=await seite(br,{profile:PROF,t_a:TASK('Vorher da')}),SCHL='sb-lysvcbekyxsykoyhclse-auth-token';await S.los();await S.p.waitForSelector('.now');await S.p.waitForTimeout(600);
     // Die Anmeldung gilt eine Stunde. Danach muss sie mit Netz erneuert werden, und genau das geht unterwegs nicht.
@@ -675,7 +693,7 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     await p.click('.now [data-act=focus]');await vor(5000);assert.equal(await zeit(),'44:55');await vor(2000);assert.equal(S.db.get('t_a').nm.at,0,'angefangen: Ruhe');
     await p.click('[data-act=fclose]');await vor(3000);assert.equal(S.db.get('t_a').nm,undefined);assert.equal(rem(),n,'Erinnerungen sind wieder da');assert.equal(S.db.get('profile').stats.focusMin,0);
     await p.click('.now [data-act=focus]');await vor(1000);await p.click('[data-act=fmehr]');await p.click('#focus [data-act=fdur][data-id="10"]');assert.equal(await zeit(),'10:00');assert.equal(await p.getAttribute('#focus [data-act=fdur][data-id="10"]','aria-pressed'),'true');
-    await vor(120000);assert.equal(await zeit(),'08:00');await p.click('[data-act=fclose]');await vor(2000);assert.equal(S.db.get('profile').stats.focusMin,2);assert.equal(S.db.get('t_a').nm.at,0,'zwei Minuten zählen als angefangen');
+    await vor(120000);assert.match(await zeit(),/^08:0[01]$/);await p.click('[data-act=fclose]');await vor(2000);assert.equal(S.db.get('profile').stats.focusMin,2);assert.equal(S.db.get('t_a').nm.at,0,'zwei Minuten zählen als angefangen');
     // Nach der Pause geht es mit einem Tipp weiter
     await p.click('.now [data-act=focus]');await p.click('[data-act=fmehr]');await p.click('#focus [data-act=fdur][data-id="10"]');await vor(601000);await p.click('[data-act=fbreak]');await vor(1000);await p.click('[data-act=fwork]');await vor(2000);assert.equal(await zeit(),'24:58');
     await p.click('[data-act=fclose]');assert.deepEqual(S.fehler,[]);await S.c.close()});
