@@ -47,8 +47,8 @@ function css(){
 .hf-wave .b-fore,.hf-cheer .b-fore{animation:hfwave .5s ease-in-out infinite alternate}
 @keyframes hfwave{from{transform:rotate(-14deg)}to{transform:rotate(20deg)}}
 .hf-talk.draw{animation:bob .35s ease-in-out infinite alternate}
-.hf .hf-bub{position:absolute;bottom:calc(var(--floor) + var(--hh) + 12px);width:max-content;max-width:min(270px,calc(100vw - 24px));pointer-events:auto;animation:hfpop .22s ease-out;box-shadow:3px 3px 0 var(--ink);font-size:calc(15px*var(--z,1))}
-.hf .hf-bub.bub::before{left:var(--tip,30px);top:auto;bottom:-9px;transform:rotate(-45deg)}
+.hf .hf-bub{position:absolute;bottom:calc(var(--floor) + var(--hh) + 12px);width:max-content;max-width:min(270px,calc(100vw - 24px));pointer-events:auto;animation:hfpop .22s ease-out;background:var(--surface);box-shadow:0 0 0 1px var(--line),0 2px 6px rgba(18,20,31,.10),0 10px 30px rgba(18,20,31,.20);--btn:var(--surface2);font-size:calc(15px*var(--z,1))}
+.hf .hf-bub.bub::before{left:var(--tip,30px);top:auto;bottom:-5px}
 .hf-bub p{padding-right:26px}
 .hf-x{position:absolute;right:2px;top:2px;width:40px;height:40px;display:grid;place-items:center;color:var(--mute)}
 .hf-go{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
@@ -56,7 +56,7 @@ function css(){
 @keyframes hfpop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .hf.gem{--hh:min(28vh,240px)}.hf.frei{--hh:min(40vh,320px)}
 /* Schmal: die Blase steht neben der Figur statt darüber, dann bleibt die Karte „Jetzt dran“ frei */
-.hf .hf-bub.seit.bub::before{left:auto;right:-9px;bottom:22px;transform:rotate(225deg)}
+.hf .hf-bub.seit.bub::before{left:auto;right:-5px;bottom:24px}
 .hf-m.geht .hf-b{pointer-events:none}
 @media (min-width:860px){.hf{--hh:min(38vh,300px);--floor:8px}.hf.gem{--hh:min(38vh,340px)}.hf.frei{--hh:min(46vh,430px)}}
 @media (prefers-reduced-motion:reduce){.hf *{animation:none!important}}`;
