@@ -4,7 +4,7 @@ const W=path.join(__dirname,'../www'),FOTO=process.argv[2];
 const MIME={html:'text/html',js:'text/javascript',mjs:'text/javascript',css:'text/css',json:'application/json',png:'image/png',webp:'image/webp',woff2:'font/woff2',wasm:'application/wasm'};
 const srv=http.createServer((q,r)=>{const f=path.join(W,decodeURIComponent(q.url.split('?')[0].replace(/\/$/,'/index.html')));
   fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':MIME[f.split('.').pop()]||'application/octet-stream'});r.end(d)})});
-const PL={LocalNotifications:['checkPermissions','requestPermissions','createChannel','schedule','getPending','cancel'],Share:['share'],Filesystem:['writeFile'],Browser:['open'],App:['getInfo','minimizeApp'],CapacitorCalendar:['createEventWithPrompt'],SpeechRecognition:['requestPermissions','available','start','stop'],TextToSpeech:['speak','stop','getSupportedVoices'],Haptics:['notification']};
+const PL={LocalNotifications:['checkPermissions','requestPermissions','createChannel','schedule','getPending','cancel','registerActionTypes'],Share:['share'],Filesystem:['writeFile'],Browser:['open'],App:['getInfo','minimizeApp'],CapacitorCalendar:['createEventWithPrompt'],SpeechRecognition:['requestPermissions','available','start','stop'],TextToSpeech:['speak','stop','getSupportedVoices'],Haptics:['notification']};
 function bruecke({PL,plat}){
   const log=window.__log=[],pend=new Map(),hoerer=window.__hoerer={};let ok='prompt';
   if(plat==='ios')window.webkit={messageHandlers:{bridge:{postMessage(){}}}};else window.androidBridge={};
@@ -64,17 +64,21 @@ if(require.main===module)(async()=>{
     await t(plat+': Erinnerungen, Kalender, Melden, Teilen, Löschen',async()=>{
       const mor=new Date(Date.now()+864e5).toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'});
       const items=[{id:'t_1',kind:'task',title:'Zahnarzt anrufen',mins:10,prio:'mid',plan:'later',due:mor,dueSlot:'10:00',steps:[],at:Date.now()},
-        {id:'profile',kind:'profile',name:'Test',lastOpen:mor,goal:3,seen:1}];
+        {id:'profile',kind:'profile',name:'Test',lastOpen:mor,goal:3,seen:1,xp:0,rewards:[],stats:{done:0,focusMin:0,early:0,parked:0,cheers:0}}];
       const s=await seite(br,{plat,acc:OK,items});await s.p.waitForFunction(()=>!document.querySelector('#gate')&&document.querySelector('#nav'));await s.p.waitForTimeout(2500);await s.foto('start');
       globalThis.S=s;
       const r=await s.p.evaluate(async mor=>{const P=window.fokusPush,o={};o.vorher=await P.state();await P.enable();o.nachher=await P.state();
         const at=Date.now()+36e5;await P.sync(Array.from({length:80},(_,i)=>({key:'k'+i,at:at+i*6e4,title:'T'+i,body:'b'})));o.viele=window.__pend.size;
-        await P.sync([{key:'k3',at,title:'Neu',body:'b'}]);o.eine=[...window.__pend.values()].map(x=>x.title);
+        await P.sync([{key:'t_1_'+mor,at,title:'Neu',body:'b'}]);{const x=[...window.__pend.values()][0];o.knopf=[x.actionTypeId,x.extra.key.slice(0,4)]}
+        o.eine=[...window.__pend.values()].map(x=>x.title);
         o.kal=await FLUSELO_NATIV.kalender({title:'Test',start:at,mins:15,rule:'FREQ=WEEKLY;BYDAY=MO,TU',alarm:5});
         await navigator.share({title:'x',files:[new File(['abc'],'a.ics',{type:'text/calendar'})]});
         window.open('https://example.org','_blank');
         const D=FLUSELO_NATIV.dict,txt=[];D.onFinal(e=>txt.push(e.text));await D.start();window.__hoerer['SpeechRecognition.partialResults'].forEach(f=>f({matches:['Hallo Welt']}));await D.stop();o.txt=txt;
         await FLUSELO_NATIV.tts.speak('Hallo');await FLUSELO_NATIV.tts.speak('Hallo',{voice:'airy'});await P.disable();o.leer=window.__pend.size;return o},mor);
+      assert.deepEqual(r.knopf,['aufgabe','t_1_']);
+      const druck=a=>s.p.evaluate(([a,k])=>window.__hoerer['LocalNotifications.localNotificationActionPerformed'].forEach(f=>f({actionId:a,notification:{extra:{key:k}}})),[a,'t_1_'+mor]);
+      await druck('tap');await s.p.waitForSelector('[data-act=erdone]');await s.p.locator('#layer [data-act=close]').click();await druck('fertig');await s.p.waitForTimeout(300);assert.equal(s.netz.filter(q=>q[0]==='POST'&&q[1]==='fokus_items'&&/"done":true/.test(q[2])).length,1);
       assert.deepEqual([r.vorher,r.nachher,r.viele,r.eine,r.kal,r.txt,r.leer],['off','on',60,['Neu'],true,['Hallo Welt'],0]);
       const log=await s.log(),von=k=>log.filter(x=>x[0]===k).map(x=>x[1]);
       assert.deepEqual(von('CapacitorCalendar.createEventWithPrompt')[0].recurrence,{frequency:'weekly',interval:1,byWeekDay:[1,2]});assert.deepEqual(von('CapacitorCalendar.createEventWithPrompt')[0].alerts,[-5]);
