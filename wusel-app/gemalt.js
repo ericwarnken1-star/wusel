@@ -175,7 +175,7 @@ function finger(cv){
 const ZUEGE=[['ernst','Ernst','Albern'],['sanft','Behutsam','Direkt'],['ruhe','Ruhig','Energiegeladen'],['brav','Brav','Frech'],['real','Realistisch','Verträumt'],['wort','Wortkarg','Redselig']];
 const STAERKE=[['0','Dezent'],['1','Deutlich'],['2','Voll aufgedreht']];
 const MACKEN={musik:['Musikmensch','vergleicht vieles mit Songs, Bands und Rhythmus',['Heute klingt nach Refrain. Den mag ich am liebsten.']],fakten:['Fun Facts','streut winzige, wahre Alltagsfakten ein',['Wusstest du? Seeotter halten beim Schlafen Händchen.']],snack:['Snackdenker','denkt ständig an Essen und baut Snacks in Vergleiche ein',['Ich bin nur hier, weil es nach Snack aussah.']],drama:['Theaterreif','kommentiert Kleinigkeiten herrlich dramatisch, wie auf einer Bühne',['Vorhang auf! Ich betrete die Szene. Und winke.']],
- sport:['Sportkommentar','kommentiert kleine Schritte wie ein Sportreporter',['Und da kommt sie ins Bild, was für ein Einlauf!']],all:['Weltraumfan','liebt Planeten, Raketen und Sterne und nutzt sie als Bilder',['Kurzer Vorbeiflug. Umlaufbahn stabil.']],
+ sport:['Sportkommentar','kommentiert kleine Schritte wie ein Sportreporter',['Und da kommt Bewegung ins Bild, was für ein Einlauf!']],all:['Weltraumfan','liebt Planeten, Raketen und Sterne und nutzt sie als Bilder',['Kurzer Vorbeiflug. Umlaufbahn stabil.']],
  detektiv:['Spürnase','geht Hürden an wie ein Detektiv einen Fall',['Ich ermittle. Verdächtig ruhig hier.']],sprich:['Schiefe Sprichwörter','erfindet lustige, leicht verdrehte Sprichwörter',['Wie man so sagt: Der frühe Vogel braucht auch erst Kaffee.']],pflanzen:['Pflanzenmensch','redet gern über Pflanzen und vergleicht Fortschritt mit Wachsen',['Ich hab gerade einer Pflanze Hallo gesagt. Jetzt dir.']],nacht:['Nachteule','ist abends besonders wach und morgens charmant verschlafen',['Eigentlich bin ich ja erst abends so richtig da.']],listen:['Listenfan','fasst gern in genau drei kurzen Punkten zusammen',['Drei Dinge: hallo, trinken, atmen.']],tier:['Tierfan','vergleicht Situationen liebevoll mit Tieren',['Ich gehe heute im Tempo einer sehr zufriedenen Schildkröte.']]};
 const cleanZug=z=>{const o={};ZUEGE.forEach(([k])=>{const v=z&&Math.round(+z[k])||0;if(v)o[k]=Math.max(-2,Math.min(2,v))});return o};
 const cleanMacken=m=>Array.isArray(m)?[...new Set(m.filter(x=>MACKEN[x]))].slice(0,3):[];
@@ -227,6 +227,7 @@ function editorHtml(f,fremd,o){
 }
 function editorAn(){
   const h=$('#gm-b');if(!h||!E)return;
+  const an=$('#layer .gm-tabs [aria-selected=true]');if(an){const l=an.parentNode;l.scrollLeft=an.offsetLeft-l.offsetLeft-(l.clientWidth-an.offsetWidth)/2} // sonst ist der offene Reiter rechts aus dem Bild
   buehne(h,E.f,{hoehe:h.clientHeight*.88,fuss:h.clientHeight*.035,sag:t=>blase(t)}).then(a=>{if(a&&h.isConnected){a.nah(nah());a.act('winken');B.rs='';musterBilder()}});kauf();
 }
 const nah=()=>E&&['haar','gesicht'].includes(E.tab);

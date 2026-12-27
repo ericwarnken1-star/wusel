@@ -101,8 +101,8 @@ const hoeher=(a,b)=>RANG.indexOf(b)>RANG.indexOf(a)?b:a;
 const TEXT={
  krise:'Gut, dass du das schreibst. Das klingt richtig schwer, und du musst damit nicht allein bleiben. Gerade musst du nichts schaffen. Ich bin nur eine App und kann dich nicht auffangen, aber diese Menschen können das, auch jetzt.',
  akut:'Bitte hol dir jetzt sofort Hilfe: Ruf den Notruf an oder geh zu einem Menschen in deiner Nähe. Bleib nicht allein und geh weg von allem, womit du dir wehtun könntest. Du bist wichtig, und das hier ist ein Notfall.',
- andere:'Gut, dass du hinschaust. Nimm es ernst und frag ruhig direkt nach, das macht es nicht schlimmer. Du musst das nicht allein tragen: Diese Nummer ist auch für dich da. Bei akuter Gefahr ruf den Notruf und lass die Person nicht allein.',
- gewalt:'Das ist nicht okay, und du bist nicht schuld daran. Du musst jetzt nichts entscheiden. Hier hören dir Menschen zu, die sich damit auskennen. Bist du gerade in Gefahr, ruf den Notruf.'};
+ andere:'Gut, dass du hinschaust. Nimm es ernst und frag ruhig direkt nach, das macht es nicht schlimmer. Du musst das nicht allein tragen: Diese Nummer ist auch für dich da. Bei akuter Gefahr ruf den Notruf an und lass die Person nicht allein.',
+ gewalt:'Das ist nicht okay, und du bist nicht schuld daran. Du musst jetzt nichts entscheiden. Hier hören dir Menschen zu, die sich damit auskennen. Bist du gerade in Gefahr, ruf den Notruf an.'};
 const NACHRICHT='Mir geht es gerade nicht gut. Kannst du dich bitte bei mir melden?';
 
 const api={stufe,ernst,hoeher,TEXT,NACHRICHT,norm};

@@ -24,7 +24,7 @@ const wait=(ms,run)=>new Promise(r=>setTimeout(()=>r(cur===run),ms));
 function css(){
   const s=document.createElement('style');
   s.textContent=`
-.hf{position:fixed;inset:0;z-index:24;overflow:hidden;pointer-events:none;--hh:min(34vh,230px);--floor:calc(74px + env(safe-area-inset-bottom,0px))}
+.hf{position:fixed;inset:0;z-index:24;overflow:hidden;pointer-events:none;--hh:min(26vh,200px);--floor:calc(74px + env(safe-area-inset-bottom,0px))}
 .hf[hidden]{display:none}
 .hf-m{position:absolute;left:0;bottom:var(--floor);height:var(--hh);width:0;will-change:transform}
 .hf-b{position:absolute;bottom:0;left:0;height:100%;width:calc(var(--hh)*.4);transform:translateX(-50%);pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -47,15 +47,18 @@ function css(){
 .hf-wave .b-fore,.hf-cheer .b-fore{animation:hfwave .5s ease-in-out infinite alternate}
 @keyframes hfwave{from{transform:rotate(-14deg)}to{transform:rotate(20deg)}}
 .hf-talk.draw{animation:bob .35s ease-in-out infinite alternate}
-.hf .hf-bub{position:absolute;bottom:calc(var(--floor) + var(--hh) + 12px);width:max-content;max-width:min(270px,calc(100vw - 24px));pointer-events:auto;animation:hfpop .22s ease-out;box-shadow:3px 3px 0 var(--ink)}
+.hf .hf-bub{position:absolute;bottom:calc(var(--floor) + var(--hh) + 12px);width:max-content;max-width:min(270px,calc(100vw - 24px));pointer-events:auto;animation:hfpop .22s ease-out;box-shadow:3px 3px 0 var(--ink);font-size:calc(15px*var(--z,1))}
 .hf .hf-bub.bub::before{left:var(--tip,30px);top:auto;bottom:-9px;transform:rotate(-45deg)}
 .hf-bub p{padding-right:26px}
 .hf-x{position:absolute;right:2px;top:2px;width:40px;height:40px;display:grid;place-items:center;color:var(--mute)}
 .hf-go{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.hf-go .btn{min-height:40px;padding:0 12px;font-size:14px}
+.hf-go .btn{min-height:40px;padding:0 12px;font-size:calc(14px*var(--z,1))}
 @keyframes hfpop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-.hf.gem{--hh:min(40vh,320px)}
-@media (min-width:860px){.hf{--hh:min(38vh,300px);--floor:8px}.hf.gem{--hh:min(46vh,430px)}}
+.hf.gem{--hh:min(28vh,240px)}.hf.frei{--hh:min(40vh,320px)}
+/* Schmal: die Blase steht neben der Figur statt darüber, dann bleibt die Karte „Jetzt dran“ frei */
+.hf .hf-bub.seit.bub::before{left:auto;right:-9px;bottom:22px;transform:rotate(225deg)}
+.hf-m.geht .hf-b{pointer-events:none}
+@media (min-width:860px){.hf{--hh:min(38vh,300px);--floor:8px}.hf.gem{--hh:min(38vh,340px)}.hf.frei{--hh:min(46vh,430px)}}
 @media (prefers-reduced-motion:reduce){.hf *{animation:none!important}}`;
   document.head.append(s);
 }
@@ -82,12 +85,12 @@ function busy(){
 const quiet=()=>{try{return localStorage.getItem(QUIET)===H.day()}catch{return false}};
 
 function move(to,run){
-  const from=cur.x,d=Math.abs(to-from);cur.m.classList.toggle('left',to<from);
+  const from=cur.x,d=Math.abs(to-from);cur.m.classList.toggle('left',to<from);cur.m.classList.add('geht');
   const hh=cur.m.offsetHeight,v=hh*(cur.gm?.4:.55);cur.richtung=Math.sign(to-from)||1;
   pose('walk');cur.x=to;
   const a=cur.m.animate([{transform:`translateX(${from}px)`},{transform:`translateX(${to}px)`}],{duration:d/v*1000,easing:'linear',fill:'forwards'});
   cur.anim=a;
-  return a.finished.then(()=>cur===run,()=>false);
+  return a.finished.then(()=>{run.m.classList.remove('geht');return cur===run},()=>false);
 }
 function gone(){
   if(!cur)return;const r=cur;cur=null;if(r.anim)try{r.anim.cancel()}catch{}
@@ -115,6 +118,10 @@ function bubble(o){
   (o.btn||[[H.ki()?'Reden':'Hilf mir',()=>{gone();H.talk()}],['Heute Ruhe',()=>{try{localStorage.setItem(QUIET,H.day())}catch{}leave();H.toast('Alles klar, heute komme ich nicht mehr von allein vorbei.')}]]).forEach(([l,fn],i)=>{
     const k=document.createElement('button');k.className='btn sm'+(i||!o.btn?'':' pri');k.textContent=l;k.onclick=fn;g.append(k)});
   e.append(g);root.append(e);
+  if(cur.seit){const hh=cur.m.offsetHeight,re=innerWidth-cur.x+hh*.2+8;e.classList.add('seit');e.style.maxWidth=Math.min(270,innerWidth-re-12)+'px';e.style.right=re+'px';e.style.bottom=`calc(var(--floor) + ${Math.round(hh*.42)}px)`;
+    const k=document.querySelector('.now .btn.pri'),kb=k&&k.getBoundingClientRect(),r=e.getBoundingClientRect(); // auf kleinen Handys tiefer, damit „Los geht’s“ frei bleibt
+    if(kb&&r.top<kb.bottom+6&&r.bottom>kb.top)e.style.bottom=`calc(var(--floor) + ${Math.max(4,Math.round(hh*.42-(kb.bottom+6-r.top)))}px)`;
+    return}
   const w=e.offsetWidth,l=Math.max(12,Math.min(innerWidth-w-15,cur.x-w*.5));
   if(cur.oben)e.style.bottom=Math.min(innerHeight-e.offsetHeight-12,innerHeight-cur.oben+10)+'px';
   e.style.left=l+'px';e.style.setProperty('--tip',Math.max(14,Math.min(w-30,cur.x-l-7))+'px');
@@ -124,7 +131,7 @@ function bubble(o){
    Tippst du ins Leere, läuft die Figur dorthin. Tippst du sie an, bleibt sie stehen und reagiert. */
 async function stroll(){
   const b=H.bud();if(cur||!b||!H.on()||!H.isReal(b))return;
-  mount(true);root.innerHTML='<div class="hf-m hf-gm hf-frei"><div class="hf-sh"></div><div class="hf-f"></div><div class="hf-b"></div></div>';
+  mount(true,true);root.innerHTML='<div class="hf-m hf-gm hf-frei"><div class="hf-sh"></div><div class="hf-f"></div><div class="hf-b"></div></div>';
   const m=root.firstChild,run=cur={b,m,fig:m.children[1],gm:true,top:true,pose:'walk',leaving:false,x:0,y:0,dir:1},W=innerWidth,HH=innerHeight;
   H.shown(true);const hh=parseFloat(getComputedStyle(run.fig).height)/1.25;m.children[2].style.cssText=`height:${hh}px;width:${hh*.4}px;left:0`;
   const api=await H.gm.buehne(run.fig,b,{hoehe:hh*.96,fuss:hh*.012,still:true});if(cur!==run)return;if(!api){gone();return}run.api=api;
@@ -148,9 +155,9 @@ async function stroll(){
 }
 /* Berührung an einer gemalten Figur: liefert den passenden Satz */
 function beruehrt(run,e){const c=run.fig.querySelector('canvas');if(!c||!run.api)return '';const r=c.getBoundingClientRect();return H.gm.fass(run.api,run.api.treffer((e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height),run.b)}
-function mount(gm){
+function mount(gm,frei){
   if(!root){css();root=document.createElement('div');root.className='hf';document.body.append(root)}
-  root.hidden=false;root.classList.toggle('gem',!!gm);
+  root.hidden=false;root.classList.toggle('gem',!!gm);root.classList.toggle('frei',!!frei);
 }
 
 async function leave(){
@@ -172,7 +179,9 @@ async function visit(o){
   H.shown(true);
   m.children[2].onclick=e=>hello(run,e);
   if(gm){m.style.transform='translateX(-999px)';const hh=m.offsetHeight;run.api=await H.gm.buehne(run.fig,b,{hoehe:hh*.96,fuss:hh*.012,still:true});if(cur!==run)return;if(!run.api){gone();return}}
-  const w=m.offsetHeight*.4,W=innerWidth,stop=W<700?W*(.4+Math.random()*.25):W*(.25+Math.random()*.5);
+  const w=m.offsetHeight*.4,W=innerWidth,eng=W<700,
+    rand=(document.querySelector('.main')||document.body).getBoundingClientRect().right,stop=eng?W-w*.75:W-rand>w*1.2?rand+(W-rand)/2:W-w*.9; // neben dem Inhalt, nicht darauf
+  run.seit=eng;
   const say=o.say||text();last=say.t;seen++;
   if(o.at){run.x=o.at;m.style.transform=`translateX(${o.at}px)`}
   else if(noMove()){run.x=stop;m.style.transform=`translateX(${stop}px)`}

@@ -632,5 +632,34 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     // In der App wird das Fenster um die Tastatur niedriger
     await p.evaluate(()=>document.querySelector('#focus').scrollTo(0,0));await p.setViewportSize({width:402,height:440});await p.waitForTimeout(400);
     const r=await feld.evaluate(e=>{const b=e.getBoundingClientRect();return [b.top,b.bottom,innerHeight]});assert(r[0]>=0&&r[1]<=r[2],'verdeckt: '+r);assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('Sätze stimmen: Einzahl, „Warum jetzt?“, Schritt und Datum',async()=>{
+    const S=await seite(br,{profile:{...PROF,xp:39,rewards:[{id:'r1',name:'Kaffee',cost:40}]},t_a:{...TASK('Bericht'),prio:'high',mins:45,steps:[{t:'Datei öffnen',d:true},{t:'Titel tippen',d:false}]}}),{p}=S;await p.clock.setFixedTime(new Date('2026-12-28T09:00:00Z'));await S.los();await p.waitForSelector('.now');
+    assert.match(await p.innerText('.now .step'),/Nächster Schritt: Titel tippen/);await p.click('[data-act=why]');
+    const w=await p.innerText('.why');assert.match(w,/^Weil .*du sie als wichtig markiert hast/);assert.match(w,/du schon einen Schritt geschafft hast/);
+    await p.click('#nav [data-id=rewards]');await p.waitForSelector('[data-act=addreward]');const b=await p.innerText('#view');assert.match(b,/39 Punkte frei/);assert.match(b,/noch 1 bis dahin/);assert.equal(await p.locator('[data-act=redeem]').count(),0);
+    // „15.1.“ bringt seinen Punkt schon mit
+    await S.neu('Reifen wechseln am 15.1.');await p.waitForTimeout(200);const m=await p.locator('.toast').last().innerText();assert.match(m,/15\.1\./);assert.doesNotMatch(m,/\.\./);
+    await p.click('#nav [data-id=today]');await p.locator('.tl [data-act=done]').first().click();await p.waitForTimeout(900);const f=await p.innerText('.now');assert.match(f,/Du hast eine Sache geschafft/);assert.equal(await p.locator('.energy').count(),0);
+    assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('Abends alles geschafft: eine Karte, „Tag abschließen“ steht gleich drin',async()=>{
+    const S=await seite(br,{profile:PROF,t_a:{...TASK('Bericht'),done:true,doneAt:+new Date('2026-12-28T15:00:00Z')}}),{p}=S;await p.clock.setFixedTime(new Date('2026-12-28T18:30:00Z'));await S.los();await p.waitForSelector('.now');
+    assert.equal(await p.locator('[data-act=evening]').count(),1);assert.equal(await p.locator('.now [data-act=evening]').count(),1);await p.click('.now [data-act=evening]');await p.waitForSelector('#layer .sheet');assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('Helfer: Änderungen bleiben beim Wechsel in den Laden, Blase verdeckt „Los geht’s“ nicht',async()=>{
+    const S=await seite(br,{profile:{...PROF,teile:{laden:true,zuhause:true},buddy:{on:true,met:true,tourDone:true,name:'Ben',who:'m',vibe:'cheeky',look:{art:1},gz:true,walk:'aus'}},t_a:TASK('Bericht')},{viewport:{width:393,height:740}}),{p}=S;await S.los();await p.waitForSelector('.now');
+    const k=(a,o={})=>p.evaluate(([a,o])=>{const b=document.createElement('button');b.dataset.act=a;Object.assign(b.dataset,o);document.body.append(b);b.click();b.remove()},[a,o]);
+    // Nur ansehen speichert nichts, ändern und weitertippen schon
+    await k('hub',{t:'look'});await p.waitForSelector('#b-n');await k('hub',{t:'shop'});assert.equal(await p.locator('.toast').count(),0);
+    await k('hub',{t:'look'});await p.fill('#b-n','Benno');await p.click('.hub [data-t=shop]');await p.waitForSelector('.shop');assert.match(await p.locator('.toast').last().innerText(),/Gespeichert/);assert.match(await p.innerText('.b-head h2'),/Benno/);await bald(()=>S.db.get('profile').buddy.name,'Benno');
+    await p.click('.hub-x');assert.equal(await p.locator('#layer .sheet').count(),0);
+    await p.evaluate(()=>{document.activeElement.blur();window.wuselHelfer.come()});await p.waitForSelector('.hf-bub',{timeout:12000});await p.waitForTimeout(300);
+    const r=await p.evaluate(()=>{const b=document.querySelector('.now .btn.pri').getBoundingClientRect(),h=document.querySelector('.hf-bub').getBoundingClientRect();return {frei:!document.elementFromPoint(b.left+b.width/2,b.top+b.height/2).closest('.hf'),drin:h.left>=0&&h.right<=innerWidth&&h.bottom<=innerHeight}});assert.deepEqual(r,{frei:true,drin:true});
+    assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('Rechtstexte: ohne Netz ein klarer Satz statt Platzhalter, nichts Internes, kein Quer-Scrollen',async()=>{
+    const c=await br.newContext({viewport:{width:320,height:640},isMobile:true}),p=await c.newPage(),url=s=>`http://localhost:${srv.address().port}/${s}.html`;let netz=false;
+    await c.route(/supabase\.co/,r=>netz?r.fulfill({status:200,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'},json:[{key:'company',value:{name:'Testfirma',owner:'Eva Beispiel',street:'Weg 1',zip:'12345',city:'Ort',email:'a@example.org'}}]}):r.abort());
+    for(const s of ['impressum','datenschutz','agb']){
+      netz=false;await p.goto(url(s));await p.waitForSelector('[role=status]');let x=await p.innerText('main');assert.match(x,/laden gerade nicht/);assert.doesNotMatch(x,/Verwaltung unter|Vorlage/);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,s);
+      netz=true;await p.goto(url(s));await p.waitForFunction(()=>/Testfirma/.test(document.querySelector('main').innerText));x=await p.innerText('main');assert.match(x,/Eva Beispiel/);assert.doesNotMatch(x,/laden gerade nicht|Vorlage|\[in der/)}
+    await c.close()});
   await br.close();srv.close();console.log(n+' Tests ok')
 })().catch(e=>{console.error(e);process.exit(1)});

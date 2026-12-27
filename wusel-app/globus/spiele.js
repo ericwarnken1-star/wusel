@@ -43,17 +43,17 @@ function ende(g,txt,xp){
   show(`${kopf(g)}<p style="font-size:17px">${txt}</p>${n?`<p style="margin-top:8px"><b>+${n} Punkte</b></p>`:''}<div class="row" style="margin-top:18px"><button class="btn" data-sp="los" data-k="${g.k}" ${mit?'data-m="1"':''}>Noch eine Runde</button><button class="btn pri grow" data-act="close">Weiter</button></div>`);
 }
 const LOS={
- wo(g){stopAll();A.close();G.startQuiz((p,h)=>ende(g,(mit?`Du ${p} Punkte, ${esc(mit)} ${h}. `:'')+(p>=4?'Du kennst dich aus auf der Welt.':p>=2?'Gut geschätzt. Und jetzt weißt du drei Orte mehr.':'Drei neue Orte kennengelernt. Genau darum ging es.'),6+p),mit)},
+ wo(g){stopAll();A.close();G.startQuiz((p,h)=>ende(g,(mit?`Du ${p===1?'1 Punkt':p+' Punkte'}, ${esc(mit)} ${h}. `:'')+(p>=4?'Du kennst dich aus auf der Welt.':p>=2?'Gut geschätzt. Und jetzt weißt du drei Orte mehr.':'Drei neue Orte kennengelernt. Genau darum ging es.'),6+p),mit)},
  zeit(g){
   let i=0,sum=0;const Z=[5,10,15];
   const runde=()=>{const z=Z[i];show(`${kopf(g)}<p>Runde ${i+1} von 3: Stopp nach <b>${z} Sekunden</b>. Zählen im Kopf ist erlaubt.</p><div class="row" style="justify-content:center;margin:24px 0"><button class="btn pri big" data-sp="z0">Start</button></div>${raus}`);
    on('z0',()=>{const t0=performance.now();show(`${kopf(g)}<p>Tipp, wenn sich <b>${z} Sekunden</b> voll anfühlen.</p><div class="row" style="justify-content:center;margin:24px 0"><button class="btn ink big" data-sp="z1">Stopp</button></div>${raus}`);
     on('z1',()=>{const s=(performance.now()-t0)/1000,ab=Math.abs(s-z);sum+=ab/z;const h=z*(1+(Math.random()-.5)*.5);
      show(`${kopf(g)}<p style="font-size:19px"><b>${s.toFixed(1).replace('.',',')} Sekunden</b> statt ${z}.</p><p>${ab<z*.08?'Wahnsinn, fast auf den Punkt.':s<z?'Für dich verging die Zeit gerade etwas schneller als auf der Uhr.':'Für dich verging die Zeit gerade etwas langsamer als auf der Uhr.'}</p>${mit?`<p style="color:var(--mute)">${esc(mit)} hat bei ${h.toFixed(1).replace('.',',')} gestoppt.</p>`:''}<div class="row" style="margin-top:18px"><button class="btn pri grow" data-sp="z2">${i<2?'Nächste Runde':'Fertig'}</button></div>`);
-     on('z2',()=>{if(++i<3)runde();else ende(g,`Im Schnitt lagst du ${Math.round(sum/3*100)} % daneben. Das Gefühl für Zeit kann man üben, und ein sichtbarer Timer nimmt dir den Rest ab.`,8)})})})};runde()},
+     on('z2',()=>{if(++i<3)runde();else ende(g,`${sum/3<.1?'Dein Zeitgefühl war heute richtig gut.':`Im Schnitt warst du ${Math.round(sum/3*100)} % daneben, das geht vielen so.`} Ein sichtbarer Timer nimmt dir das Schätzen ab.`,8)})})})};runde()},
  blitz(g){
   let n=0,h=0;const end=Date.now()+120e3;
-  const fertig=()=>ende(g,n?`Du hast ${n===1?'ein Ding':n+' Dinge'} weggeräumt.${mit?` Zusammen mit ${esc(mit)} waren es ${n+h}.`:''} Das sieht man bestimmt schon.`:'Heute nur geschaut. Auch okay, der Raum läuft nicht weg.',n?5+Math.min(n,5)*2:0);
+  const fertig=()=>ende(g,n?`Du hast ${n===1?'ein Ding':n+' Dinge'} weggeräumt.${mit&&h?` Zusammen mit ${esc(mit)} waren es ${n+h}.`:''} Das sieht man bestimmt schon.`:'Heute nur geschaut. Auch okay, der Raum läuft nicht weg.',n?5+Math.min(n,5)*2:0);
   show(`${kopf(g)}<p>Schnapp dir das Nächste, was herumliegt.</p><div style="text-align:center;margin:18px 0"><div class="f-time" id="sp-t">2:00</div><p style="margin-top:8px" id="sp-n" aria-live="polite">Noch nichts. Das Erste ist das schwerste.</p></div><div class="row"><button class="btn" data-sp="b1">Fertig</button><button class="btn pri big grow" data-sp="b0">Eins weg</button></div>`);
   const zeig=()=>{const e=document.getElementById('sp-n');if(e)e.textContent=`Du: ${n}`+(mit?` · ${mit}: ${h}`:'')};
   on('b0',()=>{n++;zeig();A.tick();if(n>=5&&n%5===0)A.chime();const b=document.querySelector('[data-sp=b0]');if(b&&n>=5)b.textContent='Noch eins'});on('b1',fertig);

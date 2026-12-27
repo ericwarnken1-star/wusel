@@ -2,7 +2,7 @@
 <meta name="description" content="Fluselo, die Alltagshilfe für Menschen mit ADHS, ist kostenlos.">
 <style>:root{color-scheme:light dark;--bg:light-dark(#f7f6fb,#14141c);--card:light-dark(#fff,#1e1e2a);--line:light-dark(#e2e2ec,#3a3a4c);--ink:light-dark(#17171f,#f2f2f6);--mute:light-dark(#5c5c70,#a9a9bd);--acc:#d4331b}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
-main{max-width:1080px;margin:0 auto;padding:32px max(16px,env(safe-area-inset-left)) 64px}nav{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;margin-bottom:28px}a{color:inherit}
+main{max-width:1080px;margin:0 auto;padding:32px max(16px,env(safe-area-inset-left)) 64px}nav{display:flex;gap:0 16px;flex-wrap:wrap;font-size:14px;margin-bottom:16px}nav a{padding:11px 0}a{color:inherit}
 h1{font-size:clamp(30px,6vw,44px);line-height:1.08;margin:0 0 10px}.lead{color:var(--mute);max-width:620px;margin:0 0 28px;font-size:17px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px;align-items:stretch}
 .plan{position:relative;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:22px 20px;display:flex;flex-direction:column;gap:10px}
@@ -16,21 +16,21 @@ h1{font-size:clamp(30px,6vw,44px);line-height:1.08;margin:0 0 10px}.lead{color:v
 <script src="config.js"></script><script src="supabase.js"></script></head><body><main>
 <nav><a href="./">Zur App</a><a href="installieren.html">Aufs Handy</a><a href="preise.html" aria-current="page">Preise</a><a href="impressum.html">Impressum</a><a href="datenschutz.html">Datenschutz</a><a href="agb.html">AGB</a></nav>
 <section id="frei"><h1>Fluselo ist kostenlos</h1><p class="lead">Du bekommst alles, was du für deinen Tag brauchst. Es gibt keine Probezeit, kein Abo und keine Zahlungsdaten.</p>
-<div class="grid"><article class="plan top"><h2>Alles drin</h2><div class="price">0 €</div><p>Aufgaben mit Mini-Schritten, Tagesplan, Fokus-Timer, Routinen, Erinnerungen, Belohnungen, Buddy und Partner-Modus.</p><a class="cta" href="./">Konto anlegen</a></article></div></section>
+<div class="grid"><article class="plan top"><h2>Alles drin</h2><div class="price">0 €</div><p>Aufgaben mit Mini-Schritten, Tagesplan, Fokus-Timer, Routinen, Erinnerungen, Belohnungen, Helfer und Partner-Modus.</p><a class="cta" href="./">Konto anlegen</a></article></div></section>
 <div id="verkauf" hidden><h1>Pakete und Preise</h1><p class="lead">Starte kostenlos und probier alles in Ruhe aus. Danach wählst du das Paket, das zu deinem Alltag passt. Alle Pakete enthalten alle Funktionen, sie unterscheiden sich nur darin, wie oft du die KI pro Tag nutzen kannst.</p>
 <div class="sw" id="sw" role="group" aria-label="Abrechnung" hidden><button type="button" data-m="monat" aria-pressed="true">Monatlich</button><button type="button" data-m="jahr" aria-pressed="false">Jährlich <small>spare 30 %</small></button></div>
 <div class="grid" id="plans" aria-live="polite"></div>
 <section class="faq"><div><h3>Brauche ich für die Probezeit eine Kreditkarte?</h3><p>Nein. Du legst nur ein Konto an. Die Probezeit endet von selbst, es entstehen keine Kosten.</p></div>
-<div><h3>Was ist eine KI-Anfrage?</h3><p>Jedes Mal, wenn der Buddy dir antwortet, eine Aufgabe zerlegt oder deinen Tag plant, zählt das als eine Anfrage. Die Zählung beginnt jeden Tag neu.</p></div>
-<div><h3>Wie kündige ich?</h3><p>Jederzeit zum Ende der bezahlten Zeit, direkt in der App unter Einstellungen mit „Verträge hier kündigen“. Deine Daten bleiben bis dahin erhalten.</p></div></section>
+<div><h3>Was ist eine KI-Anfrage?</h3><p>Jedes Mal, wenn dein Helfer dir antwortet, eine Aufgabe zerlegt oder deinen Tag plant, zählt das als eine Anfrage. Die Zählung beginnt jeden Tag neu.</p></div>
+<div><h3>Wie kündige ich?</h3><p>Jederzeit zum Ende der bezahlten Zeit, direkt in der App im Profil unter „Konto &amp; Daten“ mit „Verträge hier kündigen“. Deine Daten bleiben bis dahin erhalten.</p></div></section>
 <p class="note">Alle Preise in Euro, Endpreise.<span data-if="small"> Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.</span></p></div>
 </main><script>
 (async()=>{
   const FALLBACK=[
    {id:'probe',name:'Probezeit',description:'Alles ausprobieren, ohne Zahlungsdaten. Bis zu 30 KI-Anfragen pro Tag.',price_cents:0,billing:'kostenlos',period_days:14,ai_per_day:30},
-   {id:'basis',name:'Basis',description:'Alle Funktionen: Tagesplan, Fokus-Timer, Buddy, Belohnungen, Partner-Modus. Bis zu 40 KI-Anfragen pro Tag. Monatlich kündbar.',price_cents:699,billing:'monat',ai_per_day:40},
+   {id:'basis',name:'Basis',description:'Alle Funktionen: Tagesplan, Fokus-Timer, Helfer, Belohnungen, Partner-Modus. Bis zu 40 KI-Anfragen pro Tag. Monatlich kündbar.',price_cents:699,billing:'monat',ai_per_day:40},
    {id:'basis-jahr',name:'Basis Jahr',description:'Wie Basis, aber 12 Monate für 59 €. Das sind 4,92 € im Monat, du sparst rund 30 %.',price_cents:5900,billing:'jahr',ai_per_day:40},
-   {id:'plus',name:'Plus',description:'Für alle, die viel mit dem Buddy arbeiten: bis zu 150 KI-Anfragen pro Tag, Fotos zu Aufgaben ohne Limit-Sorgen. Monatlich kündbar.',price_cents:1199,billing:'monat',ai_per_day:150},
+   {id:'plus',name:'Plus',description:'Für alle, die viel mit ihrem Helfer arbeiten: bis zu 150 KI-Anfragen pro Tag, Fotos zu Aufgaben ohne Limit-Sorgen. Monatlich kündbar.',price_cents:1199,billing:'monat',ai_per_day:150},
    {id:'plus-jahr',name:'Plus Jahr',description:'Wie Plus, aber 12 Monate für 99 €. Das sind 8,25 € im Monat, du sparst rund 30 %.',price_cents:9900,billing:'jahr',ai_per_day:150}];
   let trial=14,small=true;
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

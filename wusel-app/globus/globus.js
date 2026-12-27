@@ -64,8 +64,8 @@ const CSS=`
 #globe canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:none;cursor:grab}
 #globe canvas:active{cursor:grabbing}
 .gl-lab{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.gl-l{position:absolute;left:0;top:0;will-change:transform;pointer-events:auto;display:flex;flex-direction:column;align-items:flex-start;min-height:44px;padding:5px 13px;border-radius:14px;background:rgba(255,255,255,.95);color:#12141f;font-weight:700;font-size:14px;line-height:1.2;box-shadow:0 4px 14px rgba(5,8,20,.35);text-align:left;white-space:nowrap;justify-content:center}
-.gl-l small{font-weight:600;font-size:12px;color:#4b5064}
+.gl-l{position:absolute;left:0;top:0;will-change:transform;pointer-events:auto;display:flex;flex-direction:column;align-items:flex-start;min-height:44px;padding:5px 13px;border-radius:14px;background:rgba(255,255,255,.95);color:#12141f;font-weight:700;font-size:calc(14px*var(--z,1));line-height:1.2;box-shadow:0 4px 14px rgba(5,8,20,.35);text-align:left;white-space:nowrap;justify-content:center}
+.gl-l small{font-weight:600;font-size:calc(12px*var(--z,1));color:#4b5064}
 .gl-l.st{background:var(--ink);color:var(--bg);white-space:normal;max-width:148px;align-items:center;text-align:center}
 .gl-l.pl{background:none;box-shadow:none;color:#e6eaff;font-weight:600;font-size:13px;text-shadow:0 1px 6px #000,0 0 2px #000;min-height:32px;padding:2px 8px}
 .gl-l.sun{background:#ffd34d}
@@ -77,12 +77,13 @@ const CSS=`
 .gl-top>*{pointer-events:auto}
 .gl-b{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;min-width:44px;padding:0 14px;border-radius:14px;background:rgba(255,255,255,.95);color:#12141f;font-weight:700;box-shadow:0 4px 14px rgba(5,8,20,.3);white-space:nowrap}
 .gl-b:active{transform:scale(.95)}
+.gl-top::before{content:"";position:absolute;inset:0 0 -26px;background:linear-gradient(rgba(5,8,20,.62),transparent);pointer-events:none}.gl-top>*{position:relative}
 .gl-ti{flex:1;min-width:0;pointer-events:none;text-align:center;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.75)}
 .gl-ti b{display:block;font-family:var(--f-display);font-size:20px;line-height:1.15}
 .gl-ti span{font-size:13px;font-weight:600;opacity:.95}
 .gl-zoom{position:absolute;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(104px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px}
 .gl-zoom .gl-b{font-size:22px;padding:0}
-.gl-msg{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(112px + env(safe-area-inset-bottom,0px));width:max-content;max-width:calc(100vw - 150px);background:rgba(18,20,31,.88);color:#fff;border-radius:16px;padding:11px 15px;font-size:14px;line-height:1.4;font-weight:600;text-align:center}
+.gl-msg{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(112px + env(safe-area-inset-bottom,0px));width:max-content;max-width:min(340px,calc(100vw - 128px));background:rgba(18,20,31,.88);color:#fff;border-radius:16px;padding:11px 15px;font-size:calc(14px*var(--z,1));line-height:1.4;font-weight:600;text-align:center}
 .gl-msg .gl-b{margin:8px 4px 0;min-height:40px}
 .gl-msg[hidden]{display:none}
 .gl-c{position:absolute;left:max(12px,env(safe-area-inset-left,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));font-size:11px;color:#fff;opacity:.85;text-shadow:0 1px 4px #000;pointer-events:auto}
@@ -124,8 +125,8 @@ function addLabel(L,cls,html,pos,o={}){const e=document.createElement(o.div?'div
 const clearLabels=L=>{L.forEach(l=>l.e.remove());L.length=0};
 const tmp=V(),tmp2=V();
 /* Setzt Beschriftungen an ihre Stelle. Was sich überdeckt oder verdeckt ist, bleibt weg. */
-function place(L){
-  const used=[],vis=L.map(l=>{let v=!l.show||l.show();if(v){tmp.copy(typeof l.pos==='function'?l.pos():l.pos);tmp.project(cam);if(tmp.z>1||abs(tmp.x)>1.15||abs(tmp.y)>1.1)v=false;l.x=(tmp.x*.5+.5)*W;l.y=(-tmp.y*.5+.5)*H}return v});
+function place(L,used=[]){
+  const vis=L.map(l=>{let v=!l.show||l.show();if(v){tmp.copy(typeof l.pos==='function'?l.pos():l.pos);tmp.project(cam);if(tmp.z>1||abs(tmp.x)>(l.free?.94:1.15)||abs(tmp.y)>1.1)v=false;l.x=(tmp.x*.5+.5)*W;l.y=(-tmp.y*.5+.5)*H}return v});
   L.forEach((l,i)=>{if(!vis[i]){if(!l.e.hidden)l.e.hidden=true;return}
     if(l.e.hidden){l.e.hidden=false;l.w=0}if(!l.w){l.w=l.e.offsetWidth;l.h=l.e.offsetHeight}
     let x=l.x+(l.side===1?10:l.side===-1?-l.w-10:-l.w/2),y=l.y-(l.side?l.h/2:l.h)-(l.up||0);
@@ -134,7 +135,9 @@ function place(L){
       // Im Raum lieber nach oben ausweichen, weiter unten steht der Helfer und das Schild läge über dem Gesicht
       if(hit&&l.keep){const o=hit[1]-l.h-4;if(mode==='room'&&o>=lo&&!stoss(o)){y=o;hit=null}else{y=hit[3]+4;hit=stoss(y)}}
       if(hit||(!l.keep&&y<58)){l.e.hidden=true;return}used.push([x,y,x+l.w,y+l.h])}
+    else if(used.some(u=>x<u[2]&&x+l.w>u[0]&&y<u[3]&&y+l.h>u[1])){l.e.hidden=true;return} // der Name der Figur weicht den Schildern
     const k=min(3,devicePixelRatio||1);l.e.style.transform=`translate(${Math.round(x*k)/k}px,${Math.round(y*k)/k}px)`});
+  return used;
 }
 const fade=v=>root.querySelector('.gl-f').classList.toggle('on',v);
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -447,12 +450,20 @@ async function enterCity(id,door){
   clearLabels(C.labels);S.labels.forEach(l=>{l.e.hidden=true});gameL.forEach(l=>{l.e.hidden=true});
   mode='city';C.id=id;C.scene=o.s;C.data=o.D;C.graph=o.s.userData.graph;C.box=o.s.userData.box;C.R=o.D.r/10;C.max=C.R*(W<H?3.1:2.3);R.shadowMap.needsUpdate=true;
   const ds=o.s.userData.doors.filter(q=>doorOn(id,q[0]));let mx=0,mz=0;ds.forEach(d=>{mx+=d[1]/ds.length;mz+=d[2]/ds.length});C.gT.set(mx*.7,2,mz*.7);C.tgt.copy(C.gT);
-  C.az=-.5;C.gAz=.45;C.el=1.2;C.gEl=.52;C.d=C.max;C.gD=C.R*(W<H?1.75:1.35);if(still()){C.az=C.gAz;C.el=C.gEl;C.d=C.gD}
+  C.az=-.5;C.gAz=.45;C.el=1.2;C.gEl=.52;C.d=C.max;C.gD=C.R*(W<H?1.75:1.35);passend(ds);if(still()){C.az=C.gAz;C.el=C.gEl;C.d=C.gD}
   ds.forEach(([k,x,z,h])=>{const q=c.doors[k];addLabel(C.labels,'',`${esc(q.t)}<small>${esc(q.n)}</small>`,V(x,min(h+1.2,h>20?13:99),z),{keep:1,up:6,data:{gl:'door',d:k},aria:`${q.t}: ${q.n}. Reingehen`})});
   title(c.t,c.n+' · Tipp auf ein Gebäude','Zum Globus');
   const s=ds[0];if(fig.o){const p=route(C.graph,s[1]+6,s[2]+8,s[1]+6,s[2]+8)[0];fig.pos.set(p[0],0,p[1]);fig.sc=1.5;putFig()}else loadFig();
   cool=performance.now()+1300;fade(false);busy=false;zone='';touch();
   if(door)enterDoor(door);else if(fig.o&&!seen('stadt'))setTimeout(()=>mode==='city'&&bubble('Tipp auf den Boden, dann laufe ich dorthin.'),1500);
+}
+/* Blickwinkel und Abstand so wählen, dass alle Schilder einer Stadt im Bild sind. Hochkant fehlte sonst zum Beispiel Sydney seine Oper. */
+function passend(ds){
+  const c=new THREE.PerspectiveCamera(42,W/H,.1,1e4),m=V();ds.forEach(d=>m.add(tmp.set(d[1]/ds.length,0,d[2]/ds.length)));let best=null;
+  for(const az of [.45,-.45,1.1,-1.1,1.9,-1.9,2.7,-2.7])for(let d=C.gD;d<=C.max*.96;d*=1.06){
+    c.position.set(m.x+sin(az)*cos(C.gEl)*d,2+sin(C.gEl)*d,m.z+cos(az)*cos(C.gEl)*d);c.lookAt(m.x,2,m.z);c.updateMatrixWorld();
+    if(ds.every(q=>{const p=tmp.set(q[1],min(q[3]+1.2,q[3]>20?13:99),q[2]).project(c);return abs(p.x)<.8&&p.y<.8&&p.y>-.68})){if(!best||d<best.d*.93)best={az,d};break}}
+  if(best){C.gAz=best.az;C.gD=best.d;C.gT.set(m.x,2,m.z);C.tgt.copy(C.gT)}
 }
 const seen=k=>{try{const v=localStorage.getItem('wusel.globus.'+k);localStorage.setItem('wusel.globus.'+k,'1');return !!v}catch{return true}};
 function stepCity(dt,q){
@@ -523,7 +534,7 @@ function games(dt){
 }
 function startGame(i){i=+i;const g=gList.find(x=>x.i===i);if(!g)return;const j=gameL.findIndex(l=>+l.e.dataset.i===i);if(j>=0){gameL[j].e.remove();gameL.splice(j,1)}gList=gList.filter(x=>x!==g);gT=max(gT,30);if(fig.o)walkGlobe(at(...SPOTS[i]));A.play(g.k)}
 /* „Wo liegt das?“: Ort auf der Kugel antippen */
-const WO=[['Island',64.9,-18.6],['Madagaskar',-19.4,46.7],['Neuseeland',-42,172.5],['Japan',36.5,138],['Kenia',.5,37.9],['Peru',-9.8,-74.5],['Kanada',58,-105],['Indien',22.5,79],['Spanien',40,-3.7],['Mexiko',23.8,-102.5],['Südafrika',-29.5,24.5],['Norwegen',62,9.5],['Türkei',39,35.2],['Mongolei',46.8,103],['Thailand',15.5,101],['Argentinien',-35,-65],['Ägypten',26.7,29.8],['Kuba',21.8,-78.8],['Marokko',31.8,-6.6],['Griechenland',39,22.4]];
+const WO=[['Island',64.9,-18.6],['Madagaskar',-19.4,46.7],['Neuseeland',-42,172.5],['Japan',36.5,138],['Kenia',.5,37.9],['Peru',-9.8,-74.5],['Kanada',58,-105],['Indien',22.5,79],['Spanien',40,-3.7],['Mexiko',23.8,-102.5],['Südafrika',-29.5,24.5],['Norwegen',62,9.5],['die Türkei',39,35.2],['die Mongolei',46.8,103],['Thailand',15.5,101],['Argentinien',-35,-65],['Ägypten',26.7,29.8],['Kuba',21.8,-78.8],['Marokko',31.8,-6.6],['Griechenland',39,22.4]];
 let marks=null;
 function startQuiz(done,mit){
   const l=WO.slice().sort(()=>random()-.5).slice(0,3);quiz={l,i:0,p:0,mit,hp:0,done,lock:false};S.foc='earth';S.gD=2.9;if(!marks){marks=new THREE.Group();S.scene.add(marks)}ask()}
@@ -549,7 +560,7 @@ function frame(dt,q){
   if(mode==='space')stepSpace(dt,q);else if(mode==='city')stepCity(dt,q);else stepRoom(dt,q);
   if(fig.o){cam.updateMatrixWorld();fig.o.update(q?0:dt,fig.state,cam,mode==='room'&&!!Z.foto)}
   R.render(mode==='space'?S.scene:mode==='city'?C.scene:Z.scene,cam);
-  if(mode==='space'){place(S.labels);place(gameL)}else place(mode==='city'?C.labels:Z.labels);if(figL.length)place(figL);
+  const belegt=mode==='space'?place(S.labels).concat(place(gameL)):place(mode==='city'?C.labels:Z.labels);if(figL.length)place(figL,belegt);
 }
 export async function open(api){
   A=api;mount();root.hidden=false;on=true;size();if(!S.scene)buildSpace();

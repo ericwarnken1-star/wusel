@@ -2,17 +2,17 @@
 <style>:root{color-scheme:light dark;--bg:light-dark(#f7f6fb,#14141c);--card:light-dark(#fff,#1e1e2a);--line:light-dark(#e2e2ec,#3a3a4c);--ink:light-dark(#17171f,#f2f2f6);--mute:light-dark(#5c5c70,#a9a9bd);--acc:#d4331b}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif;-webkit-text-size-adjust:100%}
 main{max-width:720px;margin:0 auto;padding:calc(28px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(64px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
-nav{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;margin-bottom:24px}a{color:inherit}
+nav{display:flex;gap:0 16px;flex-wrap:wrap;font-size:14px;margin-bottom:12px}nav a{padding:11px 0}a{color:inherit}
 h1{font-size:clamp(28px,7vw,40px);line-height:1.1;margin:0 0 10px}.lead{color:var(--mute);margin:0 0 24px;font-size:17px}
 .card{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:20px;margin-bottom:16px}.card.me{border-color:var(--acc)}
 .card h2{margin:0 0 4px;font-size:20px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}.tag{background:var(--acc);color:#fff;font:600 12px system-ui;padding:3px 10px;border-radius:99px}
 .sub{color:var(--mute);margin:0 0 12px;font-size:14px}ol{margin:0;padding-left:22px;display:grid;gap:10px}li::marker{font-weight:700}
-.k{display:inline-flex;align-items:center;gap:4px;font-weight:600;background:color-mix(in srgb,var(--ink) 8%,transparent);border-radius:8px;padding:1px 8px;white-space:nowrap}
+.k{display:inline-flex;align-items:center;gap:4px;font-weight:600;background:color-mix(in srgb,var(--ink) 8%,transparent);border-radius:8px;padding:1px 8px}
 .k svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .ok{display:none;background:color-mix(in srgb,#2e9e5b 15%,var(--card));border:2px solid #2e9e5b;border-radius:14px;padding:14px 16px;margin-bottom:16px}
 .inst{display:none;width:100%;font:600 16px system-ui;padding:13px;border-radius:12px;border:0;background:var(--acc);color:#fff;cursor:pointer;margin-top:14px}
 .note{color:var(--mute);font-size:14px}
-.zu summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px}.zu summary::-webkit-details-marker{display:none}.zu summary::after{content:'Anzeigen';font-size:14px;color:var(--mute);text-decoration:underline}.zu[open] summary::after{content:'Schließen'}.zu[open] summary{margin-bottom:6px}.zu summary h2{margin:0}</style></head><body><main>
+.zu summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:12px}.zu summary::-webkit-details-marker{display:none}.zu summary::after{content:'Anzeigen';font-size:14px;color:var(--mute);text-decoration:underline}.zu[open] summary::after{content:'Schließen'}.zu[open] summary{margin-bottom:6px}.zu summary h2{margin:0}</style></head><body><main>
 <nav><a href="./">Zur App</a><a href="installieren.html" aria-current="page">Aufs Handy</a><a href="preise.html">Preise</a><a href="impressum.html">Impressum</a><a href="datenschutz.html">Datenschutz</a><a href="agb.html">AGB</a></nav>
 <h1>Fluselo aufs Handy holen</h1>
 <p class="lead">Im App Store musst du nicht suchen. Mach einfach einen Schritt nach dem anderen, danach startest du Fluselo wie jede andere App.</p>
@@ -21,11 +21,11 @@ h1{font-size:clamp(28px,7vw,40px);line-height:1.1;margin:0 0 10px}.lead{color:va
 <section class="card" id="ios"><h2>iPhone und iPad</h2><p class="sub">Am besten in Safari, in Chrome geht es genauso.</p><ol>
 <li>Öffne die App <b>Safari</b> (der blaue Kompass) und geh auf <b id="url1">diese Seite</b>.</li>
 <li>Such den Knopf <span class="k"><svg viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></svg>Teilen</span>, das Viereck mit dem Pfeil nach oben. Siehst du ihn nicht, tippe erst unten rechts auf <span class="k">•••</span> und dann auf <span class="k">Teilen</span>.</li>
-<li>Eine Liste geht auf. Schieb sie nach oben, bis du <span class="k">Zum Home-Bildschirm</span> siehst, und tippe darauf.</li>
+<li>Eine Liste geht auf. Wisch darin nach oben, bis du <span class="k">Zum Home-Bildschirm</span> siehst, und tippe darauf.</li>
 <li>Steht dort „Als Web-App öffnen“? Dann lass den Schalter an.</li>
 <li>Tippe oben rechts auf <span class="k">Hinzufügen</span>.</li>
 <li>Geh auf deinen Home-Bildschirm und tippe auf das neue <b>Fluselo-Symbol</b>. Melde dich dort einmal an. Fertig.</li></ol>
-<p class="sub" style="margin:14px 0 0"><b>„Zum Home-Bildschirm“ fehlt?</b> Schieb die Liste ganz nach unten, tippe auf „Aktionen bearbeiten“ und dann auf das Plus daneben.<br><b>Du willst Erinnerungen?</b> Öffne Fluselo über das neue Symbol, tippe oben rechts auf den runden Knopf mit deinem Buchstaben, geh runter bis „Erinnerungen“ und tippe auf „Erinnerungen einschalten“.</p></section>
+<p class="sub" style="margin:14px 0 0"><b>„Zum Home-Bildschirm“ fehlt?</b> Wisch bis ganz ans Ende der Liste, tippe auf „Aktionen bearbeiten“ und dann auf das Plus daneben.<br><b>Du willst Erinnerungen?</b> Öffne Fluselo über das neue Symbol, tippe oben rechts auf den runden Knopf, dann auf „Erinnerungen &amp; Kalender“ und auf „Erinnerungen einschalten“.</p></section>
 
 <section class="card" id="android"><h2>Android</h2><p class="sub">Als richtige App, immer in der neuesten Version. Läuft ab Android 8.</p>
 <a class="inst" style="display:block;margin-bottom:16px;text-align:center;text-decoration:none" href="https://github.com/ericwarnken1-star/wusel/releases/latest/download/Fluselo.apk">Android-App laden</a><ol>
@@ -35,7 +35,7 @@ h1{font-size:clamp(28px,7vw,40px);line-height:1.1;margin:0 0 10px}.lead{color:va
 <li>Tippe auf <span class="k">Installieren</span>.</li>
 <li>Tippe auf <span class="k">Öffnen</span> und melde dich einmal an. Fertig.</li></ol>
 <p class="sub">Gibt es eine neue Version, sagt dir Fluselo Bescheid. Einfach darüber installieren, deine Daten bleiben.</p>
-<h2 style="font-size:17px">Lieber ohne Datei?</h2><p class="sub">Dann leg die Web-App auf den Startbildschirm, zum Beispiel in Chrome.</p><ol>
+<h2 style="font-size:17px;margin-top:12px">Lieber ohne Datei?</h2><p class="sub">Dann leg die Web-App auf den Startbildschirm, zum Beispiel in Chrome.</p><ol>
 <li>Öffne <b id="url2">diese Seite</b> in Chrome.</li>
 <li>Tippe oben rechts auf die drei Punkte <span class="k">⋮</span>.</li>
 <li>Wähle <span class="k">App installieren</span> oder <span class="k">Zum Startbildschirm hinzufügen</span>.</li>
