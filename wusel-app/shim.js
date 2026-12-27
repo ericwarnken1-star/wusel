@@ -187,7 +187,7 @@ function mitNatur(basis){
 }
 
 /* ---- Anmeldung, Zugang, Bezahlung ---- */
-const LEGAL_V='2026-12c';
+const LEGAL_V='2026-12d';
 const css=`#gate{position:fixed;inset:0;z-index:999;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;display:flex;flex-direction:column;padding:calc(24px + env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px));-webkit-text-size-adjust:100%;background:var(--bg,#eef0f5);color:var(--ink,#12141f);font-family:var(--f-body,system-ui,sans-serif);font-size:16px}
 #gate .box{width:min(400px,100%);margin:auto;display:grid;gap:14px;flex:none}#gate *{box-sizing:border-box}#gate form{display:grid;gap:14px}#gate label{display:grid;gap:6px;font-weight:600}
 #gate input,#gate button{-webkit-appearance:none;appearance:none;margin:0}#gate input[type=checkbox]{-webkit-appearance:checkbox;appearance:auto;accent-color:var(--red,#f0432b)}#gate h1{margin:0;font-family:var(--f-display,system-ui);font-size:32px;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}#gate h2{margin:6px 0 0;font-size:20px}#gate p{margin:0;color:var(--mute,#5b6074);line-height:1.45}#gate p b{color:var(--ink,#12141f);overflow-wrap:anywhere}
@@ -352,7 +352,7 @@ async function kiPruefen(acc){
   if(error){kiAn=kiMerk()==='an';return}
   kiAn=!!(data&&data.length);if(kiAn){kiMerk('an');return}
   if(kiMerk()==='aus')return;
-  const g=await shell(`<h1>KI ist für dich frei</h1><p>Für dein Konto wurden KI-Funktionen freigeschaltet: mit deinem Helfer reden, Aufgaben zerlegen, den Tag planen.</p><p>Dafür gehen deine Eingaben und der nötige Zusammenhang (zum Beispiel Aufgaben und Akku-Stand) an den KI-Anbieter Anthropic in den USA. Darin können Angaben zu deiner Gesundheit stecken. Das passiert nur, wenn du zustimmst (Art. 9 Abs. 2 lit. a DSGVO). Du kannst es jederzeit im Profil wieder ausschalten.</p>
+  const g=await shell(`<h1>KI ist für dich frei</h1><p>Für dein Konto wurden KI-Funktionen freigeschaltet: mit deinem Helfer reden, Aufgaben zerlegen, den Tag planen.</p><p>Dafür gehen deine Eingaben und der nötige Zusammenhang (zum Beispiel dein Name, Aufgaben und Akku-Stand) an den KI-Anbieter Anthropic in den USA. Darin können Angaben zu deiner Gesundheit stecken. Das passiert nur, wenn du zustimmst (Art. 9 Abs. 2 lit. a DSGVO). Du kannst es jederzeit im Profil wieder ausschalten. Was genau wohin geht, steht unten unter „Datenschutz“ ganz oben.</p>
    <button id="g-kia">Zustimmen und KI nutzen</button><button class="alt" id="g-kio">Ohne KI weiter</button><div class="msg" id="g-msg" role="status"></div>${legal}`);
   await new Promise(r=>{g.querySelector('#g-kia').addEventListener('click',async()=>{try{await kiSetzen(true);r()}catch{g.querySelector('#g-msg').textContent='Das Speichern hat nicht geklappt. Versuch es gleich noch mal.'}});
     g.querySelector('#g-kio').addEventListener('click',()=>{kiMerk('aus');r()})});
