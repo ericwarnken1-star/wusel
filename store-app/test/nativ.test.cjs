@@ -4,12 +4,13 @@ const W=path.join(__dirname,'../www'),FOTO=process.argv[2];
 const MIME={html:'text/html',js:'text/javascript',mjs:'text/javascript',css:'text/css',json:'application/json',png:'image/png',webp:'image/webp',woff2:'font/woff2',wasm:'application/wasm'};
 const srv=http.createServer((q,r)=>{const f=path.join(W,decodeURIComponent(q.url.split('?')[0].replace(/\/$/,'/index.html')));
   fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':MIME[f.split('.').pop()]||'application/octet-stream'});r.end(d)})});
-const PL={LocalNotifications:['checkPermissions','requestPermissions','createChannel','schedule','getPending','cancel','registerActionTypes'],Share:['share'],Filesystem:['writeFile'],Browser:['open'],App:['getInfo','minimizeApp'],CapacitorCalendar:['createEventWithPrompt'],SpeechRecognition:['requestPermissions','available','start','stop'],TextToSpeech:['speak','stop','getSupportedVoices'],Haptics:['notification']};
+const PL={LocalNotifications:['checkPermissions','requestPermissions','createChannel','schedule','getPending','cancel','registerActionTypes','listChannels','getDeliveredNotifications','removeDeliveredNotifications'],Share:['share'],Filesystem:['writeFile'],Browser:['open'],App:['getInfo','minimizeApp'],CapacitorCalendar:['createEventWithPrompt'],SpeechRecognition:['requestPermissions','available','start','stop'],TextToSpeech:['speak','stop','getSupportedVoices'],Haptics:['notification']};
 function bruecke({PL,plat}){
   const log=window.__log=[],pend=new Map(),hoerer=window.__hoerer={};let ok='prompt';
   if(plat==='ios')window.webkit={messageHandlers:{bridge:{postMessage(){}}}};else window.androidBridge={};
   const antwort={checkPermissions:()=>({display:ok}),requestPermissions:p=>p==='SpeechRecognition'?{speechRecognition:'granted'}:(ok='granted',{display:ok}),
     schedule:(p,o)=>{o.notifications.forEach(n=>pend.set(n.id,n));return {}},getPending:()=>({notifications:[...pend.values()]}),cancel:(p,o)=>{o.notifications.forEach(n=>pend.delete(n.id));return {}},
+    listChannels:()=>({channels:[{id:'erinnerungen',importance:window.__laut??4}]}),getDeliveredNotifications:()=>({notifications:[...pend.values()].filter(n=>Date.parse(n.schedule.at)<=Date.now()).map(n=>({id:n.id}))}),removeDeliveredNotifications:(p,o)=>{o.notifications.forEach(n=>pend.delete(n.id));return {}},
     createEventWithPrompt:()=>({id:'1'}),available:()=>({available:true}),getSupportedVoices:()=>({voices:[{lang:'en-US',name:'Samantha'},{lang:'de-DE',name:'Eddy (Deutsch (Deutschland))'},{lang:'de-DE',name:'Anna'}]}),getInfo:()=>({version:'1.0.0'}),writeFile:(p,o)=>({uri:'file:///'+o.path})};
   window.__pend=pend;
   window.Capacitor={PluginHeaders:Object.entries(PL).map(([name,m])=>({name,methods:m.map(n=>({name:n,rtype:'promise'})).concat([{name:'addListener',rtype:'callback'},{name:'removeListener'}])})),
@@ -32,7 +33,7 @@ async function seite(br,{plat,acc,login=true,ja=false,items=[],neu='v1.0.0',gros
     if(k==='fokus_settings')return j(/object/.test(q.headers().accept)?{key:'contact',value:''}:[]);
     if(k==='fokus_consents'&&q.method()==='GET')return j(ja?[{kind:'ki'}]:[]);
     if(k==='fokus-stimme'){const w=stimme(JSON.parse(q.postData()));return w===200?r.fulfill({status:200,headers:{...h,'content-type':'audio/wav'},body:WAV}):r.fulfill({status:w,headers:h,json:{code:w===429?'limit':'upstream'}})}
-    if(k==='fokus_partner_stand')return j({uid:null});return j([])});
+    if(k==='fokus_partner_stand')return j({uid:null});if(k==='fokus_erinnern')return j({geraete:0});return j([])});
   await c.route(/api\.github\.com/,r=>r.fulfill({json:{tag_name:neu}}));
   await p.addInitScript(bruecke,{PL,plat});
   if(login)await p.addInitScript(([s])=>{if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('sb-lysvcbekyxsykoyhclse-auth-token',s)}},[JSON.stringify({access_token:JWT,refresh_token:'r',expires_at:Math.floor(Date.now()/1000)+3600,expires_in:3600,token_type:'bearer',user:USER})]);
@@ -79,12 +80,24 @@ if(require.main===module)(async()=>{
       assert.deepEqual(r.knopf,['aufgabe','t_1_']);
       const druck=a=>s.p.evaluate(([a,k])=>window.__hoerer['LocalNotifications.localNotificationActionPerformed'].forEach(f=>f({actionId:a,notification:{extra:{key:k}}})),[a,'t_1_'+mor]);
       await druck('tap');await s.p.waitForSelector('[data-act=erdone]');await s.p.locator('#layer [data-act=close]').click();await druck('fertig');await s.p.waitForTimeout(300);assert.equal(s.netz.filter(q=>q[0]==='POST'&&q[1]==='fokus_items'&&/"done":true/.test(q[2])).length,1);
-      assert.deepEqual([r.vorher,r.nachher,r.viele,r.eine,r.kal,r.txt,r.leer],['off','on',60,['Neu'],true,['Hallo Welt'],0]);
+      assert.deepEqual([r.vorher,r.nachher,r.viele,r.eine,r.kal,r.txt,r.leer],['off','on',plat==='ios'?60:80,['Neu'],true,['Hallo Welt'],0]);
+      assert.equal(s.netz.filter(q=>q[1]==='fokus_erinnern').length,1,'einmal fragen, ob andere Geräte dran hängen');
       const log=await s.log(),von=k=>log.filter(x=>x[0]===k).map(x=>x[1]);
       assert.deepEqual(von('CapacitorCalendar.createEventWithPrompt')[0].recurrence,{frequency:'weekly',interval:1,byWeekDay:[1,2]});assert.deepEqual(von('CapacitorCalendar.createEventWithPrompt')[0].alerts,[-5]);
       assert.equal(von('Browser.open')[0].url,'https://example.org');const st=von('TextToSpeech.speak');assert.deepEqual(st.map(x=>x.voice),[2,2]);assert.notEqual(st[0].pitch,st[1].pitch);assert.deepEqual(von('Share.share')[0].files,['file:///a.ics']);
       assert.deepEqual(s.fehler,[]);await s.c.close()});
   }
+  await t('Erinnerungen in der App: nur Änderungen planen, nichts doppelt, Erledigtes verschwindet, nach dem Neustart alles neu',async()=>{
+    const s=await seite(br,{plat:'android',acc:OK});await s.p.waitForFunction(()=>window.fokusPush&&!document.querySelector('#gate'));await s.p.waitForTimeout(1200);
+    const r=await s.p.evaluate(async()=>{const P=FLUSELO_NATIV.push,o={},log=window.__log,zahl=()=>log.filter(x=>x[0]==='LocalNotifications.schedule').map(x=>x[1].notifications.map(n=>n.title)).splice(0),ab=()=>{const z=zahl();log.length=0;return z},J=Date.now();await P.enable();log.length=0;
+      const a={key:'t_a_2027-01-01',at:J+36e5,title:'A',body:'Text'},b={key:'t_b_2027-01-01',at:J+72e5,title:'B',body:''},bald={key:'t_c_2027-01-01',at:J+400,title:'C',body:''},j={key:'t_c_2027-01-01_j',at:J+9e5,title:'C jetzt',body:'',statt:'t_c_2027-01-01'};
+      await P.sync([a,b,bald]);o.erst=ab();await P.sync([a,b,bald]);o.gleich=ab();await new Promise(r=>setTimeout(r,500));
+      await P.sync([a,{...b,title:'B neu'},bald,j]);o.anders=ab();o.da=[...window.__pend.values()].map(n=>n.title).sort();o.gross=[...window.__pend.values()].find(n=>n.title==='A').largeBody;
+      await P.aufraeumen(k=>k==='t_c_2027-01-01'||k==='t_a_2027-01-01');o.weg=[...window.__pend.values()].map(n=>n.title).sort();
+      await P.sync([a]);o.nurA=[...window.__pend.values()].map(n=>n.title);
+      window.__laut=0;o.stumm=await P.state();window.__laut=4;o.an=await P.state();localStorage.setItem('wusel.push','1');return o});
+    assert.deepEqual(r,{erst:[['C','A','B']],gleich:[],anders:[['B neu']],da:['A','B neu','C'],gross:'Text',weg:['A','B neu'],nurA:['A'],stumm:'denied',an:'on'});
+    assert.deepEqual(s.fehler,[]);await s.c.close()});
   const heute=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'});
   const alles=[{id:'t_1',kind:'task',title:'Bericht schreiben',mins:25,prio:'high',slot:'11:00',plan:'today',day:heute,steps:[],created:1},{id:'t_2',kind:'task',title:'Wäsche',mins:15,prio:'mid',plan:'today',day:heute,steps:[{t:'Korb holen',d:false}],done:true,doneAt:Date.now(),created:2},
     {id:'profile',kind:'profile',name:'Test',lastOpen:heute,goal:100,xp:50,stats:{done:1,focusMin:0,parked:0,cheers:0,early:0},rewards:[],einst:true,teile:{zuhause:true,laden:true},buddy:{on:true,met:true,tourDone:true,name:'Mia',who:'f',vibe:'warm'}}];

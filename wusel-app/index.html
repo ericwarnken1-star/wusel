@@ -1130,7 +1130,7 @@ function partnerView(){
   const an=(act,wert,t)=>`<div class="seg" role="group" aria-label="${t}"><button data-act="${act}" data-id="1" aria-pressed="${wert}">An</button><button data-act="${act}" data-id="0" aria-pressed="${!wert}">Aus</button></div>`;
   return `<header class="greet"><span class="eyebrow">Body-Doubling</span><h1>Zu zweit</h1><p>Ihr seht euren Fortschritt und was ihr bewusst teilt. Alle anderen Aufgaben bleiben bei dir.</p></header>${main}${partner?'':sharedSection()}${usCard()}
     ${partner?`<section class="card stack">${can&&!G.demo?`<div><b>Meinen Fortschritt teilen</b><div style="color:var(--mute);font-size:13px">Stufe, aktive Tage, erledigte Anzahl und ob du im Fokus bist. Nie, was du machst.</div></div>${an('share',p.share!==false,'Meinen Fortschritt teilen')}
-      ${!NAT&&localStorage.getItem(PUSH_LS)==='1'?`<div><b>Grüße als Mitteilung</b><div style="color:var(--mute);font-size:13px">Kommen auch an, wenn Fluselo zu ist.</div></div>${an('ppush',p.partnerPush!==false,'Grüße als Mitteilung')}`:''}`:''}
+      ${!NAT&&pushAn()?`<div><b>Grüße als Mitteilung</b><div style="color:var(--mute);font-size:13px">Kommen auch an, wenn Fluselo zu ist.</div></div>${an('ppush',p.partnerPush!==false,'Grüße als Mitteilung')}`:''}`:''}
       <button class="btn ghost" data-act="unpair">${G.demo?'Demo beenden':'Verbindung trennen'}</button></section>`:''}`;
 }
 
@@ -1694,10 +1694,10 @@ function festhalten(lines,f,ok){
     return newTask({title:t.slice(0,140),plan:f.plan,mins:f.mins,prio:f.prio,slot:i===0?slot:''})});
   if(ok!=='still')award(Math.min(10,lines.length*2));syncShared();
   const w1=lines.length===1?parseWhen(lines[0]):null,t1=w1&&w1.frist?G.items.get(ids[0]):null;
-  toast(t1?`Festgehalten, ${whenLabel(w1)}. ${t1.ab?`Ab ${tagLang(t1.ab)} liegt es auf „Heute“.`:'Es liegt schon auf „Heute“.'}`:w1&&w1.found?`Festgehalten für ${whenLabel(w1)}.${w1.slot&&localStorage.getItem(PUSH_LS)==='1'?' Ich erinnere dich.':''}`:lines.length===1?'Festgehalten. Dein Kopf ist leichter.':lines.length+' Dinge festgehalten. Dein Kopf ist leichter.');
+  toast(t1?`Festgehalten, ${whenLabel(w1)}. ${t1.ab?`Ab ${tagLang(t1.ab)} liegt es auf „Heute“.`:'Es liegt schon auf „Heute“.'}`:w1&&w1.found?`Festgehalten für ${whenLabel(w1)}.${w1.slot&&pushAn()?' Ich erinnere dich.':''}`:lines.length===1?'Festgehalten. Dein Kopf ist leichter.':lines.length+' Dinge festgehalten. Dein Kopf ist leichter.');
   render();
   if(!ok&&!(w1&&w1.found)&&lines.some(l=>KR.stufe(l)==='sorge'))toastUndo('Festgehalten. Klingt nach richtig viel gerade.',()=>openHilfe('schlecht'),'Kurz reden');
-  if(w1&&w1.found&&w1.slot&&!t1){const termin=!w1.weg&&TERMIN.test(w1.title);toastUndo(`Festgehalten für ${whenLabel(w1)}.${localStorage.getItem(PUSH_LS)==='1'?' Ich erinnere dich.':''}`,()=>termin?wegSheet(ids[0]):calSheet(ids[0]),termin?'Wegzeit dazu':'In den Kalender')}
+  if(w1&&w1.found&&w1.slot&&!t1){const termin=!w1.weg&&TERMIN.test(w1.title);toastUndo(`Festgehalten für ${whenLabel(w1)}.${pushAn()?' Ich erinnere dich.':''}`,()=>termin?wegSheet(ids[0]):calSheet(ids[0]),termin?'Wegzeit dazu':'In den Kalender')}
 }
 /* ---------- Wegzeit: Fluselo sagt, wann du dich fertig machst und wann du los musst ---------- */
 const TERMIN=/arzt|ärztin|praxis|klinik|therap|friseur|termin|treffen|date\b|kino|konzert|theater|flug|\bzug\b|bahn|\bbus\b|vorstellung|kurs|training|abholen|besuch|geburtstag|hochzeit|\bamt\b|werkstatt|massage|\btüv\b|elternabend/i;
@@ -1710,7 +1710,7 @@ function wegSheet(id){
 }
 function wegSet(v){
   const id=G.form&&G.form.id,t=G.items.get(id);if(!t)return;edit(id,o=>{if(v>0)o.weg=v;else delete o.weg});closeSheet();render();
-  const m=toMin(t.slot||t.dueSlot);toast(v&&m!=null?`Los um ${hm((m-v+1440)%1440)}.${localStorage.getItem(PUSH_LS)==='1'?` Ich melde mich ${FERTIG} Minuten vorher und wenn du los musst.`:''}`:'Ohne Weg.');
+  const m=toMin(t.slot||t.dueSlot);toast(v&&m!=null?`Los um ${hm((m-v+1440)%1440)}.${pushAn()?` Ich melde mich ${FERTIG} Minuten vorher und wenn du los musst.`:''}`:'Ohne Weg.');
 }
 /* ---------- Einkaufsliste: eine Aufgabe (einkauf:true), jede Sache ist ein Schritt zum Abhaken ---------- */
 const sachen=l=>l.replace(/(\d),(?=\d)/g,'$1\u0001').split(/\s*[,;]\s*|\s+und\s+/i).map(x=>x.replace(/\u0001/g,',').replace(/^[-•*]\s*/,'').trim()).filter(Boolean);
@@ -1844,9 +1844,13 @@ function profSet(k,v){
 let nameT=0;
 document.addEventListener('input',e=>{if(e.target.id!=='p-n')return;const v=e.target.value.trim().slice(0,24);clearTimeout(nameT);nameT=setTimeout(()=>{mutProf(p=>{p.name=v});syncShared();render()},400)});
 /* ---------- Push-Erinnerungen ---------- */
-const PUSH_LS='wusel.push',LEAD_LS='wusel.lead';
-const NAG_LS='wusel.nochmal',pushNag=()=>{const r=localStorage.getItem(NAG_LS),v=+r;return r!==null&&[0,1,2].includes(v)?v:1};
-const pushLead=()=>{const r=localStorage.getItem(LEAD_LS),v=+r;return r!==null&&[0,5,10,15].includes(v)?v:5};
+const PUSH_LS='wusel.push',pushAn=()=>{try{return localStorage.getItem(PUSH_LS)==='1'}catch{return false}};
+/* Einstellungen liegen im Profil, damit alle Geräte dasselbe planen. l = Minuten vorher, n = wie oft nachfragen, w = nach einer Pause melden.
+   Früher lagen sie nur auf dem Gerät, die alten Werte gelten weiter, bis jemand etwas ändert. */
+const ERIN={l:[[0,5,10,15],5,'wusel.lead'],n:[[0,1,2],1,'wusel.nochmal'],w:[[0,1],1,'fluselo.wieder']};
+const erin=k=>{const [ok,std,ls]=ERIN[k];let v=(prof().erin||{})[k];if(v===undefined)try{v=localStorage.getItem(ls)??undefined}catch{}return v!==undefined&&ok.includes(+v)?+v:std};
+const cleanErin=v=>Object.fromEntries(Object.keys(ERIN).filter(k=>v&&ERIN[k][0].includes(v[k])).map(k=>[k,v[k]]));
+const pushLead=()=>erin('l'),pushNag=()=>erin('n');
 function pushBoxHtml(st){
   const P=window.fokusPush;if(!P)return '<small style="color:var(--mute)">Erinnerungen gibt es nur mit Konto.</small>';
   const sup=P.support();
@@ -1860,55 +1864,105 @@ function pushBoxHtml(st){
       ?soGehts('denied','So erlaubst du sie',['Geh auf deinen Startbildschirm und halte den Finger auf das <b>Fluselo-Symbol</b>.','Tippe auf <b>„App-Info“</b> oder auf das kleine <b>i</b>.','Tippe auf <b>„Benachrichtigungen“</b> und schalte sie ein.',ende],true)
       :soGehts('denied','So erlaubst du sie',[`${isAndroid?'Tippe':'Klicke'} oben auf das kleine <b>Symbol links neben der Adresse</b>.`,`${isAndroid?'Tippe auf <b>„Berechtigungen“</b> und dann auf':'Such dort'} <b>„Benachrichtigungen“</b>.`,'Stell sie auf <b>„Zulassen“</b> oder schalte sie ein.','Lade die Seite neu.',ende],true))}
   if(st!=='on')return `<p style="font-size:14px;margin:0 0 8px">Fluselo stupst dich kurz vor Aufgaben mit Uhrzeit an, auch wenn die App zu ist. Nach einer längeren Pause meldet es sich höchstens zweimal.</p><div class="chips"><button class="btn sm pri" data-act="pushon">Erinnerungen einschalten</button></div><small style="color:var(--mute);display:block;margin-top:8px">Dein Gerät fragt dann, ob Fluselo dir Nachrichten schicken darf. Tippe auf „Erlauben“ oder „Zulassen“.</small>`;
-  const L=pushLead();
-  return `<p style="font-size:14px;margin:0 0 8px">An. Du bekommst eine Nachricht vor jeder Aufgabe mit Uhrzeit und rechtzeitig vor Fristen.</p>
+  const L=pushLead(),nx=reminderList().filter(x=>x.at>Date.now()&&!/^wieder_/.test(x.key)).sort((a,b)=>a.at-b.at)[0];
+  return `<p style="font-size:14px;margin:0 0 8px">An. Du bekommst eine Nachricht vor jeder Aufgabe mit Uhrzeit und rechtzeitig vor Fristen. ${nx?`Die nächste kommt <b>${wannTxt(nx.at)}</b>.`:'Gerade ist nichts geplant.'}</p>
    <div class="chips">${[0,5,10,15].map(m=>`<button class="btn sm${m===L?' ink':''}" data-act="pushlead" data-id="${m}">${m?m+' Min. vorher':'Pünktlich'}</button>`).join('')}</div>
    <p style="font-size:14px;margin:14px 0 8px">Nochmal anstupsen, wenn du nicht reagierst (nach 10 Minuten)</p>
    <div class="chips">${[[0,'Nein'],[1,'1-mal'],[2,'2-mal']].map(([m,l])=>`<button class="btn sm${m===pushNag()?' ink':''}" data-act="pushnag" data-id="${m}" aria-pressed="${m===pushNag()}">${l}</button>`).join('')}</div>
    <p style="font-size:14px;margin:14px 0 8px">Nach einer Pause</p><div class="seg"><button data-act="pushwieder" data-id="1" aria-pressed="${wiederAn()}">Kurz melden</button><button data-act="pushwieder" data-id="0" aria-pressed="${!wiederAn()}">Nicht melden</button></div>${mut(`Warst du länger nicht hier, schreibt Fluselo nach ${PAUSE[0]} und ${PAUSE[1]} Tagen. Danach nicht mehr.`)}
-   <div class="chips" style="margin-top:14px"><button class="btn sm" data-act="pushtest">Test in 1 Minute</button><button class="btn sm ghost" data-act="pushoff">Ausschalten</button></div>`;
+   ${mut('Kommt viel auf einmal, fasst Fluselo es zu einer Nachricht zusammen. Nachgefragt wird höchstens '+STUPS_MAX+'-mal am Tag.')}
+   <div class="chips" style="margin-top:14px"><button class="btn sm" data-act="pushtest">Test in 1 Minute</button><button class="btn sm ghost" data-act="pushoff">Ausschalten</button></div>
+   <p id="push-da" style="font-size:14px;color:var(--mute);margin:8px 0 0" hidden></p>${pushHilfe()}`;
 }
-async function fillPushBox(){const b=$('#push-box');if(!b||!window.fokusPush)return;const st=await window.fokusPush.state();const b2=$('#push-box');if(b2)b2.innerHTML=pushBoxHtml(st)}
+const wannTxt=ms=>{const d=new Date(ms),k=dayKey(d),h=dayKey(new Date()),u=pad(d.getHours())+':'+pad(d.getMinutes());return (k===h?'heute':k===tagAb(h,1)?'morgen':d.toLocaleDateString('de-DE',{weekday:'long',...(ms-Date.now()>6*864e5?{day:'numeric',month:'numeric'}:{})}))+' um '+u};
+/* Kam der Test nicht an, liegt es fast immer an einer Einstellung im Handy */
+const pushHilfe=()=>{const nurApp='Nutzt du Fluselo auf diesem Handy doppelt, zum Beispiel als App und im Browser? Dann schalte die Erinnerungen nur an einer Stelle ein.';
+  return soGehts('pushweg','Test kam nicht an?',isIosDev
+    ?['Öffne die <b>Einstellungen</b> auf deinem iPhone, tippe auf <b>„Mitteilungen“</b> und dann auf <b>„Fluselo“</b>.','Schalte <b>„Mitteilungen erlauben“</b> und <b>„Töne“</b> ein. Steht dort etwas von einer <b>Übersicht</b>, stell auf sofort um.','Schau, ob oben am Handy ein <b>Mond</b> zu sehen ist. Dann hält „Nicht stören“ die Nachrichten zurück.','Tippe hier noch mal auf <b>„Test in 1 Minute“</b> und sperr dein Handy.']
+    :isAndroid
+    ?['Halte den Finger auf das <b>Fluselo-Symbol</b> und tippe auf <b>„App-Info“</b> oder das kleine <b>i</b>.','Tippe auf <b>„Benachrichtigungen“</b> und schalte alles ein.',`Geh zurück, such <b>„Akku“</b> und wähle dort die Stufe <b>ohne Einschränkung</b>. Sonst hält das Handy die Nachrichten vielleicht zurück.${NAT?'':' Mach das auch bei der App <b>Chrome</b>.'}`,'Schau, ob <b>„Nicht stören“</b> an ist.','Tippe hier noch mal auf <b>„Test in 1 Minute“</b> und sperr dein Handy.']
+    :['Der Browser muss laufen, das Fenster darf aber zu sein.','Schau, ob dein Computer gerade auf <b>„Nicht stören“</b> oder „Fokus“ steht.','Erlaube deinem Browser Mitteilungen in den Einstellungen des Computers.','Klick noch mal auf <b>„Test in 1 Minute“</b>.'],false,amHandy?nurApp:'')};
+async function fillPushBox(){const P=window.fokusPush,b=$('#push-box');if(!b||!P)return;const st=await P.state(),z=st==='on'&&P.zuletzt?await P.zuletzt():0,b2=$('#push-box');if(!b2)return;b2.innerHTML=pushBoxHtml(st);
+  const d=$('#push-da');if(d&&z){d.hidden=false;d.textContent='Zuletzt angekommen: '+zuletztTxt(z)+'.'}}
+const zuletztTxt=ms=>{const d=new Date(ms),k=dayKey(d),h=dayKey(new Date());return (k===h?'heute':k===tagAb(h,-1)?'gestern':'am '+tagKurz(k))+' um '+pad(d.getHours())+':'+pad(d.getMinutes())}
 const atMs=(k,m)=>{const [y,mo,d]=k.split('-').map(Number);return new Date(y,mo-1,d,0,m).getTime()};
-const REM_DAYS=7; // Routinen so viele Tage im Voraus, damit sie auch ohne Öffnen der App erinnern
-/* Je Gerät ein eigener Schlüssel, sonst löscht ein zweites Gerät die Meldung (siehe sync in shim.js) */
+/* Je Gerät ein eigener Schlüssel, sonst löscht ein zweites Gerät die Meldung (siehe abgleich in shim.js) */
 function focRemKey(){try{let g=localStorage.getItem('fokus.geraet');if(!g)localStorage.setItem('fokus.geraet',g=uid8());return 'fokus_'+g}catch{return 'fokus_x'}}
+/* Routinen melden sich auch, wenn die App zu bleibt: alles in den nächsten 7 Tagen, dazu immer die nächsten zwei Termine
+   (Wöchentliches und Monatliches käme sonst nie, wenn man selten reinschaut). */
+function routTage(t){const r=[];for(let i=1;i<=170&&(i<=7||r.length<2);i++){const d=nowD();d.setDate(d.getDate()+i);if(isDue(t,d))r.push(dayKey(d))}return r}
+const STUPS_MAX=6; // so oft fragt Fluselo am Tag höchstens nach, alle Aufgaben zusammen
+/* Alles, was ab jetzt kommen soll: [{key, at, title, body, statt}]. Schon Fälliges steht mit drin, damit der Abgleich es nicht löscht, bevor es raus ist.
+   statt: kommt nur, wenn die dort genannte Erinnerung nicht schon da war. */
 function reminderList(){
-  const L=pushLead(),dk=dayKey();
-  const rem=(t,k,slot,step)=>t.weg?{key:t.id+'_'+k,at:atMs(k,toMin(slot)-t.weg),title:'Jetzt los: '+t.title,body:`${slot} Uhr · ${t.weg} Min. Weg. Handy, Schlüssel, Geldbeutel?`}:({key:t.id+'_'+k,at:atMs(k,toMin(slot)-L),title:L?`In ${L} Minuten: ${t.title}`:`Jetzt: ${t.title}`,body:`${slot} Uhr · ${t.mins} Min.${step?' · Erster Schritt: '+step:''}`.slice(0,200)});
-  const first=t=>t.einkauf?'':((t.steps||[]).find(s=>!s.d)||{}).t||'';
-  const out=[],N=pushNag(),mo=tagAb(dk,1);
-  /* Eine Erinnerung und dazu das Nachfragen, falls niemand reagiert. Wer „Nochmal“ gewählt hat, bekommt sie zur neuen Zeit. */
-  const dazu=(t,k,x)=>{
-    const nm=k===dk?nmVon(t):null;
-    // Mit Wegzeit: vorher einmal zum Fertigmachen, und „Jetzt los“ kommt immer, auch nach „Nochmal“
-    if(t.weg){out.push({...x,key:x.key+'_w',at:x.at-FERTIG*6e4,title:`In ${FERTIG} Minuten los: ${t.title}`,body:x.body.replace(/ Handy.*$/,' Jetzt langsam fertig machen.')});
-      if(nm&&nm.at&&nm.at<x.at-6e4)out.push({...x,key:`${t.id}_${dk}_m${nm.n}`,at:nm.at,title:'Nochmal: '+t.title})}
-    if(nm&&!(t.weg&&nm.at<x.at)){if(!nm.at)return;x={...x,key:`${t.id}_${dk}_m${nm.n}`,at:nm.at,title:'Nochmal: '+t.title}}
-    out.push(x);
-    if(k<=mo&&!(G.focus&&G.focus.id===t.id))for(let i=1;i<=N;i++)out.push({...x,key:x.key+'_n'+i,at:x.at+i*NOCHMAL*6e4,title:'Kleiner Stups: '+t.title,body:('Vielleicht passt es jetzt.'+(first(t)?' Erster Schritt: '+first(t):'')).slice(0,200)});
-  };
-  todayTasks().filter(t=>!t.done&&toMin(t.slot)!=null).forEach(t=>dazu(t,dk,rem(t,dk,t.slot,first(t))));
-  tasksAll().filter(t=>!t.done&&!t.repeat&&!t.frist&&t.plan!=='today'&&t.due&&toMin(t.dueSlot)!=null&&t.due>dk).slice(0,50).forEach(t=>dazu(t,t.due,rem(t,t.due,t.dueSlot,first(t))));
-  // Fristen: wenn sie auf „Heute“ kommen, am Tag davor und am letzten Tag. Vormittags, ohne Nachfragen.
-  tasksAll().filter(t=>!t.done&&!t.repeat&&t.frist&&t.due).slice(0,30).forEach(t=>{
-    const nm=nmVon(t);if(nm&&nm.at&&toMin(t.slot)==null)out.push({key:`${t.id}_${dk}_m${nm.n}`,at:nm.at,title:'Nochmal: '+t.title,body:fristTxt(t)});
-    const s=first(t)||(vorlage(t.title).passt?vorlage(t.title).start:''),klein=s?'Heute reicht ein kleiner Anfang: '+s:'Heute reicht ein kleiner Anfang.',um=toMin(t.dueSlot);
-    const am=(k,m,title,body)=>{if(k>=dk)out.push({key:`${t.id}_${k}_f`,at:atMs(k,m),title:title+': '+t.title,body:body.slice(0,200)})};
+  const L=pushLead(),N=pushNag(),dk=dayKey(),mo=tagAb(dk,1),jetzt=Date.now(),out=[],stups=[],tags=new Map();
+  const first=t=>t.einkauf?'':((t.steps||[]).find(s=>!s.d)||{}).t||'',kurz=x=>x.slice(0,200);
+  const alle=tasksAll().filter(t=>!t.example);
+  // Nachteulen: Beginnt der Tag um 3 oder 5 Uhr, gehört „01:00“ zur Nacht danach. Ein festes Datum gilt so, wie es dasteht, außer es wurde heute für heute eingetragen.
+  const uhr=(t,k,slot)=>{const m=toMin(slot);const nacht=m<SH()*60&&(!!t.repeat||t.due!==k||(k===dk&&(t.created||0)>=dayStartMs()));return atMs(k,m+(nacht?1440:0))};
+  const nochmal=(t,nm,body)=>out.push({key:`${t.id}_${dk}_m${nm.n}`,at:nm.at,title:'Nochmal: '+t.title,body});
+  const nach=(t,k,key,at)=>{if(k<=mo&&!(G.focus&&G.focus.id===t.id))for(let i=1;i<=N;i++)stups.push({key:key+'_n'+i,at:at+i*NOCHMAL*6e4,i,k,t,title:'Kleiner Stups: '+t.title,body:kurz('Vielleicht passt es jetzt.'+(first(t)?' Erster Schritt: '+first(t):''))})};
+  // Aufgabe mit Uhrzeit am Tag k: Erinnerung und dazu das Nachfragen, falls niemand reagiert. Nach „Nochmal“ kommt sie zur neuen Zeit.
+  const mitUhr=(t,k,slot,step)=>{
+    const key=t.id+'_'+k,um=uhr(t,k,slot),nm=k===dk?nmVon(t):null,text=kurz(`${slot} Uhr · ${t.mins} Min.${step?' · Erster Schritt: '+step:''}`);
+    if(t.weg){
+      // Mit Wegzeit: vorher einmal zum Fertigmachen, und „Jetzt los“ kommt immer, auch nach „Nochmal“
+      const los=um-t.weg*6e4,weg=`${slot} Uhr · ${t.weg} Min. Weg.`;
+      out.push({key:key+'_w',at:los-FERTIG*6e4,title:`In ${FERTIG} Minuten los: ${t.title}`,body:weg+' Jetzt langsam fertig machen.'});
+      const spaeter=nm&&nm.at>=los;if(nm&&nm.at&&(spaeter||nm.at<los-6e4))nochmal(t,nm,weg);
+      out.push({key,at:los,title:'Jetzt los: '+t.title,body:weg+' Handy, Schlüssel, Geldbeutel?'});
+      if(spaeter)nach(t,k,`${t.id}_${dk}_m${nm.n}`,nm.at);else if(!(nm&&!nm.at&&los<=jetzt))nach(t,k,key,los);return}
+    if(nm){if(nm.at){nochmal(t,nm,text);nach(t,k,`${t.id}_${dk}_m${nm.n}`,nm.at)}return}
+    const at=um-L*6e4;out.push({key,at,title:L?`In ${L} Minuten: ${t.title}`:`Jetzt: ${t.title}`,body:text});
+    // Erst kurz vorher eingetragen? Dann ist „In 5 Minuten“ schon vorbei, und es meldet sich zum Start.
+    const spaet=L&&at<=jetzt&&um>jetzt;if(spaet)out.push({key:key+'_j',at:um,title:'Jetzt: '+t.title,body:text,statt:key});
+    nach(t,k,key,spaet?um:at)};
+  todayTasks().filter(t=>!t.done&&!t.example&&toMin(t.slot)!=null).forEach(t=>mitUhr(t,dk,t.slot,first(t)));
+  alle.filter(t=>!t.done&&!t.repeat&&!t.frist&&t.plan!=='today'&&t.due&&toMin(t.dueSlot)!=null&&t.due>dk).slice(0,50).forEach(t=>mitUhr(t,t.due,t.dueSlot,first(t)));
+  alle.filter(t=>t.repeat&&toMin(t.slot)!=null).slice(0,30).forEach(t=>routTage(t).forEach(k=>mitUhr(t,k,t.slot,'')));
+  /* Ohne Uhrzeit, aber mit Datum: Fristen, wenn sie auf „Heute“ kommen, am Tag davor und am letzten Tag, dazu Monatliches. Vormittags um 10, ohne Nachfragen. */
+  const amTag=(t,key,k,m,title,wann,body)=>{const at=atMs(k,m);if(k>=dk)tags.set(at,[...(tags.get(at)||[]),{key,at,k,m,title:title+': '+t.title,body:kurz(body),kurz:t.title+' ('+wann+')'}])};
+  alle.filter(t=>!t.done&&!t.repeat&&t.frist&&t.due).slice(0,30).forEach(t=>{
+    const nm=nmVon(t);if(nm&&nm.at&&toMin(t.slot)==null)nochmal(t,nm,fristTxt(t));
+    const s=first(t)||(vorlage(t.title).passt?vorlage(t.title).start:''),klein=s?'Heute reicht ein kleiner Anfang: '+s:'Heute reicht ein kleiner Anfang.',um=toMin(t.dueSlot),key=k=>`${t.id}_${k}_f`,heute=s?'Fang klein an: '+s:'Ein kleiner Anfang zählt.';
     const ab=t.plan==='today'?'':t.ab||fristStart(t.due),vor=tagAb(t.due,-1);
-    if(ab&&ab<vor)am(ab,600,'Bis '+tagKurz(t.due),klein);
-    am(vor,600,'Morgen ist die Frist',klein);
-    if(um==null)am(t.due,600,'Heute ist die Frist',s?'Fang klein an: '+s:'Ein kleiner Anfang zählt.');
-    else if(Math.max(480,um-120)<um)am(t.due,Math.max(480,um-120),`Frist heute um ${t.dueSlot}`,s?'Fang klein an: '+s:'Ein kleiner Anfang zählt.')});
-  tasksAll().filter(t=>t.repeat&&toMin(t.slot)!=null).slice(0,30).forEach(t=>{
-    for(let i=1;i<=REM_DAYS;i++){const d=nowD();d.setDate(d.getDate()+i);if(isDue(t,d))dazu(t,dayKey(d),rem(t,dayKey(d),t.slot,''))}});
-  // Monatliches ohne Uhrzeit meldet sich um 10, sonst denkt daran niemand
-  tasksAll().filter(t=>t.repeat==='monthly'&&toMin(t.slot)==null).slice(0,30).forEach(t=>{
-    for(let i=0;i<=REM_DAYS;i++){const d=nowD();d.setDate(d.getDate()+i);if(isDue(t,d)&&(i||(t.plan==='today'&&!t.done)))dazu(t,dayKey(d),{key:t.id+'_'+dayKey(d),at:atMs(dayKey(d),600),title:'Heute dran: '+t.title,body:'Monatlich.'+(first(t)?' Erster Schritt: '+first(t):'')})}});
+    if(ab&&ab<vor)amTag(t,key(ab),ab,600,'Bis '+tagKurz(t.due),'bis '+tagKurz(t.due),klein);
+    amTag(t,key(vor),vor,600,'Morgen ist die Frist','Frist morgen',klein);
+    if(um==null)amTag(t,key(t.due),t.due,600,'Heute ist die Frist','Frist heute',heute);
+    else if(Math.max(480,um-120)<um)amTag(t,key(t.due),t.due,Math.max(480,um-120),`Frist heute um ${t.dueSlot}`,`heute ${t.dueSlot} Uhr`,heute)});
+  alle.filter(t=>t.repeat==='monthly'&&toMin(t.slot)==null).slice(0,30).forEach(t=>{
+    const nm=nmVon(t),text='Monatlich.'+(first(t)?' Erster Schritt: '+first(t):'');if(nm&&nm.at&&!t.done&&t.plan==='today')nochmal(t,nm,text);
+    (t.plan==='today'&&!t.done&&isDue(t,nowD())&&!nm?[dk]:[]).concat(routTage(t)).forEach(k=>amTag(t,`${t.id}_${k}_f`,k,600,'Heute dran','heute',text))});
+  // Mehreres zur selben Zeit wird eine Nachricht
+  tags.forEach(l=>{if(l.length<2){const {key,at,title,body}=l[0];out.push({key,at,title,body});return}
+    const {k,m,at}=l[0],n=l.length-3;out.push({key:`liste_${k}_${m}`,at,title:l.length+' Sachen im Blick',body:l.slice(0,3).map(x=>x.kurz.replace(/^(.{40}).*( \()/,'$1…$2')).join(', ')+(n>0?` und ${n} weitere`:'')+'. Such dir eine aus, das reicht.'})});
+  // Schon Erledigtes zählt mit, falls dazu heute nachgefragt wurde
+  const gefragt=todayTasks().filter(t=>t.done&&t.doneAt&&toMin(t.slot)!=null).reduce((n,t)=>n+Math.max(0,Math.min(N,Math.floor((t.doneAt-uhr(t,dk,t.slot)+L*6e4)/(NOCHMAL*6e4)))),0);
+  stupser(out,stups,jetzt,{[dk]:gefragt});
   // Ende vom Fokus-Timer. Fünf Sekunden Luft: Ist die App offen, klingelt sie selbst und nimmt die Meldung vorher zurück.
   const f=G.focus;if(f&&(f.running||(f.ended&&document.hidden))){const t=f.id&&G.items.get(f.id),brk=f.phase==='break';
-    out.push({key:focRemKey(),at:Math.round(f.endAt)+5000,title:brk?'Pause vorbei':'Deine Fokuszeit ist um',body:(brk?'Weiter geht es, wenn du so weit bist.':(t?t.title+' · ':'')+'Kurz strecken, dann entscheidest du, wie es weitergeht.').slice(0,200)})}
-  return out.concat(wiederList());
+    out.push({key:focRemKey(),at:Math.round(f.endAt)+5000,title:brk?'Pause vorbei':'Deine Fokuszeit ist um',body:kurz((brk?'Weiter geht es, wenn du so weit bist.':(t?t.title+' · ':'')+'Kurz strecken, dann entscheidest du, wie es weitergeht.'))})}
+  // Das iPhone merkt sich nur gut 60 Meldungen, die nächsten zuerst
+  const liste=out.concat(wiederList()).sort((a,b)=>a.at-b.at),vor=liste.filter(x=>x.at>jetzt).slice(0,NAT&&NAT.ios?60:250);
+  // Danach wird es still. Damit das niemanden überrascht, steht es in der letzten Nachricht einer Routine.
+  const rout=new Set(alle.filter(t=>['daily','weekdays'].includes(t.repeat)).map(t=>t.id)),ende=vor.filter(x=>rout.has((/^t_[a-z0-9]+/.exec(x.key)||[])[0])).pop();
+  if(ende&&ende.at>jetzt+2*864e5)ende.body=kurz(ende.body)+' Öffne Fluselo kurz, dann erinnere ich dich weiter.';
+  return liste.filter(x=>x.at<=jetzt&&x.at>jetzt-6*36e5).concat(vor);
+}
+/* Nachfragen, ohne zu nerven: höchstens STUPS_MAX am Tag (zuerst jede Aufgabe einmal, Wichtiges vorn).
+   Kommt zur selben Zeit schon etwas anderes, steht es dort mit drin. Mehrere Stupser zusammen werden einer. */
+function stupser(out,stups,jetzt,je){
+  const w=x=>x.i*10-(x.t.prio==='high'?5:0),nah=(a,b)=>Math.abs(a-b)<=3*6e4,haupt=out.filter(o=>o.at>jetzt);let g=null;
+  const wahl=stups.sort((a,b)=>w(a)-w(b)||a.at-b.at).filter(x=>(je[x.k]=(je[x.k]||0)+1)<=STUPS_MAX).sort((a,b)=>a.at-b.at);
+  for(const x of wahl){
+    const da=haupt.find(o=>nah(o.at,x.at)&&!o.key.startsWith(x.t.id+'_'));
+    if(da){(da.offen=da.offen||[]).push(x.t.title);continue}
+    if(g&&nah(g.at,x.at)&&!g.key.startsWith(x.t.id+'_')){g.namen.push(x.t.title);continue}
+    const {key,at,title,body}=x;out.push(g={key,at,title,body,namen:[x.t.title]})}
+  out.forEach(o=>{
+    if(o.offen)o.body=(o.body.slice(0,200)+' · Noch offen: '+[...new Set(o.offen)].join(', ')).slice(0,290);
+    if(o.namen&&o.namen.length>1){o.key='stups_'+Math.round(o.at/6e4);o.title=o.namen.length+' Sachen warten noch';o.body=(o.namen.join(', ')+'. Such dir eine aus, das reicht.').slice(0,290)}
+    delete o.offen;delete o.namen});
 }
 /* ---------- Auf eine Erinnerung reagieren: „Nochmal“, „Erledigt“ oder antippen ----------
    nm merkt sich das je Aufgabe und Tag: at = neue Zeit, 0 = schon angefangen, also Ruhe. Gilt nur für dieselbe Uhrzeit (s). */
@@ -1959,7 +2013,7 @@ const PUSH_ASK='wusel.pushask';
 /* Einmaliges Angebot auf „Heute“, sobald es eine Aufgabe mit Uhrzeit gibt */
 function pushOffer(){
   const P=window.fokusPush;if(!P||G.mode!=='db')return '';
-  try{if(localStorage.getItem(PUSH_LS)==='1'||localStorage.getItem(PUSH_ASK))return ''}catch{return ''}
+  try{if(pushAn()||localStorage.getItem(PUSH_ASK))return ''}catch{return ''}
   if(!tasksAll().some(t=>!t.done&&(toMin(t.slot)!=null||toMin(t.dueSlot)!=null||(t.frist&&t.due))))return '';
   const sup=P.support(),inst=sup==='needs-install';
   if(!inst&&(sup!=='ok'||(window.Notification||{}).permission==='denied'))return '';
@@ -2042,7 +2096,7 @@ function calSheet(id){
   const d=nowD();if(t.repeat)for(let i=0;i<31&&!isDue(t,d);i++)d.setDate(d.getDate()+1);
   const dk=dayKey(),day=t.repeat?dayKey(d):(t.frist||t.plan!=='today')&&t.due>=dk?t.due:dk;
   const next=new Date(Date.now()+36e5),slot=toMin(t.slot)!=null?t.slot:toMin(t.dueSlot)!=null?t.dueSlot:pad(next.getHours())+':00';
-  const on=localStorage.getItem(PUSH_LS)==='1',L=pushLead();
+  const on=pushAn(),L=pushLead();
   const go=`<button class="btn ${isApple?'':'pri'} grow" data-act="calgo" data-id="google">Google Kalender</button>`,ap=`<button class="btn ${isApple?'pri':''} grow" data-act="calgo" data-id="ics">${isApple?'Apple Kalender':'Anderer Kalender'}</button>`;
   sheet(`<h2>In den Kalender</h2><div data-ruhig>
     <p style="margin:0">${esc(t.title)} <span style="color:var(--mute)">· ${t.mins} Min.</span></p>
@@ -2091,22 +2145,42 @@ async function calShare(){
   if(!navigator.canShare||!navigator.canShare({files:[file]})){toast('Teilen geht hier leider nicht. Google Kalender klappt aber.');return}
   try{await navigator.share({files:[file]});closeSheet()}catch(e){if(!e||e.name!=='AbortError')toast('Das hat gerade nicht geklappt.')}
 }
-/* Anmeldung weg (z. B. nach dem Serverumzug)? Dann nicht still ausfallen, sondern neu anbieten */
+/* Beim Start: Kommt hier noch etwas an? Wenn nicht, nicht still ausfallen, sondern neu anbieten. */
 async function pushCheck(){
-  const P=window.fokusPush;
-  try{if(P&&localStorage.getItem(PUSH_LS)==='1'&&await P.state()==='off'){localStorage.removeItem(PUSH_LS);localStorage.removeItem(PUSH_ASK);render()}}catch{}
-  pushSync();
+  const P=window.fokusPush;pushSync(true);if(!P)return;
+  try{
+    if(!pushAn()&&await P.state()!=='on')return;
+    const st=await P.pruefen();
+    if(st==='on'){localStorage.setItem(PUSH_LS,'1');pushSync(true);return}
+    // Im Handy abgeschaltet: nicht noch mal fragen, im Profil steht, wie es wieder geht
+    localStorage.removeItem(PUSH_LS);if(st==='denied')localStorage.setItem(PUSH_ASK,'1');else localStorage.removeItem(PUSH_ASK);render();
+  }catch{}
 }
-let pushT=0;
-function pushSync(gleich){if(!window.fokusPush||localStorage.getItem(PUSH_LS)!=='1'||G.mode!=='db')return;clearTimeout(pushT);pushT=setTimeout(()=>window.fokusPush.sync(reminderList()).catch(()=>{}),gleich?0:1500)}
+/* Läuft auf jedem Gerät mit Konto. Ob irgendwo Erinnerungen an sind, weiß der Server (siehe abgleich in shim.js). */
+let pushT=0,pushZ=0;
+function pushSync(gleich){if(!window.fokusPush||G.mode!=='db'||!G.ready||!G.items.has('profile'))return;clearTimeout(pushT);pushT=setTimeout(pushLos,gleich?0:1500)}
+function pushLos(){
+  clearTimeout(pushT);pushT=0;const P=window.fokusPush;pushWeg();
+  // Solange nur die Kopie vom Gerät da ist (Start ohne Netz), darf sie den Server nicht überschreiben
+  P.sync(reminderList(),G.definitive).then(()=>{pushZ=0},()=>{ // Klappt es nicht, später noch mal. „online“ und das nächste Öffnen versuchen es sofort.
+    if(!pushT&&!document.hidden){pushZ=Math.min(3e5,pushZ*2||1e4);pushT=setTimeout(pushLos,pushZ)}})}
+/* Was schon angezeigt wurde und sich erledigt hat, verschwindet vom Sperrbildschirm */
+function pushWeg(){
+  const P=window.fokusPush,dk=dayKey();if(!P||!P.aufraeumen||document.hidden)return;
+  P.aufraeumen(key=>{const m=/^(t_[a-z0-9]+)_(\d{4}-\d{2}-\d{2})/.exec(key);if(!m)return /^(wieder|liste|stups|fokus|test)/.test(key);
+    const t=G.items.get(m[1]);return !t||!!t.done||m[2]<dk||!!(nmVon(t)&&!nmVon(t).at)}).catch(()=>{});
+}
+// App zu: Was noch in der Warteschlange steht, sofort abschicken. App wieder auf: einmal ganz neu vergleichen (anderer Tag, andere Zeitzone, anderes Gerät).
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(pushT)pushLos()}else{if(window.fokusPush&&window.fokusPush.frisch)window.fokusPush.frisch();pushSync()}});
+addEventListener('pagehide',()=>{if(pushT)pushLos()});addEventListener('online',()=>pushSync());
 async function pushAct(a,id){const P=window.fokusPush;if(!P)return;
   try{
-    if(a==='pushon'){await P.enable();localStorage.setItem(PUSH_LS,'1');pushSync();toast('Erinnerungen sind an.');render();if(G.focus)drawFocus()}
-    else if(a==='pushoff'){await P.disable();localStorage.removeItem(PUSH_LS);toast('Erinnerungen sind aus.')}
-    else if(a==='pushlead'){localStorage.setItem(LEAD_LS,String(+id));pushSync()}
-    else if(a==='pushwieder'){localStorage.setItem(WIEDER_LS,id==='0'?'0':'1');pushSync()}
-    else if(a==='pushnag'){localStorage.setItem(NAG_LS,String(+id));pushSync()}
-    else if(a==='pushtest'){await P.test();toast('Gleich kommt eine Test-Nachricht. Du kannst die App dafür schließen.')}
+    if(a==='pushon'){await P.enable();localStorage.setItem(PUSH_LS,'1');pushSync(true);toast('Erinnerungen sind an.');render();if(G.focus)drawFocus()}
+    else if(a==='pushoff'){await P.disable();localStorage.removeItem(PUSH_LS);pushSync(true);toast('Erinnerungen sind aus.')}
+    else if(a==='pushlead')mutProf(p=>{p.erin={...p.erin,l:+id}})
+    else if(a==='pushwieder')mutProf(p=>{p.erin={...p.erin,w:id==='0'?0:1}})
+    else if(a==='pushnag')mutProf(p=>{p.erin={...p.erin,n:+id}})
+    else if(a==='pushtest'){await P.test();toast('In einer Minute kommt eine Test-Nachricht. Mach die App jetzt zu und sperr dein Handy.')}
   }catch(e){const c=e&&e.code;toast(c==='denied'?'Ohne deine Erlaubnis kann Fluselo keine Erinnerungen schicken.':c==='needs-install'?'Leg Fluselo erst auf den Home-Bildschirm.':'Das hat gerade nicht geklappt. Versuch es gleich noch mal.')}
   fillPushBox();
 }
@@ -2171,7 +2245,7 @@ function focRestore(){
   if(G.focus&&!G.focus.ended)drawFocus();else if(r.ended)drawFocus();
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&G.focus&&G.focus.running){wakeOn();onTick()}});
-const focAsk=()=>{const P=window.fokusPush;try{return !!P&&G.mode==='db'&&P.support()==='ok'&&localStorage.getItem(PUSH_LS)!=='1'&&(window.Notification||{}).permission!=='denied'}catch{return false}};
+const focAsk=()=>{const P=window.fokusPush;try{return !!P&&G.mode==='db'&&P.support()==='ok'&&!pushAn()&&(window.Notification||{}).permission!=='denied'}catch{return false}};
 const focAskHtml=()=>focAsk()?'<button class="btn sm" data-act="pushon">Am Ende Bescheid sagen</button>':'';
 function startFocus(){
   const f=G.focus;f.running=true;f.setup=false;
@@ -2599,8 +2673,8 @@ function carryOk(){
 }
 
 /* ---------- Zurück nach einer Pause: eine Sache aussuchen statt eine lange Liste sortieren ---------- */
-const PAUSE=[4,10],WIEDER_LS='fluselo.wieder'; // Tage ohne Fluselo bis zur ersten und zur letzten Nachricht
-const wiederAn=()=>{try{return localStorage.getItem(WIEDER_LS)!=='0'}catch{return true}};
+const PAUSE=[4,10]; // Tage ohne Fluselo bis zur ersten und zur letzten Nachricht
+const wiederAn=()=>!!erin('w');
 /* Zählt ab dem letzten Öffnen. Jedes Öffnen schiebt beide Nachrichten nach hinten. */
 function wiederList(){
   if(!wiederAn())return [];
@@ -2768,7 +2842,7 @@ function cleanItem(k,v){
     if(v.us)pr.us=cleanUs(v.us);
     if(v.partnerPush===false)pr.partnerPush=false;if(v.drive==='sinn')pr.drive='sinn';if(['off','an'].includes(v.social))pr.social=v.social;if(v.spaeter==='off')pr.spaeter='off';
     if(v.teile)pr.teile=cleanTeile(v.teile);
-    if(v.einst)pr.einst=1;
+    if(v.einst)pr.einst=1;if(v.erin)pr.erin=cleanErin(v.erin);
     if(v.buddy&&typeof v.buddy==='object')pr.buddy=cleanBuddy(v.buddy);
     return pr;
   }
@@ -4747,6 +4821,7 @@ async function boot(){
     if(G.definitive||m.size)clearTimeout(tmo);
     if(G.definitive||m.size||G.timedOut)markReady();else render();
     if(G.definitive&&shSig==='')shSoon(300);
+    if(G.definitive)pushSync();
     if(G.focus&&G.tab)paintDial();
   },()=>{clearTimeout(tmo);ohneNetz('Der Speicher ist gerade nicht erreichbar. Du kannst trotzdem loslegen, alles wird nachgetragen.')});
   if(window.fokusShared)window.fokusShared.watch(shLoad);
