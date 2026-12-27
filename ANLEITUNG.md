@@ -13,7 +13,7 @@ Fluselo läuft im selben Supabase-Projekt wie DigiFit (Projektname in Supabase: 
 
 ## Einmalig einrichten (im Projekt „Zeus“ schon erledigt: Schritt 1 und 6)
 
-1. **Datenbank anlegen:** SQL Editor → Inhalt von `supabase/fokus.sql` einfügen → Run. Danach dasselbe mit `supabase/fokus_zugang.sql` `supabase/fokus_gemeinsam.sql` (Aufgaben zu zweit) `supabase/fokus_einladung.sql` (Partner per Code) `supabase/fokus_meldungen.sql` (gemeldete KI-Antworten) `supabase/fokus_kostenlos.sql` (kostenlos ohne KI) und `supabase/fokus_erinnern.sql` (Erinnerungen), in dieser Reihenfolge. In einem anderen Projekt vorher in `fokus_erinnern.sql` die Adresse in `fokus_push_tick` anpassen. Stripe-Links trägst du in der Verwaltung bei den Paketen ein.
+1. **Datenbank anlegen:** SQL Editor → Inhalt von `supabase/fokus.sql` einfügen → Run. Danach dasselbe mit `supabase/fokus_zugang.sql` `supabase/fokus_gemeinsam.sql` (Aufgaben zu zweit) `supabase/fokus_einladung.sql` (Partner per Code) `supabase/fokus_meldungen.sql` (gemeldete KI-Antworten) `supabase/fokus_kostenlos.sql` (kostenlos ohne KI) `supabase/fokus_erinnern.sql` (Erinnerungen) und ganz am Ende `supabase/fokus_partner.sql` (Partner-Modus, aktueller Stand), in dieser Reihenfolge. Führst du eine der früheren Dateien noch mal aus, danach immer auch `fokus_partner.sql`. In einem anderen Projekt vorher in `fokus_erinnern.sql` die Adresse in `fokus_push_tick` anpassen. Stripe-Links trägst du in der Verwaltung bei den Paketen ein.
 2. **KI-Schlüssel:** console.anthropic.com → API Keys → neuen Schlüssel anlegen. Dort am besten auch ein monatliches Ausgabelimit setzen. Dann in Supabase: Edge Functions → Secrets → `ANTHROPIC_API_KEY` = dein Schlüssel. Für die natürlichen Stimmen genauso `ELEVENLABS_API_KEY` (elevenlabs.io → Developers → API Keys, nur „Text to Speech“ erlauben und ein Limit setzen, die Zahl ohne Punkt, also 20000). Fehlt er, liest die Gerätestimme vor.
 3. **Online stellen:** dash.cloudflare.com → Workers & Pages → Create application → Pages → „Import an existing Git repository“ → `wusel` wählen, Einstellungen wie oben. Der Projektname wird zur Adresse, z. B. `https://NAME.pages.dev`. Fluselo läuft unter `https://fluselo.pages.dev`. Bei einer neuen Adresse auch `WEB` in `store-app/nativ.js` ändern. Wichtig: nicht „Direct Upload“ nehmen, das lässt sich später nicht mit GitHub verbinden.
 4. **Adresse bei Supabase eintragen:** Authentication → URL Configuration → unter Redirect URLs deine Adresse mit `/**` hinzufügen. Die Site URL gehört DigiFit und bleibt, wie sie ist. Ohne den Eintrag landen Bestätigungs-Mails aus Fluselo bei DigiFit.
@@ -42,7 +42,8 @@ Beide Apps packen `wusel-app/` fest ein. Eine neue Version braucht also einen ne
 Solange „Verkauf starten“ aus ist, nutzen alle Fluselo kostenlos und ohne KI, ohne Preise und ohne Kauf-Knöpfe.
 - **KI** haben nur Admins und Konten, denen du unter Verwaltung → Nutzer → „Zugang vergeben“ ein Paket mit KI gibst (z. B. Basis oder Plus). Der Server prüft das bei jeder Anfrage. Die Person stimmt vorher in der App zu, dass Eingaben an Anthropic gehen.
 - **Läuft ein Paket ab**, geht es kostenlos und ohne KI weiter. „Pausiert“ sperrt ein Konto ganz.
-- **Neue Konten** kommen direkt rein. Unter Verwaltung → Gewerbe kannst du die Freischaltung wieder einschalten. Für die Apple-Prüfung muss sie aus sein.
+- **Neue Konten** kommen direkt rein, oder sie warten auf deine Freischaltung. Das stellst du unter Verwaltung → Gewerbe um. Für die Apple-Prüfung muss die Freischaltung aus sein.
+- **Eingeladene Partner** warten nie: Wer einen gültigen Einladungscode hat, kommt sofort kostenlos und ohne KI rein. Ein Code öffnet ein Konto, und jede Person kann so höchstens 5 Konten in 30 Tagen hereinholen.
 
 ## Später: Verkauf starten
 
@@ -54,6 +55,10 @@ Wer sich in der kostenlosen Zeit angemeldet hat, behält das Paket „Kostenlos�
 3. Stripe-Konto anlegen (stripe.com). Pro Paket einen **Payment Link** mit wiederkehrender Zahlung erstellen, als Weiterleitung nach der Zahlung deine App-Adresse eintragen. Den Link in der Verwaltung beim Paket einfügen.
 4. In Stripe unter Entwickler → Webhooks den Endpunkt aus der Verwaltung (Seite „Start“) anlegen, Ereignisse: `checkout.session.completed`, `checkout.session.async_payment_succeeded` (Lastschrift), `invoice.paid`, `customer.subscription.deleted`. Das Signing Secret in Supabase als Secret `WUSEL_STRIPE_WEBHOOK_SECRET` speichern, den geheimen Stripe-Schlüssel als `STRIPE_SECRET_KEY` (für den Kündigungsknopf).
 5. In der Verwaltung das Häkchen „Rechtstexte geprüft“ setzen und **Verkauf starten**.
+
+## Partner-Modus testen
+
+`store-app/test/partner-server.sh` startet einen echten Supabase-Server auf deinem Rechner (braucht Docker) und spielt die SQL-Dateien ein. `node store-app/test/partner.test.cjs` spielt dann mit echten Testkonten alles durch: einladen, verbinden, teilen, Funkloch, Grüße, trennen, löschen und fremde Zugriffe. Das Live-Projekt wird dabei nicht angefasst.
 
 ## Gut zu wissen
 
