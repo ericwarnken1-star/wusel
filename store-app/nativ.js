@@ -4,7 +4,7 @@
 (function(){
 const Cap=window.Capacitor;if(!Cap||!Cap.isNativePlatform())return;
 const P=n=>Cap.registerPlugin(n);
-const Notif=P('LocalNotifications'),Share=P('Share'),Files=P('Filesystem'),Web=P('Browser'),App=P('App'),Cal=P('CapacitorCalendar'),Sr=P('SpeechRecognition'),Tts=P('TextToSpeech'),Hap=P('Haptics');
+const Notif=P('LocalNotifications'),Share=P('Share'),Files=P('Filesystem'),Web=P('Browser'),App=P('App'),Cal=P('CapacitorCalendar'),Sr=P('SpeechRecognition'),Tts=P('TextToSpeech'),Hap=P('Haptics'),Wach=P('KeepAwake');
 const ios=Cap.getPlatform()==='ios',WEB='https://fluselo.pages.dev/';
 
 /* ---- Erinnerungen: liegen nur auf dem Gerät, kein Push-Server ---- */
@@ -133,8 +133,11 @@ if(!ios)App.addListener('backButton',()=>{
   if(document.getElementById('gate')||!window.fluseloZurueck||!window.fluseloZurueck())App.minimizeApp();
 });
 
+// Bildschirm anlassen, solange der Fokus-Timer läuft. Der Webansicht erlaubt das iPhone das nur direkt nach einem Tipp, also nicht nach der Rückkehr in die App.
+const wach=an=>{(an?Wach.keepAwake():Wach.allowSleep()).catch(()=>{})};wach(false);
+
 window.FLUSELO_NATIV={
-  ios,web:WEB,push,dict:dict(),tts:tts(),
+  ios,web:WEB,push,wach,dict:dict(),tts:tts(),
   // ev: {title,start,mins,rule,alarm} wie in index.html. Das Handy zeigt sein eigenes Kalender-Fenster.
   async kalender(ev){
     const TAG={MO:1,TU:2,WE:3,TH:4,FR:5,SA:6,SU:7},by=/BYDAY=([A-Z,]+)/.exec(ev.rule||''),bm=/BYMONTHDAY=([\d,]+)/.exec(ev.rule||'');
