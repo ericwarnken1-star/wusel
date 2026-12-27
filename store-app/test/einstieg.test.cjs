@@ -54,6 +54,8 @@ let n=0;const t=async(name,fn)=>{await fn();n++;console.log('✓ '+name)};
     const U=await seite(br);await U.auf('#partner=ABCD-EFGH');assert.match(await U.p.textContent('#gate .hin'),/eingeladen/);await U.c.close()});
   await t('Reiter „Ihre Vorteile“: von der Startseite hin und mit „Konto anlegen“ zurück',async()=>{
     const S=await seite(br),p=S.p;await S.auf('#partner=ABCD-EFGH');await p.click('#gate .reiter >> text=Ihre Vorteile');await p.waitForSelector('table');assert.equal(await p.locator('[data-frei]:visible').count(),2);
+    const app=fs.readFileSync(path.join(W,'index.html'),'utf8'),vorl=eval(/const VORL=(\[[\s\S]*?\]\]);/.exec(app)[1]);
+    for(const x of await p.locator('.liste button').all()){await x.click();const t=await x.textContent(),s=vorl.find(v=>v[0].test(t))[1];assert.deepEqual([await p.textContent('#sache'),await p.textContent('#schritt')],[t,s],'Beispiel wie in der App')}
     await p.click('.cta >> nth=0');await S.titel('Konto anlegen');assert.equal(new URL(p.url()).hash,'');assert.equal(await p.evaluate(()=>localStorage.getItem('wusel.einladung')),'ABCD-EFGH');
     S.live=true;await p.goto(p.url()+'vorteile.html');await p.waitForFunction(()=>!document.querySelector('[data-frei]:not([hidden])'));assert.doesNotMatch(await p.innerText('main'),/kostenlos|0 €/i);assert.deepEqual(S.fehler,[]);await S.c.close()});
   await br.close();srv.close();console.log(n+' Tests ok')
