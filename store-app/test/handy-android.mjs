@@ -19,9 +19,16 @@ async function verbinde(){
   await cdp('Runtime.enable');
 }
 const cdp=(method,params={})=>new Promise((ok,no)=>{const id=++nr;offen.set(id,[ok,no]);ws.send(JSON.stringify({id,method,params}));setTimeout(()=>{if(offen.delete(id))no(new Error('Keine Antwort auf '+method))},20e3)});
-const js=async(x,geste=false)=>{const r=await cdp('Runtime.evaluate',{expression:x,awaitPromise:true,returnByValue:true,userGesture:geste});if(r.exceptionDetails)throw new Error((r.exceptionDetails.exception||{}).description||r.exceptionDetails.text);return r.result.value};
+/* Keine Antwort: Hängt die App oder nur die Fernwartung? Eine zweite Verbindung klärt es. Nur wenn die antwortet, geht es damit weiter. */
+async function haengt(x){
+  const zustand=ws&&ws.readyState,t=Date.now();let app='antwortet';try{await verbinde()}catch(e){app='hängt ('+e.message+')'}
+  console.log(`  ! Keine Antwort auf ${x.slice(0,70).replace(/\s+/g,' ')} … Alte Verbindung: ${zustand}, App über neue Verbindung: ${app} nach ${Date.now()-t} ms`);
+  console.log(sh('top -H -b -n 1 -m 8 -o PID,%CPU,CMD,THREAD | tail -9')+sh("logcat -d -t 400 | grep -iE 'chromium|cr_|webview|fluselo|lowmemory|am_kill|Network' | tail -25").replace(/^/gm,'    '));
+  if(app!=='antwortet')throw new Error('App hängt')}
+const js=async(x,geste=false,noch=true)=>{let r;try{r=await cdp('Runtime.evaluate',{expression:x,awaitPromise:true,returnByValue:true,userGesture:geste})}catch(e){if(!noch||!/Keine Antwort/.test(e.message))throw e;await haengt(x);return js(x,geste,false)}
+  if(r.exceptionDetails)throw new Error((r.exceptionDetails.exception||{}).description||r.exceptionDetails.text);return r.result.value};
 const Q=JSON.stringify,text=()=>js('document.body.innerText'),da=sel=>js(`!!document.querySelector(${Q(sel)})`),notif=()=>js(`Capacitor.registerPlugin('LocalNotifications').getPending().then(r=>r.notifications.map(n=>({t:n.title,at:n.schedule&&n.schedule.at,k:(n.extra||{}).key})))`);
-const db=()=>js(`JSON.parse(localStorage['probe.db'])`),titel=async()=>Object.values(await db()).filter(x=>x.kind==='task').map(x=>x.title);
+const db=()=>js(`JSON.parse(localStorage['probe.db'])`),titel=async()=>Object.values(await db()).filter(x=>x.kind==='task').map(x=>x.title),hat=async t=>(await titel()).some(x=>x.toLowerCase().startsWith(t.toLowerCase())); // die Bildschirmtastatur schreibt Wörter manchmal groß
 const starte=async(frisch=true)=>{if(frisch)sh('am force-stop '+APP);sh(`am start -W -n ${APP}/.MainActivity`);await verbinde();await bis(()=>js(`!!document.querySelector('#nav')&&!document.querySelector('#gate')`),40e3,'App ist gestartet');await warte(1200)};
 /* Prozess beenden wie Android bei wenig Speicher: Wecker bleiben dabei bestehen, anders als bei „Beenden erzwingen“ */
 const toete=async()=>{sh('input keyevent HOME');await warte(1500);const p=pid();if(p)sh('kill -9 '+p);await warte(800);assert(!pid(),'App ließ sich nicht beenden')};
@@ -75,24 +82,25 @@ let vorher=null;
 if(ALT)await pruef('Update von der alten Version: nichts geht verloren',async()=>{
   sh('pm uninstall '+APP);adb('install','-r',ALT);await starte();const v=await js(`Capacitor.registerPlugin('App').getInfo().then(i=>i.version)`);merke('Alte Version: '+v);
   const T=new Date(Date.now()+40*60e3),hm=String(T.getHours()).padStart(2,'0')+':'+String(T.getMinutes()).padStart(2,'0');
-  await neu('Vor dem Update '+hm);await bis(async()=>(await titel()).some(t=>/^Vor dem Update/.test(t)),8e3,'Aufgabe beim Server');
+  await neu('Vor dem Update '+hm);await bis(async()=>hat('Vor dem Update'),8e3,'Aufgabe beim Server');
   if(await da('#push-offer [data-act=pushon]'))await tipp('#push-offer [data-act=pushon]');else await klick('pushon');
   await systemTipp(/permission_allow_button$/);await bis(async()=>(await notif()).length,15e3,'Erinnerungen geplant');
   // Eine Aufgabe ohne Netz: Sie liegt nur auf dem Handy, wenn das Update kommt
   await js(`localStorage['probe.aus']='1'`);await neu('Ohne Netz notiert');await warte(1500);foto('alt-vor-update');
   vorher={ls:await js(`JSON.stringify({...localStorage})`),db:await db(),n:await notif(),v};
-  assert(!Object.values(vorher.db).some(x=>x.title==='Ohne Netz notiert'),'darf noch nicht beim Server sein');
+  assert(!await hat('Ohne Netz notiert'),'darf noch nicht beim Server sein');
   await toete();const w1=wecker();adb('install','-r',NEU);await warte(3000);const w2=wecker();merke(`Wecker vor dem Update: ${w1}, danach ohne Öffnen: ${w2}, geplante Erinnerungen: ${vorher.n.length}`);
   sh(`am start -W -n ${APP}/.MainActivity`);await verbinde();await bis(()=>js(`!!document.querySelector('#nav')&&!document.querySelector('#gate')`),40e3,'neue Version startet');await warte(2500);foto('neu-nach-update');
   assert.notEqual(await js(`Capacitor.registerPlugin('App').getInfo().then(i=>i.version)`),v);
-  const t=await text();assert.match(t,/Vor dem Update/);assert.match(t,/Ohne Netz notiert/);
-  await js(`localStorage.removeItem('probe.aus');dispatchEvent(new Event('online'))`);await bis(async()=>(await titel()).includes('Ohne Netz notiert'),30e3,'offline Notiertes kommt nach');
+  const t=await text();assert.match(t,/Vor dem Update/i);assert.match(t,/Ohne Netz notiert/i);
+  await js(`localStorage.removeItem('probe.aus');dispatchEvent(new Event('online'))`);await bis(async()=>hat('Ohne Netz notiert'),30e3,'offline Notiertes kommt nach');
   const nach=await db();for(const [k,x] of Object.entries(vorher.db)){assert(nach[k],k+' fehlt nach dem Update');if(x.kind==='task')assert.deepEqual([nach[k].title,nach[k].plan,nach[k].slot,!!nach[k].done,nach[k].steps],[x.title,x.plan,x.slot,!!x.done,x.steps],k)}
   assert(nach.profile.xp>=vorher.db.profile.xp,'Punkte');assert.deepEqual(nach.profile.rewards,vorher.db.profile.rewards);assert.equal(nach.profile.buddy.name,'Mia');
   assert.equal(await js(`window.fokusPush.state()`),'on','Erinnerungen bleiben an');const n=await bis(async()=>{const n=await notif();return n.length>=vorher.n.length&&n},15e3,'Erinnerungen neu geplant');merke('Erinnerungen nach dem Update: '+n.length);
-  assert.equal(n.filter(x=>/Vor dem Update/.test(x.t)&&!/_n/.test(x.k||'')).length,1,'nicht doppelt: '+Q(n.map(x=>x.t)))});
+  assert.equal(n.filter(x=>/Vor dem Update/i.test(x.t)&&!/_n/.test(x.k||'')).length,1,'nicht doppelt: '+Q(n.map(x=>x.t)))});
 else{sh('pm uninstall '+APP);adb('install','-r',NEU)}
-if(!pid()||!ws)await starte();
+if(schlecht.length)adb('install','-r',NEU); // sonst würde der Rest die alte Version prüfen
+if(schlecht.length||!pid()||!ws)await starte();
 
 await pruef('Nichts geht nach draußen: alles liegt in der App',async()=>{
   const r=await js(`performance.getEntriesByType('resource').map(e=>e.name).filter(u=>!/^(https:\\/\\/localhost|blob:|data:)/.test(u))`);assert.deepEqual(r,[])});
@@ -111,16 +119,16 @@ await pruef('Tastatur: Feld und Knopf bleiben sichtbar, danach passt alles wiede
   await heute();const h0=await js('innerHeight');await tipp('[data-act=capture]');await tipp('#cap-t');await bis(tastatur,6e3,'Tastatur kommt');await warte(800);foto('tastatur-neu');
   const r=await js(`(()=>{const v=visualViewport,b=document.querySelector('#cap-t').getBoundingClientRect(),k=document.querySelector('[data-act=capsave]').getBoundingClientRect();return {vh:v.height,vo:v.offsetTop,ih:innerHeight,feld:[b.top,b.bottom],knopf:[k.top,k.bottom]}})()`);merke('Höhe '+h0+' → sichtbar '+Math.round(r.vh)+', Feld bis '+Math.round(r.feld[1])+', Knopf bis '+Math.round(r.knopf[1]));
   assert(r.vh<h0-150,'Webansicht weiß nichts von der Tastatur');assert(r.feld[0]>=r.vo-1&&r.feld[1]<=r.vo+r.vh+1,'Feld verdeckt');
-  await tippe('Mama anrufen morgen 18 Uhr');assert.match(await js(`document.querySelector('#cap-when').textContent`),/Mama anrufen → morgen um 18:00/);
-  await tipp('[data-act=capsave]');await bis(async()=>(await titel()).includes('Mama anrufen'),8e3);if(tastatur())await zurueck();await warte(600);assert.equal(await js('innerHeight'),h0,'Höhe danach')});
+  await tippe('Mama anrufen morgen 18 Uhr');assert.match(await js(`document.querySelector('#cap-when').textContent`),/Mama anrufen → morgen um 18:00/i);
+  await tipp('[data-act=capsave]');await bis(async()=>hat('Mama anrufen'),8e3);if(tastatur())await zurueck();await warte(600);assert.equal(await js('innerHeight'),h0,'Höhe danach')});
 await pruef('Tastatur: Feld im Fokus-Timer und im Chat bleibt sichtbar',async()=>{
   const sichtbar=async s=>{await tipp(s);await bis(tastatur,6e3,'Tastatur kommt');await warte(900);const r=await js(`(()=>{const v=visualViewport,b=document.querySelector(${Q(s)}).getBoundingClientRect();return [b.top-v.offsetTop,v.height-(b.bottom-v.offsetTop)]})()`);assert(r[0]>=-1&&r[1]>=-1,s+' verdeckt: '+r)};
   await heute();await klick('focus',{id:'t_bericht'});await warte(500);await tipp('[data-act=fstart]');await sichtbar('#focus [name=p]');foto('tastatur-fokus');await zurueck();await heute();
-  await js(`localStorage['probe.ki']='1'`);await starte();await klick('coach');await warte(700);if(await da('#coach-in')){await sichtbar('#coach-in');foto('tastatur-chat');await tippe('Hallo');sh('input keyevent ENTER');await bis(async()=>/Fang mit einem kleinen Schritt an/.test(await text()),10e3,'Antwort im Chat')}else throw new Error('Chat fehlt')});
+  await js(`localStorage['probe.ki']='1'`);await starte();await starte();await klick('coach');await warte(700);if(await da('#coach-in')){await sichtbar('#coach-in');foto('tastatur-chat');await tippe('Hallo');sh('input keyevent ENTER');await bis(async()=>/Fang mit einem kleinen Schritt an/.test(await text()),10e3,'Antwort im Chat')}else throw new Error('Chat fehlt')});
 
 await pruef('Text im Plus-Fenster überlebt Zurück-Taste und Wegwischen',async()=>{
   await heute();await tipp('[data-act=capture]');await tipp('#cap-t');await tippe('Halber Gedanke');if(tastatur())await zurueck();await zurueck();await tipp('[data-act=capture]');const a=await js(`document.querySelector('#cap-t').value`);
-  if(!a){await tipp('#cap-t');await tippe('Halber Gedanke')}await warte(400);await toete();await starte(false);await tipp('[data-act=capture]');const b=await js(`document.querySelector('#cap-t').value`);assert.deepEqual([a,b],['Halber Gedanke','Halber Gedanke'],'nach Zurück / nach dem Beenden durch Android')});
+  if(!a){await tipp('#cap-t');await tippe('Halber Gedanke')}await warte(400);await toete();await starte(false);await tipp('[data-act=capture]');const b=await js(`document.querySelector('#cap-t').value`);assert.deepEqual([a,b].map(x=>x.toLowerCase()),['halber gedanke','halber gedanke'],'nach Zurück / nach dem Beenden durch Android')});
 
 await pruef('Mikrofon: Nein wird verstanden, Ja hört zu und lässt sich stoppen',async()=>{
   sh(`pm revoke ${APP} android.permission.RECORD_AUDIO`);sh(`pm clear-permission-flags ${APP} android.permission.RECORD_AUDIO user-set user-fixed`);await starte();await tipp('[data-act=capture]');if(tastatur())await zurueck();
@@ -163,8 +171,8 @@ await pruef('Test-Erinnerung aus dem Profil, während die App offen ist',async()
 
 await pruef('Start ohne Netz: alles da, Neues wird nachgetragen',async()=>{
   sh('cmd connectivity airplane-mode enable');await warte(2500);sh('am force-stop '+APP);const t0=Date.now();sh(`am start -W -n ${APP}/.MainActivity`);foto('start');await verbinde();await bis(async()=>/Bericht schreiben/.test(await text()),30e3,'Stand vom Gerät');merke('Zu sehen nach '+(Date.now()-t0)+' ms');assert.equal(await js('navigator.onLine'),false,'App merkt nicht, dass das Netz fehlt');await warte(1500);foto('ohne-netz');assert.match(await text(),/Du bist offline/);
-  await neu('Im Flugzeug notiert');assert.match(await text(),/Im Flugzeug notiert/);assert(!(await titel()).includes('Im Flugzeug notiert'));
-  for(const t of ['tasks','rewards','today']){await tipp(`#nav [data-id=${t}]`);await warte(300)}sh('cmd connectivity airplane-mode disable');await bis(async()=>(await titel()).includes('Im Flugzeug notiert'),60e3,'kommt nach, sobald Netz da ist')});
+  await neu('Im Flugzeug notiert');assert.match(await text(),/Im Flugzeug notiert/i);assert(!await hat('Im Flugzeug notiert'));
+  for(const t of ['tasks','rewards','today']){await tipp(`#nav [data-id=${t}]`);await warte(300)}sh('cmd connectivity airplane-mode disable');await bis(async()=>hat('Im Flugzeug notiert'),60e3,'kommt nach, sobald Netz da ist')});
 await pruef('Drehen, dunkles Design und große Schrift',async()=>{
   await heute();const breit=()=>js(`document.documentElement.scrollWidth<=innerWidth+1`);sh('settings put system accelerometer_rotation 0');sh('settings put system user_rotation 1');await warte(2500);foto('quer');assert(await breit(),'quer zu breit');sh('settings put system user_rotation 0');await warte(1500);
   sh('cmd uimode night yes');await warte(2000);assert.equal(await js(`matchMedia('(prefers-color-scheme:dark)').matches`),true,'dunkel kommt an');await tipp('#nav [data-id=tasks]');foto('dunkel');sh('cmd uimode night no');await warte(1500);foto('hell');
