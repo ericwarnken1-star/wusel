@@ -4837,7 +4837,8 @@ document.addEventListener('click',e=>{
     case 'energy':mutProf(p=>{p.energy={day:dayKey(),lvl:+id}});G.skip=0;G.eEdit=false;render();break;
     case 'extra':extraSheet();break;
     case 'exzu':{const x=$('#ex-t');if(!x||extraDazu(x.value))closeSheet();break}
-    case 'evclose':{const x=$('#ex-t');if(x&&!extraDazu(x.value))break;const n=$('#ev-note');if(n){const v=n.value.trim().slice(0,500);mutDay(d=>{if(v)d.note=v;else delete d.note});closeSheet();if(KR.ernst(KR.stufe(v)))kriseSheet(KR.stufe(v));break}closeSheet();break}
+    case 'evclose':{const x=$('#ex-t'),n=$('#ev-note');let not='';if(n){const v=n.value.trim().slice(0,500);not=KR.stufe(v);mutDay(d=>{if(v)d.note=v;else delete d.note})}
+      if(x&&!extraDazu(x.value))break;closeSheet();if(KR.ernst(not))kriseSheet(not);break}
     case 'eedit':G.eEdit=true;render();break;
     case 'view':setView(el.dataset.k,el.dataset.v);break;
     case 'filter':if($('#layer').firstChild)closeSheet();spLeer();G.filter=id;G.tab='tasks';if(G.globe)glWin(true);render();break;
