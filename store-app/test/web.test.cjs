@@ -2,9 +2,10 @@
 const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path'),assert=require('assert');
 const W=path.join(__dirname,'../../wusel-app');
 const MIME={html:'text/html',js:'text/javascript',mjs:'text/javascript',wasm:'application/wasm',css:'text/css',json:'application/json',png:'image/png',webp:'image/webp',woff2:'font/woff2'};
+const ANDERS=new Map(); // Pfad: neuer Inhalt, oder null = Verbindung bricht ab
 // Dieselbe Schutzschicht wie online. Was sie blockt, zählt als Fehler.
-const CSP=/Content-Security-Policy: (.+)/.exec(fs.readFileSync(path.join(W,'_headers'),'utf8'))[1];
-const srv=http.createServer((q,r)=>fs.readFile(path.join(W,decodeURIComponent(q.url.split('?')[0].replace(/\/$/,'/index.html'))),(e,d)=>{if(e){r.writeHead(404);return r.end()}r.writeHead(200,{'content-security-policy':CSP,'content-type':MIME[q.url.split('?')[0].split('.').pop()]||(q.url.startsWith('/?')||q.url==='/'?'text/html':'application/octet-stream')});r.end(d)}));
+let CSP=/Content-Security-Policy: (.+)/.exec(fs.readFileSync(path.join(W,'_headers'),'utf8'))[1];
+const srv=http.createServer((q,r)=>ANDERS.has(q.url)?ANDERS.get(q.url)===null?r.destroy():(r.writeHead(200,{'content-security-policy':CSP,'content-type':'text/html'}),r.end(ANDERS.get(q.url))):fs.readFile(path.join(W,decodeURIComponent(q.url.split('?')[0].replace(/\/$/,'/index.html'))),(e,d)=>{if(e){r.writeHead(404);return r.end()}r.writeHead(200,{'content-security-policy':CSP,'content-type':MIME[q.url.split('?')[0].split('.').pop()]||(q.url.startsWith('/?')||q.url==='/'?'text/html':'application/octet-stream')});r.end(d)}));
 const UID='11111111-1111-4111-8111-111111111111',b=o=>Buffer.from(JSON.stringify(o)).toString('base64url');
 const JWT=b({alg:'HS256',typ:'JWT'})+'.'+b({sub:UID,exp:4102444800,role:'authenticated'})+'.x',USER={id:UID,email:'test@example.org',aud:'authenticated',role:'authenticated'};
 const ACC={ok:true,ki:false,abo:false,status:'active',plan:'gratis',plan_name:'Kostenlos',admin:false,valid_until:null,live:false};
@@ -17,7 +18,7 @@ async function seite(br,items,opt={}){
     if(S.off||/realtime/.test(u.pathname))return r.abort();if(q.method()==='OPTIONS')return r.fulfill({status:200,headers:h});
     const j=o=>r.fulfill({status:200,headers:h,json:o});
     if(k==='token')return j({access_token:JWT,refresh_token:'r2',expires_in:3600,expires_at:4102444800,token_type:'bearer',user:USER});if(k==='logout'){S.logout=u.searchParams.get('scope');return j({})}
-    if(k==='fokus_my_access')return j(ACC);if(k==='fokus_my_partner')return j(S.partner?S.partner.uid:null);if(k==='fokus_people'){if(q.method()==='POST')S.pub=[JSON.parse(q.postData())].flat()[0].data;return j(S.partner?[S.partner]:[])}if(k==='fokus_cal')return j({token:'abc',neutral:false,tz:'Europe/Berlin'});if(k==='fokus_invite_new')return j({code:'ABCDEFGH',expires_at:'2099-01-01T00:00:00Z'});
+    if(k==='fokus_my_access')return j(S.acc||ACC);if(k==='fokus_my_partner')return j(S.partner?S.partner.uid:null);if(k==='fokus_people'){if(q.method()==='POST')S.pub=[JSON.parse(q.postData())].flat()[0].data;return j(S.partner?[S.partner]:[])}if(k==='fokus_cal')return j({token:'abc',neutral:false,tz:'Europe/Berlin'});if(k==='fokus_invite_new')return j({code:'ABCDEFGH',expires_at:'2099-01-01T00:00:00Z'});
     if(k==='fokus_items'){
       if(q.method()==='GET'){const o=+u.searchParams.get('offset')||0; // wie der echte Server: nie mehr als 1000 Zeilen auf einmal
         return j([...S.db].sort(([x],[y])=>x<y?-1:1).slice(o,o+Math.min(1000,+u.searchParams.get('limit')||1000)).map(([id,data])=>({owner:UID,id,data})))}
@@ -214,6 +215,41 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     await p.click('#nav [data-id=today]');await p.click('[data-act=done][data-id=t_e]');await p.waitForSelector('.lvlup');await p.waitForTimeout(5600);
     await p.click('.lvlup .btn');await p.waitForTimeout(1500);await p.click('.toast .undo');await p.waitForTimeout(900);assert.deepEqual([...S.db.values()].find(x=>x.einkauf&&!x.done).steps,[{t:'Tee',d:false}]);
     await p.waitForTimeout(3000);assert.equal(await p.locator('.toast').count(),0);assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('Bekanntes Gerät: letzter Stand ist sofort da, und nichts von anderen Geräten geht verloren',async()=>{
+    const S=await seite(br,{profile:{...PROF,xp:100},t_a:TASK('Abhaken'),t_b:TASK('Alter Titel')}),{p}=S;await S.los();await p.waitForSelector('.now');await p.waitForTimeout(900);
+    // Inzwischen war man auf einem anderen Gerät fleißig
+    S.db.set('profile',{...S.db.get('profile'),xp:500,name:'Neu',stats:{...PROF.stats,done:7}});S.db.set('t_b',TASK('Neuer Titel'));S.db.set('t_c',TASK('Von woanders'));
+    let frei;const halt=new Promise(r=>{frei=r});await p.route(/fokus_items/,async r=>{if(r.request().method()==='GET')await halt;return r.fallback()});S.pub=null;
+    await S.los();await p.waitForSelector('.now',{timeout:3000});await p.locator('[data-act=done][data-id=t_a]').click();await p.waitForTimeout(1500);
+    assert.equal(S.db.get('t_a').done,false,'vor der Antwort wird nichts überschrieben');assert.equal(S.pub,null,'der Partner bekommt keinen alten Stand');
+    frei();await bald(()=>S.db.get('t_a').done,true);await bald(()=>S.db.get('profile').stats.done,8);const pr=S.db.get('profile');assert.equal(pr.name,'Neu');assert(pr.xp>500&&pr.xp<600,'Punkte beider Geräte: '+pr.xp);
+    assert.deepEqual(S.titel(),['Abhaken','Neuer Titel','Von woanders']);assert.equal(await S.da('Von woanders'),1);await bald(()=>S.pub&&S.pub.done,1);assert.equal(await S.rest(),0);
+    // Ist der Zugang inzwischen zu, bleibt der alte Stand nicht stehen
+    S.acc={...ACC,ok:false,status:'ended'};await S.los();await p.waitForSelector('#gate h1');assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('Service Worker: startet auch, wenn das Netz hängt, und wechselt die Fassung nur ganz',async()=>{
+    const S=await seite(br,{profile:PROF,t_a:TASK('Bericht')},{serviceWorkers:'allow'}),{p}=S;await S.los();await p.waitForSelector('.now');
+    await p.evaluate(()=>navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready));await p.waitForFunction(()=>navigator.serviceWorker.controller);
+    const w=S.c.serviceWorkers()[0],marke=()=>p.innerText('.brand'),html=fs.readFileSync(path.join(W,'index.html'),'utf8'),mit=x=>html.replace('</i>Fluselo</span>','</i>'+x+'</span>');
+    const schau=()=>p.evaluate(()=>new Promise(r=>{navigator.serviceWorker.addEventListener('message',e=>r(e.data),{once:true});navigator.serviceWorker.controller.postMessage('schau');setTimeout(()=>r(''),2500)})),nochmal=()=>w.evaluate(()=>{zuletzt=0});
+    ANDERS.set('/',mit('Zwei'));ANDERS.set('/shim.js',null);await nochmal();assert.equal(await schau(),'','halbe Fassung');await S.los();await p.waitForSelector('.now');assert.equal(await marke(),'Fluselo');
+    ANDERS.delete('/shim.js');await nochmal();assert.equal(await schau(),'neu');await S.los();await p.waitForSelector('.now');assert.equal(await marke(),'Zwei');
+    // Nur die Schutzschicht geändert: kommt auch an
+    const alt=CSP;await nochmal();assert.equal(await schau(),'');CSP=alt.replace("img-src 'self'","img-src 'self' https://neu.example");assert.notEqual(CSP,alt);await nochmal();assert.equal(await schau(),'neu');CSP=alt;
+    for(const f of ['/','/shim.js','/supabase.js','/teile.js'])ANDERS.set(f,null);await S.los();await p.waitForSelector('.now');ANDERS.clear();assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('Lesen und Bedienen: Eingaben zoomen nicht, Tippflächen, Fokus, Vorlesen, kleine Handys',async()=>{
+    const S=await seite(br,{profile:PROF,t_a:TASK('Bericht'),t_b:TASK('Anruf')}),{p}=S,aktiv=()=>p.evaluate(()=>{const a=document.activeElement;return (a.id||'')+(a.dataset.act||'')});await S.los();await p.waitForSelector('.now');
+    // Kleine Knöpfe reagieren auch knapp daneben
+    assert.deepEqual(await p.evaluate(()=>['[data-act=toomuch]','.task [data-act=done]'].map(s=>{const e=document.querySelector(s);e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.left+r.width/2,r.top-3))})),[true,true]);
+    // Fenster: dahinter ist nichts erreichbar, danach geht es am selben Knopf weiter
+    await p.click('.open-btn[data-id=t_b]');await p.click('[data-act=mehr][data-id=t_b]');await p.focus('[data-act=edit][data-id=t_b]');await p.keyboard.press('Enter');await p.waitForSelector('#e-t');
+    assert.deepEqual(await p.evaluate(()=>[document.querySelector('.app').inert,[...document.querySelectorAll('#layer .inp')].every(x=>parseFloat(getComputedStyle(x).fontSize)>=16)]),[true,true]);
+    await p.keyboard.press('Escape');assert.equal(await p.evaluate(()=>document.querySelector('.app').inert),false);assert.equal(await aktiv(),'edit');
+    // Fokus-Ansicht: Tastatur und Vorlesen gehen mit hinein und wieder zurück
+    await p.focus('.now [data-act=focus]');await p.keyboard.press('Enter');assert.equal(await aktiv(),'focus');await p.focus('[data-act=fstart]');await p.keyboard.press('Enter');await p.focus('[data-act=fpause]');await p.keyboard.press('Enter');assert.equal(await aktiv(),'fpause');
+    assert.equal(await p.evaluate(()=>document.querySelector('.app').inert),true);await p.click('[data-act=fclose]');await p.waitForTimeout(200);assert.deepEqual([await p.evaluate(()=>document.querySelector('.app').inert),await aktiv()],[false,'focus']);
+    await p.locator('.task [data-act=done][data-id=t_a]').click();await p.waitForFunction(()=>document.querySelector('#sag').textContent.length>3);assert.equal(await p.locator('#view[aria-live]').count(),0);
+    await p.evaluate(()=>localStorage.setItem('wusel.view','{"size":"xl"}'));await p.setViewportSize({width:320,height:640});await S.los();await p.waitForSelector('.now');
+    assert(await p.evaluate(()=>{document.querySelector('#nav-partner').style.display='';return [...document.querySelectorAll('#nav button')].every(b=>{const r=b.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth})}),'Leiste ragt raus');assert.deepEqual(S.fehler,[]);await S.c.close()});
   // „27.12. 09:55 Titel“ in deutscher Zeit, nur was noch kommt
   const kommt=(S,re=/./,tz='Europe/Berlin')=>[...S.rem.values()].filter(x=>Date.parse(x.at)>S.jetzt&&re.test(x.title)&&!/^wieder_/.test(x.key)).sort((a,b)=>Date.parse(a.at)-Date.parse(b.at)).map(x=>new Date(x.at).toLocaleString('de-DE',{timeZone:tz,day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(',','')+' '+x.title);
   const auf=async(S,z)=>{if(z)await S.p.clock.setFixedTime(new Date(z));await S.los();await S.p.waitForSelector('#nav')};
