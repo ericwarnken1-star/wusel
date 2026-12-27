@@ -19,4 +19,6 @@ for(const f of ['impressum.html','datenschutz.html','agb.html'])ersetze(f,[[/<na
 ersetze('agb.html',[[/<a href="installieren\.html">[^<]*<\/a><a href="preise\.html">Preisseite<\/a>/,'Webseite']]);
 const rest=['index.html','impressum.html','datenschutz.html','agb.html'].filter(f=>f!=='index.html'&&/preise\.html|installieren\.html/.test(readFileSync(join(aus,f),'utf8')));
 if(rest.length)throw new Error('Noch Links auf entfernte Seiten in '+rest);
+// Nur für test/erinnern-emulator.sh: plant beim ersten Start Probe-Erinnerungen
+if(process.env.PROBE){copyFileSync(join(hier,'test/erinnern-probe.js'),join(aus,'probe.js'));ersetze('index.html',[['<script src="shim.js"></script>','<script src="shim.js"></script><script src="probe.js"></script>']])}
 console.log('www/ ist fertig');

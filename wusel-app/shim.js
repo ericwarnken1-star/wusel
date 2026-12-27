@@ -379,7 +379,7 @@ window.fokusAccount={
   get kiWahl(){return ACC&&ACC.ki&&!ACC.admin?{an:kiAn}:null},
   async kiSetzen(an){await kiSetzen(an);location.reload()},
   get isAdmin(){return !!(ACC&&ACC.admin)},
-  async signOut(){await abmelden();try{await caches.delete('wusel-ics')}catch{}try{['fokus.acc',KI_M,STIMME_M,'fokus.v1.m','fokus.v1.mu','wusel.push','wusel.pushask','wusel.calok','wusel.digifit.sum','fluselo.hilfe'].forEach(k=>localStorage.removeItem(k))}catch{}location.reload()},
+  async signOut(){await abmelden();try{await caches.delete('wusel-ics')}catch{}try{['fokus.acc',KI_M,STIMME_M,'fokus.v1.m','fokus.v1.mu','wusel.push','wusel.pushask','wusel.calok','wusel.digifit.sum','fluselo.hilfe','fluselo.sanft'].forEach(k=>localStorage.removeItem(k))}catch{}location.reload()},
   async cancel(){const {data:{session}}=await sb.auth.getSession();const r=await fetch(CFG.url+'/functions/v1/fokus-cancel',{method:'POST',headers:{'Content-Type':'application/json',apikey:CFG.key,Authorization:'Bearer '+(session&&session.access_token)},body:'{}'});const o=await r.json().catch(()=>({}));if(!r.ok)throw o;return o},
   async email(){const {data:{user}}=await sb.auth.getUser();return user&&user.email||''},
   async deleteMe(){return this.weg('fokus_delete_me')},
@@ -413,47 +413,69 @@ window.fokusShared={
 const b64u=s=>{const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
 const isIos=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
-let lastSync='';
 // Push-Anmeldungen gelten nur für den Server, auf dem sie entstanden sind (eigener VAPID-Schlüssel).
 const PSRV='fokus.push.srv',srvOk=()=>{try{return localStorage.getItem(PSRV)===CFG.url}catch{return true}};
+// „ready“ wartet ewig, wenn der Service Worker nicht starten konnte
+const swDa=()=>Promise.race([navigator.serviceWorker.ready,new Promise((_,no)=>setTimeout(()=>no({code:'server'}),8000))]);
+const anmeldung=async()=>(await swDa()).pushManager.getSubscription();
+/* Abgleich mit dem Server (supabase/fokus_erinnern.sql). Er läuft auf jedem Gerät, auch wenn dort keine Nachrichten ankommen sollen:
+   Was am Computer eingetragen oder abgehakt wird, muss das Handy wissen. geraete zählt, wie viele Geräte des Kontos
+   Erinnerungen bekommen (null = noch nicht gefragt). Bei 0 wird nichts übertragen. */
+let geraete=null,letzte='',kette=Promise.resolve();
+async function abgleich(liste){
+  if(!uid||raus||geraete===0)return;
+  const sig=JSON.stringify(liste);if(sig===letzte)return;
+  const {data:{session}}=await sb.auth.getSession();if(!session)throw {code:'anmeldung'};
+  let g='x';try{g=localStorage.getItem('fokus.geraet')||'x'}catch{}
+  const ruf=async p_liste=>{const body=JSON.stringify({p_liste,p_geraet:g});
+    // keepalive: kommt auch an, wenn man die App gleich nach dem Eintragen schließt (geht nur bis 64 KB)
+    const r=await fetch(CFG.url+'/rest/v1/rpc/fokus_erinnern',{method:'POST',keepalive:new Blob([body]).size<6e4,headers:{'Content-Type':'application/json',apikey:CFG.key,Authorization:'Bearer '+session.access_token},body});
+    if(!r.ok)throw {code:'server'};return geraete=(await r.json()).geraete};
+  // Erst fragen, ob überhaupt ein Gerät wartet. Ohne eins verlassen die Texte dieses Gerät nicht.
+  if(geraete===null&&!await ruf(null))return;
+  letzte=await ruf(liste.map(x=>({...x,at:new Date(x.at).toISOString()})))?sig:'';
+}
 window.fokusPush={
   // 'ok' | 'needs-install' (iPhone im Browser) | 'unsupported'
   support(){if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))return isIos&&!standalone()?'needs-install':'unsupported';return 'ok'},
   async state(){if(this.support()!=='ok')return 'off';if(Notification.permission==='denied')return 'denied';
-    try{const r=await navigator.serviceWorker.ready;const s=await r.pushManager.getSubscription();return s&&srvOk()&&Notification.permission==='granted'?'on':'off'}catch{return 'off'}},
+    try{const s=await anmeldung();return s&&srvOk()&&Notification.permission==='granted'?'on':'off'}catch{return 'off'}},
   async enable(){
     if(this.support()!=='ok')throw {code:this.support()};
     const perm=await Notification.requestPermission();if(perm!=='granted')throw {code:'denied'};
+    await this.eintragen();return true},
+  // Dieses Gerät beim Browser anmelden und beim Server eintragen. Fragt nicht nach, die Erlaubnis muss schon da sein.
+  async eintragen(){
     const {data:key,error}=await sb.rpc('fokus_vapid_public');if(error||!key)throw {code:'server'};
-    const r=await navigator.serviceWorker.ready;
-    let sub=await r.pushManager.getSubscription();
-    if(sub&&!srvOk()){await sub.unsubscribe();sub=null}
-    const neu=()=>r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(key)});
-    const merk=s=>{const j=s.toJSON();return sb.from('fokus_push_subs').upsert({uid,endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth},{onConflict:'endpoint'})};
-    let {error:e2}=await merk(sub=sub||await neu());
-    // Gehört die Anmeldung noch zu einem anderen Konto auf diesem Gerät, lehnt der Server ab: dann eine frische holen
-    if(e2){await sub.unsubscribe();({error:e2}=await merk(await neu()))}
-    if(e2)throw {code:'server'};try{localStorage.setItem(PSRV,CFG.url)}catch{}lastSync='';return true},
+    const r=await swDa(),k=b64u(key);let sub=await r.pushManager.getSubscription();
+    const alt=sub&&sub.options&&sub.options.applicationServerKey;
+    if(sub&&(!srvOk()||(alt&&String(new Uint8Array(alt))!==String(k)))){await sub.unsubscribe();sub=null}
+    sub=sub||await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:k});
+    const j=sub.toJSON(),{error:e2}=await sb.rpc('fokus_geraet_an',{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth});
+    if(e2)throw {code:'server'};try{localStorage.setItem(PSRV,CFG.url)}catch{}this.frisch()},
+  /* Beim Start: Browser tauschen Anmeldungen manchmal still aus, und der Server wirft tote weg. Dann käme nichts mehr an,
+     obwohl hier „An“ steht. Deshalb jedes Mal neu eintragen. Ohne Netz bleibt alles, wie es ist. */
+  async pruefen(){if(this.support()!=='ok')return 'off';if(Notification.permission!=='granted')return Notification.permission==='denied'?'denied':'off';
+    try{await this.eintragen()}catch(e){if(!e||e.code!=='server')return this.state()}return 'on'},
   async geraetWeg(){if(this.support()!=='ok'||!await navigator.serviceWorker.getRegistration())return;
-    const r=await navigator.serviceWorker.ready;const s=await r.pushManager.getSubscription();if(s){await s.unsubscribe();await sb.from('fokus_push_subs').delete().eq('endpoint',s.endpoint)}},
-  async disable(){try{await this.geraetWeg()}catch{}
-    await sb.from('fokus_reminders').delete().eq('uid',uid).is('sent_at',null);lastSync=''},
+    const s=await anmeldung();if(s){await s.unsubscribe();await sb.from('fokus_push_subs').delete().eq('endpoint',s.endpoint);
+      // War es das letzte Gerät, löscht der Server auch die geplanten Erinnerungen. Andere Geräte behalten ihre.
+      await sb.rpc('fokus_erinnern',{p_liste:null})}},
+  async disable(){try{await this.geraetWeg()}catch{}this.frisch()},
   async test(){const at=new Date(Date.now()+60e3).toISOString();
-    const {error}=await sb.from('fokus_reminders').upsert({uid,key:'test',at,title:'Fluselo',body:'So sehen deine Erinnerungen aus. 👋',sent_at:null});if(error)throw error},
-  // list: [{key, at (ms), title, body}] – ersetzt alle noch offenen Erinnerungen
-  async sync(list){
-    if(!uid)return;const sig=JSON.stringify(list);if(sig===lastSync)return;
-    const {data:cur,error}=await sb.from('fokus_reminders').select('key,at,title,body').eq('uid',uid).is('sent_at',null);if(error)return;
-    let eigen='';try{eigen='fokus_'+localStorage.getItem('fokus.geraet')}catch{} // Timer anderer Geräte in Ruhe lassen
-    const want=new Map(list.filter(x=>x.at>Date.now()).map(x=>[x.key,x]));
-    const del=(cur||[]).filter(r=>r.key!=='test'&&!want.has(r.key)&&!(r.key.startsWith('fokus_')&&r.key!==eigen)).map(r=>r.key);
-    const up=[...want.values()].filter(x=>{const c=(cur||[]).find(r=>r.key===x.key);return !c||new Date(c.at).getTime()!==x.at||c.title!==x.title||c.body!==x.body})
-      .map(x=>({uid,key:x.key,at:new Date(x.at).toISOString(),title:x.title,body:x.body,sent_at:null}));
-    if(del.length)await sb.from('fokus_reminders').delete().eq('uid',uid).in('key',del);
-    if(up.length)await sb.from('fokus_reminders').upsert(up);
-    lastSync=sig}
+    const {error}=await sb.from('fokus_reminders').upsert({uid,key:'test',at,title:'Fluselo',body:'So sehen deine Erinnerungen aus. 👋',sent_at:null,versuche:0});if(error)throw error},
+  // list: [{key, at (ms), title, body, statt}], immer vollständig. sicher=false: Der Stand vom Server fehlt noch, also nichts überschreiben
+  sync(list,sicher){return kette=kette.catch(()=>{}).then(()=>sicher?abgleich(list):undefined)},
+  // Beim nächsten Abgleich wieder alles vergleichen, zum Beispiel weil ein anderes Gerät dazugekommen ist
+  frisch(){geraete=null;letzte=''},
+  // Schon angezeigte Nachrichten wegräumen, weg(key) entscheidet
+  async aufraeumen(weg){if(this.support()!=='ok')return;const r=await navigator.serviceWorker.getRegistration();
+    if(r)for(const n of await r.getNotifications())if(weg(n.tag))n.close()},
+  // Wann auf diesem Gerät zuletzt etwas ankam (merkt sich sw.js)
+  async zuletzt(){try{const r=await(await caches.open('fluselo-push')).match('zuletzt');return r?+await r.text():0}catch{return 0}}
 };
-if(NAT)window.fokusPush=NAT.push;
+// Die Handy-App plant ihre Meldungen selbst auf dem Gerät. Den Server hält sie für andere Geräte trotzdem auf dem Laufenden.
+if(NAT){const web=window.fokusPush;window.fokusPush={...NAT.push,frisch:()=>web.frisch(),async sync(l,sicher){const [a,b]=await Promise.allSettled([NAT.push.sync(l),web.sync(l,sicher)]);if(a.reason||b.reason)throw a.reason||b.reason}}}
 /* ---- Automatischer Kalender (Abo-Link) ---- */
 const myTz=()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone}catch{return 'Europe/Berlin'}};
 window.fokusCal={

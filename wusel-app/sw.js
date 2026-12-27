@@ -2,11 +2,11 @@
    C: die Dateien der App, sie wechseln nur gemeinsam, damit alt und neu sich nie mischen. C-x: Seiten und Globus, Netz zuerst.
    M: Bilder und Modelle, bis zur nächsten Fassung.
    C muss nicht hochgezählt werden, schau() merkt jede geänderte Datei selbst. */
-const C='fokus-v40',M='fluselo-medien',FILES=['./','./supabase.js','./shim.js','./teile.js','./helfer.js','./gemalt.js','./config.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./fonts.css','./fonts/bricolage-grotesque-latin-opsz-normal.woff2','./fonts/hanken-grotesk-latin-400-normal.woff2','./fonts/hanken-grotesk-latin-500-normal.woff2','./fonts/hanken-grotesk-latin-600-normal.woff2','./fonts/hanken-grotesk-latin-700-normal.woff2','./fonts/dm-mono-latin-400-normal.woff2','./fonts/dm-mono-latin-500-normal.woff2'];
+const C='fokus-v42',M='fluselo-medien',FILES=['./','./supabase.js','./shim.js','./teile.js','./helfer.js','./gemalt.js','./krise.js','./reden.js','./config.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./badge.png','./fonts.css','./fonts/bricolage-grotesque-latin-opsz-normal.woff2','./fonts/hanken-grotesk-latin-400-normal.woff2','./fonts/hanken-grotesk-latin-500-normal.woff2','./fonts/hanken-grotesk-latin-600-normal.woff2','./fonts/hanken-grotesk-latin-700-normal.woff2','./fonts/dm-mono-latin-400-normal.woff2','./fonts/dm-mono-latin-500-normal.woff2'];
 const MEDIEN=/\.(webp|png|jpe?g|woff2|bin|task|wasm|mp3)$/,GEDULD=4000;
 const basis=()=>new URL(self.registration.scope).pathname;
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'no-cache'})))).then(()=>{zuletzt=Date.now();return self.skipWaiting()}))});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>![C,C+'-x',M,'wusel-ics'].includes(x)).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>![C,C+'-x',M,'wusel-ics','fluselo-push'].includes(x)).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 const gut=r=>r.ok&&r.type==='basic'&&!r.redirected;
 // Vom Netz holen und nebenher in die Gerätekopie n legen
 function hole(e,n){const netz=fetch(e.request);e.waitUntil(netz.then(r=>{if(gut(r)&&r.status===200){const k=r.clone();return caches.open(n).then(c=>c.put(e.request,k))}}).catch(()=>{}));return netz}
@@ -43,12 +43,18 @@ self.addEventListener('fetch',e=>{const q=e.request,u=new URL(q.url);if(q.method
   e.respondWith(Promise.race([netz,new Promise((_,n)=>setTimeout(n,GEDULD))]).catch(()=>caches.open(C+'-x').then(c=>c.match(q,{ignoreVary:true})).then(r=>r||(q.mode==='navigate'?netz.catch(()=>caches.match('./')):netz))));
 });
 self.addEventListener('push',e=>{let d={};try{d=e.data?e.data.json():{}}catch{d={body:e.data&&e.data.text()}}
-  const key=String(d.tag||''),a=aufgabe(key);
-  e.waitUntil(weg(a).then(()=>self.registration.showNotification(d.title||'Fluselo',{body:d.body||'',tag:key||'wusel',icon:'icon-192.png',badge:'icon-192.png',data:{url:d.url||'./',key:a?key:''},
-    ...(a?{actions:[{action:'nochmal',title:'In 10 Min. nochmal'},{action:'fertig',title:'Erledigt'}]}:{})})))});
-// Erinnerungen an Aufgaben heißen t_…_JJJJ-MM-TT…, nur sie bekommen Knöpfe. Ältere zur selben Aufgabe verschwinden.
+  const key=String(d.tag||''),a=aufgabe(key);let titel=d.title||'Fluselo';
+  // Kam sie zu spät an (Handy war offline), stimmt „In 5 Minuten“ nicht mehr. Die Uhrzeit steht im Text.
+  if(d.at&&Date.now()-d.at>18e4)titel=titel.replace(/^In \d+ Minuten(?: los)?: /,'');
+  // renotify: Auch wenn eine ältere Nachricht mit demselben Namen noch dasteht, macht das Handy sich bemerkbar
+  e.waitUntil(Promise.all([gemerkt(),weg(a).then(()=>self.registration.showNotification(titel,{body:d.body||'',tag:key||'wusel',renotify:true,timestamp:d.at||Date.now(),icon:'icon-192.png',badge:'badge.png',data:{url:d.url||'./',key:a?key:''},
+    ...(a?{actions:[{action:'nochmal',title:'In 10 Min. nochmal'},{action:'fertig',title:'Erledigt'}]}:{})}))]))});
+// Erinnerungen an Aufgaben heißen t_…_JJJJ-MM-TT…, nur sie bekommen Knöpfe. Ältere zur selben Aufgabe verschwinden, auch die von gestern.
 function aufgabe(k){return (/^t_[a-z0-9]+_\d{4}-\d{2}-\d{2}/.exec(k)||[''])[0]}
-async function weg(a){if(a)try{for(const n of await self.registration.getNotifications())if(aufgabe(n.tag)===a)n.close()}catch{}}
+const name=a=>a.slice(0,-11);
+async function weg(a){if(a)try{for(const n of await self.registration.getNotifications()){const b=aufgabe(n.tag);if(b&&name(b)===name(a))n.close()}}catch{}}
+// Für „Zuletzt angekommen“ im Profil
+async function gemerkt(){try{await(await caches.open('fluselo-push')).put('zuletzt',new Response(String(Date.now())))}catch{}}
 // Knöpfe und Antippen gibt die App weiter (siehe erinnert in index.html). Knöpfe zeigt das iPhone nicht, dort öffnet sich die Auswahl in der App.
 self.addEventListener('notificationclick',e=>{e.notification.close();const d=e.notification.data||{},u=new URL(d.url||'./',self.registration.scope),key=d.key||'',tat=e.action||'',app=new URL(self.registration.scope).pathname;
   if(key)u.hash='erinnerung='+key+(tat?'&tat='+tat:'');
