@@ -8,7 +8,9 @@ struct CapacitorApp: App {
     var body: some Scene {
         WindowGroup {
             CapacitorView()
-                .ignoresSafeArea()
+                // Nur die festen Ränder ignorieren, nicht die Tastatur. Sonst setzt SwiftUI die Höhe zurück,
+                // die das Keyboard-Plugin einstellt, und die Tastatur verdeckt Knöpfe wie „Festhalten“.
+                .ignoresSafeArea(.container)
                 .onOpenURL { url in
                     SceneDelegateProxy.shared.handle(openURL: url)
                 }
