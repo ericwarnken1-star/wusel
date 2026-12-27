@@ -43,7 +43,7 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
   await t('Offline notiert, abgehakt und gelöscht: kommt mit dem Netz auf den Server',async()=>{
     const S=await seite(br,{profile:PROF,t_a:TASK('Abhaken'),t_b:TASK('Löschen')});await S.los();await S.p.waitForSelector('.now');
     await S.netz(false);await S.neu('Offline notiert');
-    await S.p.locator('#nav [data-id=tasks]').click();await S.p.locator('[data-act=done][data-id=t_a]').click();
+    await S.p.locator('#nav [data-id=today]').click();await S.p.locator('[data-act=done][data-id=t_a]').click();
     await S.p.locator('.open-btn[data-id=t_b]').click();await S.p.locator('[data-act=mehr][data-id=t_b]').click();await S.p.locator('[data-act=rm][data-id=t_b]').click();await S.p.locator('[data-act=rmok]').click();await S.p.waitForTimeout(300);
     assert.deepEqual(S.titel(),['Abhaken','Löschen']);assert.match(await S.p.innerText('#banner'),/nachgetragen/);
     await S.netz(true);assert.deepEqual(S.titel(),['Abhaken','Offline notiert']);assert.equal(S.db.get('t_a').done,true);assert(S.db.get('profile').xp>0);
@@ -51,7 +51,7 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
   await t('Offline neu geladen: letzter Stand ist da, alles wird nachgetragen',async()=>{
     const S=await seite(br,{profile:PROF,t_a:TASK('Vorher da')});await S.los();await S.p.waitForSelector('.now');await S.p.waitForTimeout(600);
     await S.netz(false);await S.neu('Vor dem Neuladen');await S.los();await S.p.waitForSelector('.now',{timeout:40000});
-    await S.p.locator('#nav [data-id=tasks]').click();assert.equal(await S.da('Vorher da'),1);assert.equal(await S.da('Vor dem Neuladen'),1);
+    await S.p.locator('#nav [data-id=today]').click();assert.equal(await S.da('Vorher da'),1);assert.equal(await S.da('Vor dem Neuladen'),1);
     await S.neu('Nach dem Neuladen');await S.netz(true);await S.p.waitForTimeout(600);
     assert.deepEqual(S.titel(),['Nach dem Neuladen','Vor dem Neuladen','Vorher da']);assert.equal(S.db.get('profile').name,'Test');assert.equal(await S.rest(),0);assert.deepEqual(S.fehler,[]);await S.c.close()});
   await t('Ohne Netz und mit abgelaufener Anmeldung: die App startet trotzdem gleich',async()=>{
@@ -125,7 +125,7 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     await p.locator('.sheet .s-row',{hasText:'Steuer'}).click();await p.click('[data-act=carryok]');await p.waitForTimeout(500);assert.deepEqual([v('Steuer abgeben').plan,v('Steuer abgeben').due,v('Steuer abgeben').ab],['later','2027-01-31','2027-01-27']);
     await tag('2027-01-30');assert.match((await an()).join(),/Steuer abgeben[\s\S]*Frist morgen/);await p.click('[data-act=carryok]');await p.waitForTimeout(500);assert.equal(v('Steuer abgeben').plan,'today');
     // Datum ändern
-    await p.click('#nav [data-id=tasks]');const id=[...S.db].find(x=>x[1].title==='Steuer abgeben')[0];await p.click(`.open-btn[data-id=${id}]`);await p.click(`[data-act=mehr][data-id=${id}]`);await p.click(`[data-act=edit][data-id=${id}]`);
+    await p.click('#nav [data-id=today]');const id=[...S.db].find(x=>x[1].title==='Steuer abgeben')[0];await p.click(`.open-btn[data-id=${id}]`);await p.click(`[data-act=mehr][data-id=${id}]`);await p.click(`[data-act=edit][data-id=${id}]`);
     assert.equal(await p.inputValue('#e-f'),'2027-01-31');assert.equal(await p.isVisible('#e-dt'),false);await p.fill('#e-f','2027-02-28');await p.click('[data-act=pick3][data-k=plan][data-v=tag]');assert.equal(await p.inputValue('#e-dt'),'2027-01-31');await p.fill('#e-dt','2027-02-10');if(process.env.FOTO)await p.screenshot({path:process.env.FOTO+'/frist-edit.png'});await p.click('[data-act=editsave]');await p.waitForTimeout(500);
     assert.deepEqual([v('Steuer abgeben').plan,v('Steuer abgeben').due,v('Steuer abgeben').ab,v('Steuer abgeben').frist],['later','2027-02-28','2027-02-10',true]);
     await p.click('#nav [data-id=tasks]');await p.click('[data-act=filter][data-id=later]');await p.waitForTimeout(200);if(process.env.FOTO)await p.screenshot({path:process.env.FOTO+'/frist-spaeter.png'});
@@ -148,7 +148,7 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     await uhr('13:00');await S.los();await p.waitForSelector('#erste-t');await p.waitForTimeout(500);await S.neu('Zahnarzt heute 15 Uhr');await p.click('.undo');await p.click('[data-act=wegset][data-v="30"]');await p.waitForTimeout(400);
     const id=[...S.db].find(x=>x[1].title==='Zahnarzt')[0];assert.equal(S.db.get(id).weg,30);await bald(rem,['14:15 In 15 Minuten los: Zahnarzt','14:30 Jetzt los: Zahnarzt','14:40 Kleiner Stups: Zahnarzt']);
     assert.match(await p.innerText('.now'),/Los um 14:30/);await uhr('14:16');await p.goto(`http://localhost:${srv.address().port}/?x#erinnerung=${id}_2026-12-27_w&tat=nochmal`);await bald(()=>rem().slice(-3),['14:26 Nochmal: Zahnarzt','14:30 Jetzt los: Zahnarzt','14:40 Kleiner Stups: Zahnarzt']);
-    if(process.env.FOTO)await p.screenshot({path:process.env.FOTO+'/weg.png'});await S.neu('Bericht');await p.click('#nav [data-id=tasks]');const b=[...S.db].find(x=>x[1].title==='Bericht')[0];await p.click(`.open-btn[data-id=${b}]`);await p.click(`[data-act=focus][data-id=${b}]`);await p.click('[data-act=fstart]');assert.match(await p.innerText('#fnext'),/Um 14:30 musst du los: Zahnarzt \(in 14 Min/);await p.click('[data-act=fclose]');
+    if(process.env.FOTO)await p.screenshot({path:process.env.FOTO+'/weg.png'});await S.neu('Bericht');await p.click('#nav [data-id=today]');const b=[...S.db].find(x=>x[1].title==='Bericht')[0];await p.click(`.open-btn[data-id=${b}]`);await p.click(`[data-act=focus][data-id=${b}]`);await p.click('[data-act=fstart]');assert.match(await p.innerText('#fnext'),/Um 14:30 musst du los: Zahnarzt \(in 14 Min/);await p.click('[data-act=fclose]');
     assert.deepEqual(S.fehler,[]);await S.c.close()});
   await t('Monatlich: kommt am richtigen Tag und bleibt, bis es abgehakt ist',async()=>{
     const M={...TASK('Miete'),repeat:'monthly',repTag:31,lastReset:'2027-01-10',plan:'later'},S=await seite(br,{profile:{...PROF,lastOpen:'2099-01-01'},t_m:M}),{p}=S,m=()=>S.db.get('t_m'),tag=async d=>{await p.clock.setFixedTime(new Date(d+'T09:00:00+01:00'));await S.los();await p.waitForSelector('#nav');await p.waitForTimeout(900)};
@@ -157,7 +157,7 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     await p.goto(`http://localhost:${srv.address().port}/?x#erinnerung=t_m_2027-02-28`);await p.click('[data-act=ernein]');await p.waitForTimeout(500);assert.equal(m().plan,'later');await tag('2027-03-01');assert.equal(m().plan,'today');
     await p.click('#nav [data-id=tasks]');await p.click('[data-act=routine]');await p.click('[data-k=repeat][data-v=monthly]');assert(await p.isVisible('#rep-t'));if(process.env.FOTO)await p.screenshot({path:process.env.FOTO+'/routine.png'});await p.fill('#rt-t','Zähler ablesen');await p.fill('#rep-t','15');await p.click('[data-act=rtsave]');await p.waitForTimeout(400);
     const z=[...S.db.values()].find(x=>x.title==='Zähler ablesen');assert.deepEqual([z.repeat,z.repTag,z.plan],['monthly',15,'later']);
-    await p.click('.open-btn[data-id=t_m]');await p.click('[data-act=mehr][data-id=t_m]');await p.click('[data-act=edit][data-id=t_m]');assert.equal(await p.inputValue('#rep-t'),'31');await p.click('[data-k=repeat][data-v=weekly]');await p.click('[data-k=repDay][data-v="4"]');if(process.env.FOTO){await p.locator('#rep-w').scrollIntoViewIfNeeded();await p.screenshot({path:process.env.FOTO+'/edit-routine.png'})}await p.click('[data-act=editsave]');await p.waitForTimeout(400);
+    await p.click('#nav [data-id=today]');await p.click('.open-btn[data-id=t_m]');await p.click('[data-act=mehr][data-id=t_m]');await p.click('[data-act=edit][data-id=t_m]');assert.equal(await p.inputValue('#rep-t'),'31');await p.click('[data-k=repeat][data-v=weekly]');await p.click('[data-k=repDay][data-v="4"]');if(process.env.FOTO){await p.locator('#rep-w').scrollIntoViewIfNeeded();await p.screenshot({path:process.env.FOTO+'/edit-routine.png'})}await p.click('[data-act=editsave]');await p.waitForTimeout(400);
     assert.deepEqual([m().repeat,m().repDay,m().repTag,m().plan],['weekly',4,undefined,'later']);assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.deepEqual(S.fehler,[]);await S.c.close()});
   await t('Einkaufsliste: sammelt an einem Ort, Rest wandert auf die neue',async()=>{
     const S=await seite(br,{profile:PROF}),{p}=S,L=()=>[...S.db.values()].filter(x=>x.einkauf),offen=()=>L().find(x=>!x.done);await S.los();await p.waitForSelector('#erste-t');await p.waitForTimeout(500);
@@ -242,12 +242,34 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     const S=await seite(br,{profile:PROF,t_a:TASK('Steuerunterlagen endlich fertig sortieren')}),p=S.p,kn=async()=>{await p.waitForTimeout(150);return p.locator('.task-b .chips button').allInnerTexts()};await S.los();await p.waitForSelector('.now');
     const [k,h]=await p.evaluate(()=>{const n=document.querySelector('.now'),c=getComputedStyle(n,'::after');return [n.getBoundingClientRect().top+parseFloat(c.top)+parseFloat(c.height),n.querySelector('h2').getBoundingClientRect().top]});assert(k<=h,'Kreis '+k+' liegt über dem Titel '+h);
     if(process.env.FOTO)await p.screenshot({path:process.env.FOTO+'/jetzt.png'});
-    await p.click('#nav [data-id=tasks]');await p.click('.open-btn');assert.deepEqual(await kn(),['Fokus','Hängt es?','Mehr']);if(process.env.FOTO)await p.screenshot({path:process.env.FOTO+'/aufgabe-zu.png'});
+    await p.click('#nav [data-id=today]');await p.click('.open-btn');assert.deepEqual(await kn(),['Fokus','Hängt es?','Mehr']);if(process.env.FOTO)await p.screenshot({path:process.env.FOTO+'/aufgabe-zu.png'});
     await p.click('[data-act=mehr]');assert.deepEqual(await kn(),['Fokus','Hängt es?','Weniger','Bearbeiten','In den Kalender','Löschen']);if(process.env.FOTO)await p.screenshot({path:process.env.FOTO+'/aufgabe-mehr.png'});
     await p.click('.task-b [data-act=stuck]');if(process.env.FOTO){await p.waitForTimeout(350);await p.screenshot({path:process.env.FOTO+'/haengt.png'})}
     await p.click('#layer .chips [data-a=split]');await p.waitForTimeout(900);assert(S.db.get('t_a').steps.length>1);const vor=S.db.get('t_a').steps[0].t;
     await p.click('.task-b [data-act=stuck]');await p.click('#layer .chips [data-a=shrink]');await p.waitForTimeout(900);assert.notEqual(S.db.get('t_a').steps[0].t,vor);
-    await p.click('.task .chk');await p.click('[data-act=filter][data-id=done]');await p.waitForTimeout(300);if(!await p.locator('.task-b').count())await p.click('.open-btn');assert.deepEqual(await kn(),['Bearbeiten','Löschen']);
+    await p.click('.task .chk');await p.click('#nav [data-id=tasks]');await p.click('[data-act=filter][data-id=done]');await p.waitForTimeout(300);if(!await p.locator('.task-b').count())await p.click('.open-btn');assert.deepEqual(await kn(),['Bearbeiten','Löschen']);
+    assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('Aufgaben: „Demnächst“ oben, Verschieben mit einem Tipp, Bearbeiten kurz',async()=>{
+    const db={profile:{...PROF,lastOpen:'2026-12-27'},t_h:TASK('Wäsche'),t_f:{...TASK('Steuer'),due:'2026-12-31',frist:true},t_r:{...TASK('Woche anschauen'),repeat:'weekly',repDay:1,plan:'later',lastReset:'2026-12-27'},t_k:{...TASK('Einkaufen'),einkauf:true,plan:'later'},
+      t_z:{...TASK('Zahnarzt'),plan:'later',due:'2027-01-04',dueSlot:'09:00'},t_v:{...TASK('Friseur'),plan:'later',due:'2026-12-28',dueSlot:'10:30'}};for(let i=1;i<31;i++)db['t_i'+i]={...TASK('Idee '+i),plan:'later',created:1e12+i};
+    const S=await seite(br,db),p=S.p,ist=(id,...k)=>k.map(x=>S.db.get(id)[x]),wann=(id,v)=>p.click(`[data-act=wann][data-id=${id}][data-v=${v}]`);await p.clock.setFixedTime(new Date('2026-12-27T10:00:00Z'));await S.los();await p.waitForSelector('.now');
+    // Heute: der Termin von morgen steht da, Werbung und leeres Tagesziel nicht
+    assert.equal(await p.innerText('.mo-z'),'Morgen 10:30: Friseur');assert.equal(await p.locator('.meet').count(),0);assert.equal(await p.locator('.stats').count(),0);
+    await p.click('.open-btn[data-id=t_h]');assert.equal(await p.getAttribute('[data-act=wann][data-id=t_h][data-v=today]','aria-pressed'),'true');await wann('t_h','morgen');await bald(()=>ist('t_h','plan','due'),['later','2026-12-28']);
+    // Eine Frist behält ihren letzten Tag
+    await p.click('.open-btn[data-id=t_f]');await wann('t_f','morgen');await bald(()=>ist('t_f','plan','due','ab','frist'),['later','2026-12-31','2026-12-28',true]);await p.click('.undo');await bald(()=>ist('t_f','plan','due','ab'),['today','2026-12-31',undefined]);
+    await p.click('#nav [data-id=tasks]');const reihe=async()=>{await p.waitForTimeout(200);return p.locator('.sp-h,.t-title').allInnerTexts()};let r=await reihe();
+    assert.deepEqual(r.slice(0,7),['Demnächst','Friseur','Wäsche','Zahnarzt','Irgendwann','Einkaufen','Idee 30']);assert.deepEqual(r.slice(-2),['Routinen','Woche anschauen']);assert.equal(r.filter(x=>/^Idee/.test(x)).length,7);
+    await p.click('[data-act=spall]');assert.equal((await reihe()).filter(x=>/^Idee/.test(x)).length,30);
+    await wann('t_h','later');await bald(()=>ist('t_h','plan','due'),['later',undefined]);await wann('t_h','today');await bald(()=>ist('t_h','plan','due'),['today',undefined]);
+    await p.click('.open-btn[data-id=t_z]');await wann('t_z','morgen');await bald(()=>ist('t_z','due','dueSlot'),['2026-12-28','09:00']);await p.click('.undo');await bald(()=>ist('t_z','due','dueSlot'),['2027-01-04','09:00']);
+    await p.click('.open-btn[data-id=t_r]');await p.click('[data-act=mehr][data-id=t_r]');await wann('t_r','today');await bald(()=>ist('t_r','plan'),['today']);
+    // Bearbeiten: das Nötigste zuerst, bei einer Frist ist der Rest gleich offen
+    await p.click('[data-act=mehr][data-id=t_z]');await p.click('[data-act=edit][data-id=t_z]');assert.deepEqual([await p.inputValue('#e-dt'),await p.inputValue('#e-s'),await p.isVisible('#e-f')],['2027-01-04','09:00',false]);await p.click('.e-mehr summary');assert.equal(await p.isVisible('#e-f'),true);
+    await p.click('[data-k=prio][data-v=high]');await p.click('[data-act=editsave]');await bald(()=>ist('t_z','prio','due','dueSlot','plan'),['high','2027-01-04','09:00','later']);
+    await p.click('[data-act=zuheute]');await p.waitForTimeout(200);if(!await p.isVisible('[data-act=mehr][data-id=t_f]'))await p.click('.open-btn[data-id=t_f]');await p.click('[data-act=mehr][data-id=t_f]');await p.click('[data-act=edit][data-id=t_f]');assert.equal(await p.isVisible('#e-f'),true);await p.click('[data-act=close]');
+    // Nach drei erledigten Sachen darf sich der Helfer vorstellen
+    for(const id of ['t_h','t_f','t_r']){await p.click(`.chk[data-id=${id}]`);await p.waitForTimeout(150)}await p.waitForTimeout(500);assert.equal(await p.locator('.meet').count(),1);assert.equal(await p.locator('.stats').count(),1);
     assert.deepEqual(S.fehler,[]);await S.c.close()});
   await t('Startkarte, Belohnungen und Partner-Tab bleiben schlank',async()=>{
     const rw=[{id:'r1',name:'Kaffee',cost:40}],S=await seite(br,{profile:{...PROF,calm:true,xp:60,rewards:rw},t_a:TASK('Bericht'),t_b:TASK('Einkaufen')}),p=S.p,foto=async n=>process.env.FOTO&&(await p.waitForTimeout(300),await p.screenshot({path:`${process.env.FOTO}/${n}.png`}));
@@ -335,7 +357,7 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     const S=await seite(br,it),p=S.p;S.partner={uid:'22222222-2222-4222-8222-222222222222',data:{name:'Kim',day:'2026-12-28',done:'<img src=x onerror=window.boese=1>',total:3,xp:'<img src=x onerror=window.boese=1>',level:2,tage:31,at:Date.parse('2026-12-28T08:00:00Z')}};
     await wann(p);await S.los();await auf(p);assert.match(await zeile(p),/· 7 aktive Tage$/);assert.match(await abz(p),/Geschafft/);assert.equal(await p.innerText('.streak'),'7');await foto(p,'tage','.badges');
     await p.waitForTimeout(1200);assert.deepEqual([S.pub.tage,S.pub.streak],[7,7]);assert(!JSON.stringify(S.pub).includes('Lampe'));
-    await p.click('#nav [data-id=tasks]');await p.locator('[data-act=done]').first().click();await p.waitForTimeout(900);await auf(p);assert.match(await zeile(p),/· 8 aktive Tage$/);assert.equal(S.db.get('profile').streakBest,5);
+    await p.click('#nav [data-id=tasks]');await p.click('[data-act=zuheute]');await p.locator('[data-act=done]').first().click();await p.waitForTimeout(900);await auf(p);assert.match(await zeile(p),/· 8 aktive Tage$/);assert.equal(S.db.get('profile').streakBest,5);
     await p.click('#nav [data-id=partner]');await p.waitForTimeout(500);assert.match(await p.innerText('main,#app'),/Stufe 2 · 31 aktive Tage/i);assert.equal(await p.evaluate(()=>window.boese),undefined);await foto(p,'tage-partner');
     await p.clock.setFixedTime(new Date('2027-02-10T08:30:00Z'));await p.reload();await p.waitForTimeout(900);if(await p.locator('.sheet').count())await p.locator('.sheet [data-act=close],.sheet [data-act=wiesel]').last().click();await p.waitForTimeout(400);await auf(p);assert.match(await zeile(p),/· 8 aktive Tage$/,'Pause nimmt nichts weg');
     assert.deepEqual(S.fehler,[]);await S.c.close();
