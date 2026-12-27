@@ -1,0 +1,14 @@
+# Vorübergehend: Welche Macs vergibt GitHub gerade, und haben sie Xcode 26 mit iPhone-Simulator?
+name: Mac frei?
+on:
+  push:
+    branches: ['claude/project-thread-lfv2ul']
+    paths: ['.github/workflows/mac-frei.yml']
+permissions: { contents: read }
+jobs:
+  frei:
+    strategy: { fail-fast: false, matrix: { mac: [macos-14, macos-15, macos-15-intel, macos-26, macos-26-intel, macos-latest] } }
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 5
+    steps:
+      - run: sw_vers -productVersion; uname -m; sysctl -n hw.ncpu; ls -d /Applications/Xcode*; xcodebuild -version; xcrun simctl list runtimes | grep iOS
