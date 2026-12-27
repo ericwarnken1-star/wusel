@@ -54,7 +54,7 @@ h1{font-size:clamp(30px,6vw,44px);line-height:1.08;margin:0 0 10px}.lead{color:v
     document.querySelectorAll('#sw button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));draw(last)});
   draw(FALLBACK);
   try{
-    const sb=window.supabase.createClient(FOKUS_CFG.url,FOKUS_CFG.key);
+    const sb=window.supabase.createClient(FOKUS_CFG.url,FOKUS_CFG.key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
     const [p,s]=await Promise.all([sb.from('fokus_plans').select('*').eq('active',true).order('sort'),sb.from('fokus_settings').select('*').in('key',['trial_days','company','sales_live'])]);
     for(const r of s.data||[]){if(r.key==='sales_live'){document.getElementById('verkauf').hidden=r.value!==true;document.getElementById('frei').hidden=r.value===true}if(r.key==='trial_days')trial=+r.value;if(r.key==='company')small=(r.value||{}).small_business!==false}
     draw(p.data&&p.data.length?p.data:FALLBACK);

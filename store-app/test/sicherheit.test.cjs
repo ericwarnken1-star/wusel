@@ -20,7 +20,7 @@ let nr=0;
 async function konto(plan='gratis',status='active'){
   const email='sicher'+Date.now()+(nr++)+'@example.org',post=(p,k,b)=>fetch(API+p,{method:'POST',headers:{apikey:k,'Content-Type':'application/json'},body:JSON.stringify(b)}).then(r=>r.json());
   const uid=(await post('/auth/v1/admin/users',SECRET,{email,password:PW,email_confirm:true})).id;
-  sql(`insert into fokus_access(uid,plan_id,status) values('${uid}',${plan?`'${plan}'`:'null'},'${status}')`);
+  sql(`insert into fokus_access(uid,plan_id,status) values('${uid}',${plan?`'${plan}'`:'null'},'${status}');insert into fokus_consents(uid,kind,version) values('${uid}','art9','t')`);
   const ses=await post('/auth/v1/token?grant_type=password',KEY,{email,password:PW}),k={uid,email,ses};
   k.api=async(t,b,o={})=>{const r=await fetch(API+'/rest/v1/'+t,{method:'POST',...o,headers:{apikey:KEY,Authorization:'Bearer '+ses.access_token,'Content-Type':'application/json'},body:b===undefined?undefined:JSON.stringify(b)}),x=await r.text();let j=null;try{j=JSON.parse(x)}catch{}return {s:r.status,j}};
   k.rpc=(n,a={})=>k.api('rpc/'+n,a);k.neu=(id,data)=>k.api('fokus_items',{owner:uid,id,data});
@@ -39,7 +39,7 @@ async function lauschen(p,k,topic,privat,pg){
 // Edge Function auf diesem Rechner starten. fetch zu Anthropic wird nachgestellt.
 async function funktion(name,port,env){
   const d=fs.mkdtempSync('/tmp/fn-'),f=path.join(d,'los.ts');
-  fs.writeFileSync(f,`const f=globalThis.fetch;globalThis.fetch=((u:any,o:any)=>String(u).startsWith("https://api.anthropic.com")?new Promise(r=>setTimeout(()=>r(new Response(JSON.stringify({content:[{type:"text",text:"ok"}]}))),60)):f(u,o)) as any;await import(${JSON.stringify(path.join(FN,name,'index.ts'))});`);
+  fs.writeFileSync(f,`const f=globalThis.fetch;globalThis.fetch=((u:any,o:any)=>String(u).startsWith("https://api.stripe.com")?Promise.resolve(/sub_weg/.test(String(u))?new Response(JSON.stringify({error:{message:"No such subscription",type:"invalid_request_error"}}),{status:404}):new Response(JSON.stringify({id:"sub",object:"subscription",cancel_at_period_end:/cancel_at_period_end=true/.test(String(o&&o.body)),items:{data:[{current_period_end:4102444800}]}}))):String(u).startsWith("https://api.anthropic.com")?new Promise(r=>setTimeout(()=>r(new Response(JSON.stringify({content:[{type:"text",text:"ok"}]}))),60)):f(u,o)) as any;await import(${JSON.stringify(path.join(FN,name,'index.ts'))});`);
   const p=spawn('npx',['--yes','deno@2','run','-A','--node-modules-dir=none',f],{cwd:d,detached:true,env:{...process.env,DENO_TLS_CA_STORE:'system,mozilla',NO_PROXY:'127.0.0.1,localhost',DENO_SERVE_ADDRESS:'tcp:127.0.0.1:'+port,SUPABASE_URL:API,SUPABASE_SERVICE_ROLE_KEY:SECRET,...env},stdio:['ignore','pipe','pipe']});
   let log='';p.stdout.on('data',x=>log+=x);p.stderr.on('data',x=>log+=x);
   await bis(async()=>(await fetch('http://127.0.0.1:'+port,{method:'OPTIONS'}).then(()=>1,()=>0)),'Function '+name+' startet',60000).catch(e=>{console.log(log);throw e});
@@ -125,8 +125,42 @@ const T={
     // Verlängern, kündigen, und „Pausiert“ bleibt pausiert
     const sub=k.zugang().stripe_subscription,end=Math.floor(Date.now()/1000)+60*86400;await melde('invoice.paid',{subscription:sub,lines:{data:[{period:{end}}]}});assert.equal(tage(k.zugang()),62);
     sql(`update fokus_access set status='paused' where uid='${k.uid}'`);await melde('invoice.paid',{subscription:sub,lines:{data:[{period:{end}}]}});await melde('customer.subscription.deleted',{id:sub});assert.equal(k.zugang().status,'paused');
-    await melde('customer.subscription.deleted',{id:l.zugang().stripe_subscription});assert.equal(l.zugang().status,'ended')
-  }finally{F.zu()}}
+    await melde('customer.subscription.deleted',{id:l.zugang().stripe_subscription});assert.equal(l.zugang().status,'ended');assert.equal(l.zugang().stripe_subscription,null)
+  }finally{F.zu()}},
+
+ // Testerliste (fokus_testkauf.sql) und abgesicherter Stripe-Teil zusammen, vom ersten Bildschirm bis zum Löschen
+ 'Testkauf: Tester sieht Preise, kauft, kündigt und löscht, alle anderen merken nichts':async()=>{
+  sql(`insert into fokus_intern values('stripe_webhook_secret','whsec_test') on conflict (k) do update set v=excluded.v;update fokus_settings set value='false' where key in ('sales_live','require_approval');update fokus_plans set checkout_url='https://buy.stripe.com/test_'||id where price_cents>0`);
+  const F=await funktion('fokus-stripe',4703,{STRIPE_SECRET_KEY:'sk_test_x'}),C=await funktion('fokus-cancel',4704,{STRIPE_SECRET_KEY:'sk_test_x'});let id=0;
+  const melde=(type,object)=>{const b=JSON.stringify({id:'evt_t'+(++id),object:'event',type,data:{object}}),t=Math.floor(Date.now()/1000);return F.ruf(b,{'stripe-signature':`t=${t},v1=${crypto.createHmac('sha256','whsec_test').update(t+'.'+b).digest('hex')}`}).then(r=>r.status)};
+  const kauf=(ref,cent,sub)=>melde('checkout.session.completed',{id:'cs_t'+id,metadata:{app:'wusel'},client_reference_id:ref,payment_status:'paid',currency:'eur',amount_subtotal:cent,customer:'cus_x',subscription:sub});
+  const auf=async k=>{const c=await br.newContext({viewport:{width:393,height:852},locale:'de-DE',serviceWorkers:'block'}),p=await c.newPage();p.setDefaultTimeout(9000);await c.addInitScript(s=>{if(location.protocol!=='about:'&&!sessionStorage.da){sessionStorage.da=1;localStorage.setItem('sb-127-auth-token',s)}},JSON.stringify(k.ses));
+    await c.route(API+'/functions/v1/fokus-cancel',async r=>{if(r.request().method()==='OPTIONS')return r.fulfill({status:200,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'}});const x=await C.ruf('{}',{Authorization:r.request().headers().authorization});r.fulfill({status:x.status,headers:{'access-control-allow-origin':'*','content-type':'application/json'},body:await x.text()})});await p.goto(BASE);return p};
+  const profil=async p=>{await p.click('[data-act=profile]');return p.evaluate(()=>{document.querySelectorAll('#layer details').forEach(d=>d.open=true);return document.querySelector('#layer').textContent})};
+  try{
+    const t=await konto(null,'ended'),n=await konto();sql(`update fokus_access set sales_tester=true where uid='${t.uid}'`);await t.neu('profile',PROF);await n.neu('profile',PROF);
+    // Alle anderen: kostenlos, kein Preis, kein Kauf
+    const N=await auf(n);await N.waitForSelector('#view h1');assert.equal((await n.rpc('fokus_my_access')).j.live,false);await N.close();
+    const P=await auf(t);await P.waitForSelector('#gate .plan');assert.match(await P.innerText('#gate'),/6,99[\s\S]*Buchen/);const link=new URL(await P.locator('#gate a.buy').first().getAttribute('href'));
+    assert.equal(link.origin+link.pathname,'https://buy.stripe.com/test_basis');assert.equal(link.searchParams.get('client_reference_id'),t.uid+'__basis');assert.equal(link.searchParams.get('prefilled_email'),t.email);
+    // Kauf mit genau dem, was der Link mitgibt. Danach ist die App offen, KI erst nach Zustimmung
+    assert.equal(await kauf(link.searchParams.get('client_reference_id'),699,'sub_gut'+t.uid),200);assert.equal(t.zugang().sales_tester,true,'Tester bleibt Tester');
+    await P.click('#g-re');await P.waitForSelector('#g-kio');await P.click('#g-kio');await P.waitForSelector('#view h1');let m=(await t.rpc('fokus_my_access')).j;assert.deepEqual([m.ok,m.ki,m.abo,m.live,m.plan],[true,true,true,true,'basis']);
+    // Kündigen über den Knopf in der App: bei Stripe zum Ende der bezahlten Zeit, der Zugang bleibt bis dahin
+    await P.evaluate(()=>{const b=document.createElement('button');b.dataset.act='cancelsheet';document.querySelector('#view').append(b);b.click()});await P.click('[data-act=cancelgo]');await bis(async()=>/Kündigung eingegangen/.test(await P.innerText('#layer')),'Kündigung');assert.match(await P.innerText('#layer'),/Wirksam zum: 1\.1\.2100/);assert.doesNotMatch(await P.innerText('#layer'),/nicht automatisch gestoppt/);
+    assert(t.zugang().cancel_requested_at);assert.equal((await t.rpc('fokus_my_access')).j.ok,true);
+    // Ende des Abos: Tester sieht wieder die Preise und kann noch mal kaufen, die alte Kündigung gilt dann nicht mehr
+    await melde('customer.subscription.deleted',{id:'sub_gut'+t.uid});m=(await t.rpc('fokus_my_access')).j;assert.deepEqual([m.ok,m.abo,m.live],[false,false,true]);await P.reload();await P.waitForSelector('#gate .plan');
+    await kauf(t.uid+'__plus-jahr',9900,'sub_weg'+t.uid);let z=t.zugang();assert.deepEqual([z.plan_id,z.status,z.cancel_requested_at,z.sales_tester],['plus-jahr','active',null,true]);assert.doesNotMatch(z.note,/prüfen/);
+    // Stripe kennt das Abo nicht: Die Kündigung ist trotzdem vermerkt, und die Person erfährt es
+    const r=await(await C.ruf('{}',{Authorization:'Bearer '+t.ses.access_token})).json();assert.deepEqual([r.ok,r.stripe,r.until],[true,false,null]);assert.match(t.zugang().note,/NICHT beendet/);
+    // Löschen beendet das Abo. Was Stripe danach noch meldet, legt nichts wieder an
+    assert.equal((await t.rpc('fokus_delete_me')).s,204);assert.equal(sql(`select action from private.stripe_tasks where subscription_id='sub_weg${t.uid}'`),'cancel_now');assert.equal(await melde('customer.subscription.deleted',{id:'sub_weg'+t.uid}),200);z=t.zugang();assert.deepEqual([z.status,z.plan_id,z.stripe_subscription],['ended',null,null]);
+    // Pausiert: kein Kauf anbieten, der dann doch nichts öffnet
+    const s=await konto(null,'paused');sql(`update fokus_access set sales_tester=true where uid='${s.uid}'`);const Q=await auf(s);await Q.waitForSelector('#gate #g-re');assert.equal(await Q.locator('.buy').count(),0);assert.match(await Q.innerText('#gate'),/nicht freigeschaltet/);
+    // Kostenloses Konto kauft über einen selbst gebauten Link: zählt als Kauf, sonst ändert sich für es nichts
+    await kauf(n.uid+'__basis',699,'sub_gut'+n.uid);m=(await n.rpc('fokus_my_access')).j;assert.deepEqual([m.plan,m.ki,m.live],['basis',true,false]);await melde('customer.subscription.deleted',{id:'sub_gut'+n.uid});m=(await n.rpc('fokus_my_access')).j;assert.deepEqual([m.ok,m.plan,m.ki,m.abo],[true,'gratis',false,false]);
+  }finally{F.zu();C.zu()}}
 };
 (async()=>{
   await new Promise(r=>srv.listen(4174,r));br=await chromium.launch();let n=0,schlecht=0;

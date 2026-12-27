@@ -215,6 +215,9 @@ const kontoDa=()=>{try{return !!(localStorage.getItem(KONTO_M)||localStorage.get
 const EINL_M='wusel.einladung';let einlKonto='';
 const eingeladen=()=>{try{const m=/[#&]partner=([A-Za-z0-9-]{8,9})/.exec(location.hash);return m?m[1]:localStorage.getItem(EINL_M)||einlKonto}catch{return einlKonto}};
 const einlMerk=c=>{try{localStorage.setItem(EINL_M,c)}catch{}};
+// Diese beiden Häkchen braucht jedes Konto, auch eins, das über DigiFit entstanden ist
+const HAKEN=`<label class="ck"><input type="checkbox" id="g-agb"><span>Ich akzeptiere die <a href="agb.html" target="_blank">AGB</a> und habe die <a href="datenschutz.html" target="_blank">Datenschutzerklärung</a> gelesen. Ich bin mindestens 16 Jahre alt.</span></label>
+      <label class="ck"><input type="checkbox" id="g-art9"><span>Ich willige ein, dass Fluselo meine Angaben zum Alltag mit ADHS (Aufgaben, Stimmung, Notizen) speichert (Art. 9 Abs. 2 lit. a DSGVO). Widerruf jederzeit durch Löschen des Kontos.</span></label>`,HAKEN_FEHLEN='Bitte setz beide Häkchen, sonst darf Fluselo nichts für dich speichern.';
 const authFehler=e=>{const c=e&&e.code||'',m=e&&e.message||'',st=e&&e.status;
   if(c==='email_not_confirmed'||/not confirmed/i.test(m))return 'unbestaetigt';
   if(c==='invalid_credentials'||/invalid login/i.test(m))return 'E-Mail und Passwort passen nicht zusammen. Schau noch mal drüber oder setz dein Passwort zurück.';
@@ -238,8 +241,7 @@ function loginUi(){return new Promise(async resolve=>{
     an:()=>`${marke}<h1>Anmelden</h1><form>${feldMail}${feldPw()}${meldung}<button type="submit">Anmelden</button></form>
       <button type="button" class="link" data-zu="weg">Passwort vergessen?</button><button type="button" class="alt" data-zu="neu">Neu hier? Konto anlegen</button><p><small>Dein Konto von DigiFit gilt auch hier.</small></p>${legalKurz}`,
     neu:()=>`${marke}<h1>Konto anlegen</h1><form>${feldMail}${feldPw(true)}
-      <label class="ck"><input type="checkbox" id="g-agb"><span>Ich akzeptiere die <a href="agb.html" target="_blank">AGB</a> und habe die <a href="datenschutz.html" target="_blank">Datenschutzerklärung</a> gelesen. Ich bin mindestens 16 Jahre alt.</span></label>
-      <label class="ck"><input type="checkbox" id="g-art9"><span>Ich willige ein, dass Fluselo meine Angaben zum Alltag mit ADHS (Aufgaben, Stimmung, Notizen) speichert (Art. 9 Abs. 2 lit. a DSGVO). Widerruf jederzeit durch Löschen des Kontos.</span></label>
+      ${HAKEN}
       ${meldung}<button type="submit">Konto anlegen</button></form><button type="button" class="link" data-zu="an">Ich habe schon ein Konto, auch von DigiFit</button>${legalKurz}`,
     post:()=>`${marke}<h1>Schau in dein Postfach</h1><p>Wir haben eine Mail an <b>${esc(mail)}</b> geschickt. Tippe dort auf den Link${NAT?' und komm dann hierher zurück':''}.</p>
       ${meldung}<button type="button" id="g-fertig">Link angetippt, weiter</button><button type="button" class="link" id="g-noch">Mail noch mal schicken</button>
@@ -251,7 +253,7 @@ function loginUi(){return new Promise(async resolve=>{
     async an(){const f=await an();if(f==='unbestaetigt')await zeig('post','Fast geschafft: Der Link in der Mail fehlt noch.');else if(f)msg(f)},
     async neu(){
       if(pw.length<8){msg('Das Passwort braucht mindestens 8 Zeichen.');$('#g-pw').focus();return}
-      if(!$('#g-agb').checked||!$('#g-art9').checked){msg('Bitte setz beide Häkchen, sonst darf Fluselo nichts für dich speichern.');$($('#g-agb').checked?'#g-art9':'#g-agb').focus();return}
+      if(!$('#g-agb').checked||!$('#g-art9').checked){msg(HAKEN_FEHLEN);$($('#g-agb').checked?'#g-art9':'#g-agb').focus();return}
       try{localStorage.setItem('fokus.consent',LEGAL_V)}catch{}
       const {data,error}=await sb.auth.signUp({email:mail,password:pw,options:{emailRedirectTo:seite(),data:{consent:LEGAL_V,...(eingeladen()?{einladung:eingeladen()}:{})}}});
       if(error)msg(authFehler(error));else if(!data.session)await zeig('post')},
@@ -293,9 +295,10 @@ async function paywallUi(acc){
       const x=await mitCode(c);if(x==='ok'){location.reload();return}b.disabled=false;
       g.querySelector('#g-msg').textContent={invalid:'Der Code passt nicht oder gilt nicht mehr. Lass dir einfach einen neuen schicken.',slow_down:'Das waren viele Versuche. Probier es in einer Stunde noch mal.',voll:'Über diese Person sind gerade schon viele dazugekommen. Dein Konto wird von Hand freigeschaltet.'}[x]||'Das hat gerade nicht geklappt. Versuch es gleich noch mal.'});return}
   // Solange nichts verkauft wird, und in der Handy-App immer (Store-Regeln): keine Preise und keine Kauf-Links.
-  if(NAT||!(acc&&acc.live)){const g=await shell(`<h1>Dein Zugang</h1><p>Für dieses Konto ist Fluselo gerade nicht freigeschaltet. Deine Daten bleiben gespeichert.</p>${contact?'<p><small>Fragen? '+esc(contact)+'</small></p>':''}<button class="alt" id="g-re">Neu prüfen</button><button class="alt" id="g-out">Abmelden</button><button class="link" id="g-del">Konto löschen</button>${legal}`);
+  // „Pausiert“ hebt nur die Verwaltung wieder auf. Dann auch nichts zum Kaufen zeigen, eine Zahlung würde nichts öffnen.
+  if(NAT||!(acc&&acc.live)||acc.status==='paused'){const g=await shell(`<h1>Dein Zugang</h1><p>Für dieses Konto ist Fluselo gerade nicht freigeschaltet. Deine Daten bleiben gespeichert.</p>${contact?'<p><small>Fragen? '+esc(contact)+'</small></p>':''}<button class="alt" id="g-re">Neu prüfen</button><button class="alt" id="g-out">Abmelden</button><button class="link" id="g-del">Konto löschen</button>${legal}`);
     g.querySelector('#g-re').addEventListener('click',()=>location.reload());g.querySelector('#g-out').addEventListener('click',()=>window.fokusAccount.signOut());g.querySelector('#g-del').addEventListener('click',delUi);return}
-  const g=await shell(`<h1>Dein Zugang</h1><p>${acc&&acc.status==='trial'?'Deine Probezeit ist vorbei.':acc&&acc.status==='paused'?'Dein Zugang ist pausiert.':'Du hast gerade keinen aktiven Zugang.'} Wähl ein Paket, um weiterzumachen. Deine Daten bleiben gespeichert.</p>
+  const g=await shell(`<h1>Dein Zugang</h1><p>${acc.status==='trial'?'Deine Probezeit ist vorbei.':'Du hast gerade keinen aktiven Zugang.'} Wähl ein Paket, um weiterzumachen. Deine Daten bleiben gespeichert.</p>
    ${(plans||[]).filter(p=>p.price_cents>0).map(p=>`<div class="plan"><b>${esc(p.name)}</b><span class="price">${money(p.price_cents)} <small style="font-size:14px;font-weight:500">${BILL[p.billing]||''}</small></span><p>${esc(p.description)}</p>
      ${/^https:\/\//.test(p.checkout_url)?`<a class="buy" href="${esc(p.checkout_url)}${p.checkout_url.includes('?')?'&':'?'}prefilled_email=${encodeURIComponent(user&&user.email||'')}&client_reference_id=${encodeURIComponent(uid+'__'+p.id)}" target="_blank" rel="noopener">Buchen</a>`:'<p><small>Buchung bald möglich.</small></p>'}</div>`).join('')}
    <p><small>Nach der Zahlung wird dein Zugang freigeschaltet. ${contact?'Fragen? '+esc(contact):''}</small></p>
@@ -308,6 +311,22 @@ async function delUi(){const g=await shell(`<h1>Konto löschen</h1><p>Dein Konto
   const m=t=>g.querySelector('#g-msg').textContent=t;g.querySelector('#g-dno').addEventListener('click',()=>location.reload());
   g.querySelector('#g-dgo').addEventListener('click',async()=>{if(g.querySelector('#g-dw').value.trim().toUpperCase()!=='LÖSCHEN'){m('Bitte LÖSCHEN eintippen.');return}m('Wird gelöscht …');try{await window.fokusAccount.deleteAll()}catch{m('Das Löschen hat nicht geklappt. Bitte versuch es noch mal.')}})}
 let ACC=null;
+/* Zustimmung zu AGB und Gesundheitsangaben (Art. 9): beim Anlegen gibt man sie hier, ein Konto aus DigiFit hat sie noch nicht.
+   Wird die Mail in einem anderen Browser bestätigt, steht sie nur am Konto (user_metadata.consent) und kommt hier in die Tabelle. */
+const JA_M='fluselo.ja',jaMerk=()=>{try{localStorage.setItem(JA_M,uid)}catch{}};
+const jaSpeichern=async()=>{const {error}=await sb.from('fokus_consents').upsert(['agb_datenschutz','art9'].map(kind=>({uid,kind,version:LEGAL_V})));if(error)throw error;jaMerk()};
+async function jaPruefen(){
+  if(ohneNetz)return;
+  const {data,error}=await flott(sb.from('fokus_consents').select('kind').eq('uid',uid).eq('kind','art9').limit(1),{error:1});if(error)return;
+  if(data.length){jaMerk();return}
+  const {data:{session}}=await sb.auth.getSession();
+  if(session&&session.user.user_metadata.consent===LEGAL_V){try{await jaSpeichern()}catch{}return}
+  const g=await shell(`<h1>Kurz dein Okay</h1><p>Du nutzt Fluselo mit deinem bestehenden Konto. Bevor es losgeht, brauchen wir einmal deine Zustimmung.</p>${HAKEN}<div class="msg" role="status" id="g-msg"></div><button id="g-ja">Zustimmen und weiter</button><button class="alt" id="g-out">Abmelden</button>${legal}`);
+  g.querySelector('#g-out').addEventListener('click',()=>window.fokusAccount.signOut());
+  await new Promise(r=>g.querySelector('#g-ja').addEventListener('click',async e=>{const b=e.currentTarget,m=t=>g.querySelector('#g-msg').textContent=t;
+    if(!g.querySelector('#g-agb').checked||!g.querySelector('#g-art9').checked){m(HAKEN_FEHLEN);return}
+    b.disabled=true;try{await jaSpeichern();r()}catch{b.disabled=false;m('Das Speichern hat nicht geklappt. Versuch es gleich noch mal.')}}));
+}
 /* KI: nur für Admins und für Konten, denen die Verwaltung ein Paket mit KI gegeben hat. Diese stimmen vorher ausdrücklich zu. */
 const KI_M='fluselo.ki';let kiAn=false;
 const kiMerk=v=>{try{if(v===undefined)return localStorage.getItem(KI_M);localStorage.setItem(KI_M,v)}catch{}return v};
@@ -332,7 +351,7 @@ const accFrag=()=>sb.rpc('fokus_my_access').then(({data,error})=>{if(error)throw
 let schnell=false;
 function schnellStart(){
   const wer=gemerkt(),acc=accAlt(),ls=k=>{try{return localStorage.getItem(k)}catch{return null}};
-  if(!wer||!acc||LINK.neuesPw||LINK.kaputt||/[?#&](access_token|code)=/.test(location.href)||ls('fokus.consent')||ls('fokus.srv')!==CFG.url||ls('fokus.v1.mu')!==wer||(ls('fokus.v1.m')||'').length<3)return false;
+  if(!wer||!acc||LINK.neuesPw||LINK.kaputt||/[?#&](access_token|code)=/.test(location.href)||ls('fokus.consent')||ls(JA_M)!==wer||ls('fokus.srv')!==CFG.url||ls('fokus.v1.mu')!==wer||(ls('fokus.v1.m')||'').length<3)return false;
   if(acc.ki&&!acc.admin&&!kiMerk())return false;
   uid=wer;ACC=acc;kiAn=!!acc.ki&&(!!acc.admin||kiMerk()==='an');schnell=true;
   accFrag().then(async d=>{
@@ -375,6 +394,7 @@ async function gate(){
   let acc=await checkAccess();
   if(acc&&acc.status==='pending'&&!acc.offline&&eingeladen()&&await mitCode(eingeladen())==='ok')acc=await checkAccess();
   if(!acc||!acc.ok){await paywallUi(acc);return new Promise(()=>{})}
+  await jaPruefen();
   await kiPruefen(acc);
   if(G2)G2.remove();document.documentElement.style.overflow='';
   return true;
@@ -402,10 +422,10 @@ window.fokusAccount={
   async signOut(){await abmelden();try{await caches.delete('wusel-ics')}catch{}try{['fokus.acc',KI_M,STIMME_M,'fokus.v1.m','fokus.v1.mu','fokus.v1.sh',EINL_M,'wusel.push','wusel.pushask','wusel.calok','wusel.digifit.sum','fluselo.hilfe','fluselo.sanft'].forEach(k=>localStorage.removeItem(k))}catch{}location.reload()},
   async cancel(){const {data:{session}}=await sb.auth.getSession();const r=await fetch(CFG.url+'/functions/v1/fokus-cancel',{method:'POST',headers:{'Content-Type':'application/json',apikey:CFG.key,Authorization:'Bearer '+(session&&session.access_token)},body:'{}'});const o=await r.json().catch(()=>({}));if(!r.ok)throw o;return o},
   async email(){const {data:{user}}=await sb.auth.getUser();return user&&user.email||''},
-  async deleteMe(){return this.weg('fokus_delete_me')},
+  async deleteMe(){return this.weg('fokus_delete_me',()=>sb.auth.updateUser({data:{consent:null}}))}, // die Zustimmung ist damit widerrufen
   // Das ganze Konto samt Login, gilt auch für DigiFit (Funktion stammt von dort und beendet auch laufende Abos)
   async deleteAll(){return this.weg('delete_account')},
-  async weg(f){const {error}=await sb.rpc(f);if(error)throw error;await abmelden();try{localStorage.clear();await caches.delete('wusel-ics')}catch{}location.reload()}
+  async weg(f,noch){const {error}=await sb.rpc(f);if(error)throw error;if(noch)try{await flott(noch())}catch{}await abmelden();try{localStorage.clear();await caches.delete('wusel-ics')}catch{}location.reload()}
 };
 // KI-Antwort melden (supabase/fokus_meldungen.sql)
 window.fokusMelden=async(grund,text)=>{const {error}=await sb.from('fokus_reports').insert({uid,grund,text:String(text).slice(0,4000)});if(error)throw error};

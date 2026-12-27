@@ -581,11 +581,14 @@ let mirT=0;
 function lsMirror(){clearTimeout(mirT);mirT=setTimeout(()=>{try{localStorage.setItem(LS+'.m',JSON.stringify(Object.fromEntries(G.items)));if(G.uid)localStorage.setItem(LS+'.mu',G.uid)}catch{}},400)}
 function lsMirrorLoad(){try{const u=localStorage.getItem(LS+'.mu');if(u&&u!==G.uid)return;const o=JSON.parse(localStorage.getItem(LS+'.m')||'{}');for(const k in o)if(!G.items.has(k))G.items.set(k,o[k])}catch{}}
 /* Ausgang: Änderungen, die der Server noch nicht hat. Liegt je Eintrag auf dem Gerät und überlebt Neuladen.
-   v = neuer Stand, null = gelöscht. blind = angelegt, bevor der Serverstand bekannt war: dann gewinnt der Server. */
+   v = neuer Stand, null = gelöscht. blind = angelegt, bevor der Serverstand bekannt war: dann gewinnt der Server.
+   f = Serverstand, auf dem die Änderung aufbaut. x = könnte überholt sein (Senden ging schief oder die App lief zuletzt nicht):
+   dann vor dem Senden erst nachsehen, was der Server inzwischen hat. s = was zuletzt vergeblich gesendet wurde, vielleicht kam es doch an. */
 const pend=new Map(),pendBusy=new Set();
 let pendT=0,pendWait=0,pendWarn=false;
 const pendKey=id=>LS+'.q.'+G.uid+'.'+id;
-function pendLoad(){try{const pre=pendKey('');for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k.startsWith(pre))continue;try{const e=JSON.parse(localStorage.getItem(k));if(e&&'v' in e)pend.set(k.slice(pre.length),e)}catch{}}}catch{}}
+function pendLoad(){try{const pre=pendKey('');for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k.startsWith(pre))continue;try{const e=JSON.parse(localStorage.getItem(k));if(e&&'v' in e){if(!e.b&&!e.blind){e.x=1;e.s=e.s||e.v}pend.set(k.slice(pre.length),e)}}catch{}}}catch{}}
+function pendSet(id,e){pend.set(id,e);try{localStorage.setItem(pendKey(id),JSON.stringify(e))}catch{}}
 function pendDrop(id){pend.delete(id);try{localStorage.removeItem(pendKey(id))}catch{}}
 /* Was sich zwischen b (Stand beim Ändern) und v (danach) getan hat, auf s (Stand vom Server) übertragen.
    Zähler werden addiert, alles andere übernommen. So geht nichts verloren, was inzwischen auf einem anderen Gerät dazukam. */
@@ -601,11 +604,12 @@ function zusammen(b,v,s){
   }
   return o;
 }
+const sortiert=x=>istObj(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,sortiert(x[k])])):Array.isArray(x)?x.map(sortiert):x,gleich=(a,b)=>JSON.stringify(sortiert(a))===JSON.stringify(sortiert(b));
 function pendApply(m){
   for(const [id,e] of [...pend]){
     if(G.definitive&&m.has(id)){
       const b=e.v&&(e.b||(e.blind&&e.v.kind==='day'?{}:null));
-      if(b){const n={v:zusammen(b,e.v,m.get(id))};pend.set(id,n);try{localStorage.setItem(pendKey(id),JSON.stringify(n))}catch{}m.set(id,n.v);continue}
+      if(b){const n={v:zusammen(b,e.v,m.get(id)),f:m.get(id)};pendSet(id,n);m.set(id,n.v);continue}
       if(e.blind){pendDrop(id);continue}
     }
     if(e.v===null)m.delete(id);else m.set(id,e.v);
@@ -700,20 +704,27 @@ function persist(id,neu,vor){
   if(G.mode==='local'){lsSave();return}
   const alt=pend.get(id),e={v:G.items.has(id)?G.items.get(id):null};
   if(!G.definitive){if((neu&&!alt)||(alt&&alt.blind))e.blind=1;else{const b=alt?alt.b:vor;if(b)e.b=b}}
-  pend.set(id,e);try{localStorage.setItem(pendKey(id),JSON.stringify(e))}catch{}
+  else if(!alt){if(vor)e.f=vor;if(Date.now()-G.stand>45e3)e.x=1} // sonst kommt alle 30 Sekunden ein neuer Stand
+  if(alt)for(const k of ['f','x','s'])if(alt[k])e[k]=alt[k];
+  pendSet(id,e);
   lsMirror();pushSync();flush(id);
 }
 async function flush(id){
   if(pendBusy.has(id)||!G.definitive)return;
-  pendBusy.add(id);
+  pendBusy.add(id);let weg=null;
   try{
     const ref=G.db.collection('data/users/'+G.uid).doc(id);
     for(let e;e=pend.get(id);){
-      if(e.v===null)await ref.delete();else await ref.set(e.v);
-      pendWait=0;if(pend.get(id)===e)pendDrop(id);
+      if(e.x&&e.v){
+        const d=await ref.get(),da=d.exists?d.data():null;if(pend.get(id)!==e)continue;
+        const b=da&&(e.s&&gleich(da,e.s)?e.s:e.f||(e.v.kind==='day'?{}:null)),v=b?zusammen(b,e.v,da):e.v;
+        pendSet(id,da?{v,f:da}:{v});if(b){G.items.set(id,v);lsMirror();render()}continue}
+      weg=e.v;if(e.v===null)await ref.delete();else await ref.set(e.v);
+      weg=null;pendWait=0;const n=pend.get(id);if(n===e)pendDrop(id);else if(n){if(e.v)n.f=e.v;pendSet(id,n)}
     }
     if(!pend.size&&pendWarn){pendWarn=false;banner('')}
   }catch{
+    const n=pend.get(id);if(n){n.x=1;if(weg)n.s=weg;pendSet(id,n)}
     pendWarn=true;if(navigator.onLine!==false)banner('Speichern klappt gerade nicht. Deine Änderungen bleiben auf diesem Gerät und werden nachgetragen, sobald die Verbindung wieder steht.');
     if(!pendT){pendWait=Math.min(3e5,pendWait*2||5000);pendT=setTimeout(pendFlush,pendWait)}
   }finally{pendBusy.delete(id)}
@@ -4925,7 +4936,7 @@ async function boot(){
   if((window.fokusAccount||{}).schnell){lsMirrorLoad();pendApply(G.items);if(G.items.has('profile')){G.vorab=true;markReady()}else G.items.clear()}
   db.collection('data/users/'+id).onSnapshot(snap=>{
     const m=new Map();snap.docs.forEach(d=>m.set(d.id,d.data()));
-    if(!snap.metadata.fromCache){G.definitive=true;G.vorab=false}
+    if(!snap.metadata.fromCache){G.definitive=true;G.vorab=false;G.stand=Date.now()}
     G.items=pendApply(m);if(!snap.metadata.fromCache)lsMirror();if(pend.size&&!pendT)pendFlush();
     if(!snap.metadata.fromCache){clearTimeout(tmo);if(G.timedOut){G.timedOut=false;banner('')}}
     if(G.definitive||m.size)clearTimeout(tmo);
