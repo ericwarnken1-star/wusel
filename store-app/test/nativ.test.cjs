@@ -4,12 +4,13 @@ const W=path.join(__dirname,'../www'),FOTO=process.argv[2];
 const MIME={html:'text/html',js:'text/javascript',mjs:'text/javascript',css:'text/css',json:'application/json',png:'image/png',webp:'image/webp',woff2:'font/woff2',wasm:'application/wasm'};
 const srv=http.createServer((q,r)=>{const f=path.join(W,decodeURIComponent(q.url.split('?')[0].replace(/\/$/,'/index.html')));
   fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':MIME[f.split('.').pop()]||'application/octet-stream'});r.end(d)})});
-const PL={LocalNotifications:['checkPermissions','requestPermissions','createChannel','schedule','getPending','cancel','registerActionTypes'],Share:['share'],Filesystem:['writeFile'],Browser:['open'],App:['getInfo','minimizeApp'],CapacitorCalendar:['createEventWithPrompt'],SpeechRecognition:['requestPermissions','available','start','stop'],TextToSpeech:['speak','stop','getSupportedVoices'],Haptics:['notification']};
+const PL={LocalNotifications:['checkPermissions','requestPermissions','createChannel','schedule','getPending','cancel','registerActionTypes','listChannels','getDeliveredNotifications','removeDeliveredNotifications'],Share:['share'],Filesystem:['writeFile'],Browser:['open'],App:['getInfo','minimizeApp'],CapacitorCalendar:['createEventWithPrompt'],SpeechRecognition:['requestPermissions','available','start','stop'],TextToSpeech:['speak','stop','getSupportedVoices'],Haptics:['notification']};
 function bruecke({PL,plat}){
   const log=window.__log=[],pend=new Map(),hoerer=window.__hoerer={};let ok='prompt';
   if(plat==='ios')window.webkit={messageHandlers:{bridge:{postMessage(){}}}};else window.androidBridge={};
   const antwort={checkPermissions:()=>({display:ok}),requestPermissions:p=>p==='SpeechRecognition'?{speechRecognition:'granted'}:(ok='granted',{display:ok}),
     schedule:(p,o)=>{o.notifications.forEach(n=>pend.set(n.id,n));return {}},getPending:()=>({notifications:[...pend.values()]}),cancel:(p,o)=>{o.notifications.forEach(n=>pend.delete(n.id));return {}},
+    listChannels:()=>({channels:[{id:'erinnerungen',importance:window.__laut??4}]}),getDeliveredNotifications:()=>({notifications:[...pend.values()].filter(n=>Date.parse(n.schedule.at)<=Date.now()).map(n=>({id:n.id}))}),removeDeliveredNotifications:(p,o)=>{o.notifications.forEach(n=>pend.delete(n.id));return {}},
     createEventWithPrompt:()=>({id:'1'}),available:()=>({available:true}),getSupportedVoices:()=>({voices:[{lang:'en-US',name:'Samantha'},{lang:'de-DE',name:'Eddy (Deutsch (Deutschland))'},{lang:'de-DE',name:'Anna'}]}),getInfo:()=>({version:'1.0.0'}),writeFile:(p,o)=>({uri:'file:///'+o.path})};
   window.__pend=pend;
   window.Capacitor={PluginHeaders:Object.entries(PL).map(([name,m])=>({name,methods:m.map(n=>({name:n,rtype:'promise'})).concat([{name:'addListener',rtype:'callback'},{name:'removeListener'}])})),
@@ -20,19 +21,19 @@ const UID='11111111-1111-4111-8111-111111111111',b=o=>Buffer.from(JSON.stringify
 const JWT=b({alg:'HS256',typ:'JWT'})+'.'+b({sub:UID,exp:Math.floor(Date.now()/1000)+3600,role:'authenticated'})+'.x',USER={id:UID,email:'test@example.org',aud:'authenticated',role:'authenticated'};
 // Kurze Stille als Ton-Antwort
 const WAV=(()=>{const n=800,w=Buffer.alloc(44+n);w.write('RIFF',0);w.writeUInt32LE(36+n,4);w.write('WAVEfmt ',8);w.writeUInt32LE(16,16);w.writeUInt16LE(1,20);w.writeUInt16LE(1,22);w.writeUInt32LE(8000,24);w.writeUInt32LE(8000,28);w.writeUInt16LE(1,32);w.writeUInt16LE(8,34);w.write('data',36);w.writeUInt32LE(n,40);w.fill(128,44);return w})();
-async function seite(br,{plat,acc,login=true,ja=false,items=[],neu='v1.0.0',gross=false,stimme=()=>200}){
+async function seite(br,{plat,acc,login=true,ja=false,items=[],neu='v1.0.0',gross=false,stimme=()=>200,ki=()=>'Fang mit einem kleinen Schritt an.'}){
   const c=await br.newContext({viewport:gross?{width:402,height:874}:{width:393,height:852},deviceScaleFactor:gross?3:FOTO?2:1,isMobile:true,hasTouch:true,locale:'de-DE',timezoneId:'Europe/Berlin'}),p=await c.newPage(),netz=[],fehler=[];
   p.on('pageerror',e=>fehler.push(e.message));
   await c.route(/supabase\.co/,async r=>{const q=r.request(),u=new URL(q.url()),k=u.pathname.split('/').pop();const h={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'};
     if(q.method()==='OPTIONS')return r.fulfill({status:200,headers:h});if(/realtime/.test(u.pathname))return r.abort();
     netz.push([q.method(),k,q.postData()]);const j=o=>r.fulfill({status:200,headers:h,json:o});
     if(k==='token')return j({access_token:JWT,refresh_token:'r',expires_in:3600,token_type:'bearer',user:USER});if(k==='user')return j(USER);
-    if(k==='fokus_my_access')return j(acc);if(k==='fokus-ai')return j({text:'Fang mit einem kleinen Schritt an.'});
+    if(k==='fokus_my_access')return j(acc);if(k==='fokus-ai'){const text=ki(JSON.parse(q.postData()));return text?j({text}):r.fulfill({status:500,headers:h,json:{code:'error'}})}
     if(k==='fokus_items'&&q.method()==='GET')return j(items.map(x=>({owner:UID,id:x.id,data:x})));
     if(k==='fokus_settings')return j(/object/.test(q.headers().accept)?{key:'contact',value:''}:[]);
     if(k==='fokus_consents'&&q.method()==='GET')return j(ja?[{kind:'ki'}]:[]);
     if(k==='fokus-stimme'){const w=stimme(JSON.parse(q.postData()));return w===200?r.fulfill({status:200,headers:{...h,'content-type':'audio/wav'},body:WAV}):r.fulfill({status:w,headers:h,json:{code:w===429?'limit':'upstream'}})}
-    if(k==='fokus_my_partner')return j(null);return j([])});
+    if(k==='fokus_my_partner')return j(null);if(k==='fokus_erinnern')return j({geraete:0});return j([])});
   await c.route(/api\.github\.com/,r=>r.fulfill({json:{tag_name:neu}}));
   await p.addInitScript(bruecke,{PL,plat});
   if(login)await p.addInitScript(([s])=>{if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('sb-lysvcbekyxsykoyhclse-auth-token',s)}},[JSON.stringify({access_token:JWT,refresh_token:'r',expires_at:Math.floor(Date.now()/1000)+3600,expires_in:3600,token_type:'bearer',user:USER})]);
@@ -79,12 +80,24 @@ if(require.main===module)(async()=>{
       assert.deepEqual(r.knopf,['aufgabe','t_1_']);
       const druck=a=>s.p.evaluate(([a,k])=>window.__hoerer['LocalNotifications.localNotificationActionPerformed'].forEach(f=>f({actionId:a,notification:{extra:{key:k}}})),[a,'t_1_'+mor]);
       await druck('tap');await s.p.waitForSelector('[data-act=erdone]');await s.p.locator('#layer [data-act=close]').click();await druck('fertig');await s.p.waitForTimeout(300);assert.equal(s.netz.filter(q=>q[0]==='POST'&&q[1]==='fokus_items'&&/"done":true/.test(q[2])).length,1);
-      assert.deepEqual([r.vorher,r.nachher,r.viele,r.eine,r.kal,r.txt,r.leer],['off','on',60,['Neu'],true,['Hallo Welt'],0]);
+      assert.deepEqual([r.vorher,r.nachher,r.viele,r.eine,r.kal,r.txt,r.leer],['off','on',plat==='ios'?60:80,['Neu'],true,['Hallo Welt'],0]);
+      assert.equal(s.netz.filter(q=>q[1]==='fokus_erinnern').length,1,'einmal fragen, ob andere Geräte dran hängen');
       const log=await s.log(),von=k=>log.filter(x=>x[0]===k).map(x=>x[1]);
       assert.deepEqual(von('CapacitorCalendar.createEventWithPrompt')[0].recurrence,{frequency:'weekly',interval:1,byWeekDay:[1,2]});assert.deepEqual(von('CapacitorCalendar.createEventWithPrompt')[0].alerts,[-5]);
       assert.equal(von('Browser.open')[0].url,'https://example.org');const st=von('TextToSpeech.speak');assert.deepEqual(st.map(x=>x.voice),[2,2]);assert.notEqual(st[0].pitch,st[1].pitch);assert.deepEqual(von('Share.share')[0].files,['file:///a.ics']);
       assert.deepEqual(s.fehler,[]);await s.c.close()});
   }
+  await t('Erinnerungen in der App: nur Änderungen planen, nichts doppelt, Erledigtes verschwindet, nach dem Neustart alles neu',async()=>{
+    const s=await seite(br,{plat:'android',acc:OK});await s.p.waitForFunction(()=>window.fokusPush&&!document.querySelector('#gate'));await s.p.waitForTimeout(1200);
+    const r=await s.p.evaluate(async()=>{const P=FLUSELO_NATIV.push,o={},log=window.__log,zahl=()=>log.filter(x=>x[0]==='LocalNotifications.schedule').map(x=>x[1].notifications.map(n=>n.title)).splice(0),ab=()=>{const z=zahl();log.length=0;return z},J=Date.now();await P.enable();log.length=0;
+      const a={key:'t_a_2027-01-01',at:J+36e5,title:'A',body:'Text'},b={key:'t_b_2027-01-01',at:J+72e5,title:'B',body:''},bald={key:'t_c_2027-01-01',at:J+400,title:'C',body:''},j={key:'t_c_2027-01-01_j',at:J+9e5,title:'C jetzt',body:'',statt:'t_c_2027-01-01'};
+      await P.sync([a,b,bald]);o.erst=ab();await P.sync([a,b,bald]);o.gleich=ab();await new Promise(r=>setTimeout(r,500));
+      await P.sync([a,{...b,title:'B neu'},bald,j]);o.anders=ab();o.da=[...window.__pend.values()].map(n=>n.title).sort();o.gross=[...window.__pend.values()].find(n=>n.title==='A').largeBody;
+      await P.aufraeumen(k=>k==='t_c_2027-01-01'||k==='t_a_2027-01-01');o.weg=[...window.__pend.values()].map(n=>n.title).sort();
+      await P.sync([a]);o.nurA=[...window.__pend.values()].map(n=>n.title);
+      window.__laut=0;o.stumm=await P.state();window.__laut=4;o.an=await P.state();localStorage.setItem('wusel.push','1');return o});
+    assert.deepEqual(r,{erst:[['C','A','B']],gleich:[],anders:[['B neu']],da:['A','B neu','C'],gross:'Text',weg:['A','B neu'],nurA:['A'],stumm:'denied',an:'on'});
+    assert.deepEqual(s.fehler,[]);await s.c.close()});
   const heute=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'});
   const alles=[{id:'t_1',kind:'task',title:'Bericht schreiben',mins:25,prio:'high',slot:'11:00',plan:'today',day:heute,steps:[],created:1},{id:'t_2',kind:'task',title:'Wäsche',mins:15,prio:'mid',plan:'today',day:heute,steps:[{t:'Korb holen',d:false}],done:true,doneAt:Date.now(),created:2},
     {id:'profile',kind:'profile',name:'Test',lastOpen:heute,goal:100,xp:50,stats:{done:1,focusMin:0,parked:0,cheers:0,early:0},rewards:[],einst:true,teile:{zuhause:true,laden:true},buddy:{on:true,met:true,tourDone:true,name:'Mia',who:'f',vibe:'warm'}}];
@@ -94,7 +107,7 @@ if(require.main===module)(async()=>{
     const pruef=async(n,w)=>{const x=await s.p.evaluate(()=>document.body.innerText+[...document.querySelectorAll('body [aria-label],body [placeholder]')].map(e=>'\n'+(e.getAttribute('aria-label')||'')+' '+(e.placeholder||'')).join(''));assert(!KI_WORT.test(x),n+': '+(x.match(new RegExp('.{0,60}(?:'+KI_WORT.source+').{0,60}'))||[])[0]);if(w)assert(x.includes(w),n+' ohne „'+w+'“');await s.foto('frei-'+n)};
     for(const tab of ['today','tasks','rewards','partner']){await k('tab',{id:tab});await s.p.waitForTimeout(300);await pruef(tab)}
     await k('tab',{id:'today'});
-    for(const [n,a,o,w] of [['buddy','buddy',{},'kleinste nächste Schritt'],['aussehen','hub',{t:'look'}],['zuhause','hub',{t:'home'}],['laden','hub',{t:'shop'}],['neu','capture'],['aufgabe','edit',{id:'t_1'}],['zuviel','toomuch'],['gefuehl','tm',{v:'feel',f:'überfordert'}],['abend','evening'],['profil','profile',{},'Abmelden'],['einstieg','ein'],['loeschen','delsheet',{},'Endgültig']]){await k(a,o);await s.p.waitForTimeout(350);await pruef(n,w);await k('close');await s.p.waitForTimeout(150)}
+    for(const [n,a,o,w] of [['buddy','buddy',{},'Ich komme nicht in Gang'],['aussehen','hub',{t:'look'}],['zuhause','hub',{t:'home'}],['laden','hub',{t:'shop'}],['neu','capture'],['aufgabe','edit',{id:'t_1'}],['zuviel','toomuch'],['gefuehl','tm',{v:'feel',f:'überfordert'}],['abend','evening'],['profil','profile',{},'Abmelden'],['einstieg','ein'],['loeschen','delsheet',{},'Endgültig']]){await k(a,o);await s.p.waitForTimeout(350);await pruef(n,w);await k('close');await s.p.waitForTimeout(150)}
     await k('ein');for(let i=0;i<5;i++){await k('eingo',{i:String(i)});await s.p.waitForTimeout(200);await pruef('einstieg'+i)}await k('close');
     await k('tour');let schritte=0;for(let i=0;i<16;i++){await s.p.waitForTimeout(80);if(!await s.p.locator('#tour .t-card').count())break;schritte++;await pruef('tour'+i);await k('tnext')}
     assert.equal(schritte,6,'Rundgang');
@@ -132,5 +145,24 @@ if(require.main===module)(async()=>{
     const m=s.netz.find(q=>q[1]==='fokus_reports');assert.deepEqual(JSON.parse(m[2]),{uid:UID,grund:'falsch',text:'Fang mit einem kleinen Schritt an.'});
     await klick('delsheet');await s.foto('loeschen');await s.p.check('[name=del-w][value=fluselo]');await s.p.fill('#del-in','LÖSCHEN');await s.p.click('[data-act=delgo]');await s.p.waitForTimeout(500);
     assert(s.netz.some(q=>q[1]==='fokus_delete_me')&&!s.netz.some(q=>q[1]==='delete_account'));assert.deepEqual(s.fehler,[]);await s.c.close()});
+  await t('Chat in der Krise: feste Antwort sofort, Nummern statt Aufgaben, KI bekommt den Hinweis',async()=>{
+    let antwort='Ich höre dir zu. Ist gerade jemand bei dir?';const s=await seite(br,{plat:'ios',acc:MIT_KI,ja:true,items:alles,ki:()=>antwort}),p=s.p,k=drueck(p);await p.waitForFunction(()=>!document.querySelector('#gate')&&document.querySelector('#nav'));await p.waitForTimeout(1200);
+    const ruf=()=>s.netz.filter(q=>q[1]==='fokus-ai').map(q=>JSON.parse(q[2])),sag=async x=>{await p.fill('#coach-in',x);await p.press('#coach-in','Enter');await p.waitForTimeout(500)};
+    await k('coach');await sag('Ich möchte am liebsten nicht mehr aufwachen');
+    assert.equal(ruf().length,0,'erste Antwort kommt vom Gerät');assert.equal(await p.getAttribute('#chat .krise a.pri','href'),'tel:08001110111');assert.equal(await p.locator('#chat [data-act=coachfocus],#chat [data-act=bxmake],#chat [data-act=coachok]').count(),0);await s.foto('krise-chat');
+    await sag('Nein, ich bin allein');assert.equal(ruf().length,1);const r=ruf()[0];assert.equal(r.tier,'default');assert.match(r.messages.at(-1).content,/Hinweis der App, nicht von der Person/);assert.match(r.messages[0].content,/ohne Scherze und ohne Flirt/);
+    assert.equal(await p.locator('#chat .krise').count(),1);assert.equal(await p.locator('#chat [data-act=coachfocus]').count(),0);await s.foto('krise-chat-weiter');
+    await k('coachok');await p.waitForTimeout(100);assert.equal(await p.locator('#chat .krise').count(),0);
+    // Was das Gerät nicht erkennt, meldet die KI mit einer Marke. Die Marke selbst sieht niemand
+    antwort='[[hilfe]] Ich nehme das ernst. Denkst du daran, dir das Leben zu nehmen?';await sag('Bald muss sich keiner mehr über mich ärgern');assert.match(await p.locator('#chat .bub').last().innerText(),/^Ich nehme das ernst/);assert.equal(await p.locator('#chat .krise').count(),1);assert(!(await p.innerText('#chat')).includes('[['));
+    await k('coachok');antwort='Das klingt schwer. Wie meinst du das?';await sag('Ich kann nicht mehr');assert.match(ruf().at(-1).messages.at(-1).content,/Erschöpfung/);assert.equal(await p.locator('#chat [data-act=ernster]').count(),1);assert.equal(await p.locator('#chat [data-act=coachfocus]').count(),0);await s.foto('krise-leise');
+    await k('ernster');await p.waitForTimeout(100);assert.equal(await p.locator('#chat .krise').count(),1);assert.deepEqual(s.fehler,[]);await s.c.close()});
+  await t('Chat ohne Krise: Stil und Regeln gehen mit, KI-Fehler führt zum Reden ohne KI',async()=>{
+    let kaputt=false;const s=await seite(br,{plat:'ios',acc:MIT_KI,ja:true,items:alles,ki:()=>kaputt?'':'Öffne nur das Dokument.'}),p=s.p,k=drueck(p);await p.waitForFunction(()=>!document.querySelector('#gate')&&document.querySelector('#nav'));await p.waitForTimeout(1200);
+    await k('coach');await p.fill('#coach-in','Ich drücke mich vor dem Bericht');await p.press('#coach-in','Enter');await p.waitForTimeout(500);
+    const r=JSON.parse(s.netz.find(q=>q[1]==='fokus-ai')[2]);assert.equal(r.tier,'quick');assert.match(r.messages[0].content,/höchstens drei kurzen Sätzen/);assert.match(r.messages[0].content,/So klingst du zum Beispiel/);assert.match(r.messages[0].content,/Bericht schreiben/);assert(!/Hinweis der App/.test(r.messages.at(-1).content));
+    assert.equal(await p.locator('#chat [data-act=coachfocus]').count(),1);await s.foto('chat-normal');
+    kaputt=true;await p.fill('#coach-in','Und jetzt?');await p.press('#coach-in','Enter');await p.click('#chat [data-act=redauf]');assert.equal(await p.locator('#red-h [data-k=gang]').count(),1);
+    await k('coach');await p.fill('#coach-in','Ich will nicht mehr leben');await p.press('#coach-in','Enter');await p.waitForTimeout(200);await p.fill('#coach-in','Hallo?');await p.press('#coach-in','Enter');await p.getByText('Die Nummern hier unten gehen trotzdem').waitFor();assert.equal(await p.locator('#chat .krise').count(),1);assert.deepEqual(s.fehler,[]);await s.c.close()});
   await ende(br);console.log(n+' Prüfungen bestanden');
 })().catch(e=>{console.error('✗',e);process.exit(1)});

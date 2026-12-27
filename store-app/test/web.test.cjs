@@ -23,12 +23,14 @@ async function seite(br,items,opt={}){
         return j([...S.db].sort(([x],[y])=>x<y?-1:1).slice(o,o+Math.min(1000,+u.searchParams.get('limit')||1000)).map(([id,data])=>({owner:UID,id,data})))}
       if(q.method()==='POST'){for(const x of [JSON.parse(q.postData())].flat())S.db.set(x.id,x.data);return j([])}
       if(q.method()==='DELETE'){S.db.delete(u.searchParams.get('id').replace('eq.',''));return j([])}}
-    if(k==='fokus_reminders'){
-      if(q.method()==='GET')return j([...S.rem.values()].map(x=>({key:x.key,at:x.at,title:x.title,body:x.body})));
-      if(q.method()==='POST')for(const x of [JSON.parse(q.postData())].flat())S.rem.set(x.key,x);
-      if(q.method()==='DELETE')for(const x of (u.searchParams.get('key')||'').replace(/^in\.\(|\)$/g,'').split(','))S.rem.delete(x.replace(/"/g,''))}
+    // Abgleich wie supabase/fokus_erinnern.sql (dort geprüft in supabase/test/erinnern.sql)
+    if(k==='fokus_erinnern'){const {p_liste:l,p_geraet:g}=JSON.parse(q.postData()),jetzt=S.jetzt||Date.now(),n=S.geraete??1;S.abgleich=(S.abgleich||0)+1;if(!n){S.rem.clear();return j({geraete:0})}if(!l)return j({geraete:n});
+      assert(l.length<800);const da=new Set(l.map(x=>x.key));for(const [k,r] of S.rem)if(Date.parse(r.at)>jetzt&&!da.has(k)&&k!=='test'&&!/^partner_/.test(k)&&(!/^fokus_/.test(k)||k==='fokus_'+g))S.rem.delete(k);
+      for(const x of l){assert.match(x.key,/^[\w-]{3,80}$/);assert(x.title.length<=120&&x.body.length<=300,x.body);const st=x.statt&&S.rem.get(x.statt);if(Date.parse(x.at)>jetzt&&!(st&&Date.parse(st.at)<=jetzt))S.rem.set(x.key,x)}return j({geraete:n})}
+    if(k==='fokus_reminders'&&q.method()==='POST')for(const x of [JSON.parse(q.postData())].flat())S.rem.set(x.key,x);
     return j([])});
   await p.addInitScript(s=>localStorage.setItem('sb-lysvcbekyxsykoyhclse-auth-token',s),JSON.stringify({access_token:JWT,refresh_token:'r',expires_at:4102444800,expires_in:3600,token_type:'bearer',user:USER}));
+  const stell=p.clock.setFixedTime.bind(p.clock);p.clock.setFixedTime=d=>{S.jetzt=+new Date(d);return stell(d)};
   S.los=()=>p.goto('http://localhost:'+srv.address().port+'/');
   S.neu=async t=>{await p.locator('[data-act=capture]:not([data-id])').last().click();await p.fill('#cap-t',t);await p.locator('[data-act=capsave]').click();await p.waitForTimeout(150)};
   S.da=async t=>{await p.waitForTimeout(700);return p.locator('.t-title').getByText(t,{exact:true}).count()};
@@ -38,7 +40,7 @@ async function seite(br,items,opt={}){
   return S}
 // Erinnerungen gehen verzögert zum Server: nachsehen, bis der Stand passt
 const bald=async(f,soll,t)=>{for(let i=0;i<40;i++){try{assert.deepEqual(f(),soll);return}catch{await new Promise(r=>setTimeout(r,200))}}assert.deepEqual(f(),soll,t)};
-const PUSH_AN=()=>{localStorage.setItem('wusel.push','1');addEventListener('DOMContentLoaded',()=>{window.fokusPush.state=async()=>'on'})};
+const PUSH_AN=()=>{localStorage.setItem('wusel.push','1');addEventListener('DOMContentLoaded',()=>{window.fokusPush.state=window.fokusPush.pruefen=async()=>'on'})};
 let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.NUR))return;await f();n++;console.log('✓',name)};
 (async()=>{
   await new Promise(r=>srv.listen(0,r));const br=await chromium.launch();
@@ -81,7 +83,7 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
   await t('Fokus-Timer läuft nach dem Neuladen weiter, zählt richtig und meldet sich',async()=>{
     const S=await seite(br,{profile:PROF,t_a:TASK('Bericht')});await S.p.addInitScript(()=>localStorage.setItem('wusel.push','1'));
     S.rem.set('fokus_anderes',{key:'fokus_anderes',at:'2099-01-01T00:00:00Z',title:'x',body:'y'});
-    const T0=Date.parse('2026-12-25T10:00:00Z');await S.p.clock.install({time:T0});await S.los();await S.p.waitForSelector('.now');
+    const T0=Date.parse('2026-12-25T10:00:00Z');S.jetzt=T0;await S.p.clock.install({time:T0});await S.los();await S.p.waitForSelector('.now');
     const vor=async ms=>{await S.p.clock.runFor(ms);await S.p.waitForTimeout(250)},mein=()=>[...S.rem.values()].find(x=>/^fokus_/.test(x.key)&&x.key!=='fokus_anderes'),zeit=()=>S.p.textContent('#ftime');
     await vor(2000);await S.p.locator('.now [data-act=focus]').click();await S.p.locator('[data-act=fstart]').click();await vor(500);
     assert.match(mein().title,/Fokuszeit ist um/);assert.match(mein().body,/^Bericht/);const ende=Date.parse(mein().at);assert(Math.abs(ende-T0-15*60e3)<15e3);
@@ -141,7 +143,7 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     await p.click('#nav [data-id=tasks]');await p.click('[data-act=filter][data-id=later]');await p.waitForTimeout(200);if(process.env.FOTO)await p.screenshot({path:process.env.FOTO+'/frist-spaeter.png'});
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.deepEqual(S.fehler,[]);await S.c.close()});
   await t('Termin von gestern: steht noch da, aber ohne Uhrzeit und ohne „Jetzt los“',async()=>{
-    const S=await seite(br,{profile:{...PROF,lastOpen:'2027-01-24'},t_a:{...TASK('Zahnarzt'),plan:'later',due:'2027-01-25',dueSlot:'14:00',weg:20}}),{p}=S,tag=async d=>{await p.clock.setFixedTime(new Date(`${d}T09:00:00+01:00`));await S.los();await p.waitForSelector('#nav');await p.waitForTimeout(900)},los=()=>[...S.rem.values()].filter(x=>/Zahnarzt/.test(x.title)).length,a=()=>S.db.get('t_a');
+    const S=await seite(br,{profile:{...PROF,lastOpen:'2027-01-24'},t_a:{...TASK('Zahnarzt'),plan:'later',due:'2027-01-25',dueSlot:'14:00',weg:20}}),{p}=S,tag=async d=>{await p.clock.setFixedTime(new Date(`${d}T09:00:00+01:00`));await S.los();await p.waitForSelector('#nav');await p.waitForTimeout(900)},los=()=>[...S.rem.values()].filter(x=>/Zahnarzt/.test(x.title)&&Date.parse(x.at)>S.jetzt).length,a=()=>S.db.get('t_a');
     await p.addInitScript(PUSH_AN);await tag('2027-01-25');assert.deepEqual([a().plan,a().slot],['today','14:00']);await bald(()=>los()>0,true);await tag('2027-01-26');assert.deepEqual([a().plan,a().slot],['today','']);await p.keyboard.press('Escape');await bald(los,0);
     // Heute neu gesetzte Uhrzeit bleibt auch nach dem Neuladen
     await p.click('#nav [data-id=today]');await p.click('.open-btn');await p.click('.task-b [data-act=mehr]');await p.click('.task-b [data-act=edit]');await p.fill('#e-s','16:00');await p.click('[data-act=editsave]');await p.waitForTimeout(700);await tag('2027-01-26');assert.equal(a().slot,'16:00');
@@ -212,12 +214,62 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     await p.click('#nav [data-id=today]');await p.click('[data-act=done][data-id=t_e]');await p.waitForSelector('.lvlup');await p.waitForTimeout(5600);
     await p.click('.lvlup .btn');await p.waitForTimeout(1500);await p.click('.toast .undo');await p.waitForTimeout(900);assert.deepEqual([...S.db.values()].find(x=>x.einkauf&&!x.done).steps,[{t:'Tee',d:false}]);
     await p.waitForTimeout(3000);assert.equal(await p.locator('.toast').count(),0);assert.deepEqual(S.fehler,[]);await S.c.close()});
+  // „27.12. 09:55 Titel“ in deutscher Zeit, nur was noch kommt
+  const kommt=(S,re=/./,tz='Europe/Berlin')=>[...S.rem.values()].filter(x=>Date.parse(x.at)>S.jetzt&&re.test(x.title)&&!/^wieder_/.test(x.key)).sort((a,b)=>Date.parse(a.at)-Date.parse(b.at)).map(x=>new Date(x.at).toLocaleString('de-DE',{timeZone:tz,day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(',','')+' '+x.title);
+  const auf=async(S,z)=>{if(z)await S.p.clock.setFixedTime(new Date(z));await S.los();await S.p.waitForSelector('#nav')};
+  await t('Erinnerung: kurz vorher eingetragen, Beispiele still, Nachteulen, Zeitumstellung, andere Zeitzone',async()=>{
+    const S=await seite(br,{profile:PROF,t_a:{...TASK('Bald'),slot:'10:00'},t_b:{...TASK('Beispiel'),slot:'11:00',example:true}});await S.p.addInitScript(PUSH_AN);
+    await auf(S,'2027-01-10T09:57:00+01:00');await bald(()=>kommt(S),['10.01. 10:00 Jetzt: Bald','10.01. 10:10 Kleiner Stups: Bald']);
+    // Rechtzeitig eingetragen: Die erste kam schon, dann nicht auch noch „Jetzt“
+    S.rem.clear();S.jetzt=0;await auf(S,'2027-01-10T09:50:00+01:00');await bald(()=>kommt(S),['10.01. 09:55 In 5 Minuten: Bald','10.01. 10:05 Kleiner Stups: Bald']);
+    const vor=S.abgleich;await auf(S,'2027-01-10T09:56:00+01:00');await bald(()=>S.abgleich>vor,true);await S.p.waitForTimeout(300);assert.deepEqual(kommt(S,/Jetzt/),[]);assert.deepEqual(S.fehler,[]);await S.c.close();
+    // Der Tag beginnt um 5: „01:00“ ist heute Nacht, ein fester Termin um 01:00 bleibt an seinem Datum
+    const N=await seite(br,{profile:{...PROF,dayStart:5},t_a:{...TASK('Bett'),slot:'01:00'},t_b:{...TASK('Nachtzug'),plan:'later',due:'2027-01-12',dueSlot:'01:30'}});await N.p.addInitScript(PUSH_AN);await auf(N,'2027-01-10T22:00:00+01:00');
+    await bald(()=>kommt(N,/Minuten/),['11.01. 00:55 In 5 Minuten: Bett','12.01. 01:25 In 5 Minuten: Nachtzug']);assert.deepEqual(N.fehler,[]);await N.c.close();
+    for(const [heute,soll] of [['2027-03-26',['27.03. 07:55','28.03. 07:55','29.03. 07:55']],['2027-10-29',['30.10. 07:55','31.10. 07:55','01.11. 07:55']]]){
+      const Z=await seite(br,{profile:PROF,t_r:{...TASK('Tabletten'),repeat:'daily',slot:'08:00',plan:'later',lastReset:heute}});await Z.p.addInitScript(PUSH_AN);await auf(Z,heute+'T12:00:00Z');await bald(()=>kommt(Z,/In 5/).slice(0,3).map(x=>x.slice(0,12)),soll,'Zeitumstellung');await Z.c.close()}
+    // Im Urlaub: nach dem Öffnen gilt die Uhrzeit dort
+    const U=await seite(br,{profile:PROF,t_r:{...TASK('Tabletten'),repeat:'daily',slot:'08:00',plan:'later',lastReset:'2027-01-10'}},{timezoneId:'America/New_York'});await U.p.addInitScript(PUSH_AN);U.rem.set('t_r_2027-01-11',{key:'t_r_2027-01-11',at:'2027-01-11T06:55:00Z',title:'In 5 Minuten: Tabletten',body:''});
+    await auf(U,'2027-01-10T18:00:00Z');await bald(()=>kommt(U,/In 5/,'America/New_York')[0],'11.01. 07:55 In 5 Minuten: Tabletten');await U.c.close()});
+  await t('Erinnerung: Wöchentliches und Monatliches kommt auch nach langer Zeit ohne Öffnen, das Ende wird angekündigt',async()=>{
+    const S=await seite(br,{profile:PROF,t_w:{...TASK('Müll'),repeat:'weekly',repDay:1,slot:'18:00',plan:'later',lastReset:'2027-01-06'},t_m:{...TASK('Miete'),repeat:'monthly',repTag:1,plan:'later',lastReset:'2027-01-06'},t_d:{...TASK('Tabletten'),repeat:'daily',slot:'08:00',plan:'later',lastReset:'2027-01-06'},
+      t_b:{...TASK('Bio'),repeat:'weekly',repDay:4,repEvery:2,repStart:'2027-01-14',slot:'19:00',plan:'later',lastReset:'2027-01-06'},t_g:{...TASK('Gelber Sack'),repeat:'weekly',repDay:5,repEvery:12,repStart:'2027-01-08',plan:'later',lastReset:'2027-01-06'}});await S.p.addInitScript(PUSH_AN);
+    await auf(S,'2027-01-06T12:00:00+01:00');await bald(()=>[kommt(S,/Müll/),kommt(S,/Miete/)],[['11.01. 17:55 In 5 Minuten: Müll','18.01. 17:55 In 5 Minuten: Müll'],['01.02. 10:00 Heute dran: Miete','01.03. 10:00 Heute dran: Miete']]);
+    // Alle paar Wochen: nur in den Wochen, die dran sind, auch ohne Uhrzeit
+    assert.deepEqual([kommt(S,/Bio/),kommt(S,/Gelber/)],[['14.01. 18:55 In 5 Minuten: Bio','28.01. 18:55 In 5 Minuten: Bio'],['08.01. 10:00 Heute dran: Gelber Sack','02.04. 10:00 Heute dran: Gelber Sack']]);assert.match([...S.rem.values()].find(x=>/Gelber/.test(x.title)).body,/^Alle 12 Wochen freitags\./);
+    const d=[...S.rem.values()].filter(x=>/^t_d/.test(x.key)&&!/_n/.test(x.key));assert.equal(d.length,7);assert.deepEqual(d.map(x=>/Öffne Fluselo kurz/.test(x.body)),[0,0,0,0,0,0,1].map(Boolean));assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('Erinnerung: nicht zu viel auf einmal',async()=>{
+    const it={profile:PROF};[['Steuer','2027-01-12'],['Antrag','2027-01-12'],['Bericht','2027-01-11']].forEach(([x,due],i)=>it['t_f'+i]={...TASK(x),plan:'today',due,frist:true});it.t_miete={...TASK('Miete'),repeat:'monthly',repTag:11,plan:'later',lastReset:'2027-01-10'};
+    ['09:00','09:10','10:00','11:00','11:00','13:00','15:00','17:00'].forEach((slot,i)=>it['t_z'+i]={...TASK('Aufgabe '+(i+1)),slot,...(i===7?{prio:'high'}:{})});
+    const S=await seite(br,it);await S.p.addInitScript(PUSH_AN);await auf(S,'2027-01-10T08:00:00+01:00');
+    await bald(()=>kommt(S,/im Blick|Frist|dran/).filter(x=>/^1[12]\.01/.test(x)),['11.01. 10:00 4 Sachen im Blick','12.01. 10:00 2 Sachen im Blick']);
+    const m=[...S.rem.values()].find(x=>x.key==='liste_2027-01-11_600');assert.match(m.body,/Steuer \(Frist morgen\), Antrag \(Frist morgen\), Bericht \(Frist heute\) und 1 weitere\. Such dir eine aus/);
+    // Die erste Aufgabe wäre genau dann dran mit Nachfragen, wenn die zweite kommt: eine Nachricht statt zwei
+    assert.deepEqual(kommt(S,/Aufgabe|warten/),['10.01. 08:55 In 5 Minuten: Aufgabe 1','10.01. 09:05 In 5 Minuten: Aufgabe 2','10.01. 09:15 Kleiner Stups: Aufgabe 2','10.01. 09:55 In 5 Minuten: Aufgabe 3','10.01. 10:05 Kleiner Stups: Aufgabe 3','10.01. 10:55 In 5 Minuten: Aufgabe 4','10.01. 10:55 In 5 Minuten: Aufgabe 5','10.01. 11:05 2 Sachen warten noch','10.01. 12:55 In 5 Minuten: Aufgabe 6','10.01. 14:55 In 5 Minuten: Aufgabe 7','10.01. 16:55 In 5 Minuten: Aufgabe 8','10.01. 17:05 Kleiner Stups: Aufgabe 8']);
+    assert.match([...S.rem.values()].find(x=>/Aufgabe 2$/.test(x.title)).body,/ · Noch offen: Aufgabe 1$/);assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('Erinnerung: Änderungen am Computer erreichen das Handy, Einstellungen gelten überall, ohne Gerät wird nichts übertragen',async()=>{
+    // Computer: Nachrichten sind hier nicht an, aber am Handy
+    const S=await seite(br,{profile:PROF,t_a:{...TASK('Oma'),slot:'15:00'}});const druck=(a,id)=>S.p.evaluate(([a,id])=>{const b=document.createElement('button');b.dataset.act=a;b.dataset.id=id;document.body.append(b);b.click();b.remove()},[a,id]);await auf(S,'2027-01-10T12:00:00+01:00');await bald(()=>kommt(S,/In 5/),['10.01. 14:55 In 5 Minuten: Oma']);
+    await druck('done','t_a');await bald(()=>kommt(S),[]);
+    // Vom anderen Gerät kommt etwas dazu
+    S.db.set('t_neu',{...TASK('Paket'),slot:'16:00'});await S.p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));await bald(()=>kommt(S,/In 5/),['10.01. 15:55 In 5 Minuten: Paket']);
+    await druck('pushlead','15');await druck('pushnag','0');await bald(()=>[S.db.get('profile').erin,kommt(S)],[{l:15,n:0},['10.01. 15:45 In 15 Minuten: Paket']]);
+    // App gleich nach dem Eintragen geschlossen: Der Abgleich geht sofort raus, nicht erst nach der Wartezeit
+    await S.neu('Zug heute 18 Uhr');const vor=S.abgleich;await S.p.evaluate(()=>dispatchEvent(new Event('pagehide')));for(let i=0;i<10&&S.abgleich===vor;i++)await S.p.waitForTimeout(50);assert.deepEqual(kommt(S,/Zug/),['10.01. 17:45 In 15 Minuten: Zug']);
+    // Ohne Netz eingetragen: kommt mit dem Netz nach
+    await S.netz(false);await S.neu('Arzt heute 19 Uhr');await S.p.waitForTimeout(1800);assert.deepEqual(kommt(S,/Arzt/),[]);await S.netz(true);await bald(()=>kommt(S,/Arzt/),['10.01. 18:45 In 15 Minuten: Arzt']);assert.deepEqual(S.fehler,[]);await S.c.close();
+    // Alte Kopie vom Gerät, Aufgaben noch nicht geladen: überschreibt nichts
+    const K=await seite(br,{profile:PROF,t_a:{...TASK('Alt'),slot:'15:00'}});await auf(K,'2027-01-10T12:00:00+01:00');await bald(()=>kommt(K,/In 5/).length,1);K.rem.set('t_x_2027-01-10',{key:'t_x_2027-01-10',at:'2027-01-10T16:00:00Z',title:'Vom Handy',body:''});
+    await K.c.route(/fokus_items/,r=>r.abort());const n=K.abgleich;await K.los();await K.p.waitForSelector('.now',{timeout:15000});await K.p.waitForTimeout(3500);assert.equal(K.abgleich,n);assert.equal(kommt(K,/Vom Handy/).length,1);await K.c.close();
+    const O=await seite(br,{profile:PROF,t_a:{...TASK('Oma'),slot:'15:00'}});O.geraete=0;await auf(O,'2027-01-10T12:00:00+01:00');await bald(()=>O.abgleich,1);await O.neu('Noch was um 17 Uhr');await O.p.waitForTimeout(2200);assert.equal(O.abgleich,1);assert.equal(O.rem.size,0);await O.c.close()});
   await t('Service Worker: Knöpfe nur an Aufgaben, Antippen landet in der App',async()=>{
     const src=fs.readFileSync(path.join(W,'sw.js'),'utf8'),h={},zu=[],msg=[],offen=[];let fenster=[];
-    const reg={scope:'https://x.de/',getNotifications:async()=>[{tag:'t_a_2026-12-27',close:()=>zu.push('a')},{tag:'t_b_2026-12-27',close:()=>zu.push('b')}],showNotification:async(t,o)=>offen.push({t,...o})};
+    const reg={scope:'https://x.de/',getNotifications:async()=>[{tag:'t_a_2026-12-27',close:()=>zu.push('a')},{tag:'t_b_2026-12-27',close:()=>zu.push('b')},{tag:'t_a_2026-12-26_n1',close:()=>zu.push('gestern')},{tag:'t_ab_2026-12-27',close:()=>zu.push('ab')}],showNotification:async(t,o)=>offen.push({t,...o})};
     new Function('self','caches','clients','location',src)({addEventListener:(k,f)=>h[k]=f,registration:reg,skipWaiting(){},clients:{}},{},{matchAll:async()=>fenster,openWindow:async u=>msg.push(u)},{origin:'https://x.de'});
-    const los=async(k,e)=>{let w;h[k]({...e,waitUntil:x=>w=x});await w},push=tag=>los('push',{data:{json:()=>({title:'T',body:'B',tag})}}),klick=(key,action='')=>los('notificationclick',{action,notification:{close(){},data:{url:'./',key}}});
-    await push('t_a_2026-12-27_n1');assert.deepEqual(zu,['a']);assert.deepEqual(offen[0].actions.map(x=>x.action),['nochmal','fertig']);for(const k of ['wieder_1','fokus_abc','test'])await push(k);assert(offen.slice(1).every(o=>!o.actions&&!o.data.key));
+    const los=async(k,e)=>{let w;h[k]({...e,waitUntil:x=>w=x});await w},push=(tag,at,title='T')=>los('push',{data:{json:()=>({title,body:'B',tag,at})}}),klick=(key,action='')=>los('notificationclick',{action,notification:{close(){},data:{url:'./',key}}});
+    await push('t_a_2026-12-27_n1');assert.deepEqual(zu,['a','gestern']);assert.deepEqual(offen[0].actions.map(x=>x.action),['nochmal','fertig']);for(const k of ['wieder_1','fokus_abc','test','partner_gruss','liste_2026-12-27_600','stups_123'])await push(k);assert(offen.slice(1).every(o=>!o.actions&&!o.data.key));assert(offen.every(o=>o.renotify&&o.tag));
+    // Handy war offline: „In 5 Minuten“ stimmt dann nicht mehr
+    await push('t_c_2026-12-27',Date.now()-6e5,'In 5 Minuten: Bus');await push('t_c_2026-12-27',Date.now()-6e5,'In 15 Minuten los: Bus');await push('t_c_2026-12-27',Date.now()-1e3,'In 5 Minuten: Bus');assert.deepEqual(offen.slice(-3).map(o=>o.t),['Bus','Bus','In 5 Minuten: Bus']);
     await klick('t_a_2026-12-27','nochmal');assert.equal(msg.pop(),'https://x.de/#erinnerung=t_a_2026-12-27&tat=nochmal');await klick('');assert.equal(msg.pop(),'https://x.de/');
     let post,fok=0;fenster=[{url:'https://x.de/admin.html',focus(){assert.fail('falsches Fenster')}},{url:'https://x.de/',focus(){fok++},postMessage:m=>post=m}];await klick('t_a_2026-12-27');assert.deepEqual([post,fok],[{erinnerung:'t_a_2026-12-27',tat:''},1])});
   await t('Mini-Schritte ohne KI passen zur Aufgabe und verdoppeln sich nicht',async()=>{
@@ -451,5 +503,46 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     // Mehr als 1000 Einträge: der Server gibt sie nur in Teilen heraus
     const viele={profile:PROF};for(let i=0;i<1100;i++)Object.assign(viele,tag(new Date(Date.UTC(2023,0,1+i)).toISOString().slice(0,10)));
     const V=await seite(br,viele);await wann(V.p);await V.los();await auf(V.p);assert.match(await zeile(V.p),/1100 aktive Tage/);assert.deepEqual(V.fehler,[]);await V.c.close()});
+  await t('Reden ohne KI: antippen, kleiner werden, Mini-Schritt aus den eigenen Aufgaben',async()=>{
+    const S=await seite(br,{profile:{...PROF,buddy:{on:true,met:true,tourDone:true,name:'Ben',who:'m',vibe:'cheeky'}},t_a:TASK('Steuer machen'),t_b:TASK('Wäsche waschen')}),p=S.p;await S.los();await p.waitForSelector('.now');
+    const foto=async n=>{if(process.env.FOTO){await p.waitForTimeout(400);await p.screenshot({path:`${process.env.FOTO}/${n}.png`})}},auf=()=>p.evaluate(()=>{const b=document.createElement('button');b.dataset.act='coach';document.body.append(b);b.click();b.remove()}),
+      tipp=k=>p.click(`#red-h [data-act=red][data-k=${k}]`),letzte=()=>p.locator('#red .bub').last().innerText(),knoepfe=()=>p.locator('#red-h .red-w button').allInnerTexts();
+    await auf();assert.equal(await p.locator('#red .bub').count(),1);assert((await knoepfe()).length<=5);await foto('reden-start');
+    await tipp('gang');const titel=await p.innerText('.red-s small');assert.match(titel,/Steuer machen|Wäsche waschen/);const s1=await p.innerText('.red-s b');await foto('reden-gang');
+    await tipp('kleiner');assert.notEqual(await p.locator('.red-s b').last().innerText(),s1);await tipp('kleiner');assert.match(await letzte(),/Pause/);await foto('reden-pause');
+    await tipp('neu');assert.equal(await p.locator('#red .bub').count(),1);await tipp('womit');const t1=await p.innerText('.red-s small');await tipp('anders');assert.notEqual(await p.locator('.red-s small').last().innerText(),t1);
+    for(const k of ['ablenk','vorwurf','stolz']){await tipp('neu');await tipp('mehr');await tipp(k);assert((await letzte()).length>20)}
+    await tipp('neu');await tipp('viel');await tipp('atmen');await p.waitForSelector('.breath');await p.click('#layer [data-act=close]');
+    // Mir geht es nicht gut: bis zur Hilfe-Karte mit Nummern
+    await auf();await tipp('schlecht');assert.equal((await knoepfe()).length,5+1);await foto('reden-schlecht');await tipp('leben');
+    assert.equal(await p.getAttribute('#red .krise a.pri','href'),'tel:08001110111');assert.equal(await p.locator('#red .krise a[href="tel:112"]').count(),1);assert.match(await letzte(),/musst damit nicht allein bleiben/);assert.equal(await p.locator('.red-s').count(),0);await foto('reden-leben');
+    // Danach bleibt Ben für heute ruhig, auch wenn er sonst Sprüche macht
+    await tipp('neu');assert.match(await letzte(),/Ich bin da|Kein Stress/);await p.click('#red-h [data-k=schlecht]');await tipp('gewalt');assert.match(await p.innerText('#red .krise'),/116 016/);assert.equal(await p.getAttribute('#red .krise a.pri','href'),'tel:116016');assert.equal(await p.locator('#red .krise a[href="tel:110"]').count()>0,true);await foto('reden-gewalt');
+    await p.click('#layer [data-act=tour]').catch(()=>{});
+    assert.deepEqual(S.fehler,[]);await S.c.close();
+    // Nichts offen: Kopf ausleeren statt erfundener Aufgabe. Los startet den Fokus
+    const L=await seite(br,{profile:PROF});await L.los();await L.p.waitForSelector('#nav');const auf2=q=>q.evaluate(()=>{const b=document.createElement('button');b.dataset.act='coach';document.body.append(b);b.click();b.remove()});
+    await auf2(L.p);await L.p.click('[data-k=gang]');assert.equal(await L.p.locator('.red-s').count(),0);await L.p.click('#red-h [data-k=kopf]');await L.p.waitForSelector('#cap-t');assert.deepEqual(L.fehler,[]);await L.c.close();
+    const F=await seite(br,{profile:PROF,t_a:TASK('Bericht')});await F.los();await F.p.waitForSelector('.now');await auf2(F.p);await F.p.click('[data-k=gang]');await F.p.click('#red-h [data-k=los]');await F.p.waitForTimeout(500);assert.match(await F.p.innerText('body'),/Bericht/);assert.equal(await F.p.locator('#red').count(),0);assert.deepEqual(F.fehler,[]);await F.c.close()});
+  await t('Krise beim Notieren: keine Aufgabe, dafür Hilfe, der Rest wird eingetragen',async()=>{
+    const S=await seite(br,{profile:{...PROF,drive:'sinn'},t_a:TASK('Lampe')}),p=S.p;await S.los();await p.waitForSelector('.now');
+    await S.neu('Milch holen\nIch will nicht mehr leben');await p.waitForSelector('.krise');await p.waitForTimeout(500);assert.deepEqual(S.titel(),['Lampe','Milch holen']);
+    assert.equal(await p.getAttribute('.krise a.pri','href'),'tel:08001110111');assert(!JSON.stringify([...S.db]).includes('nicht mehr leben'));assert.match(await p.innerText('.sheet'),/nirgends hingeschickt\. Alles andere ist notiert/);assert.equal(await p.locator('.toast').count(),0);if(process.env.FOTO)await p.screenshot({path:process.env.FOTO+'/krise-notiert.png'});
+    await p.click('.sheet .row [data-act=close]');
+    // Falsch verstanden: ein Tipp, und es steht doch auf der Liste
+    await S.neu('Ich will nicht mehr leben wie bisher, Umzug planen');if(await p.locator('.krise').count()){await p.click('[data-act=trotz]');await p.waitForTimeout(500)}assert.equal(S.titel().length,3);
+    await S.neu('Ich kann nicht mehr');await p.waitForTimeout(500);assert.equal(S.titel().length,4);await p.click('.toast .undo');await p.waitForSelector('#red');assert.equal(await p.locator('#red-h [data-k=leben]').count(),1);
+    assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('Mia, Ben und Robin sind verschieden, Abendnotiz in der Krise zeigt Hilfe',async()=>{
+    const S=await seite(br,{profile:{...PROF,einst:0,name:''}}),p=S.p,k=(a,o={})=>p.evaluate(([a,o])=>{const b=document.createElement('button');b.dataset.act=a;Object.assign(b.dataset,o);document.body.append(b);b.click();b.remove()},[a,o]),B=()=>S.db.get('profile').buddy;
+    await S.los();await p.waitForSelector('#nav',{state:'attached'});await p.waitForTimeout(500);if(!await p.locator('.ein-o,[data-act=eingo]').count())await k('ein');
+    for(let i=0;i<5&&!await p.locator('.ein-o',{hasText:'Robin'}).count();i++)await (await p.locator('.ein-o').count()?p.click('.ein-o >> nth=0'):p.click('[data-act=eingo] >> nth=0'));
+    const x=await p.locator('.ein-o').allInnerTexts();for(const w of [/Mia\s+Herzlich/,/Ben\s+Locker/,/Robin\s+Ruhig/])assert(x.some(y=>w.test(y)),String(w));if(process.env.FOTO){await p.waitForTimeout(2500);await p.screenshot({path:process.env.FOTO+'/ein-helfer.png'})}
+    await p.locator('.ein-o',{hasText:'Ben'}).click();await p.click('[data-act=einok]');await p.waitForTimeout(800);assert.deepEqual([B().name,B().vibe],['Ben','cheeky']);
+    // Andere Figur im Editor: der Charakter zieht mit um, solange nichts Eigenes gewählt ist
+    await k('hub',{t:'look'});await p.waitForTimeout(500);const an=()=>p.locator('[data-k=vibe][aria-pressed=true]').evaluateAll(e=>e.map(x=>x.dataset.v)),wer=v=>p.evaluate(v=>document.querySelector(`[data-k=who][data-v=${v}]`).click(),v);
+    assert.deepEqual(await an(),['cheeky']);await wer('x');await p.waitForTimeout(300);assert.deepEqual(await an(),['calm']);await p.evaluate(()=>document.querySelector('[data-k=vibe][data-v=dry]').click());await wer('f');await p.waitForTimeout(300);assert.deepEqual((await an()).sort(),['calm','dry']);await k('close');
+    S.db.set('profile',{...S.db.get('profile'),drive:'sinn'});await S.los();await p.waitForSelector('#nav');await p.waitForTimeout(700);await k('evening');await p.fill('#ev-note','Wahrscheinlich wäre es besser, wenn es mich nicht gäbe');await p.click('[data-act=evclose]');await p.waitForSelector('.sheet .krise');assert.equal(await p.locator('[data-act=trotz]').count(),0);
+    assert.deepEqual(S.fehler,[]);await S.c.close()});
   await br.close();srv.close();console.log(n+' Tests ok')
 })().catch(e=>{console.error(e);process.exit(1)});
