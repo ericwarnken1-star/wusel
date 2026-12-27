@@ -200,6 +200,7 @@ const css=`#gate{position:fixed;inset:0;z-index:999;overflow-y:auto;overflow-x:h
 #gate label small{font-weight:400;color:var(--mute,#5b6074)}#gate label.ck{display:flex;gap:12px;align-items:flex-start;font-size:14px;font-weight:400;line-height:1.45;color:var(--ink,#12141f)}
 #gate label.ck input{width:22px;height:22px;flex:none;margin-top:0}#gate a{color:inherit}#gate .msg{padding:0;margin:0;max-width:none;background:none;font-size:15px;font-weight:600;line-height:1.4}#gate .msg:empty{display:none}#gate .hin{background:var(--surface,#fff);border-radius:14px;padding:12px 14px;font-size:15px}
 #gate .plan{border:2px solid var(--line,#e2e2ec);border-radius:14px;padding:14px;display:grid;gap:6px;background:var(--surface,#fff)}#gate .plan b{font-size:17px}#gate .price{font:700 20px var(--f-body,system-ui)}
+#gate .bsp{display:grid;gap:10px;padding:16px;border-radius:18px;background:color-mix(in srgb,var(--blue,#3552ff) 14%,var(--surface,#fff))}#gate .bsp b{font:800 20px/1.1 var(--f-display,system-ui);letter-spacing:-.02em}#gate .bsp span{padding:12px 14px;border-radius:12px;background:var(--surface,#fff);font-weight:600;line-height:1.35}#gate .bsp small{display:block;font-weight:400;color:var(--mute,#5b6074)}
 #gate .reiter{display:flex;gap:8px;margin-bottom:14px}#gate .reiter a{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:10px 16px;border-radius:14px;font-weight:700;text-decoration:none;background:var(--surface,#fff);border:2px solid var(--line,#cfcfdc)}#gate .reiter a+a{flex:1;background:var(--sun,#f5b300);border-color:var(--sun,#f5b300);color:#12141f}#gate .reiter a[aria-current]{border-color:var(--ink,#12141f)}#gate .reiter svg{width:20px;height:20px;flex:none}
 #gate .legal{font-size:13px;color:var(--mute,#5b6074);display:flex;gap:0 14px;flex-wrap:wrap;justify-content:center;margin-top:6px}#gate .legal a{padding:12px 0}`;
 const recht='<a href="impressum.html" target="_blank">Impressum</a><a href="datenschutz.html" target="_blank">Datenschutz</a><a href="agb.html" target="_blank">AGB</a>';
@@ -242,7 +243,8 @@ function loginUi(){return new Promise(async resolve=>{
   const feldPw=neu=>`<label for="g-pw">Passwort${neu?' <small>Mindestens 8 Zeichen</small>':''}<span class="pw"><input id="g-pw" type="password" autocomplete="${neu?'new':'current'}-password"${neu?' minlength="8"':''} required><button type="button" id="g-auge" aria-label="Passwort zeigen">Zeigen</button></span></label>`;
   const meldung='<div class="msg" role="status" id="g-msg"></div>';
   const S={
-    start:()=>`${marke}${reiter}<h1>Eine Sache nach der anderen.</h1><p>Fluselo hilft Erwachsenen mit ADHS beim Anfangen und Dranbleiben im Alltag.</p>
+    start:()=>`${marke}${reiter}<h1>Sag, was ansteht. Fluselo macht den ersten Schritt daraus.</h1><p>Für Erwachsene mit ADHS, denen andere Planer nicht geholfen haben.</p>
+      <div class="bsp"><b>Steuererklärung</b><span><small>Erster Schritt</small>Den Steuer-Ordner nur auf den Tisch legen</span></div>
       ${eingeladen()?'<p class="hin"><b>Du bist eingeladen.</b> Leg ein Konto an oder melde dich an, dann könnt ihr euch verbinden.</p>':''}
       <button type="button" data-zu="neu">Konto anlegen</button><button type="button" class="alt" data-zu="an">Ich habe schon ein Konto</button>${legal}`,
     an:()=>`${marke}${reiter}<h1>Anmelden</h1><form>${feldMail}${feldPw()}${meldung}<button type="submit">Anmelden</button></form>
