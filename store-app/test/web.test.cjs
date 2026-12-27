@@ -687,7 +687,7 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     assert.deepEqual(await links(),['tel:08001234567','https://www.google.com/maps/search/?api=1&query='+encodeURIComponent('Hauptstr. 12a, 10115 Berlin'),'https://www.kasse.example.org/post']);
     // Keine Nummern: IBAN, Datum, Uhrzeit, Aktenzeichen, Betrag
     await notiz('IBAN DE12 5001 0517 0648 4898 90, am 03.01.2027 um 14:30, Az. 4711/26, 1200 Euro, Zimmer 012');assert.deepEqual(await links(),[]);
-    await notiz('+49 (0)30 1234567 oder 116117, hallo@example.org');assert.deepEqual(await links(),['tel:+49301234567','tel:116117','mailto:hallo@example.org']);
+    await notiz('+49 (0)30 1234567 oder 116117, hallo@example.org');assert.deepEqual(await links(),['tel:+49301234567','tel:116117','mailto:hallo@example.org']);assert.match(await p.innerText('.now .kon'),/\+49 30 1234567 anrufen/);
     await bald(()=>/116117/.test(S.db.get('t_a').notiz),true);await notiz('geheim4711');await bald(()=>S.db.get('t_a').notiz,'geheim4711');await bald(()=>[...S.rem.keys()].some(x=>x.startsWith('t_a')),true);
     assert(S.pub);assert.doesNotMatch(JSON.stringify([S.pub,[...S.rem.values()]]),/geheim4711/);
     await notiz('');await bald(()=>'notiz' in S.db.get('t_a'),false);await notiz('Ich will nicht mehr leben');assert.match(await p.innerText('#layer .sheet'),/0800 ?111 ?0 ?111/);assert.deepEqual(S.fehler,[]);await S.c.close()});

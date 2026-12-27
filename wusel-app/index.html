@@ -1054,7 +1054,7 @@ const KT={
 function kontakt(t){
   const x=[t.title,t.notiz||'',...(t.einkauf?[]:(t.steps||[]).map(s=>s.t))].join('\n').replace(KT.iban,' '),out=[],m1=re=>{const m=re.exec(x);return m?m[1]||m[0]:''};
   const da=new Set();for(const m of x.matchAll(KT.tel)){const r=m[1].trim(),n=r.replace('(0)','').replace(/[^\d+]/g,'');
-    if(n.length>15||(n.length<7&&n!=='116117')||/^\d\d[-\/]\d\d[-\/]\d{4}$/.test(r)||da.has(n)||da.size>1)continue;da.add(n);out.push(['tel:'+n,r.replace(/[()]/g,'')+' anrufen'])}
+    if(n.length>15||(n.length<7&&n!=='116117')||/^\d\d[-\/]\d\d[-\/]\d{4}$/.test(r)||da.has(n)||da.size>1)continue;da.add(n);out.push(['tel:'+n,r.replace(/ ?\(0\) ?/,' ').replace(/[()]/g,'')+' anrufen'])}
   const o=m1(KT.ort),a=m1(KT.mail),w=(m1(KT.web)||'').replace(/[.,;:!?)]+$/,'');
   if(o)out.push([(isApple?'https://maps.apple.com/?q=':'https://www.google.com/maps/search/?api=1&query=')+encodeURIComponent(o),'Weg anzeigen']);
   if(w)try{out.push([new URL(/^https?:/i.test(w)?w:'https://'+w).href,'Link öffnen'])}catch{}
