@@ -155,6 +155,7 @@ const T={
   assert.equal(sql(`select count(*) from fokus_pairs where uid in ('${d.uid}','${e.uid}','${f.uid}')`),'2')},
 };
 (async()=>{
+  sql(`update fokus_settings set value=case key when 'sales_live' then 'false' else 'true' end::jsonb where key in ('sales_live','require_approval')`);
   await new Promise(r=>srv.listen(4173,r));br=await chromium.launch();if(BILD)fs.mkdirSync(BILD,{recursive:true});
   const l=Object.entries(T).filter(([n])=>!process.env.NUR||n.includes(process.env.NUR));let f=0;
   // Jeder Test hat eigene Konten, deshalb laufen immer drei nebeneinander
