@@ -2760,7 +2760,7 @@ const helpline=()=>`Wenn es dir sehr schlecht geht: ${krise()} oder Notruf <a hr
 /* Die KI-Regeln nennen die deutsche Nummer, für andere Länder wird sie ausgetauscht */
 const kriseKi=s=>{const [n,t,,z]=LAND[landNow()].krise;return s.replaceAll('die Telefonseelsorge 0800 111 0 111 (kostenlos, rund um die Uhr)',`die Nummer ${t} (${n}, ${z})`)};
 /* Aufgaben gehen an den Server, deshalb heißen sie neutral und nennen nie eine Praxis */
-const ANRUF='Anruf machen',TERMIN='Termin',UNTERLAGEN='Unterlagen raussuchen';
+const ANRUF='Anruf machen',HTERMIN='Termin',UNTERLAGEN='Unterlagen raussuchen';
 const ZIEL={adhs:['ADHS abklären lassen','Ich möchte wissen, ob es das ist.','ich möchte abklären lassen, ob ich ADHS habe. Machen Sie das bei Erwachsenen?'],
  therapie:['Eine Therapie finden','Ich möchte regelmäßig mit jemandem sprechen.','ich suche einen Platz für eine Therapie und möchte gern ein Erstgespräch machen.'],
  med:['Über Medikamente sprechen','Neu anfangen oder etwas anpassen.','ich möchte über Medikamente bei ADHS sprechen. Behandeln Sie Erwachsene mit ADHS?'],
@@ -2851,7 +2851,7 @@ function hilfeKopie(v){
 }
 function hilfeTermin(){
   const t=$('#h-d').value,z=$('#h-z').value;if(!t||t<dayKey()){toast('Wähl erst den Tag aus.');$('#h-d').focus();return}
-  hilfeAufgabe(TERMIN,60,['Unterlagen einstecken','Weg nachschauen','Rechtzeitig losgehen'],t,z);
+  hilfeAufgabe(HTERMIN,60,['Unterlagen einstecken','Weg nachschauen','Rechtzeitig losgehen'],t,z);
 }
 document.addEventListener('input',e=>{
   const x=e.target;if(x.id==='h-notiz')hilfeMerk(d=>{d.notiz=x.value});
