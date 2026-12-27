@@ -15,9 +15,10 @@ async function seite(br,items,opt={}){
     if(S.off||/realtime/.test(u.pathname))return r.abort();if(q.method()==='OPTIONS')return r.fulfill({status:200,headers:h});
     const j=o=>r.fulfill({status:200,headers:h,json:o});
     if(k==='token')return j({access_token:JWT,refresh_token:'r2',expires_in:3600,expires_at:4102444800,token_type:'bearer',user:USER});if(k==='logout'){S.logout=u.searchParams.get('scope');return j({})}
-    if(k==='fokus_my_access')return j(ACC);if(k==='fokus_my_partner')return j(null);if(k==='fokus_cal')return j({token:'abc',neutral:false,tz:'Europe/Berlin'});if(k==='fokus_invite_new')return j({code:'ABCDEFGH',expires_at:'2099-01-01T00:00:00Z'});
+    if(k==='fokus_my_access')return j(ACC);if(k==='fokus_my_partner')return j(S.partner?S.partner.uid:null);if(k==='fokus_people'){if(q.method()==='POST')S.pub=[JSON.parse(q.postData())].flat()[0].data;return j(S.partner?[S.partner]:[])}if(k==='fokus_cal')return j({token:'abc',neutral:false,tz:'Europe/Berlin'});if(k==='fokus_invite_new')return j({code:'ABCDEFGH',expires_at:'2099-01-01T00:00:00Z'});
     if(k==='fokus_items'){
-      if(q.method()==='GET')return j([...S.db].map(([id,data])=>({owner:UID,id,data})));
+      if(q.method()==='GET'){const o=+u.searchParams.get('offset')||0; // wie der echte Server: nie mehr als 1000 Zeilen auf einmal
+        return j([...S.db].sort(([x],[y])=>x<y?-1:1).slice(o,o+Math.min(1000,+u.searchParams.get('limit')||1000)).map(([id,data])=>({owner:UID,id,data})))}
       if(q.method()==='POST'){for(const x of [JSON.parse(q.postData())].flat())S.db.set(x.id,x.data);return j([])}
       if(q.method()==='DELETE'){S.db.delete(u.searchParams.get('id').replace('eq.',''));return j([])}}
     if(k==='fokus_reminders'){
@@ -265,5 +266,24 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     await p.click('[data-act=hanruf]');await p.waitForTimeout(900);const A=[...S.db.values()].filter(x=>x.kind==='task');assert.deepEqual([A.length,A[0].title,A[0].steps.length],[1,'Anruf machen',4]);assert(!/therap|adhs|psych/i.test(JSON.stringify(A)));
     await p.click('.avatar[data-act=profile]');await p.click('[data-act=hilfe]');assert.equal(await an(),'DE');await p.click('[data-act=hanruf]');await p.waitForTimeout(900);assert.equal([...S.db.values()].filter(x=>x.kind==='task').length,1);
     assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('Aktive Tage: werden nur mehr, alte Serie bleibt erhalten, Partner sieht dieselbe Zahl',async()=>{
+    const tag=(...d)=>Object.fromEntries(d.map(x=>['d_'+x,{kind:'day',xp:20,done:1,focus:0}])),wann=p=>p.clock.setFixedTime(new Date('2026-12-28T08:30:00Z'));
+    const zeile=p=>p.innerText('[data-act=showrw] b'),auf=async p=>{await p.click('#nav [data-id=rewards]');await p.waitForTimeout(200);if(!await p.locator('.badges').count())await p.click('[data-act=showrw]');await p.waitForSelector('.badges')};
+    const abz=p=>p.locator('.bd',{hasText:'Drei Tage dabei'}).innerText(),foto=async(p,n,w='.card')=>process.env.FOTO&&(await p.locator(w).first().scrollIntoViewIfNeeded(),await p.waitForTimeout(350),await p.screenshot({path:`${process.env.FOTO}/${n}.png`}));
+    // Fünf Tage am Stück, dann Lücken: früher stand hier 1
+    const it={profile:{...PROF,calm:true,share:true,xp:140,streakBest:5,lastOpen:'2026-12-28'},...tag('2026-11-02','2026-11-03','2026-11-04','2026-11-05','2026-11-06','2026-12-01','2026-12-27'),'d_2026-12-20':{kind:'day',xp:0,done:0,focus:0},t_a:TASK('Lampe')};
+    const S=await seite(br,it),p=S.p;S.partner={uid:'22222222-2222-4222-8222-222222222222',data:{name:'Kim',day:'2026-12-28',done:'<img src=x onerror=window.boese=1>',total:3,xp:'<img src=x onerror=window.boese=1>',level:2,tage:31,at:Date.parse('2026-12-28T08:00:00Z')}};
+    await wann(p);await S.los();await auf(p);assert.match(await zeile(p),/· 7 aktive Tage$/);assert.match(await abz(p),/Geschafft/);assert.equal(await p.innerText('.streak'),'7');await foto(p,'tage','.badges');
+    await p.waitForTimeout(1200);assert.deepEqual([S.pub.tage,S.pub.streak],[7,7]);assert(!JSON.stringify(S.pub).includes('Lampe'));
+    await p.click('#nav [data-id=tasks]');await p.locator('[data-act=done]').first().click();await p.waitForTimeout(900);await auf(p);assert.match(await zeile(p),/· 8 aktive Tage$/);assert.equal(S.db.get('profile').streakBest,5);
+    await p.click('#nav [data-id=partner]');await p.waitForTimeout(500);assert.match(await p.innerText('main,#app'),/Stufe 2 · 31 aktive Tage/i);assert.equal(await p.evaluate(()=>window.boese),undefined);await foto(p,'tage-partner');
+    await p.clock.setFixedTime(new Date('2027-02-10T08:30:00Z'));await p.reload();await p.waitForTimeout(900);if(await p.locator('.sheet').count())await p.locator('.sheet [data-act=close],.sheet [data-act=wiesel]').last().click();await p.waitForTimeout(400);await auf(p);assert.match(await zeile(p),/· 8 aktive Tage$/,'Pause nimmt nichts weg');
+    assert.deepEqual(S.fehler,[]);await S.c.close();
+    // Alte Tage fehlen: die längste Serie von früher zählt weiter. Ganz neu: freundlicher Start
+    for(const [items,z,b] of [[{profile:{...PROF,streakBest:12},...tag('2026-12-27')},/12 aktive Tage/,/Geschafft/],[{profile:PROF},/0 aktive Tage/,/An 3 Tagen/]]){
+      const T=await seite(br,items);await wann(T.p);await T.los();await auf(T.p);assert.match(await zeile(T.p),z);assert.match(await abz(T.p),b);if(/0/.test(z)&&!/12/.test(z)){assert.match(await T.p.innerText('.streak-card'),/zählt dein erster Tag/)}assert.deepEqual(T.fehler,[]);await T.c.close()}
+    // Mehr als 1000 Einträge: der Server gibt sie nur in Teilen heraus
+    const viele={profile:PROF};for(let i=0;i<1100;i++)Object.assign(viele,tag(new Date(Date.UTC(2023,0,1+i)).toISOString().slice(0,10)));
+    const V=await seite(br,viele);await wann(V.p);await V.los();await auf(V.p);assert.match(await zeile(V.p),/1100 aktive Tage/);assert.deepEqual(V.fehler,[]);await V.c.close()});
   await br.close();srv.close();console.log(n+' Tests ok')
 })().catch(e=>{console.error(e);process.exit(1)});
