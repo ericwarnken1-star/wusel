@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#e84a4a"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<meta http-equiv="Content-Security-Policy" content="script-src-attr 'none'; object-src 'none'; base-uri 'self'"><meta name="theme-color" content="#e84a4a"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Fluselo">
 <style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
 <script src="teile.js"></script><script src="helfer.js"></script><script src="gemalt.js"></script><script src="config.js"></script><script src="supabase.js"></script><script src="shim.js"></script></head><body>
@@ -2663,7 +2663,7 @@ function cleanItem(k,v){
     if(v.kind!=='profile')return null;const s=v.stats||{};
     const pr={kind:'profile',name:str(v.name,24).trim(),xp:num(v.xp,0,1e8),spent:num(v.spent,0,1e8),
       stats:{done:num(s.done,0,1e6),focusMin:num(s.focusMin,0,1e7),parked:num(s.parked,0,1e6),cheers:num(s.cheers,0,1e6),early:num(s.early,0,1e6)},
-      rewards:(Array.isArray(v.rewards)?v.rewards:[]).slice(0,40).map(r=>({id:str(r&&r.id,12)||'r'+uid8(),name:str(r&&r.name,60).trim(),cost:num(r&&r.cost,1,1e5,100)})).filter(r=>r.name),
+      rewards:(Array.isArray(v.rewards)?v.rewards:[]).slice(0,40).map(r=>({id:/^[\w-]{1,12}$/.test(r&&r.id)?r.id:'r'+uid8(),name:str(r&&r.name,60).trim(),cost:num(r&&r.cost,1,1e5,100)})).filter(r=>r.name),
       redeemed:num(v.redeemed,0,1e6),partnerId:prof().partnerId||'',share:v.share!==false,goal:num(v.goal,10,1000,100),energy:null,
       hue:num(v.hue,0,4),cheerSeen:prof().cheerSeen||0,streakBest:num(v.streakBest,0,1e4),lastOpen:dayKey(),
       calm:!!v.calm,play:['full','quiet','off'].includes(v.play)?v.play:'full',tone:['soft','direct','fun'].includes(v.tone)?v.tone:'soft',
