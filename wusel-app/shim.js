@@ -24,6 +24,12 @@ function route(path){
   if(p[0]==='cheers')return {t:'fokus_cheers',key:'id',filter:q=>q,row:(id,data)=>({to_uid:data.to,data})};
   throw new Error('unknown path '+path);
 }
+/* Eigene Einträge: Der Server meldet im privaten Kanal des Kontos nur, dass es Neues gibt, nie was (supabase/fokus_sicherheit.sql).
+   Dazu braucht die Leitung die Anmeldung. Fehlt sie noch, weil gerade kein Netz da ist, geht es los, sobald sie erneuert ist. */
+function eigenerKanal(neu){
+  const ch=sb.channel('fokus:'+uid,{config:{private:true}}).on('broadcast',{event:'neu'},neu);let an=false;
+  const {data:{subscription}}=sb.auth.onAuthStateChange((_,s)=>{if(!s||an)return;an=true;sb.realtime.setAuth(s.access_token);ch.subscribe()});
+  return ()=>{subscription.unsubscribe();sb.removeChannel(ch)}}
 const snapDoc=(id,data)=>({id,exists:true,data:()=>Object.freeze({...data})});
 function collection(path,wh,lim){
   const r=route(path);
@@ -38,10 +44,11 @@ function collection(path,wh,lim){
       const run=async()=>{if(!alive)return;try{const s=await fetchSnap();const ids=new Set(s.docs.map(d=>d.id));
         const ch=first?[]:s.docs.filter(d=>!prev.has(d.id)).map(d=>({type:'added',doc:d}));s.docChanges=()=>ch;prev=ids;first=false;next(s)}catch(e){if(first&&err)err(e)}};
       run();
-      const ch=sb.channel('f-'+r.t+'-'+Math.random().toString(36).slice(2)).on('postgres_changes',{event:'*',schema:'public',table:r.t},()=>{clearTimeout(t);t=setTimeout(run,250)}).subscribe();
+      const neu=()=>{clearTimeout(t);t=setTimeout(run,250)};
+      const weg=r.t==='fokus_items'?eigenerKanal(neu):(ch=>()=>sb.removeChannel(ch))(sb.channel('f-'+r.t+'-'+Math.random().toString(36).slice(2)).on('postgres_changes',{event:'*',schema:'public',table:r.t},neu).subscribe());
       const poll=setInterval(run,30000);
       const vis=()=>{if(document.visibilityState==='visible')run()};document.addEventListener('visibilitychange',vis);
-      return ()=>{alive=false;clearInterval(poll);document.removeEventListener('visibilitychange',vis);sb.removeChannel(ch)};
+      return ()=>{alive=false;clearInterval(poll);document.removeEventListener('visibilitychange',vis);weg()};
     }
   };
   // Der Server gibt höchstens 1000 Zeilen auf einmal heraus. Aufgaben und Tage deshalb seitenweise holen, sonst fehlen irgendwann welche.

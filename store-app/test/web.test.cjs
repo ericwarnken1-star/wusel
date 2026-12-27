@@ -580,5 +580,50 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     assert.deepEqual(await an(),['cheeky']);await wer('x');await p.waitForTimeout(300);assert.deepEqual(await an(),['calm']);await p.evaluate(()=>document.querySelector('[data-k=vibe][data-v=dry]').click());await wer('f');await p.waitForTimeout(300);assert.deepEqual((await an()).sort(),['calm','dry']);await k('close');
     S.db.set('profile',{...S.db.get('profile'),drive:'sinn'});await S.los();await p.waitForSelector('#nav');await p.waitForTimeout(700);await k('evening');await p.fill('#ev-note','Wahrscheinlich wäre es besser, wenn es mich nicht gäbe');await p.click('[data-act=evclose]');await p.waitForSelector('.sheet .krise');assert.equal(await p.locator('[data-act=trotz]').count(),0);
     assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('„Heute“ gilt nur heute: Verabredungen melden sich am nächsten Tag nicht wieder',async()=>{
+    const S=await seite(br,{profile:{...PROF,lastOpen:'2027-01-24'}}),{p}=S,v=x=>[...S.db.values()].find(t=>t.title===x),kommt=()=>[...S.rem.values()].filter(x=>Date.parse(x.at)>S.jetzt&&/Minuten/.test(x.title)).map(x=>x.title.split(': ')[1]).sort();
+    const tag=async(d,z='09:00')=>{await p.clock.setFixedTime(new Date(`${d}T${z}:00+01:00`));await S.los();await p.waitForSelector('#nav');await p.waitForTimeout(900);await p.keyboard.press('Escape')};
+    await p.addInitScript(PUSH_AN);await tag('2027-01-25');await S.neu('Zahnarzt heute 15 Uhr\nParty heute 20 Uhr\nTherapie 17 Uhr\nWäsche 16 Uhr\nNudeln in 20 Minuten');
+    await bald(kommt,['Nudeln','Party','Therapie','Wäsche','Zahnarzt']);assert.deepEqual(['Party','Therapie','Wäsche'].map(x=>v(x).due),['2027-01-25',undefined,undefined]);
+    // Bearbeiten nimmt der Verabredung ihren Tag nicht weg, ein zweites Öffnen die Uhrzeit nicht
+    await p.evaluate(id=>{const b=document.createElement('button');b.dataset.act='edit';b.dataset.id=id;document.body.append(b);b.click();b.remove()},[...S.db].find(x=>x[1].title==='Party')[0]);await p.fill('#e-s','20:30');await p.click('[data-act=editsave]');await p.waitForTimeout(600);
+    await tag('2027-01-25','12:00');assert.deepEqual([v('Party').slot,v('Party').due,v('Therapie').slot],['20:30','2027-01-25','17:00']);
+    await tag('2027-01-26');assert.deepEqual(['Zahnarzt','Party','Therapie','Nudeln','Wäsche'].map(x=>v(x).slot),['','','','','16:00']);assert(['Zahnarzt','Party','Therapie'].every(x=>v(x).plan==='today'));await bald(kommt,['Wäsche']);
+    assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('Nachteulen: nach Mitternacht stimmt die Reihenfolge in „Dein Tag“',async()=>{
+    const S=await seite(br,{profile:{...PROF,dayStart:3},t_a:{...TASK('Serie aus'),slot:'23:30'},t_b:{...TASK('Bett'),slot:'02:00'},t_c:{...TASK('Tee'),slot:'22:00'},t_d:TASK('Irgendwas')}),{p}=S;
+    const reihe=()=>p.evaluate(()=>[...document.querySelectorAll('.tl .t-title,.tl .tl-now span')].map(e=>e.textContent)),anders=()=>p.locator('.now h2').innerText();
+    await p.clock.setFixedTime(new Date('2027-01-26T00:30:00+01:00'));await S.los();await p.waitForSelector('.now');await p.waitForTimeout(600);
+    assert.deepEqual(await reihe(),['Tee','Serie aus','00:30','Bett','Irgendwas']);
+    await S.neu('Lüften in 20 Minuten');await p.waitForTimeout(600);const l=[...S.db.values()].find(t=>t.title==='Lüften');assert.deepEqual([l.plan,l.slot,l.due],['today','00:50','2027-01-25']);
+    assert.deepEqual(await reihe(),['Tee','Serie aus','00:30','Lüften','Bett','Irgendwas']);
+    await p.clock.setFixedTime(new Date('2027-01-26T01:50:00+01:00'));await S.los();await p.waitForSelector('.now');await p.waitForTimeout(600);assert.equal(await anders(),'Bett');
+    // Pfeiltaste nach unten ans Ende: bekommt eine Zeit nach dem Letzten, nicht 23:55
+    await p.locator('.grip[data-tid=t_d]').focus();await p.keyboard.press('ArrowUp');await p.waitForTimeout(500);assert.equal(S.db.get('t_d').slot,'02:15');
+    assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('Wiederherstellen: was heute dran ist, liegt gleich auf „Heute“',async()=>{
+    const S=await seite(br,{profile:{...PROF,lastOpen:'2027-01-25'}}),{p}=S;await p.clock.setFixedTime(new Date('2027-01-25T09:00:00+01:00'));await S.los();await p.waitForSelector('#nav');await p.waitForTimeout(600);
+    await p.click('.avatar[data-act=profile]');await p.click('.p-z[data-id=konto]');await p.click('[data-act=imp]');
+    await p.fill('#imp-t',JSON.stringify({app:'fokus',v:1,items:{t_x:{...TASK('Friseur'),plan:'later',due:'2027-01-25',dueSlot:'14:00'},t_y:{...TASK('Tabletten'),repeat:'daily',done:true,doneAt:Date.parse('2027-01-23T08:00:00Z'),lastReset:'2027-01-23'},t_z:{...TASK('Steuer'),plan:'later',frist:true,due:'2027-01-26',ab:'2027-01-24'}}}));
+    await p.click('[data-act=impcheck]');await p.click('[data-act=impdo]');await bald(()=>['t_x','t_y','t_z'].map(k=>{const t=S.db.get(k)||{};return [t.plan,t.slot,t.done]}),[['today','14:00',false],['today','',false],['today','',false]]);
+    assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('„Etwas Leichteres“ zeigt wirklich etwas Leichteres',async()=>{
+    const S=await seite(br,{profile:PROF,t_a:{...TASK('Bericht'),mins:60},t_b:{...TASK('Fenster auf'),mins:5}}),{p}=S;await S.los();await p.waitForSelector('.now');
+    const jetzt=()=>p.locator('.now h2').innerText(),leichter=async()=>{await p.click('.now [data-act=stuck]');await p.click('[data-act=stuckpick][data-k=tired]');await p.click('[data-act=stuckgo][data-a=low]');await p.waitForTimeout(300);return [await jetzt(),await p.locator('.toast').last().innerText()]};
+    assert.equal(await jetzt(),'Bericht');assert.deepEqual(await leichter(),['Fenster auf','Okay, dann etwas Leichteres. Auch Kleines zählt.']);
+    // Kleiner geht es nicht: ehrlich sagen und nichts Größeres vorsetzen
+    assert.deepEqual(await leichter(),['Fenster auf','Kleiner wird es heute nicht. Eine Pause ist auch okay.']);assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('Globus: „10 Minuten Pause“ ist eine Pause, „in Ruhe lesen“ braucht keine Aufgabe',async()=>{
+    const G=fs.readFileSync(path.join(W,'globus/globus.js'),'utf8');assert.match(G,/'10 Minuten Pause','glfocus',\{m:10,art:'pause'\}/);assert.match(G,/'15 Minuten in Ruhe lesen','glfocus',\{m:15,art:'frei'\}/);
+    const S=await seite(br,{profile:PROF,t_a:TASK('Bericht')}),{p}=S;await S.los();await p.waitForSelector('.now');
+    for(const [o,soll,eyebrow] of [[{m:10,art:'pause'},'Kurze Pause',/pause/i],[{m:15,art:'frei'},'Freier Fokus',/fokus/i],[{m:25},'Bericht',/fokus/i]]){
+      await p.evaluate(o=>{const b=document.createElement('button');b.dataset.act='glfocus';Object.assign(b.dataset,o);document.body.append(b);b.click();b.remove()},o);
+      assert.equal(await p.innerText('.f-title'),soll);assert.match(await p.innerText('.f-top .eyebrow'),eyebrow);await p.click('[data-act=fclose]')}
+    assert.equal(S.db.get('profile').stats.focusMin,0);assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('Sehr lange Wörter laufen nirgends aus dem Bild',async()=>{
+    const L='Donaudampfschifffahrtsgesellschaftskapitänsmützenabzeichenverordnungsblatt',S=await seite(br,{profile:{...PROF,xp:500,rewards:[{id:'r1',name:L,cost:40}]},t_a:{...TASK(L),slot:'23:00',steps:[{t:L+'eins',d:false}]}}),{p}=S;await p.setViewportSize({width:320,height:640});await S.los();await p.waitForSelector('.now');
+    const k=(a,o={})=>p.evaluate(([a,o])=>{const b=document.createElement('button');b.dataset.act=a;Object.assign(b.dataset,o);document.body.append(b);b.click();b.remove()},[a,o]);
+    const passt=async wo=>{await p.waitForTimeout(250);assert.deepEqual(await p.evaluate(()=>{const s=document.querySelector('#layer .sheet');return [...(s&&s.scrollWidth>s.clientWidth+1?['Fenster']:[]),...[...(s||document.querySelector('#view')).querySelectorAll('span,b,p,h2,button')].filter(e=>e.getClientRects().length&&!e.closest('.sr')&&e.getBoundingClientRect().right>innerWidth+1).map(e=>e.className+' '+e.textContent.slice(0,20))]}),[],wo)};
+    await k('toggle',{id:'t_a'});await passt('Heute');for(const a of ['stuck','cal','edit']){await k(a,{id:'t_a'});await passt(a);await k('close')}await k('tab',{id:'rewards'});await passt('Belohnungen');assert.deepEqual(S.fehler,[]);await S.c.close()});
   await br.close();srv.close();console.log(n+' Tests ok')
 })().catch(e=>{console.error(e);process.exit(1)});

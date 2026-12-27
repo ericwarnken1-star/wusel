@@ -53,7 +53,7 @@ Wer sich in der kostenlosen Zeit angemeldet hat, behält das Paket „Kostenlos�
 1. Gewerbe anmelden.
 2. In der Verwaltung unter „Gewerbe“ deine Daten eintragen. Impressum, Datenschutz und AGB füllen sich damit automatisch. Lass die Texte trotzdem prüfen (Anwalt oder Dienst wie eRecht24), vor allem wegen Gesundheitsdaten und Widerrufsrecht. In der Datenschutzerklärung (`wusel-app/datenschutz.html`) steht Cloudflare als Hosting-Anbieter, bei einem Wechsel anpassen.
 3. Stripe-Konto anlegen (stripe.com). Pro Paket einen **Payment Link** mit wiederkehrender Zahlung erstellen, als Weiterleitung nach der Zahlung deine App-Adresse eintragen. Den Link in der Verwaltung beim Paket einfügen.
-4. In Stripe unter Entwickler → Webhooks den Endpunkt aus der Verwaltung (Seite „Start“) anlegen, Ereignisse: `checkout.session.completed`, `invoice.paid`, `customer.subscription.deleted`. Das Signing Secret in Supabase als Secret `WUSEL_STRIPE_WEBHOOK_SECRET` speichern, den geheimen Stripe-Schlüssel als `STRIPE_SECRET_KEY` (für den Kündigungsknopf).
+4. In Stripe unter Entwickler → Webhooks den Endpunkt aus der Verwaltung (Seite „Start“) anlegen, Ereignisse: `checkout.session.completed`, `checkout.session.async_payment_succeeded` (Lastschrift), `invoice.paid`, `customer.subscription.deleted`. Das Signing Secret in Supabase als Secret `WUSEL_STRIPE_WEBHOOK_SECRET` speichern, den geheimen Stripe-Schlüssel als `STRIPE_SECRET_KEY` (für den Kündigungsknopf).
 5. In der Verwaltung das Häkchen „Rechtstexte geprüft“ setzen und **Verkauf starten**.
 
 ## Partner-Modus testen
@@ -62,6 +62,7 @@ Wer sich in der kostenlosen Zeit angemeldet hat, behält das Paket „Kostenlos�
 
 ## Gut zu wissen
 
+- **Sicherheit:** `supabase/fokus_sicherheit.sql` gehört ganz ans Ende der SQL-Dateien. Führst du eine frühere noch mal aus, danach immer auch diese. Testen: erst `store-app/test/partner-server.sh`, dann `node store-app/test/sicherheit.test.cjs`.
 - **Schutzschicht:** `wusel-app/_headers` legt fest, mit welchen Adressen die Webseite reden darf. Kommt ein neuer Dienst dazu, muss er dort unter `connect-src` stehen, sonst blockt ihn der Browser.
 - **Supabase kostenlos:** Projekte im kostenlosen Tarif werden nach einer Woche ohne Nutzung pausiert, und die eingebauten Mails sind auf wenige pro Stunde begrenzt. Für den echten Verkauf: Supabase Pro und unter Authentication → SMTP einen eigenen Mail-Versand (z. B. Brevo, Postmark) eintragen.
 - **KI-Kosten:** Jede KI-Anfrage kostet dich einen kleinen Betrag bei Anthropic. Die Tageslimits pro Paket schützen dich. Behalte die Zahlen in der Anthropic-Konsole und den KI-Zähler in der Verwaltung im Blick.
