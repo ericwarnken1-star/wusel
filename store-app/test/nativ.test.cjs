@@ -108,8 +108,12 @@ if(require.main===module)(async()=>{
         await D.start();const p=D.stop();o.nachStopp=st.at(-1);await w(400);los('partialResults',{matches:['Kommt erst spät']});await p;o.spaet=txt.splice(0);
         await D.start();los('partialResults',{matches:['Halber']});los('listeningState',{status:'stopped'});await w(500);los('partialResults',{matches:['Halber Satz fertig']});await w(500);o.voll=txt.splice(0);o.aus=D.active();
         await D.start();D.stop();const t=Date.now();await D.stop();o.zweimal=Date.now()-t<200;
-        st.length=0;await D.start();if(plat==='android')window.__hoert=false;else los('listeningState',{status:'stopped'});await w(4200);o.stille=st.at(-1);return o},plat);
-      assert.deepEqual(r,{nachStopp:'processing',spaet:['Kommt erst spät'],voll:['Halber Satz fertig'],aus:false,zweimal:true,stille:'idle:leer'},plat);assert.deepEqual(s.fehler,[]);await s.c.close()}});
+        st.length=0;await D.start();if(plat==='android')window.__hoert=false;else los('listeningState',{status:'stopped'});await w(4200);o.stille=st.at(-1);
+        // Android behauptet, es hört zu, tut es aber nicht (die 15 Sekunden laufen hier schneller). Redet jemand, läuft es weiter.
+        if(plat==='android'){const uhr=window.setTimeout;window.setTimeout=(f,ms,...a)=>uhr(f,ms===15e3?300:ms,...a);
+          st.length=0;await D.start();window.__hoert=true;await w(3500);o.taub=st.at(-1);await D.start();window.__hoert=true;los('listeningState',{status:'started'});await w(900);o.redet=st.at(-1);await D.stop();window.setTimeout=uhr}
+        return o},plat);
+      assert.deepEqual(r,{nachStopp:'processing',spaet:['Kommt erst spät'],voll:['Halber Satz fertig'],aus:false,zweimal:true,stille:'idle:leer',...(plat==='android'?{taub:'idle:leer',redet:'listening'}:{})},plat);assert.deepEqual(s.fehler,[]);await s.c.close()}});
   const heute=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'});
   const alles=[{id:'t_1',kind:'task',title:'Bericht schreiben',mins:25,prio:'high',slot:'11:00',plan:'today',day:heute,steps:[],created:1},{id:'t_2',kind:'task',title:'Wäsche',mins:15,prio:'mid',plan:'today',day:heute,steps:[{t:'Korb holen',d:false}],done:true,doneAt:Date.now(),created:2},
     {id:'profile',kind:'profile',name:'Test',lastOpen:heute,goal:100,xp:50,stats:{done:1,focusMin:0,parked:0,cheers:0,early:0},rewards:[],einst:true,teile:{zuhause:true,laden:true},buddy:{on:true,met:true,tourDone:true,name:'Mia',who:'f',vibe:'warm'}}];

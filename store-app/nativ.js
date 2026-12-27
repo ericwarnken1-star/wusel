@@ -61,18 +61,21 @@ const push={
 
 /* ---- Einsprechen ---- */
 function dict(){
-  let state='idle',text='',ab=null,wacht=null,nach=null,fertig=[];const L={final:new Set(),partial:new Set(),state:new Set()};
+  let state='idle',text='',ab=null,wacht=null,nach=null,stumm=null,fertig=[];const L={final:new Set(),partial:new Set(),state:new Set()};
   const emit=(k,v)=>L[k].forEach(f=>{try{f(v)}catch{}}),on2=k=>f=>{L[k].add(f);return ()=>L[k].delete(f)};
-  const ende=reason=>{if(state==='idle')return;state='idle';clearTimeout(ab);clearTimeout(nach);clearInterval(wacht);const t=text.trim();text='';if(t)emit('final',{text:t});emit('state',{state:'idle',reason:t||reason!=='stopped'?reason:'leer'});fertig.splice(0).forEach(f=>f())};
+  const ende=reason=>{if(state==='idle')return;state='idle';clearTimeout(ab);clearTimeout(nach);clearTimeout(stumm);clearInterval(wacht);const t=text.trim();text='';if(t)emit('final',{text:t});emit('state',{state:'idle',reason:t||reason!=='stopped'?reason:'leer'});fertig.splice(0).forEach(f=>f())};
   // Nach dem Stopp kommt der fertige Text oft erst ein, zwei Sekunden später
-  const schluss=()=>{if(state!=='listening')return;state='processing';clearTimeout(ab);clearInterval(wacht);emit('state',{state});nach=setTimeout(()=>ende('stopped'),text?1200:2500)};
-  Sr.addListener('partialResults',d=>{const t=d&&d.matches&&d.matches[0];if(state==='idle'||!t)return;text=t;emit('partial',{text:t});if(state==='processing'){clearTimeout(nach);nach=setTimeout(()=>ende('stopped'),300)}});
-  Sr.addListener('listeningState',d=>{if(d.status==='stopped')schluss()});
+  const schluss=()=>{if(state!=='listening')return;state='processing';clearTimeout(ab);clearTimeout(stumm);clearInterval(wacht);emit('state',{state});nach=setTimeout(()=>ende('stopped'),text?1200:2500)};
+  Sr.addListener('partialResults',d=>{const t=d&&d.matches&&d.matches[0];if(state==='idle'||!t)return;clearTimeout(stumm);text=t;emit('partial',{text:t});if(state==='processing'){clearTimeout(nach);nach=setTimeout(()=>ende('stopped'),300)}});
+  Sr.addListener('listeningState',d=>{if(d.status==='started')clearTimeout(stumm);if(d.status==='stopped')schluss()});
   return {
     async start(){
       const p=await Sr.requestPermissions();if(p.speechRecognition!=='granted')throw {code:'not_granted'};
       if(!(await Sr.available()).available)throw {code:'error'};
       text='';state='listening';emit('state',{state});ab=setTimeout(()=>this.stop(),55e3);
+      // Android hört nach ein paar Sekunden Stille selbst auf. Tippt man kurz nach dem Stoppen wieder, kommt manchmal gar nichts mehr,
+      // obwohl es angeblich noch zuhört. Dann hier aufhören, statt fast eine Minute „Ich höre zu“ zu zeigen.
+      if(!ios)stumm=setTimeout(()=>this.stop(),15e3);
       // Hört Android nichts oder klappt etwas nicht, sagt es das nicht. Deshalb immer wieder nachsehen, ob es noch zuhört.
       Sr.start({language:'de-DE',partialResults:true,popup:false,maxResults:1}).then(()=>{if(!ios&&state==='listening')wacht=setInterval(()=>Sr.isListening().then(r=>{if(!r.listening)schluss()}).catch(()=>{}),700)},()=>ende('error'))},
     // Nicht auf Sr.stop warten: Auf Android antwortet es nie. Zweimal tippen hört sofort auf.
