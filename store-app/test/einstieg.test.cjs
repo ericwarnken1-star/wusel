@@ -29,14 +29,14 @@ async function seite(br){
 let n=0;const t=async(name,fn)=>{await fn();n++;console.log('✓ '+name)};
 (async()=>{
   await new Promise(r=>srv.listen(0,r));const br=await chromium.launch();
-  await t('Konto anlegen, Mail bestätigen, drei Fragen, erste Aufgabe',async()=>{
+  await t('Konto anlegen, Mail bestätigen, zwei Fragen, erste Aufgabe',async()=>{
     const S=await seite(br),p=S.p;await S.auf();assert.equal(await p.locator('#gate input').count(),0);
     await p.click('[data-zu=neu]');await p.fill('#g-mail','neu@example.org');await p.fill('#g-pw','richtig123');await S.ok();await S.msg('beide Häkchen');assert.equal(S.signup,0);
     await p.check('#g-agb');await p.check('#g-art9');await S.ok();await S.titel('Schau in dein Postfach');assert.equal(S.signup,1);
     await p.click('#g-fertig');await S.msg('noch nicht angetippt');await p.click('#g-noch');await S.msg('viele Versuche');
     S.bestaetigt=true;await p.click('#g-fertig');await p.waitForSelector('.ein-voll');assert.equal(await p.locator('#gate').count(),0);
     await p.keyboard.press('Escape');await p.mouse.click(3,3);assert.equal(await p.locator('.ein-voll').count(),1,'Einstieg schließt nicht aus Versehen');
-    await p.click('[data-act=eingo]');for(let i=0;i<3;i++){assert.equal(await p.locator('.ein-p i').count(),3);await p.click('.ein-o >> nth=0')}
+    await p.click('[data-act=eingo]');for(let i=0;i<2;i++){assert.equal(await p.locator('.ein-p i').count(),2);await p.click('.ein-o >> nth=0')}
     await p.waitForSelector('.erste');assert.equal(await p.locator('.energy,#layer .sheet').count(),0);
     await p.fill('#erste-t','Halb getippt');await p.click('#nav [data-id=tasks]');await p.click('#nav [data-id=today]');assert.equal(await p.inputValue('#erste-t'),'Halb getippt');
     await p.fill('#erste-t','Mama anrufen morgen 18 Uhr');await p.press('#erste-t','Enter');await p.click('[data-act=holsheet]');await p.click('[data-act=holen]');await p.waitForSelector('.now');await p.waitForTimeout(900);
