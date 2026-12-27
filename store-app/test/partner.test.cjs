@@ -9,9 +9,11 @@ const DB=execFileSync('docker',['ps','--format','{{.Names}}']).toString().split(
 const sql=q=>execFileSync('docker',['exec',DB,'psql','-U','postgres','-v','ON_ERROR_STOP=1','-Atqc',q]).toString().trim();
 const W=path.join(__dirname,'../../wusel-app'),BASE='http://localhost:4173/',BILD=process.argv[2];
 const MIME={html:'text/html; charset=utf-8',js:'text/javascript',css:'text/css',json:'application/json',png:'image/png',webp:'image/webp',woff2:'font/woff2'};
+// Dieselbe Schutzschicht wie online, nur mit der Adresse vom Testserver
+const CSP=/Content-Security-Policy: (.+)/.exec(fs.readFileSync(path.join(W,'_headers'),'utf8'))[1].replace(/https:\/\/\w+\.supabase\.co/,API).replace(/wss:\/\/\w+\.supabase\.co/,API.replace('http','ws'));
 const srv=http.createServer((q,a)=>{const u=decodeURIComponent(q.url.split('?')[0]).replace(/\/$/,'/index.html');
   if(u==='/config.js'){a.writeHead(200,{'content-type':MIME.js});return a.end(`window.FOKUS_CFG={url:'${API}',key:'${KEY}'};`)}
-  fs.readFile(path.join(W,u),(e,d)=>{if(e){a.writeHead(404);return a.end()}a.writeHead(200,{'content-type':MIME[u.split('.').pop()]||'application/octet-stream'});a.end(d)})});
+  fs.readFile(path.join(W,u),(e,d)=>{if(e){a.writeHead(404);return a.end()}a.writeHead(200,{'content-security-policy':CSP,'content-type':MIME[u.split('.').pop()]||'application/octet-stream'});a.end(d)})});
 const PW='geheim-Test-1',warte=ms=>new Promise(r=>setTimeout(r,ms));
 const bis=async(f,t,ms=9000)=>{const e=Date.now()+ms;let x;for(;;){try{x=await f();if(x)return x}catch(z){x=z}if(Date.now()>e)assert.fail(t+' (zuletzt: '+String(x).slice(0,200)+')');await warte(150)}};
 const ruf=async(tok,pfad,o={})=>{const r=await fetch(API+pfad,{...o,headers:{apikey:KEY,Authorization:'Bearer '+tok,'Content-Type':'application/json',...(o.headers||{})}}),t=await r.text();let j=null;try{j=JSON.parse(t)}catch{}return {s:r.status,j}};
