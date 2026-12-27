@@ -5,7 +5,7 @@ name: Handy-Check
 on:
   push:
     branches: [main, 'claude/**']
-    paths: ['store-app/nativ.js', 'store-app/bauen.mjs', 'store-app/package-lock.json', 'store-app/android/**', 'store-app/test/handy-*', '.github/workflows/handy-check.yml']
+    paths: ['store-app/nativ.js', 'store-app/bauen.mjs', 'store-app/package-lock.json', 'store-app/android/**', 'store-app/ios/**', 'store-app/test/handy-*', 'store-app/test/handy-iphone/**', '.github/workflows/handy-check.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -60,3 +60,37 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'handy-android-${{ matrix.api }}', path: 'store-app/fotos/', if-no-files-found: ignore }
+  iphone:
+    runs-on: macos-26-intel
+    timeout-minutes: 75
+    env: { ALT: v1.0.1 } # der Stand, der bei Apple liegt
+    steps:
+      - uses: actions/checkout@v4
+      - run: git fetch --depth 1 origin tag $ALT && git worktree add "$RUNNER_TEMP/alt" $ALT
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: store-app/package-lock.json }
+      - name: Simulator auf Deutsch starten
+        run: |
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k,v in sorted(d.items()) if 'iOS' in k for x in v if 'iPhone' in x['name'] and 'Pro' in x['name'] and 'Max' not in x['name']][-1])")
+          echo "ID=$ID" >> "$GITHUB_ENV"; defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool NO
+          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b | tail -2
+          xcrun simctl spawn "$ID" defaults write -g AppleLanguages -array de-DE; xcrun simctl spawn "$ID" defaults write -g AppleLocale de_DE
+          xcrun simctl shutdown "$ID"; xcrun simctl boot "$ID"
+      - name: Alte und neue Version bauen
+        run: |
+          set -eo pipefail; mkdir -p app
+          baue(){ (cd "$1" && npm ci && node bauen.mjs && npx cap sync ios); node store-app/test/handy-einbauen.mjs "$1"
+            (cd "$1" && xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=x86_64 \
+              -derivedDataPath bau MARKETING_VERSION=$3 CODE_SIGNING_ALLOWED=NO build | tail -4)
+            cp -R "$1/bau/Build/Products/Debug-iphonesimulator/App.app" "app/$2.app"
+            /usr/libexec/PlistBuddy -c 'Add :NSAppTransportSecurity dict' -c 'Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true' "app/$2.app/Info.plist"; }
+          baue "$RUNNER_TEMP/alt/store-app" alt 1.0.1; baue store-app neu 9.0.0
+      - name: App bedienen
+        run: |
+          brew install -q xcodegen; (cd store-app/test/handy-iphone && xcodegen -q); mkdir -p /tmp/handy
+          xcrun simctl bootstatus "$ID" -b | tail -1
+          xcodebuild test -project store-app/test/handy-iphone/Bediener.xcodeproj -scheme Bediener -destination "id=$ID" -derivedDataPath "$RUNNER_TEMP/bediener" > bediener.txt 2>&1 &
+          node store-app/test/handy-iphone.mjs "$ID" app/neu.app app/alt.app || { e=$?; echo '--- Bediener'; grep -iE 'error|fail' bediener.txt | tail -20; tail -15 bediener.txt; exit $e; }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: handy-iphone, path: 'fotos/', if-no-files-found: ignore }

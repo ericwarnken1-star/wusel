@@ -385,7 +385,7 @@ let K=null;
 const kameraHtml=()=>`<div class="gm-kam" id="gm-kam">${K?'<span class="gm-an">Kamera an</span><button type="button" class="btn sm" data-gm-act="kamaus">Kamera aus</button>':'<button type="button" class="btn sm" data-gm-act="kamfrag">Auf mein Gesicht reagieren</button>'}</div>`;
 function kamNeu(h){const e=$('#gm-kam');if(e)e.outerHTML=h||kameraHtml()}
 function kameraKlick(a){
-  if(a==='kamfrag'){kamNeu(`<div class="gm-kam frage" id="gm-kam"><p><b>Kamera einschalten?</b> Lächelst, staunst oder zwinkerst du, macht ${H.esc(H.bud().name)} mit. Das Bild bleibt auf deinem Gerät. Es wird nicht gezeigt, nicht gespeichert und nicht verschickt. Beim Schließen geht die Kamera aus. Beim ersten Mal werden rund 18 MB geladen.</p><div class="row"><button type="button" class="btn sm" data-gm-act="kamnein">Lieber nicht</button><button type="button" class="btn sm pri" data-gm-act="kaman">Einschalten</button></div></div>`);return true}
+  if(a==='kamfrag'){kamNeu(`<div class="gm-kam frage" id="gm-kam"><p><b>Kamera einschalten?</b> Lächelst, staunst oder zwinkerst du, macht ${H.esc(H.bud().name)} mit. Das Bild bleibt auf deinem Gerät. Es wird nicht gezeigt, nicht gespeichert und nicht verschickt. Beim Schließen geht die Kamera aus.${window.FLUSELO_NATIV?'':' Beim ersten Mal werden rund 18 MB geladen.'}</p><div class="row"><button type="button" class="btn sm" data-gm-act="kamnein">Lieber nicht</button><button type="button" class="btn sm pri" data-gm-act="kaman">Einschalten</button></div></div>`);return true}
   if(a==='kamnein'){kamNeu();return true}
   if(a==='kamaus'){kameraAus();kamNeu();return true}
   if(a==='kaman'){kameraAn();return true}

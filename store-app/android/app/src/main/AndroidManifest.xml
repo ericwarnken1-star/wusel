@@ -35,9 +35,18 @@
         </provider>
     </application>
 
+    <!-- Ohne diesen Eintrag sieht Fluselo die Kamera-App nicht und öffnet statt ihr nur die Galerie -->
+    <queries>
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
+    </queries>
+
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Ohne das hält sich die Webansicht immer für online: kein Offline-Hinweis, langsamer Start ohne Netz, Nachtragen erst verspätet -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Erinnerungen sollen pünktlich kommen -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />

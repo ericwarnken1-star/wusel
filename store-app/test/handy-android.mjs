@@ -41,12 +41,12 @@ const stelle=(sel,t='')=>js(`(async()=>{const s=${Q(sel)},t=${Q(t)};let e;for(le
   if(!e)return null;e.scrollIntoView({block:'center',behavior:'instant'});await new Promise(r=>setTimeout(r,350));const r=e.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,o=document.elementFromPoint(x,y);
   return {x,y,b:innerWidth,h:innerHeight,frei:!!o&&(e.contains(o)||o.contains(e)||(e.labels&&[...e.labels].some(l=>l.contains(o)))),drauf:o?o.outerHTML.slice(0,120):'nichts'}})()`);
 async function tipp(sel,t){
-  const p=await stelle(sel,t);assert(p,`„${sel}${t?' '+t:''}“ gibt es gerade nicht`);assert(p.frei,`„${sel}“ ist verdeckt von ${p.drauf}`);
+  let p=await stelle(sel,t);if(p&&/class="toast/.test(p.drauf)){await warte(4000);p=await stelle(sel,t)}assert(p,`„${sel}${t?' '+t:''}“ gibt es gerade nicht`);assert(p.frei,`„${sel}“ ist verdeckt von ${p.drauf}`);
   L=lage();const f=(L.b||sizeX)/p.b;sh(`input tap ${Math.round(L.x+p.x*f)} ${Math.round(L.y+p.y*f)}`);await warte(700);
 }
 const knoten=()=>{sh('uiautomator dump /sdcard/u.xml');const x=sh('cat /sdcard/u.xml');return [...x.matchAll(/<node [^>]*>/g)].map(m=>{const a=Object.fromEntries([...m[0].matchAll(/([\w-]+)="([^"]*)"/g)].map(y=>[y[1],y[2].replace(/&amp;/g,'&').replace(/&quot;/g,'"')])),z=(a.bounds||'').match(/\d+/g)||[];return {t:a.text||a['content-desc']||'',id:a['resource-id']||'',p:a.package,x:(+z[0]+ +z[2])/2,y:(+z[1]+ +z[3])/2}})};
 const systemTipp=async(re,ms=12e3)=>{const k=await bis(()=>knoten().find(k=>re.test(k.t)||re.test(k.id)),ms,'Systemfenster mit '+re);sh(`input tap ${Math.round(k.x)} ${Math.round(k.y)}`);await warte(1000);return k};
-const zurueck=async()=>{sh('input keyevent BACK');await warte(900)},tippe=async t=>{sh(`input text '${t.replace(/ /g,'%s')}'`);await warte(500)};
+const zurueck=async()=>{sh('input keyevent BACK');await warte(900)},tippe=async t=>{const wert=()=>js(`(document.activeElement||{}).value||''`);await bis(tastatur,8e3,'Tastatur ist da');for(let i=0;i<3;i++){sh(`input text '${t.replace(/ /g,'%s')}'`);await warte(600);if((await wert()).trim())return}};
 const fotos=[];const foto=n=>{const f='fotos/'+String(fotos.length+1).padStart(2,'0')+'-'+n+'.png';try{writeFileSync(f,execFileSync('adb',['exec-out','screencap','-p'],{maxBuffer:1e8}));fotos.push(f)}catch{}};
 /* Zurück auf „Heute“, nichts offen */
 async function heute(){if(!vorn().includes(APP)){sh(`am start -n ${APP}/.MainActivity`);await warte(1500)}if(!ws||ws.readyState!==1)await verbinde();if(tastatur())await zurueck();
@@ -59,7 +59,9 @@ let gut=0;const schlecht=[],hinweis=[];
 async function pruef(name,f){
   if(NUR&&!name.includes(NUR))return;const n=fehler.length;
   try{await f();const neu=fehler.slice(n);if(neu.length)throw new Error('JavaScript-Fehler: '+neu.join(' | '));gut++;console.log('✓ '+name)}
-  catch(e){schlecht.push(name);console.log('✗ '+name+'\n    '+String(e&&e.message||e).split('\n').slice(0,6).join('\n    '));foto('FEHLER-'+name.replace(/[^a-zA-Z0-9]+/g,'-').slice(0,40))}
+  catch(e){schlecht.push(name);console.log('✗ '+name+'\n    '+String(e&&e.message||e).split('\n').slice(0,6).join('\n    '));foto('FEHLER-'+name.replace(/[^a-zA-Z0-9]+/g,'-').slice(0,40));
+    // Aufräumen, damit die nächste Prüfung nicht wegen dieser hier scheitert
+    sh('cmd connectivity airplane-mode disable');await js(`localStorage.removeItem('probe.aus');dispatchEvent(new Event('online'))`).catch(()=>{});await warte(1500)}
 }
 const merke=t=>{hinweis.push(t);console.log('  · '+t)};
 
@@ -135,9 +137,9 @@ await pruef('Kamera-Mimik: Bild kommt an, Kamera geht wieder aus',async()=>{
   const r=await js(`(async()=>{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'}}),t=s.getVideoTracks()[0],v=document.createElement('video');v.muted=true;v.srcObject=s;await v.play();await new Promise(r=>setTimeout(r,800));const b=[v.videoWidth,v.videoHeight,t.readyState];s.getTracks().forEach(t=>t.stop());return [...b,t.readyState]})()`,true);assert(r[0]>0);assert.deepEqual(r.slice(2),['live','ended']);
   const m=await js(`(async()=>{const V=await import(new URL('figur/mimik/vision_bundle.mjs',document.baseURI).href),P=new URL('figur/mimik/',document.baseURI).href;const m=await V.FaceLandmarker.createFromOptions({wasmLoaderPath:P+'vision_wasm_internal.js',wasmBinaryPath:P+'vision_wasm_internal.wasm'},{baseOptions:{modelAssetPath:P+'face_landmarker.task'},runningMode:'VIDEO',numFaces:1,outputFaceBlendshapes:true});m.close();return 'geladen'})()`);assert.equal(m,'geladen')});
 
-await pruef('Kalender: Termin öffnet sich fertig ausgefüllt',async()=>{
+await pruef('Kalender: Termin-Fenster der Kalender-App öffnet sich',async()=>{
   await heute();await klick('cal',{id:'t_arzt'});await warte(500);foto('kalender-fenster');merke('Knöpfe: '+await js(`[...document.querySelectorAll('[data-act=calgo]')].map(b=>b.innerText+(b.classList.contains('pri')?' (Haupt)':'')).join(', ')`));
-  await tipp('[data-act=calgo][data-id=ics]');await warte(4000);const w=vorn();foto('kalender-app');merke('Es öffnet sich: '+w);
+  await tipp('[data-act=calgo][data-id=ics]');await warte(4000);const w=vorn();foto('kalender-app');merke('Es öffnet sich: '+w);assert.match(sh('logcat -d -s ActivityTaskManager'),/act=android\.intent\.action\.INSERT dat=content:\/\/com\.android\.calendar/,'neuer Termin');
   if(w.includes(APP)){merke('Keine Kalender-App: '+await js(`(document.querySelector('.toast')||{}).innerText||''`))}else{const k=knoten().map(k=>k.t).filter(Boolean);merke('Im Kalender: '+k.slice(0,14).join(' | '));await zurueck();for(let i=0;i<3&&!vorn().includes(APP);i++)await zurueck();assert(vorn().includes(APP),'zurück in Fluselo')}});
 
 await pruef('Links nach draußen: Webseite, Telefon, SMS, E-Mail',async()=>{
@@ -160,7 +162,7 @@ await pruef('Test-Erinnerung aus dem Profil, während die App offen ist',async()
   await heute();await js('window.fokusPush.test()');await bis(()=>/android\.title=\S+ \(Fluselo\)/.test(sh('dumpsys notification --noredact')),100e3,'Test-Nachricht kommt');sh('cmd statusbar collapse')});
 
 await pruef('Start ohne Netz: alles da, Neues wird nachgetragen',async()=>{
-  sh('cmd connectivity airplane-mode enable');await warte(2500);sh('am force-stop '+APP);const t0=Date.now();sh(`am start -W -n ${APP}/.MainActivity`);await verbinde();await bis(async()=>/Bericht schreiben/.test(await text()),30e3,'Stand vom Gerät');merke('Zu sehen nach '+(Date.now()-t0)+' ms');assert.equal(await js('navigator.onLine'),false);await warte(1500);foto('ohne-netz');
+  sh('cmd connectivity airplane-mode enable');await warte(2500);sh('am force-stop '+APP);const t0=Date.now();sh(`am start -W -n ${APP}/.MainActivity`);foto('start');await verbinde();await bis(async()=>/Bericht schreiben/.test(await text()),30e3,'Stand vom Gerät');merke('Zu sehen nach '+(Date.now()-t0)+' ms');assert.equal(await js('navigator.onLine'),false,'App merkt nicht, dass das Netz fehlt');await warte(1500);foto('ohne-netz');assert.match(await text(),/Du bist offline/);
   await neu('Im Flugzeug notiert');assert.match(await text(),/Im Flugzeug notiert/);assert(!(await titel()).includes('Im Flugzeug notiert'));
   for(const t of ['tasks','rewards','today']){await tipp(`#nav [data-id=${t}]`);await warte(300)}sh('cmd connectivity airplane-mode disable');await bis(async()=>(await titel()).includes('Im Flugzeug notiert'),60e3,'kommt nach, sobald Netz da ist')});
 await pruef('Drehen, dunkles Design und große Schrift',async()=>{
@@ -168,7 +170,7 @@ await pruef('Drehen, dunkles Design und große Schrift',async()=>{
   sh('cmd uimode night yes');await warte(2000);assert.equal(await js(`matchMedia('(prefers-color-scheme:dark)').matches`),true,'dunkel kommt an');await tipp('#nav [data-id=tasks]');foto('dunkel');sh('cmd uimode night no');await warte(1500);foto('hell');
   sh('settings put system font_scale 1.5');await warte(3000);await verbinde();await bis(()=>da('#nav'),20e3);await warte(1500);foto('grosse-schrift');assert(await breit(),'bei großer Schrift zu breit');sh('settings put system font_scale 1.0');await warte(2500);await verbinde()});
 await pruef('Abmelden räumt auf, Rückweg über Anmelden',async()=>{
-  await bis(()=>da('#nav'),20e3);await heute();await js(`localStorage['probe.neu']='1'`);await js(`window.fokusAccount.signOut();0`);await warte(2500);await verbinde();await bis(()=>da('#gate h1'),20e3,'Anmeldeseite');assert.equal((await notif()).length,0,'keine Erinnerungen mehr');assert.doesNotMatch(await js(`JSON.stringify(Object.fromEntries(Object.entries(localStorage).filter(([k])=>!k.startsWith('probe.'))))`),/Bericht|Zahnarzt/);
+  await bis(()=>da('#nav'),20e3);await heute();await js(`localStorage['probe.neu']='1'`);await js(`window.fokusAccount.signOut();0`);await warte(2500);await verbinde();await bis(()=>da('#gate h1'),20e3,'Anmeldeseite');assert.deepEqual((await notif()).map(n=>n.t),[],'keine Erinnerungen mehr');assert.equal(await js(`Capacitor.registerPlugin('LocalNotifications').getDeliveredNotifications().then(r=>r.notifications.length)`),0,'keine Meldung mehr auf dem Sperrbildschirm');assert.doesNotMatch(await js(`JSON.stringify(Object.fromEntries(Object.entries(localStorage).filter(([k])=>!k.startsWith('probe.'))))`),/Bericht|Zahnarzt/);
   await tipp('#g-mail');await bis(tastatur,6e3);await warte(700);foto('anmelden');await zurueck();await zurueck();assert(!vorn().includes(APP),'Zurück auf der Anmeldeseite verlässt die App')});
 
 const log=sh('logcat -d');writeFileSync('fotos/protokoll.txt',log);

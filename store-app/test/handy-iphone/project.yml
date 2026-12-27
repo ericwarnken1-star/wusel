@@ -1,0 +1,13 @@
+# Nur für den Handy-Check: ein Fingerersatz für den Simulator. Gehört nicht zur App. Projekt erzeugen: xcodegen
+name: Bediener
+options: { bundleIdPrefix: de.fluselo.pruefung, deploymentTarget: { iOS: "17.0" } }
+targets:
+  Bediener:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Bediener.swift]
+    settings: { GENERATE_INFOPLIST_FILE: YES, SWIFT_VERSION: "5.0", CODE_SIGN_IDENTITY: "-", CODE_SIGNING_REQUIRED: NO }
+schemes:
+  Bediener:
+    build: { targets: { Bediener: [test] } }
+    test: { targets: [Bediener] }

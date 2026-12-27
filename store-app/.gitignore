@@ -3,3 +3,4 @@ www/
 *.keystore
 *.p8
 *.apk
+test/handy-iphone/*.xcodeproj

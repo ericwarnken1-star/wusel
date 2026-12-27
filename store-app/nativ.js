@@ -61,18 +61,22 @@ const push={
 
 /* ---- Einsprechen ---- */
 function dict(){
-  let state='idle',text='',ab=null;const L={final:new Set(),partial:new Set(),state:new Set()};
+  let state='idle',text='',ab=null,wacht=null,nach=null,fertig=[];const L={final:new Set(),partial:new Set(),state:new Set()};
   const emit=(k,v)=>L[k].forEach(f=>{try{f(v)}catch{}}),on2=k=>f=>{L[k].add(f);return ()=>L[k].delete(f)};
-  const ende=reason=>{if(state==='idle')return;state='idle';clearTimeout(ab);if(text.trim())emit('final',{text:text.trim()});text='';emit('state',{state:'idle',reason})};
-  Sr.addListener('partialResults',d=>{const t=d&&d.matches&&d.matches[0];if(state==='idle'||!t)return;text=t;emit('partial',{text:t})});
-  Sr.addListener('listeningState',d=>{if(d.status==='stopped')setTimeout(()=>ende('stopped'),300)});
+  const ende=reason=>{if(state==='idle')return;state='idle';clearTimeout(ab);clearTimeout(nach);clearInterval(wacht);const t=text.trim();text='';if(t)emit('final',{text:t});emit('state',{state:'idle',reason:t||reason!=='stopped'?reason:'leer'});fertig.splice(0).forEach(f=>f())};
+  // Nach dem Stopp kommt der fertige Text oft erst ein, zwei Sekunden später
+  const schluss=()=>{if(state!=='listening')return;state='processing';clearTimeout(ab);clearInterval(wacht);emit('state',{state});nach=setTimeout(()=>ende('stopped'),text?1200:2500)};
+  Sr.addListener('partialResults',d=>{const t=d&&d.matches&&d.matches[0];if(state==='idle'||!t)return;text=t;emit('partial',{text:t});if(state==='processing'){clearTimeout(nach);nach=setTimeout(()=>ende('stopped'),300)}});
+  Sr.addListener('listeningState',d=>{if(d.status==='stopped')schluss()});
   return {
     async start(){
       const p=await Sr.requestPermissions();if(p.speechRecognition!=='granted')throw {code:'not_granted'};
       if(!(await Sr.available()).available)throw {code:'error'};
       text='';state='listening';emit('state',{state});ab=setTimeout(()=>this.stop(),55e3);
-      Sr.start({language:'de-DE',partialResults:true,popup:false,maxResults:1}).catch(()=>ende('error'))},
-    async stop(){try{await Sr.stop()}catch{}ende('stopped')},
+      // Hört Android nichts oder klappt etwas nicht, sagt es das nicht. Deshalb immer wieder nachsehen, ob es noch zuhört.
+      Sr.start({language:'de-DE',partialResults:true,popup:false,maxResults:1}).then(()=>{if(!ios&&state==='listening')wacht=setInterval(()=>Sr.isListening().then(r=>{if(!r.listening)schluss()}).catch(()=>{}),700)},()=>ende('error'))},
+    // Nicht auf Sr.stop warten: Auf Android antwortet es nie. Zweimal tippen hört sofort auf.
+    stop(){if(state==='idle')return Promise.resolve();const p=new Promise(f=>fertig.push(f));if(state==='processing')ende('stopped');else{Sr.stop().catch(()=>{});schluss()}return p},
     active:()=>state!=='idle',onFinal:on2('final'),onPartial:on2('partial'),onState:on2('state')
   };
 }
@@ -123,14 +127,10 @@ document.addEventListener('click',e=>{
   // webcal:, tel: und mailto: übernimmt das Handy selbst
 },true);
 
-/* Zurück-Taste (Android): erst Offenes schließen, dann zur Startseite, dann raus */
+/* Zurück-Taste (Android): erst Offenes schließen, dann zur Startseite, dann raus. Was offen ist, weiß index.html. */
 if(!ios)App.addListener('backButton',()=>{
   if(zurueck)return zurueck();
-  if(document.getElementById('gate'))return App.minimizeApp();
-  const auf=()=>document.querySelector('#layer')&&document.querySelector('#layer').firstChild;
-  if(window.fluseloZurueck&&window.fluseloZurueck())return;
-  if(auf())return document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
-  App.minimizeApp();
+  if(document.getElementById('gate')||!window.fluseloZurueck||!window.fluseloZurueck())App.minimizeApp();
 });
 
 window.FLUSELO_NATIV={
@@ -141,8 +141,8 @@ window.FLUSELO_NATIV={
     const recurrence=ev.rule?{frequency:/DAILY/.test(ev.rule)?'daily':bm?'monthly':'weekly',interval:1,...(bm?{byMonthDay:[+bm[1].split(',').pop()]}:{}),...(by?{byWeekDay:by[1].split(',').map(d=>TAG[d])}:{})}:undefined;
     const r=await Cal.createEventWithPrompt({title:ev.title,startDate:ev.start,endDate:ev.start+ev.mins*6e4,...(ev.alarm!=null?{alerts:[-ev.alarm]}:{}),...(recurrence?{recurrence}:{})});
     return ios?!!(r&&r.id):true},
-  // beim Abmelden: keine Aufgabentitel mehr auf dem Sperrbildschirm
-  abmelden:()=>push.disable().catch(()=>{}),
+  // beim Abmelden: keine Aufgabentitel mehr auf dem Sperrbildschirm, auch nicht in Meldungen, die schon dastehen
+  abmelden(){seq(()=>Notif.removeAllDeliveredNotifications());return push.disable().catch(()=>{})},
   // Android kommt nicht aus einem Store, deshalb schaut die App selbst nach einer neuen Version
   async neueVersion(){
     if(ios)return null;

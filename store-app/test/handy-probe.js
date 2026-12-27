@@ -1,5 +1,5 @@
 /* Nur im Probe-Bau (handy-einbauen.mjs), läuft vor shim.js: nachgestellter Server im Handy selbst.
-   So prüfen handy-android.mjs und das iPhone-Gegenstück die echte App, ohne den echten Server oder ein echtes Konto zu berühren.
+   So prüfen handy-android.mjs und handy-iphone.mjs die echte App, ohne den echten Server oder ein echtes Konto zu berühren.
    Schalter im localStorage: probe.aus=1 (Server weg), probe.ki=1 (Konto mit KI), probe.neu=1 (abgemeldet starten). */
 (()=>{
 const L=localStorage,UID='11111111-1111-4111-8111-111111111111',TOK='sb-lysvcbekyxsykoyhclse-auth-token';
@@ -37,5 +37,7 @@ window.fetch=async(ein,o={})=>{
 };
 // Live-Verbindung zum Server: bleibt einfach zu
 window.WebSocket=class extends EventTarget{static OPEN=1;static CONNECTING=0;static CLOSING=2;static CLOSED=3;constructor(url){super();this.url=url;this.readyState=0;setTimeout(()=>{this.readyState=3;const e=new CloseEvent('close',{code:1006});this.onclose&&this.onclose(e);this.dispatchEvent(e)},80)}send(){}close(){}};
+// iPhone: Dort gibt es keine Fernwartung von außen. Die App holt sich Befehle deshalb selbst bei handy-iphone.mjs ab.
+if(location.protocol==='capacitor:')(async()=>{const H='http://127.0.0.1:9334/';for(;;)try{const {id,x}=await(await echt(H+'js')).json();if(!id)continue;let a;try{a={v:await(0,eval)(x)}}catch(e){a={f:String(e&&(e.stack||e.code)||e)}}await echt(H+'js/'+id,{method:'POST',body:JSON.stringify(a)})}catch{await new Promise(r=>setTimeout(r,400))}})();
 window.PROBE_FEHLER=[];addEventListener('error',e=>{if(e.message)PROBE_FEHLER.push(e.message)});addEventListener('unhandledrejection',e=>PROBE_FEHLER.push('Promise: '+(e.reason&&(e.reason.message||e.reason.code)||e.reason)));
 })();
