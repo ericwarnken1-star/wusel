@@ -123,7 +123,18 @@ jobs:
           P="$HOME/Library/Developer/CoreSimulator/Devices/$ID/data/Library/Preferences"; mkdir -p "$P"
           defaults write "$P/.GlobalPreferences.plist" AppleLanguages -array de-DE; defaults write "$P/.GlobalPreferences.plist" AppleLocale de_DE
           defaults write "$P/com.apple.Accessibility.plist" ReduceMotionEnabled -bool YES # Animationen kosten hier viel Zeit
+          # Der Mac liest sonst alle Protokolle des Simulators mit und ist damit so beschäftigt, dass Fluselo minutenlang nicht reagiert
+          sudo launchctl unload -w /System/Library/LaunchDaemons/com.apple.diagnosticd.plist || true
           xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b | tail -2
+          xcrun simctl spawn "$ID" launchctl bootout system/com.apple.diagnosticd || true
+      # Nach dem ersten Start richtet sich der Simulator noch ein (Suche, Widgets, Hintergrundbilder)
+      - name: Warten, bis der Simulator zur Ruhe kommt
+        timeout-minutes: 10
+        run: |
+          for i in $(seq 1 24); do
+            F=$(top -l 2 -s 10 -n 0 | grep 'CPU usage' | tail -1 | sed -E 's/.* ([0-9]+)[0-9.]*% idle.*/\1/'); echo "$(date +%T) frei: $F %"
+            [ "${F:-0}" -ge 60 ] && R=$((${R:-0}+1)) || R=0; [ "$R" -ge 2 ] && break; sleep 5
+          done; ps -Ao %cpu,time,comm -r | head -8 | sed -E 's#/.*/##'
       - name: App bedienen
         run: |
           # Xcode nimmt sonst nebenbei ein Video auf. Das braucht mehr Rechenzeit als die App, und Fluselo reagiert nicht mehr.
