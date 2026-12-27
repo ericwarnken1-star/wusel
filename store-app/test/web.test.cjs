@@ -382,5 +382,46 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     // Mehr als 1000 Einträge: der Server gibt sie nur in Teilen heraus
     const viele={profile:PROF};for(let i=0;i<1100;i++)Object.assign(viele,tag(new Date(Date.UTC(2023,0,1+i)).toISOString().slice(0,10)));
     const V=await seite(br,viele);await wann(V.p);await V.los();await auf(V.p);assert.match(await zeile(V.p),/1100 aktive Tage/);assert.deepEqual(V.fehler,[]);await V.c.close()});
+  await t('Reden ohne KI: antippen, kleiner werden, Mini-Schritt aus den eigenen Aufgaben',async()=>{
+    const S=await seite(br,{profile:{...PROF,buddy:{on:true,met:true,tourDone:true,name:'Ben',who:'m',vibe:'cheeky'}},t_a:TASK('Steuer machen'),t_b:TASK('Wäsche waschen')}),p=S.p;await S.los();await p.waitForSelector('.now');
+    const foto=async n=>{if(process.env.FOTO){await p.waitForTimeout(400);await p.screenshot({path:`${process.env.FOTO}/${n}.png`})}},auf=()=>p.evaluate(()=>{const b=document.createElement('button');b.dataset.act='coach';document.body.append(b);b.click();b.remove()}),
+      tipp=k=>p.click(`#red-h [data-act=red][data-k=${k}]`),letzte=()=>p.locator('#red .bub').last().innerText(),knoepfe=()=>p.locator('#red-h .red-w button').allInnerTexts();
+    await auf();assert.equal(await p.locator('#red .bub').count(),1);assert((await knoepfe()).length<=5);await foto('reden-start');
+    await tipp('gang');const titel=await p.innerText('.red-s small');assert.match(titel,/Steuer machen|Wäsche waschen/);const s1=await p.innerText('.red-s b');await foto('reden-gang');
+    await tipp('kleiner');assert.notEqual(await p.locator('.red-s b').last().innerText(),s1);await tipp('kleiner');assert.match(await letzte(),/Pause/);await foto('reden-pause');
+    await tipp('neu');assert.equal(await p.locator('#red .bub').count(),1);await tipp('womit');const t1=await p.innerText('.red-s small');await tipp('anders');assert.notEqual(await p.locator('.red-s small').last().innerText(),t1);
+    for(const k of ['ablenk','vorwurf','stolz']){await tipp('neu');await tipp('mehr');await tipp(k);assert((await letzte()).length>20)}
+    await tipp('neu');await tipp('viel');await tipp('atmen');await p.waitForSelector('.breath');await p.click('#layer [data-act=close]');
+    // Mir geht es nicht gut: bis zur Hilfe-Karte mit Nummern
+    await auf();await tipp('schlecht');assert.equal((await knoepfe()).length,5+1);await foto('reden-schlecht');await tipp('leben');
+    assert.equal(await p.getAttribute('#red .krise a.pri','href'),'tel:08001110111');assert.equal(await p.locator('#red .krise a[href="tel:112"]').count(),1);assert.match(await letzte(),/musst damit nicht allein bleiben/);assert.equal(await p.locator('.red-s').count(),0);await foto('reden-leben');
+    // Danach bleibt Ben für heute ruhig, auch wenn er sonst Sprüche macht
+    await tipp('neu');assert.match(await letzte(),/Ich bin da|Kein Stress/);await p.click('#red-h [data-k=schlecht]');await tipp('gewalt');assert.match(await p.innerText('#red .krise'),/116 016/);assert.equal(await p.getAttribute('#red .krise a.pri','href'),'tel:116016');assert.equal(await p.locator('#red .krise a[href="tel:110"]').count()>0,true);await foto('reden-gewalt');
+    await p.click('#layer [data-act=tour]').catch(()=>{});
+    assert.deepEqual(S.fehler,[]);await S.c.close();
+    // Nichts offen: Kopf ausleeren statt erfundener Aufgabe. Los startet den Fokus
+    const L=await seite(br,{profile:PROF});await L.los();await L.p.waitForSelector('#nav');const auf2=q=>q.evaluate(()=>{const b=document.createElement('button');b.dataset.act='coach';document.body.append(b);b.click();b.remove()});
+    await auf2(L.p);await L.p.click('[data-k=gang]');assert.equal(await L.p.locator('.red-s').count(),0);await L.p.click('#red-h [data-k=kopf]');await L.p.waitForSelector('#cap-t');assert.deepEqual(L.fehler,[]);await L.c.close();
+    const F=await seite(br,{profile:PROF,t_a:TASK('Bericht')});await F.los();await F.p.waitForSelector('.now');await auf2(F.p);await F.p.click('[data-k=gang]');await F.p.click('#red-h [data-k=los]');await F.p.waitForTimeout(500);assert.match(await F.p.innerText('body'),/Bericht/);assert.equal(await F.p.locator('#red').count(),0);assert.deepEqual(F.fehler,[]);await F.c.close()});
+  await t('Krise beim Notieren: keine Aufgabe, dafür Hilfe, der Rest wird eingetragen',async()=>{
+    const S=await seite(br,{profile:{...PROF,drive:'sinn'},t_a:TASK('Lampe')}),p=S.p;await S.los();await p.waitForSelector('.now');
+    await S.neu('Milch holen\nIch will nicht mehr leben');await p.waitForSelector('.krise');await p.waitForTimeout(500);assert.deepEqual(S.titel(),['Lampe','Milch holen']);
+    assert.equal(await p.getAttribute('.krise a.pri','href'),'tel:08001110111');assert(!JSON.stringify([...S.db]).includes('nicht mehr leben'));assert.match(await p.innerText('.sheet'),/nirgends hingeschickt\. Alles andere ist notiert/);assert.equal(await p.locator('.toast').count(),0);if(process.env.FOTO)await p.screenshot({path:process.env.FOTO+'/krise-notiert.png'});
+    await p.click('.sheet .row [data-act=close]');
+    // Falsch verstanden: ein Tipp, und es steht doch auf der Liste
+    await S.neu('Ich will nicht mehr leben wie bisher, Umzug planen');if(await p.locator('.krise').count()){await p.click('[data-act=trotz]');await p.waitForTimeout(500)}assert.equal(S.titel().length,3);
+    await S.neu('Ich kann nicht mehr');await p.waitForTimeout(500);assert.equal(S.titel().length,4);await p.click('.toast .undo');await p.waitForSelector('#red');assert.equal(await p.locator('#red-h [data-k=leben]').count(),1);
+    assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('Mia, Ben und Robin sind verschieden, Abendnotiz in der Krise zeigt Hilfe',async()=>{
+    const S=await seite(br,{profile:{...PROF,einst:0,name:''}}),p=S.p,k=(a,o={})=>p.evaluate(([a,o])=>{const b=document.createElement('button');b.dataset.act=a;Object.assign(b.dataset,o);document.body.append(b);b.click();b.remove()},[a,o]),B=()=>S.db.get('profile').buddy;
+    await S.los();await p.waitForSelector('#nav',{state:'attached'});await p.waitForTimeout(500);if(!await p.locator('.ein-o,[data-act=eingo]').count())await k('ein');
+    for(let i=0;i<5&&!await p.locator('.ein-o',{hasText:'Robin'}).count();i++)await (await p.locator('.ein-o').count()?p.click('.ein-o >> nth=0'):p.click('[data-act=eingo] >> nth=0'));
+    const x=await p.locator('.ein-o').allInnerTexts();for(const w of [/Mia\s+Herzlich/,/Ben\s+Locker/,/Robin\s+Ruhig/])assert(x.some(y=>w.test(y)),String(w));if(process.env.FOTO){await p.waitForTimeout(2500);await p.screenshot({path:process.env.FOTO+'/ein-helfer.png'})}
+    await p.locator('.ein-o',{hasText:'Ben'}).click();await p.click('[data-act=einok]');await p.waitForTimeout(800);assert.deepEqual([B().name,B().vibe],['Ben','cheeky']);
+    // Andere Figur im Editor: der Charakter zieht mit um, solange nichts Eigenes gewählt ist
+    await k('hub',{t:'look'});await p.waitForTimeout(500);const an=()=>p.locator('[data-k=vibe][aria-pressed=true]').evaluateAll(e=>e.map(x=>x.dataset.v)),wer=v=>p.evaluate(v=>document.querySelector(`[data-k=who][data-v=${v}]`).click(),v);
+    assert.deepEqual(await an(),['cheeky']);await wer('x');await p.waitForTimeout(300);assert.deepEqual(await an(),['calm']);await p.evaluate(()=>document.querySelector('[data-k=vibe][data-v=dry]').click());await wer('f');await p.waitForTimeout(300);assert.deepEqual((await an()).sort(),['calm','dry']);await k('close');
+    S.db.set('profile',{...S.db.get('profile'),drive:'sinn'});await S.los();await p.waitForSelector('#nav');await p.waitForTimeout(700);await k('evening');await p.fill('#ev-note','Wahrscheinlich wäre es besser, wenn es mich nicht gäbe');await p.click('[data-act=evclose]');await p.waitForSelector('.sheet .krise');assert.equal(await p.locator('[data-act=trotz]').count(),0);
+    assert.deepEqual(S.fehler,[]);await S.c.close()});
   await br.close();srv.close();console.log(n+' Tests ok')
 })().catch(e=>{console.error(e);process.exit(1)});
