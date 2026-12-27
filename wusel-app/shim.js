@@ -41,7 +41,9 @@ function collection(path,wh,lim){
       const ch=sb.channel('f-'+r.t+'-'+Math.random().toString(36).slice(2)).on('postgres_changes',{event:'*',schema:'public',table:r.t},()=>{clearTimeout(t);t=setTimeout(run,250)}).subscribe();
       const poll=setInterval(run,30000);
       const vis=()=>{if(document.visibilityState==='visible')run()};document.addEventListener('visibilitychange',vis);
-      return ()=>{alive=false;clearInterval(poll);document.removeEventListener('visibilitychange',vis);sb.removeChannel(ch)};
+      // Netz wieder da: gleich abgleichen, sonst wartet offline Notiertes bis zu einer halben Minute
+      addEventListener('online',run);
+      return ()=>{alive=false;clearInterval(poll);document.removeEventListener('visibilitychange',vis);removeEventListener('online',run);sb.removeChannel(ch)};
     }
   };
   // Der Server gibt höchstens 1000 Zeilen auf einmal heraus. Aufgaben und Tage deshalb seitenweise holen, sonst fehlen irgendwann welche.

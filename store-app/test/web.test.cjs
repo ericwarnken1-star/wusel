@@ -36,7 +36,7 @@ async function seite(br,items,opt={}){
   S.neu=async t=>{await p.locator('[data-act=capture]:not([data-id])').last().click();await p.fill('#cap-t',t);await p.locator('[data-act=capsave]').click();await p.waitForTimeout(150)};
   S.da=async t=>{await p.waitForTimeout(700);return p.locator('.t-title').getByText(t,{exact:true}).count()};
   S.titel=()=>[...S.db.values()].filter(x=>x.title).map(x=>x.title).sort();
-  S.netz=async an=>{S.off=!an;if(an)await p.evaluate(()=>{dispatchEvent(new Event('online'));document.dispatchEvent(new Event('visibilitychange'))});await p.waitForTimeout(900)};
+  S.netz=async an=>{S.off=!an;if(an)await p.evaluate(()=>{dispatchEvent(new Event('online'))});await p.waitForTimeout(900)};
   S.rest=()=>p.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('fokus.v1.q.')).length);
   return S}
 // Erinnerungen gehen verzögert zum Server: nachsehen, bis der Stand passt
