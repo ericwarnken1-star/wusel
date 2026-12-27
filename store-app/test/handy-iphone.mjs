@@ -42,7 +42,7 @@ let gut=0;const schlecht=[],merke=t=>console.log('  · '+t);
 async function pruef(name,f){if(NUR&&!name.includes(NUR))return;try{await js('PROBE_FEHLER.splice(0).length',5000).catch(()=>{});await f();const e=await js('PROBE_FEHLER.splice(0)',8000).catch(()=>[]);if(e.length)throw new Error('JavaScript-Fehler: '+e.join(' | '));gut++;console.log('✓ '+name)}
   catch(e){schlecht.push(name);console.log('✗ '+name+'\n    '+String(e&&e.message||e).split('\n').slice(0,6).join('\n    '));foto('FEHLER-'+name.replace(/[^a-zA-Z0-9]+/g,'-').slice(0,40));await js(`localStorage.removeItem('probe.aus');dispatchEvent(new Event('online'))`,5000).catch(()=>{})}}
 
-await bis(()=>existsSync(D+'bereit'),240e3,'Bediener läuft');
+await bis(()=>existsSync(D+'bereit'),900e3,'Bediener läuft'); // die Macs bei GitHub brauchen dafür oft Minuten
 if(ALT)await pruef('Update von der alten Version: nichts geht verloren',async()=>{
   sim('install',ID,ALT);await starte();const v=await version();merke('Alte Version: '+v);const T=new Date(Date.now()+40*60e3),hm=String(T.getHours()).padStart(2,'0')+':'+String(T.getMinutes()).padStart(2,'0');
   await neu('Vor dem Update '+hm);await bis(async()=>(await titel()).some(t=>/^Vor dem Update/.test(t)),8e3,'Aufgabe beim Server');await klick('pushon');await knopf(DARF);await bis(async()=>(await notif()).length,15e3,'Erinnerungen geplant');

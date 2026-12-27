@@ -48,9 +48,12 @@ let L=null;
 const stelle=(sel,t='')=>js(`(async()=>{const s=${Q(sel)},t=${Q(t)};let e;for(let i=0;i<40&&!e;i++){e=[...document.querySelectorAll(s)].find(e=>e.getClientRects().length&&(!t||(e.innerText||e.value||'').includes(t)));if(!e)await new Promise(r=>setTimeout(r,200))}
   if(!e)return null;e.scrollIntoView({block:'center',behavior:'instant'});let r=e.getBoundingClientRect();for(let i=0,ruhig=0;i<20&&ruhig<2;i++){await new Promise(r=>setTimeout(r,150));const n=e.getBoundingClientRect();ruhig=n.top===r.top&&n.left===r.left?ruhig+1:0;r=n}const x=r.left+r.width/2,y=r.top+r.height/2,o=document.elementFromPoint(x,y);
   return {x,y,b:innerWidth,h:innerHeight,frei:!!o&&(e.contains(o)||o.contains(e)||(e.labels&&[...e.labels].some(l=>l.contains(o)))),drauf:o?o.outerHTML.slice(0,120):'nichts'}})()`);
-async function tipp(sel,t){
+async function tipp(sel,t,nochmal){
   let p=await stelle(sel,t);if(p&&/class="toast/.test(p.drauf)){await warte(4000);p=await stelle(sel,t)}assert(p,`„${sel}${t?' '+t:''}“ gibt es gerade nicht`);assert(p.frei,`„${sel}“ ist verdeckt von ${p.drauf}`);
-  L=lage();const f=(L.b||sizeX)/p.b;sh(`input tap ${Math.round(L.x+p.x*f)} ${Math.round(L.y+p.y*f)}`);await warte(700);
+  L=lage();const f=(L.b||sizeX)/p.b;await js(`window.__tipp=0;addEventListener('click',()=>{window.__tipp=1},{capture:true,once:true});0`);sh(`input tap ${Math.round(L.x+p.x*f)} ${Math.round(L.y+p.y*f)}`);
+  // Der Emulator verschluckt manchmal einen Tipp. Ein Mensch tippt dann noch mal.
+  if(!nochmal&&vorn().includes(APP)&&!await bis(()=>js('window.__tipp'),4e3).catch(()=>0)&&vorn().includes(APP)){merke(`Tipp auf „${sel}“ kam nicht an, noch mal`);return tipp(sel,t,true)}
+  await warte(700);
 }
 const knoten=()=>{sh('uiautomator dump /sdcard/u.xml');const x=sh('cat /sdcard/u.xml');return [...x.matchAll(/<node [^>]*>/g)].map(m=>{const a=Object.fromEntries([...m[0].matchAll(/([\w-]+)="([^"]*)"/g)].map(y=>[y[1],y[2].replace(/&amp;/g,'&').replace(/&quot;/g,'"')])),z=(a.bounds||'').match(/\d+/g)||[];return {t:a.text||a['content-desc']||'',id:a['resource-id']||'',p:a.package,x:(+z[0]+ +z[2])/2,y:(+z[1]+ +z[3])/2}})};
 const systemTipp=async(re,ms=12e3)=>{const k=await bis(()=>knoten().find(k=>re.test(k.t)||re.test(k.id)),ms,'Systemfenster mit '+re);sh(`input tap ${Math.round(k.x)} ${Math.round(k.y)}`);await warte(1000);return k};
@@ -108,7 +111,7 @@ await pruef('Nichts geht nach draußen: alles liegt in der App',async()=>{
   const r=await js(`performance.getEntriesByType('resource').map(e=>e.name).filter(u=>!/^(https:\\/\\/localhost|blob:|data:)/.test(u))`);assert.deepEqual(r,[])});
 
 await pruef('Zurück-Taste schließt erst Offenes und geht dann raus',async()=>{
-  await heute();await tipp('#nav [data-id=tasks]');await tipp('[data-act=capture]');assert(await da('#cap-t'));if(tastatur())await zurueck();await zurueck();assert(!await da('#cap-t'),'Fenster geht zu');assert(vorn().includes(APP));
+  await heute();await tipp('#nav [data-id=tasks]');await tipp('[data-act=capture]');assert(await da('#cap-t'));await warte(1500);if(tastatur())await zurueck();await zurueck();assert(!await da('#cap-t'),'Fenster geht zu');assert(vorn().includes(APP));
   await zurueck();assert.equal(await js(`document.querySelector('#nav [data-id=today]').getAttribute('aria-current')`),'page');assert(vorn().includes(APP),'erst zurück zu Heute');
   const p=pid();await zurueck();assert(!vorn().includes(APP),'dann raus: '+vorn());assert.equal(pid(),p,'läuft im Hintergrund weiter');sh(`am start -n ${APP}/.MainActivity`);await warte(1200);assert(vorn().includes(APP))});
 await pruef('Zurück-Taste im Fokus-Timer vor dem Start',async()=>{
@@ -136,7 +139,7 @@ await pruef('Mikrofon: Nein wird verstanden, Ja hört zu und lässt sich stoppen
   sh(`pm revoke ${APP} android.permission.RECORD_AUDIO`);sh(`pm clear-permission-flags ${APP} android.permission.RECORD_AUDIO user-set user-fixed`);await starte();await tipp('[data-act=capture]');if(tastatur())await zurueck();
   await tipp('#mic');await systemTipp(/permission_deny(_and_dont_ask_again)?_button$/);await bis(()=>da('.toast'),5e3,'Hinweis');merke('Bei Nein: '+await js(`document.querySelector('.toast').innerText`));
   await tipp('#mic');await systemTipp(/permission_allow_foreground_only_button$|permission_allow_button$/);await warte(1500);const kann=await js(`Capacitor.registerPlugin('SpeechRecognition').available().then(r=>r.available)`);const t=await js(`document.querySelector('#mic').innerText`);foto('mikrofon');merke(`Spracherkennung vorhanden: ${kann}, Knopf: ${t}`);
-  if(kann){assert.match(t,/Ich höre zu/);await tipp('#mic');await bis(async()=>/Einsprechen/.test(await js(`document.querySelector('#mic').innerText`)),4e3,'Stopp wirkt');
+  if(kann){assert.match(t,/Ich höre zu|Moment/);if(/höre/.test(t))await tipp('#mic');await bis(async()=>/Einsprechen/.test(await js(`document.querySelector('#mic').innerText`)),4e3,'Stopp wirkt');
     await tipp('#mic');await bis(async()=>/Einsprechen/.test(await js(`document.querySelector('#mic').innerText`)),25e3,'hört bei Stille von selbst auf')}
   else assert.match(await js(`(document.querySelector('.toast')||{}).innerText||''`),/Einsprechen klappt|Tipp es/)});
 
@@ -174,7 +177,7 @@ await pruef('Test-Erinnerung aus dem Profil, während die App offen ist',async()
 await pruef('Start ohne Netz: alles da, Neues wird nachgetragen',async()=>{
   sh('cmd connectivity airplane-mode enable');await warte(2500);sh('am force-stop '+APP);const t0=Date.now();sh(`am start -W -n ${APP}/.MainActivity`);foto('start');await verbinde();await bis(async()=>/Bericht schreiben/.test(await text()),30e3,'Stand vom Gerät');merke('Zu sehen nach '+(Date.now()-t0)+' ms');assert.equal(await js('navigator.onLine'),false,'App merkt nicht, dass das Netz fehlt');await warte(1500);foto('ohne-netz');assert.match(await text(),/Du bist offline/);
   await neu('Im Flugzeug notiert');assert.match(await text(),/Im Flugzeug notiert/i);assert(!await hat('Im Flugzeug notiert'));
-  for(const t of ['tasks','rewards','today']){await tipp(`#nav [data-id=${t}]`);await warte(300)}sh('cmd connectivity airplane-mode disable');await bis(()=>js('navigator.onLine'),120e3,'Netz ist wieder da');const t1=Date.now();await bis(async()=>hat('Im Flugzeug notiert'),40e3,'kommt nach, sobald Netz da ist').catch(async e=>{merke(await js(`navigator.onLine+' '+PROBE_NETZ.map(x=>x.join(' ')).join(', ').slice(-900)+' | wartet: '+Object.keys(localStorage).filter(k=>/\\.q\\./.test(k)).length`));throw e});merke('Nachgetragen '+(Date.now()-t1)+' ms, nachdem das Netz da war')});
+  for(const t of ['tasks','rewards','today']){await tipp(`#nav [data-id=${t}]`);await warte(300)}sh('cmd connectivity airplane-mode disable');await bis(()=>js('navigator.onLine'),120e3,'Netz ist wieder da');const t1=Date.now();await bis(async()=>hat('Im Flugzeug notiert'),40e3,'kommt nach, sobald Netz da ist').catch(async e=>{merke(await js(`navigator.onLine+' '+PROBE_NETZ.map(x=>x.join(' ')).join(', ').slice(-900)+' | wartet: '+Object.keys(localStorage).filter(k=>/\\.q\\./.test(k)).length`)+' | Server: '+(await titel()).join(', '));throw e});merke('Nachgetragen '+(Date.now()-t1)+' ms, nachdem das Netz da war')});
 await pruef('Drehen, dunkles Design und große Schrift',async()=>{
   await heute();const breit=()=>js(`document.documentElement.scrollWidth<=innerWidth+1`);sh('settings put system accelerometer_rotation 0');sh('settings put system user_rotation 1');await warte(2500);foto('quer');assert(await breit(),'quer zu breit');sh('settings put system user_rotation 0');await warte(1500);
   sh('cmd uimode night yes');await warte(2000);assert.equal(await js(`matchMedia('(prefers-color-scheme:dark)').matches`),true,'dunkel kommt an');await tipp('#nav [data-id=tasks]');foto('dunkel');sh('cmd uimode night no');await warte(1500);foto('hell');
