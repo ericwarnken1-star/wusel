@@ -1,6 +1,6 @@
 # Schutzschicht für die Webseite (Cloudflare Pages). Skripte, Bilder und Verbindungen nur von hier und vom eigenen Server.
 # Neuer fremder Dienst in der App? Dann hier seine Adresse unter connect-src eintragen, sonst blockt ihn der Browser.
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: https://lysvcbekyxsykoyhclse.supabase.co wss://lysvcbekyxsykoyhclse.supabase.co; worker-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://lysvcbekyxsykoyhclse.supabase.co; media-src 'self' data: blob: https://lysvcbekyxsykoyhclse.supabase.co; font-src 'self' data:; connect-src 'self' data: blob: https://lysvcbekyxsykoyhclse.supabase.co wss://lysvcbekyxsykoyhclse.supabase.co; worker-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'
   X-Frame-Options: SAMEORIGIN
   Permissions-Policy: camera=(self), microphone=(self), geolocation=(), payment=(), usb=()

@@ -2,7 +2,7 @@
 <meta http-equiv="Content-Security-Policy" content="script-src-attr 'none'; object-src 'none'; base-uri 'self'"><meta name="theme-color" content="#EEF0F5" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#0D0F17" media="(prefers-color-scheme:dark)"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Fluselo">
 <style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
-<script src="teile.js"></script><script src="helfer.js"></script><script src="gemalt.js"></script><script src="krise.js"></script><script src="reden.js"></script><script src="config.js"></script><script src="supabase.js"></script><script src="shim.js"></script></head><body>
+<script src="teile.js"></script><script src="helfer.js"></script><script src="gemalt.js"></script><script src="krise.js"></script><script src="reden.js"></script><script src="support.js"></script><script src="config.js"></script><script src="supabase.js"></script><script src="shim.js"></script></head><body>
 <title>Fluselo</title>
 <meta name="claude:search" content="Fluselo ist eine Alltags-App für Erwachsene mit ADHS. Man kippt Gedanken in eine Aufgabenliste, zerlegt sie in Mini-Schritte, plant den Tag in Zeitblöcken, startet einen Time-Timer-Fokus mit schrumpfender Scheibe, sammelt Punkte und löst eigene Belohnungen ein. Claude sortiert Gedanken zu Aufgaben, plant den Tag, zerlegt Hürden in Mini-Schritte, coacht im Chat und schreibt einen Wochenrückblick. Ein Partner-Modus zeigt den Fortschritt eines zweiten Menschen und erlaubt gemeinsames Fokussieren. Ähnlich wie ein To-do-Planer, Pomodoro-Timer und Habit-Tracker in einem.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -367,6 +367,7 @@ button.b-av{padding:0}
 .h-auf{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:2px 0 14px}.h-auf p{margin:0}.h-auf .row{flex-wrap:wrap;align-self:stretch}.h-auf .row .inp{flex:1 1 120px;width:auto;min-width:0}.h-tipp{background:var(--surface2);border-radius:12px;padding:10px 12px}
 .krise{display:flex;flex-direction:column;gap:8px;margin-top:4px}.krise .btn{text-decoration:none;text-align:center;padding-top:6px;padding-bottom:6px}.krise .btn small{font-weight:500}.chat:has(.krise){max-height:calc(60vh/var(--z,1))}
 .red-w{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.red-w .btn{flex:1 1 auto}.red-s{display:block;margin-top:8px;padding:9px 12px;border-radius:12px;background:var(--surface2)}.red-s small{margin:0 0 2px}.red-s b{display:block;font-size:16px;line-height:1.35}
+.sup-e{color:var(--mute);margin:0 0 12px}.sup-a{background:var(--surface2);border-radius:14px;padding:12px 14px}.sup-a p{margin:4px 0}.sup-a ol{margin:6px 0 0;padding-left:20px;display:grid;gap:4px}#sup-c{display:grid;gap:10px}#sup-c:not(:empty){margin-bottom:12px}#sup-c .msg{justify-self:start}#sup-c .msg.me{justify-self:end}.sup-w{flex-wrap:wrap;gap:8px}.sup-w .btn{flex:1 1 auto}.sup-g{margin-top:12px;align-items:flex-start;cursor:pointer}.sup-g input{width:22px;height:22px;flex:none}.sup-g small,.sup-d small,.sup-v .msg>small{display:block;color:inherit;opacity:.75;font-size:12px}.sup-v{display:flex;flex-direction:column;gap:10px}.sup-d{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:8px}.sup-d li{display:flex;align-items:center;gap:10px}.sup-d .grow{min-width:0;overflow:hidden;text-overflow:ellipsis;overflow-wrap:anywhere}.sup-d img,.sup-d video{width:52px;height:52px;object-fit:cover;border-radius:10px;flex:none;background:var(--surface2)}#sup-d .f-hint{text-align:left;margin:6px 0 0}.sup-up{cursor:pointer;position:relative}.sup-up:focus-within{outline:3px solid var(--blue);outline-offset:2px}.sup-b{display:grid;gap:8px;margin-top:8px}.sup-b img,.sup-b video{max-width:100%;max-height:320px;border-radius:10px;display:block}
 .dat{margin:0;padding:0 0 12px 18px;display:grid;gap:6px}.lnk{background:none;border:0;padding:4px 0;color:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .c-note{color:var(--mute);font-size:13px;line-height:1.45;margin-top:12px}.c-note a{color:inherit;white-space:nowrap}
 .sw{width:42px;height:42px;border-radius:50%;border:2px solid var(--line);flex:none;position:relative}
@@ -2251,7 +2252,7 @@ function profileSheet(sec){
   G.swap=!!$('#layer .sheet');
   sheet(x?`<div class="row p-kopf"><button class="btn sm" data-act="profile" aria-label="Zurück zum Profil">${ico('chev','s')}Profil</button></div><h2>${x[1]}</h2>${PROF_S[sec](p)}
    <div class="row" style="margin-top:22px"><button class="btn grow" data-act="close">Fertig</button></div>`
-  :`<h2>Profil</h2><div>${T.map(([k,n,t])=>`<button class="tz p-z" data-act="profile" data-id="${k}"><span class="grow"><b>${n}</b><small>${t}</small></span>${ico('chev','s')}</button>`).join('')}<button class="tz p-z" data-act="tab" data-id="partner"><span class="grow"><b>Partner</b><small>${p.partnerId?'Euer Fortschritt und gemeinsame Aufgaben':'Einladen und zu zweit dranbleiben'}</small></span>${ico('chev','s')}</button><button class="tz p-z" data-act="verlauf"><span class="grow"><b>Akku und Stimmung</b><small>Deine letzten Tage auf einen Blick</small></span>${ico('chev','s')}</button><button class="tz p-z" data-act="hilfe"><span class="grow"><b>Hilfe finden</b><small>Offizielle Suchen für Therapie und Diagnostik</small></span>${ico('chev','s')}</button></div>
+  :`<h2>Profil</h2><div>${T.map(([k,n,t])=>`<button class="tz p-z" data-act="profile" data-id="${k}"><span class="grow"><b>${n}</b><small>${t}</small></span>${ico('chev','s')}</button>`).join('')}<button class="tz p-z" data-act="tab" data-id="partner"><span class="grow"><b>Partner</b><small>${p.partnerId?'Euer Fortschritt und gemeinsame Aufgaben':'Einladen und zu zweit dranbleiben'}</small></span>${ico('chev','s')}</button><button class="tz p-z" data-act="verlauf"><span class="grow"><b>Akku und Stimmung</b><small>Deine letzten Tage auf einen Blick</small></span>${ico('chev','s')}</button><button class="tz p-z" data-act="hilfe"><span class="grow"><b>Hilfe finden</b><small>Offizielle Suchen für Therapie und Diagnostik</small></span>${ico('chev','s')}</button>${window.fokusSupport?`<button class="tz p-z" data-act="support"><span class="grow"><b>Fragen und Support</b><small>Wenn in Fluselo etwas nicht klappt</small></span>${ico('chev','s')}</button>`:''}</div>
    <div class="chips" style="margin-top:14px"><button class="btn sm" data-act="ein">Startfragen noch mal durchgehen</button></div>
    <p style="color:var(--mute);font-size:13px;margin-top:14px">Fluselo ersetzt keine Behandlung. ${helpline()}</p>
    <div class="row" style="margin-top:18px"><button class="btn grow" data-act="close">Schließen</button></div>`);
@@ -4851,6 +4852,7 @@ function datenSheet(){
      ...(kiFrei()?[]:['<b>Tag abschließen:</b> dein Name und was du heute geschafft hast. Das passiert von selbst, wenn du den Abschluss öffnest.']),
      '<b>Wochenrückblick:</b> nur Zahlen, keine Titel.',
      '<b>Schwieriges gut sagen:</b> der Text, den du dort schreibst.',
+     '<b>Fragen und Support:</b> deine Frage und die Antworten darauf. Tickets, Bilder und Videos gehen nicht an die KI.',
      '<b>Nur wenn du es einschaltest:</b> Schlaf, Puls, Schritte und Training aus DigiFit und wie du tickst.'])}
      <p>Anthropic löscht die Texte nach eigenen Angaben in der Regel nach 30 Tagen und trainiert damit normalerweise keine KI. Bei Verdacht auf Missbrauch bewahrt Anthropic sie länger auf.</p>`,true)
    +so('nicht','Das geht nicht an die KI',`${l(['deine E-Mail-Adresse und dein Passwort','Notizen an Aufgaben und dein Satz am Abend','deine Stimmung und dein Akku von früheren Tagen','Termine aus deinem eigenen Kalender','Name und Fortschritt deines Partners','alles, was du unter „Hilfe finden“ einträgst','das Kamerabild, wenn dein Helfer deine Mimik nachmacht'])}<p>Schreibst du so etwas selbst in den Chat, geht es natürlich mit. Klingt ein Satz nach einer Krise, antwortet zuerst dein Gerät. Redest du danach mit der KI weiter, liest sie ihn mit.</p>`):''}
@@ -4859,6 +4861,7 @@ function datenSheet(){
    ${so('partner','Was dein Partner sieht','<p>Deinen Namen und deinen Fortschritt, nie deine Aufgabentitel, deinen Akku oder deine Stimmung. Nur Aufgaben, die ihr zu zweit macht, seht ihr beide. Den Fortschritt kannst du im Partner-Bereich ausschalten.</p>')}
    ${so('kal','Dein eigener Kalender','<p>Nur wenn du ihn verbindest. Auf dem Handy liest Fluselo die Termine direkt vom Gerät, sie bleiben dort. Beim Kalender-Link liegt der Link auf unserem Server. Der holt damit deine Termine und gibt sie an dein Gerät weiter, ohne sie zu speichern.</p><p>Dein Partner sieht sie nie. Machst du aus einem Termin eine Aufgabe, gilt für sie dasselbe wie für jede andere Aufgabe. Trennst du den Kalender im Profil, löschen wir den Link.</p>')}
    ${so('stimme','Einsprechen und Vorlesen',`<p>Beim Einsprechen macht dein Gerät oder Browser aus deiner Stimme Text. Dabei kann die Aufnahme an den Hersteller gehen, zum Beispiel Apple oder Google.${ki?' Wählst du eine natürliche Stimme, geht der vorgelesene Text an ElevenLabs in den USA und kann dort gespeichert werden. Danach fragen wir dich vorher.':''}</p>`)}
+   ${window.fokusSupport?so('support','Wenn du dem Support schreibst','<p>Dann liest ein Mensch deinen Text und sieht deine E-Mail-Adresse, die Bilder und Videos, die du anhängst, und dein Gerät, wenn du das Häkchen lässt. Deine Aufgaben und dein Akku sind nicht dabei. Du kannst jedes Ticket selbst löschen, Beantwortete löschen wir nach 90 Tagen.</p>'):''}
    <p class="c-note">Alles im Detail: <a href="datenschutz.html" target="_blank">Datenschutzerklärung</a></p>
    <div class="row" style="margin-top:16px"><button class="btn grow" data-act="close">Schließen</button></div>`);
 }
@@ -5206,6 +5209,11 @@ function miniSchritte(){
 }
 REDEN.init({esc,tag:dayKey,set:()=>bSet(),fill:s=>bFill(s),blase:(m,mehr)=>bmsg(m,buddyOn()?bud():null,mehr),schritte:miniSchritte,weiter:()=>{G.skip++;render()},
   karte:st=>kriseKarte(st),text:st=>KR.TEXT[st],ernst:()=>sanftAn()});
+/* Fragen und Support (support.js). Die KI bekommt dabei nur die Frage, nichts aus dem Profil. */
+const SUP=window.fluseloSupport;
+SUP.init({esc,ico,toast,sheet,swap:h=>{G.swap=!!$('#layer .sheet');sheet(h);G.swap=false},zu:()=>closeSheet(),schon:()=>!!$('#layer .sheet [data-act=support]'),
+  ki:()=>!!G.sample&&navigator.onLine!==false&&!kiLeer(),kiWahl:()=>!!(window.fokusAccount||{}).kiWahl,app:()=>!!NAT,frag:t=>G.sample(t,{modelTier:'quick',cache:false,signal:newCtl().signal}),
+  stufe:t=>KR.stufe(t),ernst:s=>KR.ernst(s),text:s=>KR.TEXT[s],karte:s=>kriseKarte(s),kriseSheet:s=>kriseSheet(s),krise:()=>krise(),klein:f=>shrinkImg(f),hinweis:t=>toastUndo(t,()=>SUP.oeffne(),'Ansehen')});
 function openHilfe(k){
   const b=buddyOn()?bud():null;
   sheet(`${b?hubHead('chat'):'<h2>Was ist gerade los?</h2>'}<div id="red-h">${REDEN.neu(typeof k==='string'?k:'')}</div>
@@ -5618,6 +5626,7 @@ document.addEventListener('click',e=>{
     case 'delgo':delGo();break;
     case 'bxmake':bxMake();break;
     case 'neuno':try{localStorage.setItem(NEU_LS,neuV)}catch{}render();break;
+    case 'support':case 'supfrage':case 'supneu':case 'supticket':case 'supweg':case 'supok':case 'supdatweg':SUP.tipp(a,el);break;
     case 'aimeld':meldSheet();break;
     case 'aimeldgo':meldGo(id);break;
     case 'bxno':bxNo(+el.dataset.i);break;
@@ -5669,6 +5678,7 @@ document.addEventListener('submit',e=>{
   }else if(fm.dataset.form==='hlog'){
     const v=fm.n.value.trim();if(!v){toast('Schreib erst den Namen rein.');fm.n.focus();return}
     hilfeAuf=uid8();hilfeMerk(d=>d.log.unshift({id:hilfeAuf,name:v,tel:fm.t.value.trim(),k:dayKey(),st:'offen',info:''}));fm.reset();hilfeNeu(`[data-act="hzeile"][data-id="${hilfeAuf}"]`);
+  }else if(['support','supneu','supantwort'].includes(fm.dataset.form)){SUP.form(fm.dataset.form,fm)
   }else if(fm.dataset.form==='coach'){coachSend(fm.m.value)}
   else if(fm.dataset.form==='cheerx'){const v=fm.c.value.replace(/[<>]/g,'').trim().slice(0,80);if(!v)return;sendCheer(fm.dataset.id,v);fm.c.value=''}
   else if(fm.dataset.form==='shnew'){const v=fm.t.value.trim();if(!v||fm.dataset.b)return;fm.dataset.b='1';fm.t.value='';
@@ -5702,7 +5712,7 @@ function maybeOnboard(){
   if(G.mode==='db'&&G.definitive){const l=altItems();if(l.length){G.onb=true;moveSheet(l);return}}
   if(G.mode==='local'||G.definitive){G.onb=true;einstieg(true)}
 }
-function markReady(){setTimeout(pushCheck,3000);if(!G.ready)neuSuchen();const ab=document.getElementById('admin-btn');if(ab)ab.hidden=!(window.fokusAccount&&window.fokusAccount.isAdmin)||!!NAT;const erst=!G.ready;G.ready=true;gemaltNeu();render();if(erst)focRestore();glBtn();if(erst&&glAn()&&viewGet().globe==='start'&&G.items.has('profile'))setTimeout(()=>{if(!$('#layer').firstChild&&!G.focus)glOpen()},300);maybeOnboard();syncShared();setTimeout(checkDay,50);setTimeout(maybeMeet,900);helferStart();dfLoad();setTimeout(dfMaybeConsent,1200)}
+function markReady(){setTimeout(pushCheck,3000);if(!G.ready)setTimeout(SUP.start,4000);if(!G.ready)neuSuchen();const ab=document.getElementById('admin-btn');if(ab)ab.hidden=!(window.fokusAccount&&window.fokusAccount.isAdmin)||!!NAT;const erst=!G.ready;G.ready=true;gemaltNeu();render();if(erst)focRestore();glBtn();if(erst&&glAn()&&viewGet().globe==='start'&&G.items.has('profile'))setTimeout(()=>{if(!$('#layer').firstChild&&!G.focus)glOpen()},300);maybeOnboard();syncShared();setTimeout(checkDay,50);setTimeout(maybeMeet,900);helferStart();dfLoad();setTimeout(dfMaybeConsent,1200)}
 async function boot(){
   srvCheck();draw();netSync();
   const c=window.claude;

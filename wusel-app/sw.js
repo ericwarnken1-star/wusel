@@ -2,7 +2,7 @@
    C: die Dateien der App, sie wechseln nur gemeinsam, damit alt und neu sich nie mischen. C-x: Seiten und Globus, Netz zuerst.
    M: Bilder und Modelle, bis zur nächsten Fassung.
    C muss nicht hochgezählt werden, schau() merkt jede geänderte Datei selbst. */
-const C='fokus-v43',M='fluselo-medien',FILES=['./','./supabase.js','./shim.js','./teile.js','./helfer.js','./gemalt.js','./krise.js','./reden.js','./config.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./badge.png','./fonts.css','./fonts/bricolage-grotesque-latin-opsz-normal.woff2','./fonts/hanken-grotesk-latin-400-normal.woff2','./fonts/hanken-grotesk-latin-500-normal.woff2','./fonts/hanken-grotesk-latin-600-normal.woff2','./fonts/hanken-grotesk-latin-700-normal.woff2','./fonts/dm-mono-latin-400-normal.woff2','./fonts/dm-mono-latin-500-normal.woff2'];
+const C='fokus-v44',M='fluselo-medien',FILES=['./','./supabase.js','./shim.js','./teile.js','./helfer.js','./gemalt.js','./krise.js','./reden.js','./support.js','./config.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./badge.png','./fonts.css','./fonts/bricolage-grotesque-latin-opsz-normal.woff2','./fonts/hanken-grotesk-latin-400-normal.woff2','./fonts/hanken-grotesk-latin-500-normal.woff2','./fonts/hanken-grotesk-latin-600-normal.woff2','./fonts/hanken-grotesk-latin-700-normal.woff2','./fonts/dm-mono-latin-400-normal.woff2','./fonts/dm-mono-latin-500-normal.woff2'];
 const MEDIEN=/\.(webp|png|jpe?g|woff2|bin|task|wasm|mp3)$/,GEDULD=4000;
 const basis=()=>new URL(self.registration.scope).pathname;
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'no-cache'})))).then(()=>{zuletzt=Date.now();return self.skipWaiting()}))});

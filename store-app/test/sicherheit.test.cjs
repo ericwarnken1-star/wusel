@@ -46,6 +46,50 @@ async function funktion(name,port,env,vorher=''){
   return {ruf:(b,h)=>fetch('http://127.0.0.1:'+port,{method:'POST',headers:h,body:b}),log:()=>log,zu:()=>{try{process.kill(-p.pid)}catch{}fs.rmSync(d,{recursive:true,force:true})}}}
 
 const T={
+ 'Support: Ticket mit Bild und Video, Antwort aus der Verwaltung, Fremde sehen nichts':async()=>{
+  const FOTO=process.env.FOTO,k=await konto(),x=await konto(),a=await konto();sql(`insert into fokus_admins(uid) values('${a.uid}')`);
+  const bild={name:'fehler.png',mimeType:'image/png',buffer:fs.readFileSync(W+'/icon-192.png')},video={name:'film.mp4',mimeType:'video/mp4',buffer:Buffer.alloc(300000,7)};
+  await k.neu('profile',PROF);const p=await geraet(k);p.on('pageerror',e=>console.log('Fehler:',e.message));const foto=async(s,n)=>FOTO&&s.screenshot({path:FOTO+'/'+n+'.png'});
+  await p.click('.avatar[data-act=profile]');await p.click('.p-z[data-act=support]');await p.waitForSelector('#sup-in');await foto(p,'1-support');
+  await p.click('[data-act=supfrage][data-id=push]');assert.match(await p.innerText('#sup-c'),/Test in 1 Minute/);await foto(p,'2-antwort');
+  await p.fill('#sup-in','Der Timer bleibt immer stehen');await p.click('[data-form=support] [type=submit]');assert.match(await p.innerText('#sup-c'),/keine fertige Antwort/);
+  await p.click('.sup-w [data-act=supneu]');assert.match(await p.inputValue('#sup-t'),/Timer bleibt/);
+  await p.setInputFiles('input[data-sup]',[bild,video,{name:'x.avi',mimeType:'video/x-msvideo',buffer:Buffer.from('x')}]);await bis(async()=>await p.locator('.sup-d li').count()===2,'zwei Anhänge');assert.match(await p.innerText('#sup-ds'),/Format/);await foto(p,'3-ticket');
+  await p.click('[data-form=supneu] [type=submit]');await bis(async()=>/Angekommen/.test(await p.innerText('#layer h2')),'Ticket angekommen',20000);await foto(p,'4-angekommen');
+  const [t]=(await k.rpc('fokus_tickets_mein')).j;assert.equal(t.status,'offen');assert.match(t.geraet,/393×852/);const D=t.texte[0].dateien;assert.deepEqual(D.map(d=>d.split('.').pop()),['jpg','mp4']);assert.equal(t.email,undefined);
+  // Fremde: keine Tabelle, kein Ticket, keine Datei, auch nicht als Anhang am eigenen Ticket
+  const obj=(w,pfad,o={})=>fetch(API+'/storage/v1/object/'+pfad,{...o,headers:{apikey:KEY,Authorization:'Bearer '+w.ses.access_token,...o.headers}}).then(r=>r.status);
+  for(const w of [k,x]){assert((await w.api('fokus_tickets?select=*',undefined,{method:'GET'})).s>=400);assert((await w.api('fokus_ticket_texte?select=*',undefined,{method:'GET'})).s>=400);assert((await w.rpc('fokus_admin_tickets')).s>=400);assert((await w.rpc('fokus_admin_ticket',{p_id:t.id,p_text:'x',p_status:'erledigt'})).s>=400);
+    for(const [f,b] of [['fokus_ticket_liste',{p_admin:true}],['fokus_ticket_mail',{p_ticket:t.id,p_art:'neu'}],['fokus_support_waisen',{}]])assert((await w.rpc(f,b)).s>=400,f)}
+  assert.deepEqual((await x.rpc('fokus_tickets_mein')).j,[]);assert((await x.rpc('fokus_ticket_antwort',{p_id:t.id,p_text:'hallo'})).s>=400);await x.rpc('fokus_ticket_weg',{p_id:t.id});
+  assert.notEqual(await obj(x,'fokus-support/'+D[0]),200);assert.equal(await obj(k,'fokus-support/'+D[0]),200);assert.equal(await obj(a,'fokus-support/'+D[0]),200);
+  const n=(await x.rpc('fokus_ticket_neu',{p_thema:'fehler',p_text:'fremde Datei',p_dateien:[D[0]]})).j;assert.deepEqual((await x.rpc('fokus_tickets_mein')).j.find(q=>q.id===n).texte[0].dateien,[]);
+  const lade=(w,pfad,typ='image/png')=>obj(w,'fokus-support/'+pfad,{method:'POST',body:bild.buffer,headers:{'Content-Type':typ}});
+  assert.notEqual(await lade(x,k.uid+'/fremd.png'),200);assert.notEqual(await lade(x,x.uid+'/seite.html','text/html'),200);
+  // Verwaltung: lesen, Anhang sehen, antworten
+  const c=await br.newContext({viewport:{width:900,height:900},locale:'de-DE'}),v=await c.newPage();v.setDefaultTimeout(9000);await c.addInitScript(s=>localStorage.setItem('sb-127-auth-token',s),JSON.stringify(a.ses));await v.goto(BASE+'admin.html#support');
+  const karte=v.locator('.card',{hasText:'Ticket '+t.id+' '});await karte.waitFor();assert.match(await karte.innerText(),/Timer bleibt/);await bis(()=>v.evaluate(()=>[...document.querySelectorAll('.anh img')].some(i=>i.naturalWidth>50)),'Bild in der Verwaltung');assert.equal(await karte.locator('video').count(),1);
+  await karte.locator('textarea').fill('Danke, wir schauen <b>nach</b>.');await foto(v,'5-verwaltung');await karte.locator('.pri').click();await bis(async()=>/Beantwortet/.test(await karte.innerText()),'beantwortet');
+  // Beim nächsten Start kommt der Hinweis, die Antwort steht im Ticket
+  await p.reload();await p.waitForSelector('#view h1');await p.waitForSelector('.toast .undo',{timeout:12000});await p.click('.toast .undo');await p.click('[data-act=supticket]');assert.match(await p.innerText('.sup-v'),/wir schauen <b>nach<\/b>/);
+  await bis(()=>p.evaluate(()=>[...document.querySelectorAll('.sup-b img')].some(i=>i.naturalWidth>50)),'Bild im Ticket');await foto(p,'6-antwort');await bis(async()=>(await k.rpc('fokus_tickets_mein')).j[0].neu===false,'gelesen');
+  await p.fill('#sup-t','Geht wieder');await p.click('[data-form=supantwort] [type=submit]');await bis(async()=>/Geht wieder/.test(await p.innerText('.sup-v')),'Nachfrage');assert.equal((await k.rpc('fokus_tickets_mein')).j[0].status,'offen');
+  // Löschen nimmt die Dateien mit
+  await p.click('[data-act=supweg]');await p.click('[data-act=supweg]');await bis(async()=>!(await k.rpc('fokus_tickets_mein')).j.length,'weg');await bis(()=>sql(`select count(*) from storage.objects where bucket_id='fokus-support' and name like '${k.uid}/%'`)==='0','Dateien weg')},
+ 'Support: Bremse, wartende Konten und Aufräumen':async()=>{
+  const k=await konto(null,'pending'),neu=()=>k.rpc('fokus_ticket_neu',{p_thema:'konto',p_text:'Hallo'}),F=await funktion('fokus-support',4709,{});
+  try{
+    const c=await br.newContext({viewport:{width:393,height:852},locale:'de-DE',serviceWorkers:'block'}),p=await c.newPage();p.setDefaultTimeout(9000);await c.addInitScript(s=>localStorage.setItem('sb-127-auth-token',s),JSON.stringify(k.ses));await p.goto(BASE);
+    await p.click('#g-sup');await p.fill('#g-st','Wann geht es los?');await p.click('#g-sf button');await bis(async()=>/Wann geht es los/.test(await p.innerText('#g-sl')),'Ticket ohne Zugang');await c.close();
+    for(let i=0;i<4;i++)assert.equal((await neu()).s,200);assert((await neu()).s>=400,'sechstes Ticket');
+    const lade=i=>fetch(API+`/storage/v1/object/fokus-support/${k.uid}/${i}.png`,{method:'POST',body:'x',headers:{apikey:KEY,Authorization:'Bearer '+k.ses.access_token,'Content-Type':'image/png'}}).then(r=>r.status);
+    for(let i=0;i<10;i++)assert.equal(await lade(i),200);assert.notEqual(await lade(11),200,'elfte Datei');
+    const S=sql(`select v from fokus_intern where k='hook_secret'`),ruf=(b,h=S)=>F.ruf(JSON.stringify(b),{'x-hook-secret':h});assert.equal((await ruf({art:'raeumen'},'falsch')).status,403);
+    const id=(await k.rpc('fokus_tickets_mein')).j[0].id;await k.rpc('fokus_ticket_antwort',{p_id:id,p_text:'mit Bild',p_dateien:[k.uid+'/0.png']});
+    sql(`update storage.objects set created_at=now()-interval '4 hours' where name like '${k.uid}/%' and name not like '%/9.png'`);assert.equal((await ruf({art:'raeumen'})).status,200);
+    assert.equal(sql(`select string_agg(right(name,5),',' order by name) from storage.objects where name like '${k.uid}/%'`),'0.png,9.png','verknüpft oder frisch bleibt');
+    // Daten löschen nimmt die Tickets mit
+    assert.equal((await k.rpc('fokus_delete_me')).s,204);assert.equal(sql(`select count(*) from fokus_tickets where uid='${k.uid}'`),'0')}finally{F.zu()}},
  'KI-Tageslimit hält auch bei vielen Anfragen gleichzeitig':async()=>{
   sql(`insert into fokus_plans(id,name,price_cents,billing,ai_per_day,active) values('t7','Test',0,'kostenlos',7,false) on conflict (id) do nothing`);
   const k=await konto('t7'),o=await konto('gratis'),F=await funktion('fokus-ai',4701,{ANTHROPIC_API_KEY:'x'});
