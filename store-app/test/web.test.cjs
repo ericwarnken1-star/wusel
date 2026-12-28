@@ -66,6 +66,24 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     await S.p.locator('#nav [data-id=today]').click();assert.equal(await S.da('Vorher da'),1);assert.equal(await S.da('Vor dem Neuladen'),1);
     await S.neu('Nach dem Neuladen');await S.netz(true);await S.p.waitForTimeout(600);
     assert.deepEqual(S.titel(),['Nach dem Neuladen','Vor dem Neuladen','Vorher da']);assert.equal(S.db.get('profile').name,'Test');assert.equal(await S.rest(),0);assert.deepEqual(S.fehler,[]);await S.c.close()});
+  // Stand, wie ihn 1.0.0 bis 1.0.2 nach einem fehlgeschlagenen Speichern hinterlassen haben: zwei Kopien, kein Konto dabei, kein Ausgang
+  const ALT=(items,ohneAnmeldung)=>[([o,weg,acc])=>{if(sessionStorage.alt)return;sessionStorage.alt=1;for(const k of ['fokus.v1','fokus.v1.m'])localStorage.setItem(k,JSON.stringify(o));localStorage.setItem('fokus.srv','https://lysvcbekyxsykoyhclse.supabase.co');if(weg)localStorage.removeItem('sb-lysvcbekyxsykoyhclse-auth-token');else localStorage.setItem('fokus.acc',JSON.stringify(acc))},[items,!!ohneAnmeldung,ACC]];
+  const HEUTE=new Date().toLocaleDateString('sv',{timeZone:'Europe/Berlin'}),VOR30=Date.now()-30*864e5;
+  await t('Update von 1.0.1: Was dort offline dazukam, wird nachgetragen',async()=>{
+    const S=await seite(br,{profile:{...PROF,xp:5},t_a:TASK('Vorher da'),t_w:{...TASK('Woanders dazu'),created:Date.now()}});
+    await S.p.addInitScript(...ALT({profile:{...PROF,xp:9,lastOpen:HEUTE},t_a:{...TASK('Vorher da'),done:true,doneAt:Date.now(),xpGot:4},t_neu:{...TASK('Ohne Netz notiert'),created:Date.now()},t_alt:{...TASK('Woanders gelöscht'),created:VOR30},['d_'+HEUTE]:{kind:'day',xp:4,done:1,focus:0}}));
+    // Der erste Start nach dem Update ist noch ohne Server
+    S.off=true;await S.los();await S.p.waitForSelector('.now',{timeout:40000});assert.equal(await S.da('Ohne Netz notiert'),1);await S.netz(true);await S.p.waitForTimeout(800);
+    const gut=()=>{assert.deepEqual(S.titel(),['Ohne Netz notiert','Vorher da','Woanders dazu']);assert.equal(S.db.get('t_a').done,true);assert.equal(S.db.get('profile').xp,9);assert.equal(S.db.get('d_'+HEUTE).done,1)};gut();
+    assert.equal(await S.da('Ohne Netz notiert'),1);assert.equal(await S.rest(),0);
+    await S.los();await S.p.waitForSelector('.now');await S.p.waitForTimeout(900);gut();assert.equal(await S.p.evaluate(()=>localStorage.getItem('fokus.v1.vor')),null);assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('Update von 1.0.1: Meldet sich jemand anderes an, bleibt der alte Stand weg',async()=>{
+    const S=await seite(br,{profile:PROF,t_a:TASK('Eigenes')});await S.p.addInitScript(...ALT({profile:{...PROF,name:'Fremd',xp:99,lastOpen:HEUTE},t_x:{...TASK('Fremd notiert'),created:Date.now()}},true));
+    await S.los();await S.p.fill('#g-mail','test@example.org');await S.p.fill('#g-pw','geheim-geheim');await S.p.press('#g-pw','Enter');await S.p.waitForSelector('.now',{timeout:20000});await S.p.waitForTimeout(900);
+    assert.deepEqual(S.titel(),['Eigenes']);assert.notEqual(S.db.get('profile').xp,99);assert.equal(await S.da('Fremd notiert'),0);assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('Plus-Fenster: Angefangener Text liegt schon beim Tippen auf dem Gerät',async()=>{
+    const S=await seite(br,{profile:PROF,t_a:TASK('Eigenes')});await S.los();await S.p.waitForSelector('.now');await S.p.locator('[data-act=capture]:not([data-id])').last().click();await S.p.fill('#cap-t','Halber Gedanke');await S.p.waitForTimeout(800);
+    assert.equal(await S.p.evaluate(()=>localStorage.getItem('fluselo.entwurf')),'Halber Gedanke');await S.p.locator('[data-act=capsave]').click();await S.p.waitForTimeout(800);assert.equal(await S.p.evaluate(()=>localStorage.getItem('fluselo.entwurf')),null);assert.deepEqual(S.fehler,[]);await S.c.close()});
   await t('Ohne Netz und mit abgelaufener Anmeldung: die App startet trotzdem gleich',async()=>{
     const S=await seite(br,{profile:PROF,t_a:TASK('Vorher da')}),SCHL='sb-lysvcbekyxsykoyhclse-auth-token';await S.los();await S.p.waitForSelector('.now');await S.p.waitForTimeout(600);
     // Die Anmeldung gilt eine Stunde. Danach muss sie mit Netz erneuert werden, und genau das geht unterwegs nicht.
@@ -107,7 +125,7 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     const p2=await S.c.newPage();await p2.goto(S.p.url());await p2.waitForSelector('#focus.on');await p2.locator('[data-act=fclose]').click();await p2.waitForTimeout(600);await S.p.locator('[data-act=fclose]').click();await S.p.waitForTimeout(700);
     assert.equal(S.db.get('profile').stats.focusMin,25);assert.deepEqual(S.fehler,[]);await S.c.close()});
   await t('Datum, Uhrzeit und Wiederholung erkennen',async()=>{
-    // Freitag, 25.12.2026, 19 Uhr
+    // Freitag, 25.12.2026, 19 Uhr. 15.30 ist da schon vorbei, also morgen
     const S=await seite(br,{profile:PROF});await S.p.clock.setFixedTime(new Date('2026-12-25T18:00:00Z'));await S.los();await S.p.waitForSelector('[data-act=capture]');await S.p.waitForTimeout(500);await S.p.locator('[data-act=capture]').last().click();
     const falsch=[];for(const [x,soll] of [
       ['Zahnarzt 15.01.','Zahnarzt → Freitag, 15.1.'],['Zahnarzt am 15. Januar','Zahnarzt → Freitag, 15.1.'],['Arzt 15.01. 14 Uhr','Arzt → Freitag, 15.1. um 14:00'],['Arzt am 15.1 um 14:30','Arzt → Freitag, 15.1. um 14:30'],
@@ -115,7 +133,7 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
       ['Miete überweisen am 1.','Miete überweisen → Freitag, 1.1.'],['Rezept holen in 3 Tagen','Rezept holen → Montag, 28.12.'],['Oma in einer Woche besuchen','Oma besuchen → Freitag, 1.1.'],
       ['Termin Dienstag halb 9','Termin → Dienstag, 29.12. um 08:30'],['Kino morgen halb neun abends','Kino → morgen um 20:30'],['Kaffee morgen halb 3','Kaffee → morgen um 14:30'],['Bus morgen viertel nach 7','Bus → morgen um 07:15'],['Essen morgen viertel vor 12','Essen → morgen um 11:45'],
       ['Müll rausbringen jeden Montag','Müll rausbringen → jeden Montag'],['Yoga montags 18 Uhr','Yoga → jeden Montag um 18:00'],['Tabletten täglich 8 Uhr','Tabletten → jeden Tag um 08:00'],['Lesen jeden Abend um 9','Lesen → jeden Tag um 21:00'],['Mails werktags 9:30','Mails → jeden Werktag um 09:30'],
-      ['Mama anrufen morgen 18 Uhr','Mama anrufen → morgen um 18:00'],['Paket 15.30 abholen','Paket abholen → heute um 15:30'],['Film 20:15','Film → heute um 20:15'],['Freitag 15 Uhr Friseur','Friseur → Freitag, 1.1. um 15:00'],['Geschenk 24.12','Geschenk → Freitag, 24.12.2027'],
+      ['Mama anrufen morgen 18 Uhr','Mama anrufen → morgen um 18:00'],['Paket 15.30 abholen','Paket abholen → morgen um 15:30'],['Film 20:15','Film → heute um 20:15'],['Freitag 15 Uhr Friseur','Friseur → Freitag, 1.1. um 15:00'],['Geschenk 24.12','Geschenk → Freitag, 24.12.2027'],
       ['Blumen jeden 2. Montag','Blumen → alle 2 Wochen montags, ab Mo., 28.12.'],['Blumen jeden zweiten Montag im Monat',''],['Müll alle 2 Wochen Montag','Müll → alle 2 Wochen montags, ab Mo., 28.12.'],['Gelbe Tonne alle zwei Wochen dienstags 18 Uhr','Gelbe Tonne → alle 2 Wochen dienstags um 18:00, ab Di., 29.12.'],['Müll alle 2 Wochen ab 4.1.','Müll → alle 2 Wochen montags, ab Mo., 4.1.'],['Müll alle 2 Wochen am 4.1','Müll → alle 2 Wochen montags, ab Mo., 4.1.'],
       ['Müll alle 2 Wochen montags ab 14.12.','Müll → alle 2 Wochen montags, ab Mo., 28.12.'],['Müll alle 2 Wochen montags ab 21.12.','Müll → alle 2 Wochen montags, ab Mo., 4.1.'],['Müll alle 2 Wochen Montag ab 1.1.','Müll → alle 2 Wochen montags, ab Mo., 4.1.'],['Papier alle 4 Wochen ab Donnerstag, den 7.1.','Papier → alle 4 Wochen donnerstags, ab Do., 7.1.'],['Papier alle drei Wochen ab 7. Januar 9 Uhr','Papier → alle 3 Wochen donnerstags um 09:00, ab Do., 7.1.'],
       ['Bettwäsche jede zweite Woche','Bettwäsche → alle 2 Wochen freitags, ab heute'],['Putzen 14-tägig','Putzen → alle 2 Wochen freitags, ab heute'],['Putzen alle 14 Tage mittwochs','Putzen → alle 2 Wochen mittwochs, ab Mi., 30.12.'],['Putzen zweiwöchentlich am Samstag','Putzen → alle 2 Wochen samstags, ab morgen'],['Friseur alle 6 Wochen ab nächster Woche','Friseur → alle 6 Wochen freitags, ab Fr., 1.1.'],['Müll alle 2 Wochen ab Montag','Müll → alle 2 Wochen montags, ab Mo., 28.12.'],['Müll alle 2 Wochen ab morgen','Müll → alle 2 Wochen samstags, ab morgen'],['Müll alle 2 Wochen ab 9 Uhr montags','Müll → alle 2 Wochen montags um 09:00, ab Mo., 28.12.'],
@@ -125,6 +143,10 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     await S.p.locator('[data-act=close]').first().click();await S.neu('Müll jeden Montag 18 Uhr\nLesen täglich\nArzt 15.01. 14 Uhr');await S.p.waitForTimeout(500);
     const v=x=>[...S.db.values()].find(t=>t.title===x);assert.equal(v('Müll').repeat,'weekly');assert.equal(v('Müll').repDay,1);assert.equal(v('Müll').slot,'18:00');assert.equal(v('Müll').plan,'later');
     assert.equal(v('Lesen').plan,'today');assert.equal(v('Arzt').due,'2027-01-15');assert.equal(v('Arzt').dueSlot,'14:00');assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('Uhrzeit ist heute längst vorbei: gemeint ist morgen',async()=>{
+    for(const [uhr,start,faelle] of [['2026-12-28T22:20:00Z',0,{'Arzt 8 Uhr':'morgen um 08:00','Müll 0:15':'morgen um 00:15','Anruf 23:45':'heute um 23:45','Anruf 22:45':'heute um 22:45','Notiz heute 8 Uhr':'heute um 08:00'}],['2026-12-28T22:20:00Z',5,{'Müll 01:00':'heute um 01:00','Arzt 8 Uhr':'morgen um 08:00'}]]){
+      const S=await seite(br,{profile:{...PROF,lastOpen:'2026-12-28',dayStart:start},t_a:TASK('Da')});await S.p.clock.setFixedTime(new Date(uhr));await S.los();await S.p.waitForSelector('.now');await S.p.locator('[data-act=capture]:not([data-id])').last().click();
+      for(const [x,soll] of Object.entries(faelle)){await S.p.fill('#cap-t',x);assert.equal((await S.p.textContent('#cap-when')).split('→ ')[1],soll,x)}assert.deepEqual(S.fehler,[]);await S.c.close()}});
   await t('Fristen: liegen rechtzeitig auf „Heute“, gehen nicht verloren, Datum lässt sich ändern',async()=>{
     const S=await seite(br,{profile:{...PROF,lastOpen:'2026-12-27'}}),{p}=S,tag=async(d,z='09:00')=>{/* gestern offen, sonst käme das Blatt nach einer Pause */S.db.get('profile').lastOpen=new Date(Date.parse(d)-864e5).toISOString().slice(0,10);await p.clock.setFixedTime(new Date(`${d}T${z}:00+01:00`));await S.los();await p.waitForSelector('#nav');await p.waitForTimeout(900)},v=x=>[...S.db.values()].find(t=>t.title===x);
     await p.addInitScript(PUSH_AN);await tag('2026-12-27');
@@ -665,7 +687,9 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     await p.evaluate(()=>{const b=document.createElement('button');b.dataset.act='focus';b.dataset.id='t_a';document.body.append(b);b.click();b.remove()});const feld=p.locator('#focus [name=p]');await feld.focus();
     // In der App wird das Fenster um die Tastatur niedriger
     await p.evaluate(()=>document.querySelector('#focus').scrollTo(0,0));await p.setViewportSize({width:402,height:440});await p.waitForTimeout(400);
-    const r=await feld.evaluate(e=>{const b=e.getBoundingClientRect();return [b.top,b.bottom,innerHeight]});assert(r[0]>=0&&r[1]<=r[2],'verdeckt: '+r);assert.deepEqual(S.fehler,[]);await S.c.close()});
+    const frei=async()=>{const r=await feld.evaluate(e=>{const b=e.getBoundingClientRect();return [b.top,b.bottom,innerHeight]});assert(r[0]>=0&&r[1]<=r[2],'verdeckt: '+r)};await frei();
+    // Die Tastatur meldet sich noch mal, und das Blatt steht inzwischen wieder oben
+    await p.waitForTimeout(1500);await p.evaluate(()=>{document.querySelector('#focus').scrollTo(0,0);dispatchEvent(new Event('keyboardDidShow'))});await p.waitForTimeout(200);await frei();assert.deepEqual(S.fehler,[]);await S.c.close()});
   await t('Sätze stimmen: Einzahl, „Warum jetzt?“, Schritt und Datum',async()=>{
     const S=await seite(br,{profile:{...PROF,xp:39,rewards:[{id:'r1',name:'Kaffee',cost:40}]},t_a:{...TASK('Bericht'),prio:'high',mins:45,steps:[{t:'Datei öffnen',d:true},{t:'Titel tippen',d:false}]}}),{p}=S;await p.clock.setFixedTime(new Date('2026-12-28T09:00:00Z'));await S.los();await p.waitForSelector('.now');
     assert.match(await p.innerText('.now .step'),/Nächster Schritt: Titel tippen/);await p.click('[data-act=why]');

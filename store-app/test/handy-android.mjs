@@ -115,7 +115,7 @@ await pruef('Nichts geht nach draußen: alles liegt in der App',async()=>{
 await pruef('Zurück-Taste schließt erst Offenes und geht dann raus',async()=>{
   await heute();await tipp('#nav [data-id=tasks]');await tipp('[data-act=capture]');assert(await da('#cap-t'));await warte(1500);if(tastatur())await zurueck();await zurueck();assert(!await da('#cap-t'),'Fenster geht zu');assert(vorn().includes(APP));
   await zurueck();assert.equal(await js(`document.querySelector('#nav [data-id=today]').getAttribute('aria-current')`),'page');assert(vorn().includes(APP),'erst zurück zu Heute');
-  const p=pid();await zurueck();assert(!vorn().includes(APP),'dann raus: '+vorn());assert.equal(pid(),p,'läuft im Hintergrund weiter');sh(`am start -n ${APP}/.MainActivity`);await warte(1200);assert(vorn().includes(APP))});
+  const p=pid();await zurueck();await bis(()=>!vorn().includes(APP),4e3,'dann raus').catch(async e=>{throw new Error(e.message+', vorn ist '+vorn()+', offen: '+await js(`['#layer','.lvlup','#tour','#focus.on'].filter(s=>{const x=document.querySelector(s);return x&&(x.firstChild||s!=='#layer'&&s!=='#tour')}).join(' ')`))});assert.equal(pid(),p,'läuft im Hintergrund weiter');sh(`am start -n ${APP}/.MainActivity`);await warte(1200);assert(vorn().includes(APP))});
 await pruef('Zurück-Taste im Fokus-Timer vor dem Start',async()=>{
   await heute();await klick('focus',{id:'t_bericht'});await warte(600);assert(await da('#focus.on'));await zurueck();const raus=!vorn().includes(APP),offen=await da('#focus.on');assert(!raus&&!offen,raus?'verlässt die App, statt die Auswahl zu schließen':'Timer bleibt offen')});
 await pruef('Zurück-Taste bei Rechtstexten',async()=>{

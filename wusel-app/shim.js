@@ -363,7 +363,7 @@ const accAlt=()=>{try{const c=JSON.parse(localStorage.getItem('fokus.acc')||'nul
 const accFrag=()=>sb.rpc('fokus_my_access').then(({data,error})=>{if(error)throw error;try{localStorage.setItem('fokus.acc',JSON.stringify({...data,at:Date.now()}))}catch{}return data});
 /* Bekanntes Gerät: Konto, Zugang und letzter Stand liegen schon hier. Dann startet die App sofort, und der Server wird nebenher gefragt.
    Er prüft ohnehin jede Anfrage selbst. Alles, was eine Seite braucht (Anmeldung, Links aus Mails, Zustimmungen), geht den normalen Weg. */
-let schnell=false;
+let schnell=false,neuAn=false;
 function schnellStart(){
   const wer=gemerkt(),acc=accAlt(),ls=k=>{try{return localStorage.getItem(k)}catch{return null}};
   if(!wer||!acc||LINK.neuesPw||LINK.kaputt||/[?#&](access_token|code)=/.test(location.href)||ls('fokus.consent')||ls(JA_M)!==wer||ls('fokus.srv')!==CFG.url||ls('fokus.v1.mu')!==wer||(ls('fokus.v1.m')||'').length<3)return false;
@@ -399,7 +399,7 @@ async function gate(){
   const wer=gemerkt(),{data:{session}}=await(wer?flott(sb.auth.getSession(),{data:{}}):sb.auth.getSession());
   if(session&&session.user)uid=session.user.id;
   else if(wer&&gemerkt()){uid=wer;ohneNetz=true} // noch gemerkt, also nur gerade nicht erneuert. Eine ungültige Anmeldung räumt supabase-js weg.
-  else await loginUi();
+  else{await loginUi();neuAn=true}
   wacht();
   try{localStorage.setItem(KONTO_M,'1')}catch{}
   // Der Link aus „Passwort vergessen?“ meldet gleich an, das neue Passwort muss trotzdem noch gesetzt werden
@@ -429,12 +429,14 @@ window.fokusAccount={
   get ohneNetz(){return ohneNetz},
   // Der letzte Stand vom Gerät darf sofort zu sehen sein
   get schnell(){return schnell},
+  // Gerade erst angemeldet: Was ohne Namen auf dem Gerät liegt, kann von jemand anderem sein
+  get neuAn(){return neuAn},
   get access(){return ACC},
   // Nur gesetzt, wenn KI für dieses Konto frei ist und man sie selbst an- und ausschalten kann
   get kiWahl(){return ACC&&ACC.ki&&!ACC.admin?{an:kiAn}:null},
   async kiSetzen(an){await kiSetzen(an);location.reload()},
   get isAdmin(){return !!(ACC&&ACC.admin)},
-  async signOut(){await abmelden();try{await caches.delete('wusel-ics')}catch{}try{['fokus.acc',KI_M,STIMME_M,'fokus.v1.m','fokus.v1.mu','fokus.v1.sh',EINL_M,'wusel.push','wusel.pushask','wusel.calok','wusel.digifit.sum','fluselo.hilfe','fluselo.termine','fluselo.sanft','fluselo.entwurf'].forEach(k=>localStorage.removeItem(k))}catch{}location.reload()},
+  async signOut(){await abmelden();try{await caches.delete('wusel-ics')}catch{}try{['fokus.acc',KI_M,STIMME_M,'fokus.v1','fokus.v1.vor','fokus.v1.m','fokus.v1.mu','fokus.v1.sh',EINL_M,'wusel.push','wusel.pushask','wusel.calok','wusel.digifit.sum','fluselo.hilfe','fluselo.termine','fluselo.sanft','fluselo.entwurf'].forEach(k=>localStorage.removeItem(k))}catch{}location.reload()},
   async cancel(){const {data:{session}}=await sb.auth.getSession();const r=await fetch(CFG.url+'/functions/v1/fokus-cancel',{method:'POST',headers:{'Content-Type':'application/json',apikey:CFG.key,Authorization:'Bearer '+(session&&session.access_token)},body:'{}'});const o=await r.json().catch(()=>({}));if(!r.ok)throw o;return o},
   async email(){const {data:{user}}=await sb.auth.getUser();return user&&user.email||''},
   async deleteMe(){return this.weg('fokus_delete_me',()=>sb.auth.updateUser({data:{consent:null}}))}, // die Zustimmung ist damit widerrufen
