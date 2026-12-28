@@ -205,7 +205,9 @@ await pruef('Widget und Fokus-Timer auf dem Sperrbildschirm',async()=>{
   await bis(()=>knoten().some(k=>k.t==='Bericht schreiben'),10e3,'Aufgabe steht im Widget');assert(knoten().some(k=>k.t==='Drei Punkte tippen'),'Schritt steht im Widget');
   await systemTipp(/^Schritt abhaken/);await bis(()=>!knoten().some(k=>k.t==='Drei Punkte tippen'),8e3,'Haken wirkt sofort');foto('widget-abgehakt');await bis(async()=>(await db()).t_bericht.steps[1].d,15e3,'Haken kommt in Fluselo an');
   // „Los geht’s“ bei beendeter App
-  await toete();await systemTipp(/^Los geht/);await bis(()=>vorn().includes(APP),8e3,'Fluselo geht auf');await verbinde();
+  await toete();
+  // „Home“ springt auf die erste Seite, das Widget liegt oft auf der zweiten
+  if(!knoten().some(k=>/^Los geht/.test(k.t))){sh(`input swipe ${sizeX*.85|0} 1200 ${sizeX*.15|0} 1200 200`);await warte(1500)}await systemTipp(/^Los geht/);await bis(()=>vorn().includes(APP),8e3,'Fluselo geht auf');await verbinde();
   await bis(()=>da('#focus.on'),30e3,'Fokus-Timer öffnet sich');await warte(1500);foto('widget-fokus');
   const m=await bis(meld,10e3,'Timer steht auf dem Sperrbildschirm');assert.match(m,/Bericht schreiben/);assert.match(m,/Absatz schreiben/);merke('Oben in der Statusleiste: '+(/PROMOTED_ONGOING/.test(m)?'ja':'nein'));
   sh('input keyevent SLEEP');await warte(1500);sh('input keyevent WAKEUP');await warte(2500);foto('sperrbildschirm');sh('wm dismiss-keyguard');await warte(1500);await heute();await bis(()=>!meld(),8e3,'Timer verschwindet nach dem Beenden')});

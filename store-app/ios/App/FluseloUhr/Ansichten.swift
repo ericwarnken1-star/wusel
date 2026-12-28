@@ -116,7 +116,7 @@ struct Karte: View {
                 Text(h).font(.footnote).foregroundStyle(Ton.leise)
             }
             if a.kauf != true {
-                Button { sp.tu(.start, a.id, t: a.t, s: Double(a.m * 60)) } label: { Label("Los, \(a.m) Min.", systemImage: "play.fill").frame(maxWidth: .infinity) }
+                Button { sp.tu(.start, a.id, t: a.t, s: a.sekunden) } label: { Label("Los, \(Int(a.sekunden / 60)) Min.", systemImage: "play.fill").frame(maxWidth: .infinity) }
                     .buttonStyle(.borderedProminent).tint(f).foregroundStyle(Ton.dunkel).fontWeight(.semibold)
             }
             Button { sp.tu(.fertig, a.id) } label: { Label(a.kauf == true ? "Einkauf fertig" : "Erledigt", systemImage: "checkmark").frame(maxWidth: .infinity) }
@@ -153,16 +153,22 @@ struct FokusAnsicht: View {
         }
     }
 
+    /// Geführt der Schritt, der gerade seine Zeit hat, sonst der nächste offene
+    private var schritt: Schritt? {
+        guard let a = aufgabe, a.kauf != true else { return nil }
+        return (lauf.gef == true ? a.sch.first { $0.t == lauf.st } : nil) ?? a.sch.first
+    }
+
     private func laeuft(_ f: Color, _ rest: Double) -> some View {
         ScrollView {
             VStack(spacing: 8) {
                 ZStack {
-                    Circle().stroke(Ton.karte, lineWidth: 10)
-                    Circle().trim(from: 0, to: min(1, rest / max(1, lauf.ganz))).stroke(f, style: StrokeStyle(lineWidth: 10, lineCap: .round)).rotationEffect(.degrees(-90))
+                    Circle().stroke(Ton.karte, lineWidth: 8)
+                    Circle().trim(from: 0, to: min(1, rest / max(1, lauf.ganz))).stroke(f, style: StrokeStyle(lineWidth: 8, lineCap: .round)).rotationEffect(.degrees(-90))
                     VStack(spacing: 0) {
-                        Text(zeit(rest)).font(.system(size: 30, weight: .bold, design: .rounded)).monospacedDigit()
+                        Text(zeit(rest)).font(.system(size: 30, weight: .bold, design: .rounded)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
                         Text(lauf.an ? (lauf.pause == true ? "Pause" : "Fokus") : "Angehalten").font(.caption2).foregroundStyle(Ton.leise)
-                    }
+                    }.padding(.horizontal, 17)
                 }
                 .containerRelativeFrame(.vertical) { h, _ in min(124, h * 0.56) }.aspectRatio(1, contentMode: .fit).padding(5)
                 .accessibilityElement(children: .ignore).accessibilityLabel("Noch \(max(1, Int((rest / 60).rounded(.up)))) Minuten")
@@ -173,7 +179,7 @@ struct FokusAnsicht: View {
                 }
                 VStack(alignment: .leading, spacing: 6) {
                     Text(lauf.t).font(.headline)
-                    if let a = aufgabe, a.kauf != true, let n = a.sch.first { Haken(a: a, s: n) }
+                    if let a = aufgabe, let n = schritt { Haken(a: a, s: n) }
                 }.frame(maxWidth: .infinity, alignment: .leading).padding(.top, 6)
             }.padding(.bottom, 44)
         }
@@ -184,10 +190,12 @@ struct FokusAnsicht: View {
             VStack(spacing: 8) {
                 Text(lauf.pause == true ? "Pause vorbei" : "Zeit um").font(.title2.weight(.bold))
                 Text(lauf.pause == true ? "Magst du weitermachen?" : "Kurz strecken, was trinken?").font(.footnote).foregroundStyle(Ton.leise)
-                if aufgabe != nil {
+                if lauf.gef == true, let a = aufgabe, let n = schritt {
+                    Haken(a: a, s: n)
+                } else if aufgabe != nil {
                     Button { sp.tu(.fertig, lauf.auf) } label: { Label("Erledigt", systemImage: "checkmark").frame(maxWidth: .infinity) }.buttonStyle(.borderedProminent).tint(f).foregroundStyle(Ton.dunkel).fontWeight(.semibold)
                 }
-                Button("Noch 10 Min.") { sp.tu(.start, lauf.auf, t: lauf.t, s: 600) }
+                Button(lauf.gef == true ? "Noch 5 Min." : "Noch 10 Min.") { sp.tu(.start, lauf.auf, t: lauf.t, s: lauf.gef == true ? 300 : 600) }
                 Button("Reicht für jetzt") { sp.tu(.stopp, lauf.auf) }
             }.frame(maxWidth: .infinity).padding(.bottom, 44)
         }

@@ -19,15 +19,16 @@ createServer((q,r)=>{r.setHeader('access-control-allow-origin','*');r.setHeader(
   let t='';q.on('data',d=>t+=d);q.on('end',()=>{r.end('{}');const id=q.url.split('/').pop(),o=offen.get(id);if(!o||!t)return;offen.delete(id);const a=JSON.parse(t);a.f?o.no(new Error(a.f)):o.ok(a.v)})}).listen(9334,'127.0.0.1');
 const js=x=>new Promise((ok,no)=>{const id=String(++nr);offen.set(id,{x,ok,no});setTimeout(()=>{if(offen.delete(id))no(new Error('Keine Antwort aus der App'))},30e3)});
 
-const uhr=find('watchOS',/Series.*46mm/),klein=find('watchOS',/SE.*40mm/),iph=find('iOS',/^iPhone.*Pro$/);
-try{sim(['pair',uhr,iph])}catch(e){console.log('Koppeln: '+String(e.stderr||e).trim())} // schon gekoppelt ist auch gut
-console.log(sim(['list','pairs']));
+const uhr=find('watchOS',/Series.*46mm/),klein=find('watchOS',/SE.*40mm/);
+// Eine Uhr gehört zu genau einem iPhone. Auf den Macs von GitHub ist sie meist schon gekoppelt, dann gilt dieses.
+const paar=Object.values(JSON.parse(sim(['list','pairs','-j'])).pairs).find(p=>p.watch.udid===uhr&&alle.some(d=>d.udid===p.phone.udid));
+const iph=paar?paar.phone.udid:find('iOS',/^iPhone.*Pro$/);if(paar)console.log('Gekoppelt mit '+paar.phone.name);else sim(['pair',uhr,iph]);
 an(uhr);sim(['install',uhr,UHR]);
 for(const p of ['heute','kauf','fokus','um','fertig','leer']){start(uhr,WID,{PROBE:p});await warte(p==='heute'?20e3:7e3);foto(uhr,'uhr-'+p)}
 an(klein);sim(['install',klein,UHR]);for(const p of ['heute','fokus','um']){start(klein,WID,{PROBE:p});await warte(p==='heute'?20e3:7e3);foto(klein,'klein-'+p)}sim(['shutdown',klein]);
 
 sim(['terminate',uhr,WID]);an(iph);sim(['install',iph,APP]);sim(['install',uhr,UHR]);start(iph,IPH);
-console.log('  iPhone installiert');
+console.log('  iPhone installiert, '+sim(['list','pairs']).match(/\(active, connected\)|$/)[0]);
 await bis('iPhone-App läuft',()=>js(`!!document.querySelector('#nav')&&!document.querySelector('#gate')`),300e3);console.log('✓ iPhone-App läuft');foto(iph,'iphone-start');
 start(uhr,WID,{PROBE_TIPPEN:'1'});
 const db=()=>js(`JSON.parse(localStorage['probe.db'])`);

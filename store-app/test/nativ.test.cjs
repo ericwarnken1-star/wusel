@@ -130,14 +130,14 @@ if(require.main===module)(async()=>{
     await k('focus',{id:'t_1'});await s.p.evaluate(()=>{const jetzt=Date.now;Date.now=()=>jetzt()+6e4});await s.p.waitForTimeout(500);await zur();assert.equal(await hat('#focus.on'),1);assert.equal(await raus(),1);await k('fclose');
     await zur();assert.equal(await raus(),2);assert.deepEqual(s.fehler,[]);await s.c.close()});
   for(const plat of ['android','ios'])await t('Widget und Timer auf dem Sperrbildschirm: '+plat,async()=>{
-    const s=await seite(br,{plat,acc:OK,items:[{...alles[0],slot:undefined,steps:[{t:'Datei öffnen',d:false},{t:'Drei Punkte tippen',d:false}]},...alles.slice(1)]}),{p}=s,k=drueck(p);await p.waitForFunction(()=>!document.querySelector('#gate')&&document.querySelector('#nav'));
+    const s=await seite(br,{plat,acc:OK,items:[{...alles[0],slot:undefined,steps:[{t:'Datei öffnen',d:false},{t:'Drei Punkte tippen',d:false},{t:'Abschicken',d:false}]},...alles.slice(1)]}),{p}=s,k=drueck(p);await p.waitForFunction(()=>!document.querySelector('#gate')&&document.querySelector('#nav'));
     const stand=()=>p.evaluate(()=>{const l=window.__log.filter(x=>x[0]==='Jetzt.setze');return l.length?JSON.parse(l.at(-1)[1].json):null}),bis=async(f,was)=>{for(let i=0;i<40;i++){const o=await stand();if(o&&f(o))return o;await p.waitForTimeout(100)}assert.fail(was+': '+JSON.stringify(await stand()))};
     const tat=a=>p.evaluate(a=>{window.__taten=[{at:Date.now(),...a}];window.__hoerer['Jetzt.tat'].forEach(f=>f({}))},a),schritte=async()=>(await stand()).aufgabe.schritte.map(x=>x.d);
-    let o=await bis(o=>o.aufgabe,'Aufgabe kommt an');assert.deepEqual([o.aufgabe.id,o.aufgabe.titel,o.aufgabe.schritte.length,o.timer,o.geheim,o.sperr,o.fertig],['t_1','Bericht schreiben',2,null,false,true,1]);assert(o.bis>Date.now()&&o.bis<=Date.now()+25*36e5);
+    let o=await bis(o=>o.aufgabe,'Aufgabe kommt an');assert.deepEqual([o.aufgabe.id,o.aufgabe.titel,o.aufgabe.schritte.length,o.timer,o.geheim,o.sperr,o.fertig],['t_1','Bericht schreiben',3,null,false,true,1]);assert(o.bis>Date.now()&&o.bis<=Date.now()+25*36e5);
     const n=()=>p.evaluate(()=>window.__log.filter(x=>x[0]==='Jetzt.setze').length),n0=await n();await k('tab',{id:'tasks'});await k('tab',{id:'today'});await p.waitForTimeout(700);assert.equal(await n(),n0,'Gleiches nicht noch mal schicken');
     // Im Widget abgehakt: derselbe Tipp zählt nur einmal, ein verrutschter Schritt wird am Text erkannt
-    await tat({art:'schritt',id:'t_1',nr:0,t:'Datei öffnen'});await bis(o=>o.aufgabe.schritte[0].d,'Haken');assert.deepEqual(await schritte(),[true,false]);
-    await tat({art:'schritt',id:'t_1',nr:0,t:'Datei öffnen'});await p.waitForTimeout(700);assert.deepEqual(await schritte(),[true,false]);await tat({art:'schritt',id:'gibtsnicht',nr:0,t:'x'});await p.waitForTimeout(200);
+    await tat({art:'schritt',id:'t_1',nr:0,t:'Datei öffnen'});await bis(o=>o.aufgabe.schritte[0].d,'Haken');assert.deepEqual(await schritte(),[true,false,false]);
+    await tat({art:'schritt',id:'t_1',nr:0,t:'Datei öffnen'});await p.waitForTimeout(700);assert.deepEqual(await schritte(),[true,false,false]);await tat({art:'schritt',id:'gibtsnicht',nr:0,t:'x'});await p.waitForTimeout(200);
     await tat({art:'schritt',id:'t_1',nr:0,t:'Drei Punkte tippen'});await bis(o=>o.aufgabe.schritte[1].d,'am Text erkannt');await k('step',{id:'t_1',i:'1'});await bis(o=>!o.aufgabe.schritte[1].d,'Haken wieder weg');
     // „Los geht’s“ öffnet den Timer, ein alter Tipp nicht mehr
     await tat({art:'fokus',id:'t_1',nr:-1,t:'',at:Date.now()-36e5});await p.waitForTimeout(300);assert.equal(await p.locator('#focus.on').count(),0);await tat({art:'fokus',id:'t_1',nr:-1,t:''});await p.waitForSelector('#focus.on');
@@ -249,6 +249,22 @@ if(require.main===module)(async()=>{
     await tat({id:'u8',art:'start',at:J-4*36e5,auf:'t_k',s:600});d=await prof();assert.equal(d.profile.stats.focusMin,17);assert.equal(await p.locator('#focus.on').count(),0);
     await p.evaluate(()=>FLUSELO_NATIV.abmelden());assert.deepEqual((await s.log()).filter(q=>q[0]==='Uhr.stand').at(-1)[1],{json:'{"ab":true}',leeren:true});
     assert.deepEqual(s.fehler,[]);await s.c.close()});
+  await t('Apple Watch: geführte Routine läuft mit jedem Haken weiter, der letzte Schritt schließt ab',async()=>{
+    const T=(id,o)=>({id,kind:'task',mins:15,prio:'mid',plan:'today',day:heute,steps:[],created:1,...o});
+    const items=[T('t_m',{title:'Morgen',prio:'high',steps:[{t:'Duschen',d:false,m:10},{t:'Anziehen',d:false,m:4},{t:'Frühstück',d:false,m:8}]}),T('t_z',{title:'Zettel',steps:[{t:'Suchen',d:false},{t:'Abheften',d:false}]}),alles[2]];
+    const s=await seite(br,{plat:'ios',acc:OK,items}),p=s.p;await p.waitForFunction(()=>!document.querySelector('#gate')&&document.querySelector('#nav'));await p.waitForTimeout(1500);
+    const stand=async()=>JSON.parse((await s.log()).filter(x=>x[0]==='Uhr.stand').at(-1)[1].json);
+    const tat=async(...l)=>{await p.evaluate(l=>{window.__uhr.push(...l);window.__hoerer['Uhr.tat'].forEach(f=>f({}))},l);await p.waitForTimeout(900)};
+    const prof=()=>{const d=Object.fromEntries(items.map(i=>[i.id,i]));for(const q of s.netz)if(q[0]==='POST'&&q[1]==='fokus_items')for(const z of [].concat(JSON.parse(q[2])))d[z.id]=z.data;return d};
+    let x=await stand(),m=x.auf.find(a=>a.id==='t_m');assert.equal(m.gef,true);assert.deepEqual(m.sch.map(q=>q.m),[10,4,8]);assert.equal(x.auf.find(a=>a.id==='t_z').gef,false);
+    // Zwei Schritte ohne iPhone: Der dritte läuft seit dem zweiten Haken
+    const J=Date.now();await tat({id:'g1',art:'start',at:J-12e4,auf:'t_m',s:600},{id:'g2',art:'schritt',at:J-9e4,auf:'t_m',i:0,t:'Duschen'},{id:'g3',art:'schritt',at:J-3e4,auf:'t_m',i:1,t:'Anziehen'});
+    x=await stand();assert.deepEqual([x.timer.gef,x.timer.st,x.timer.an,x.timer.ganz,x.timer.ende],[true,'Frühstück',true,480,J-3e4+48e4]);await s.foto('uhr-routine');
+    let d=await prof();assert.deepEqual(d.t_m.steps.map(q=>[q.d,q.z&&q.z[0]]),[[true,30],[true,60],[false,undefined]]);
+    await tat({id:'g4',art:'schritt',at:Date.now(),auf:'t_m',i:2,t:'Frühstück'});await p.waitForTimeout(600);d=await prof();x=await stand();assert(d.t_m.done);assert.equal(x.timer,null);assert(!x.auf.some(a=>a.id==='t_m'));
+    // Ohne Führung und ohne Timer genauso
+    await tat({id:'g5',art:'schritt',at:Date.now(),auf:'t_z',i:0,t:'Suchen'},{id:'g6',art:'schritt',at:Date.now(),auf:'t_z',i:1,t:'Abheften'});d=await prof();x=await stand();assert(d.t_z.done);assert.deepEqual([x.fertig,x.auf],[2,[]]);
+    assert.deepEqual(s.fehler,[]);await s.c.close()});
   await t('Neue Android-Version wird einmal angeboten',async()=>{
     const s=await seite(br,{plat:'android',acc:MIT_KI,ja:true,items:[{id:'profile',kind:'profile',name:'Test',goal:3}],neu:'v9.0.1'});await s.p.getByText('Fluselo 9.0.1 ist da').waitFor();await s.foto('neu');
     await s.p.click('[data-act=neuno]');await s.p.getByText('Fluselo 9.0.1 ist da').waitFor({state:'detached',timeout:5000});assert.deepEqual(s.fehler,[]);await s.c.close()});
@@ -263,7 +279,7 @@ if(require.main===module)(async()=>{
     const ruf=()=>s.netz.filter(q=>q[1]==='fokus-ai').map(q=>JSON.parse(q[2])),sag=async x=>{await p.fill('#coach-in',x);await p.press('#coach-in','Enter');await p.waitForTimeout(500)};
     await k('coach');await sag('Ich möchte am liebsten nicht mehr aufwachen');
     assert.equal(ruf().length,0,'erste Antwort kommt vom Gerät');assert.equal(await p.getAttribute('#chat .krise a.pri','href'),'tel:08001110111');assert.equal(await p.locator('#chat [data-act=coachfocus],#chat [data-act=bxmake],#chat [data-act=coachok]').count(),0);await s.foto('krise-chat');
-    await sag('Nein, ich bin allein');assert.equal(ruf().length,1);const r=ruf()[0];assert.equal(r.tier,'default');assert.match(r.messages.at(-1).content,/Hinweis der App, nicht von der Person/);assert.match(r.messages[0].content,/ohne Scherze und ohne Flirt/);
+    await sag('Nein, ich bin allein');assert.equal(ruf().length,1);const r=ruf()[0];assert.equal(r.tier,'complex');assert.match(r.messages.at(-1).content,/Hinweis der App, nicht von der Person/);assert.match(r.messages[0].content,/ohne Scherze und ohne Flirt/);
     assert.equal(await p.locator('#chat .krise').count(),1);assert.equal(await p.locator('#chat [data-act=coachfocus]').count(),0);await s.foto('krise-chat-weiter');
     await k('coachok');await p.waitForTimeout(100);assert.equal(await p.locator('#chat .krise').count(),0);
     // Was das Gerät nicht erkennt, meldet die KI mit einer Marke. Die Marke selbst sieht niemand

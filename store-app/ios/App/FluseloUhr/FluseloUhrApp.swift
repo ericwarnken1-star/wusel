@@ -25,7 +25,7 @@ struct FluseloUhrApp: App {
         Task {
             sp.tu(.schritt, a.id, i: n.i, t: n.t)
             try? await Task.sleep(for: .seconds(10))
-            sp.tu(.start, a.id, t: a.t, s: Double(a.m * 60))
+            sp.tu(.start, a.id, t: a.t, s: a.sekunden)
         }
     }
     static var name: String? { ProcessInfo.processInfo.environment["PROBE"] }

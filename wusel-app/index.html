@@ -208,7 +208,7 @@ textarea.inp{padding:12px 14px;min-height:112px;resize:vertical;line-height:1.5}
 .f-title{font-family:var(--f-display);font-weight:700;font-size:clamp(22px,5vw,30px);text-align:center;line-height:1.1;text-wrap:balance}
 .dial{position:relative;width:min(78vw/var(--z,1),340px,44vh/var(--z,1));aspect-ratio:1}
 .f-run .dial{width:min(64vw/var(--z,1),300px,34vh/var(--z,1))}.f-min{margin:-6px 0 -4px}
-@media (max-height:720px){.focus-in{gap:10px}.dial{width:min(70vw/var(--z,1),34vh/var(--z,1))}.f-run .dial{width:min(60vw/var(--z,1),30vh/var(--z,1))}.f-title{font-size:21px}}
+@media (max-height:720px){.focus-in{gap:10px}.dial{width:min(70vw/var(--z,1),34vh/var(--z,1))}.f-run .dial{width:min(60vw/var(--z,1),30vh/var(--z,1))}.f-title{font-size:21px}.f-gef .dial{width:min(60vw/var(--z,1),24vh/var(--z,1))}}
 .dial svg{width:100%;height:100%;display:block;overflow:visible}
 .dial .face{fill:var(--surface);stroke:var(--line);stroke-width:1.5}
 .dial .tick{stroke:var(--mute);stroke-width:1.4;stroke-linecap:round}
@@ -218,6 +218,10 @@ textarea.inp{padding:12px 14px;min-height:112px;resize:vertical;line-height:1.5}
 .f-time{font-family:var(--f-display);font-variant-numeric:tabular-nums;font-size:clamp(48px,13vw,68px);font-weight:700;letter-spacing:-.03em;line-height:1}
 .f-step{background:var(--surface);border-radius:14px;padding:12px 16px;width:100%;display:flex;gap:12px;align-items:center;font-weight:600}
 .f-row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;width:100%}
+.g-seg{display:flex;gap:5px;width:100%;max-width:300px}.g-seg i{flex:1;height:7px;border-radius:9px;background:color-mix(in srgb,var(--ink) 16%,transparent)}.g-seg i.d{background:var(--ink)}.g-seg i.j{background:var(--c,var(--red));box-shadow:0 0 0 2px var(--surface)}
+.g-nach{color:var(--mute);font-size:14px;font-weight:600;text-align:center;overflow-wrap:anywhere}.g-auf{width:100%;display:flex;flex-direction:column;gap:8px}
+.s-z{display:flex;align-items:center}.s-z .s-row{flex:1;min-width:0}.s-min{flex:none;min-height:44px;padding:0 4px 0 10px;font-size:13px;font-weight:600;color:var(--mute)}
+.z-r{display:flex;align-items:center;gap:8px;padding:6px 0}.z-r .grow{min-width:0;overflow-wrap:anywhere;font-weight:600}.z-r .btn{min-width:44px;padding:0}.z-r b{min-width:58px;text-align:center;font-variant-numeric:tabular-nums}
 .park{width:100%;display:flex;gap:8px}
 .dur{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .dur button{min-width:64px;min-height:50px;border-radius:14px;background:var(--surface);font-weight:700;font-size:16px;border:2px solid transparent;transition:border-color .15s}
@@ -973,9 +977,9 @@ function toggleTask(id,ev){
   syncShared();render();
 }
 /* Abhaken, wo die Aufgabe danach verschwindet: Ein Vertipper lässt sich gleich zurückholen */
-function abhaken(id,ev){
+function abhaken(id,ev,txt='Abgehakt.'){
   toggleTask(id,ev);
-  toastUndo('Abgehakt.',()=>{const t=G.items.get(id);if(t&&t.done)toggleTask(id)});
+  toastUndo(txt,()=>{const t=G.items.get(id);if(t&&t.done)toggleTask(id)});
 }
 function toggleStep(id,i,ev){
   const t=G.items.get(id);if(!t||!t.steps[i])return;
@@ -983,6 +987,43 @@ function toggleStep(id,i,ev){
   edit(id,o=>{o.steps[i].d=!was});
   if(!was){award(3,ev?.clientX,ev?.clientY);tone([880],.08,.05);G.hakt=[id,i]}else award(-3);
   syncShared();G.refocus=null;render();
+  // Der letzte Haken schließt die Aufgabe mit ab. Bei nur einem Schritt nicht: Dann kommt oft noch einer dazu. Der geführte Ablauf macht das selbst.
+  const u=G.items.get(id);if(was||u.done||u.steps.length<2||u.steps.some(s=>!s.d)||(G.focus&&G.focus.gef))return;
+  if(G.focus&&G.focus.id===id)closeFocus();
+  abhaken(id,ev,u.einkauf?'Liste fertig und abgehakt.':'Alle Schritte fertig, Aufgabe abgehakt.');
+}
+/* ---------- Schon mal gemacht: Dauer, Mini-Schritte und Wegzeit vom letzten Mal, und wer etwas regelmäßig macht, bekommt es als Routine angeboten ---------- */
+const doneTag=t=>dayKey(new Date(t.doneAt-SH()*36e5));
+function wieZuletzt(titel){
+  const n=suchF(titel),l=tasksAll().filter(t=>!t.example&&!t.einkauf&&!t.extra&&suchF(t.title)===n).sort((a,b)=>(b.created||0)-(a.created||0));if(!l.length)return null;
+  const v=l[0],steps=((l.find(t=>(t.steps||[]).length)||{}).steps||[]).map(s=>({...s,t:s.t.startsWith(ZWEI)?s.t.slice(ZWEI.length):s.t,d:false})),mins=echteDauer({title:titel})||v.mins;
+  return {mins,steps,weg:(l.find(t=>t.weg)||{}).weg||0};
+}
+/* Dreimal an verschiedenen Tagen erledigt, und die Abstände passen zu einem Rhythmus, den Fluselo kennt? */
+function rhythmus(tage){
+  if(tage.length<3)return null;
+  const d=tage.map(kZahl),a=d.slice(1).map((x,i)=>x-d[i]).slice(-4),alle=(lo,hi)=>a.every(x=>x>=lo&&x<=hi),wt=nowD().getDay();
+  return alle(1,1)?{repeat:'daily'}:alle(5,9)?{repeat:'weekly',repDay:wt}:alle(12,16)?{repeat:'weekly',repDay:wt,repEvery:2,repStart:dayKey()}:alle(26,35)?{repeat:'monthly',repTag:nowD().getDate()}:null;
+}
+function oftFund(){
+  const all=tasksAll().filter(t=>!t.example&&!t.einkauf&&!t.extra),k=dayKey();
+  for(const t of all.filter(t=>t.done&&!t.repeat&&t.doneAt&&doneTag(t)===k)){
+    const n=suchF(t.title),l=all.filter(x=>suchF(x.title)===n);if(l.some(x=>x.repeat||x.oft))continue;
+    const r=rhythmus([...new Set(l.filter(x=>x.done&&x.doneAt).map(doneTag))].sort());if(r)return {t,r};
+  }
+  return null;
+}
+function oftOffer(){
+  const f=oftFund();if(!f)return '';const {t,r}=f,wann=r.repeat==='daily'?'jeden Tag':r.repeat==='monthly'?`jeden Monat am ${r.repTag}.`:takt(r)>1?'alle 2 Wochen':'jeden '+WD[r.repDay];
+  return `<section class="card" aria-label="Routine vorschlagen"><h2 style="font-size:18px">Soll das von selbst wiederkommen?</h2><p style="color:var(--mute);font-size:14px;margin:6px 0 12px">„${esc(t.title)}“ machst du regelmäßig. Ich kann es dir ${wann} auf „Heute“ legen.</p>
+    <div class="row" style="flex-wrap:wrap"><button class="btn sm pri" data-act="oftja" data-id="${t.id}">Ja, gern</button><button class="btn sm ghost" data-act="oftnein" data-id="${t.id}">Nein danke</button></div></section>`;
+}
+function oftJa(id){
+  const f=oftFund();if(!f||f.t.id!==id){render();return}
+  const w=wieZuletzt(f.t.title),neu=addRoutine({title:f.t.title,mins:w.mins,prio:f.t.prio,slot:f.t.slot,weg:f.t.weg,...f.r});
+  // Heute ist es ja schon erledigt
+  edit(neu,o=>{o.steps=w.steps;o.plan='later'});edit(id,o=>{o.oft=true});syncShared();render();
+  toastUndo(`Okay, das nächste Mal: ${tagNah(naechster(G.items.get(neu)))}.`,()=>{del(neu);syncShared();render()});
 }
 function newTask(o,id='t_'+uid8()){
   put(id,{kind:'task',title:'',steps:[],prio:'mid',mins:15,slot:'',plan:'today',done:false,color:Math.floor(Math.random()*5),created:Date.now(),...o});
@@ -1051,7 +1092,7 @@ async function splitTask(id){
     if(!steps.length)throw {code:'invalid_json'};
     edit(id,o=>{o.steps=[...o.steps,...steps.map(s=>({t:s,d:false}))]});G.open.add(id);
   }catch(e){
-    toast(e&&e.code==='not_granted'?'Okay, dann ohne KI. Hier ein paar Vorschläge.':'Das hat gerade nicht geklappt. Hier ein paar Vorschläge.');
+    toast(e&&e.code==='not_granted'?'Okay, dann ohne KI. Hier ein paar Vorschläge.':e&&e.grund?aiErr(e)+' Hier ein paar Vorschläge.':'Das hat gerade nicht geklappt. Hier ein paar Vorschläge.');
     vorlSteps(id);
   }finally{G.busy.delete(id);render()}
 }
@@ -1060,7 +1101,7 @@ async function splitTask(id){
 function myPublic(){
   const p=prof(),tt=todayTasks(),tage=aktiveTage(); // streak: für ältere App-Versionen beim Partner
   return {name:p.name||'',hue:p.hue||0,day:dayKey(),done:tt.filter(t=>t.done).length,total:tt.length,xp:dayRec(dayKey()).xp,level:lvlOf(p.xp),streak:tage,tage,
-    focusUntil:G.focus&&G.focus.running?G.focus.endAt:0};
+    focusUntil:G.focus&&G.focus.running?gBis(G.focus):0};
 }
 // Kommt von einem anderen Konto: Zahlen müssen wirklich Zahlen sein, bevor sie in der Ansicht landen
 // „Ich“ schrieben ältere App-Versionen, wenn jemand keinen Namen eingetragen hat
@@ -1143,7 +1184,7 @@ function jetztStand(){
   return {v:1,bis:um(SH()*60,1),offen:offen.length,fertig:tt.length-offen.length,geheim,sperr:W.timer!=='off',aufgabe:n?auf(n):null,
     // Termine rücken von selbst nach vorn, auch wenn Fluselo zu ist: eine Viertelstunde vor dem Losgehen
     termine:offen.filter(nochZeit).sort((a,b)=>losMin(a)-losMin(b)).slice(0,8).map(t=>({ab:um(losMin(t)-15),bis:um(tagMin(t)+t.mins),aufgabe:auf(t)})),
-    timer:f&&!f.ended?{titel:geheim||!ft?'':ft.title,schritt:geheim||!fs||f.phase==='break'?'':fs.t,phase:f.phase,laeuft:!!f.running,bis:f.running?Math.round(f.endAt/1000)*1000:0,rest:f.running?0:Math.ceil(f.left)}:null};
+    timer:f&&!f.ended?{titel:geheim||!ft?'':ft.title,schritt:geheim||f.phase==='break'?'':f.gef?f.st:fs?fs.t:'',phase:f.phase,laeuft:!!f.running,bis:f.running?Math.round(f.endAt/1000)*1000:0,rest:f.running?0:Math.ceil(f.left)}:null};
 }
 function jetztBald(ms=300){if(NAT&&NAT.jetzt&&!jeT)jeT=setTimeout(jetztLos,ms)}
 function jetztLos(){
@@ -1180,22 +1221,23 @@ function jetztHtml(){
 function taskCard(t,tl){
   const open=G.open.has(t.id),steps=t.steps||[],sd=steps.filter(s=>s.d).length,m=toMin(t.slot);
   const slot=m!=null?`${t.slot}–${hm(m+t.mins)}`:'';
-  const busy=G.busy.has(t.id),mehr=G.more.has(t.id);
+  const busy=G.busy.has(t.id),mehr=G.more.has(t.id),gz=open&&!t.done&&gefuehrt(t)?stepMins(t):null,tempo=gz&&tempoNeu(t);
   const body=open?`<div class="task-b">
     ${t.iff?`<div class="iff">${ico('bolt','s')}${esc(iffText(t))}</div>`:''}${notizHtml(t)}
-    ${(t.einkauf?steps.map((s,i)=>[s,i]).sort((a,b)=>a[0].d-b[0].d):steps.map((s,i)=>[s,i])).map(([s,i])=>`<button class="s-row ${s.d?'d':''}" data-act="step" data-id="${t.id}" data-i="${i}"><span class="sb">${ico('check')}</span><span class="tx">${esc(s.t)}</span></button>`).join('')}
-    <form data-form="addstep" data-id="${t.id}" class="row"><input class="inp" name="s" id="ns-${t.id}" placeholder="${t.einkauf?'Was fehlt noch?':'Nächster Mini-Schritt'}" aria-label="${t.einkauf?'Neue Sache':'Neuer Schritt'}" autocomplete="off"><button class="btn sm" type="submit">Dazu</button></form>
+    ${(t.einkauf?steps.map((s,i)=>[s,i]).sort((a,b)=>a[0].d-b[0].d):steps.map((s,i)=>[s,i])).map(([s,i])=>{const b=`<button class="s-row ${s.d?'d':''}" data-act="step" data-id="${t.id}" data-i="${i}"><span class="sb">${ico('check')}</span><span class="tx">${esc(s.t)}</span></button>`;return gz?`<div class="s-z">${b}<button class="s-min" data-act="zeiten" data-id="${t.id}" aria-label="${gz[i]} Min. für ${esc(s.t)}, Zeiten ändern">${gz[i]} Min.</button></div>`:b}).join('')}
+    <form data-form="addstep" data-id="${t.id}" class="row"><input class="inp" name="s" id="ns-${t.id}" placeholder="${t.einkauf?'Was fehlt noch?':gz?'z. B. Duschen 10 Min.':'Nächster Mini-Schritt'}" aria-label="${t.einkauf?'Neue Sache':'Neuer Schritt'}" autocomplete="off"><button class="btn sm" type="submit">Dazu</button></form>
     <div class="chips">
       ${t.done?'':`<button class="btn sm pri" data-act="focus" data-id="${t.id}">${ico('play','s')}Los geht’s</button>
       ${t.einkauf?'':`<button class="btn sm" data-act="stuck" data-id="${t.id}">Hängt es?</button>`}
       <button class="btn sm ghost" data-act="mehr" data-id="${t.id}" aria-expanded="${mehr}">${mehr?'Weniger':'Mehr'}</button>`}
     </div>
     ${t.done||t.repeat?'':`<div class="seg wann" role="group" aria-label="Wann">${[['today','Heute'],['morgen','Morgen'],['tag',wannVon(t)==='tag'?esc(tagMini(t.due)):'Tag'],['later','Später']].filter(([v])=>v!=='tag'||!t.frist||tageBis(t.due)!==1).map(([v,l])=>`<button data-act="wann" data-id="${t.id}" data-v="${v}" aria-pressed="${wannVon(t)===v}"${v==='tag'?` aria-label="${l==='Tag'?'Anderen Tag aussuchen':esc(tagLang(t.due))+', anderen Tag aussuchen'}"`:''}>${l}</button>`).join('')}</div>`}
-    ${t.done?'':(x=>x?`<button class="btn sm ghost" style="align-self:flex-start" data-act="dauer" data-id="${t.id}" data-v="${x}">Dauert bei dir eher ${x} Min. Übernehmen?</button>`:'')(dauerTipp(t))}${t.repeat&&t.zuletzt&&!t.done?`<small style="color:var(--mute)">Zuletzt abgehakt ${zuletztTxt(t.zuletzt)}</small>`:''}
+    ${t.done?'':(x=>x?`<button class="btn sm ghost" style="align-self:flex-start" data-act="dauer" data-id="${t.id}" data-v="${x}">Dauert bei dir eher ${x} Min. Übernehmen?</button>`:'')(tempo||gz&&t.steps.every(s=>s.m)?0:dauerTipp(t))}${tempo?`<button class="btn sm ghost" style="align-self:flex-start" data-act="tempo" data-id="${t.id}">Schritte an dein Tempo anpassen?</button>`:''}${t.repeat&&t.zuletzt&&!t.done?`<small style="color:var(--mute)">Zuletzt abgehakt ${zuletztTxt(t.zuletzt)}</small>`:''}
     ${busy?'<small role="status" style="color:var(--mute)">Claude denkt nach …</small>':''}
     ${mehr||t.done?`<div class="chips">
       ${!t.done&&t.repeat?`<button class="btn sm" data-act="wann" data-id="${t.id}" data-v="${t.plan==='today'?'later':'today'}">${t.plan==='today'?'Heute auslassen':'Heute machen'}</button>`:''}
       <button class="btn sm" data-act="edit" data-id="${t.id}">Bearbeiten</button>
+      ${!t.done&&!t.einkauf&&steps.length>1?`<button class="btn sm" data-act="zeiten" data-id="${t.id}">${ico('clock','s')}Zeit je Schritt</button>`:''}
       ${t.done?'':`<button class="btn sm" data-act="cal" data-id="${t.id}">${ico('cal','s')}In den Kalender</button>`}
       ${shCan()&&!t.done&&!t.repeat?`<button class="btn sm" data-act="shshare" data-id="${t.id}">${ico('users','s')}Zu zweit machen</button>`:''}
       <button class="btn sm ghost" data-act="rm" data-id="${t.id}">${ico('trash','s')}Löschen</button>
@@ -1233,7 +1275,7 @@ const kontaktHtml=t=>{const l=kontakt(t);return l.length?`<div class="chips kon"
 const notizHtml=t=>(t.notiz?`<p class="nz">${esc(t.notiz)}</p>`:'')+kontaktHtml(t);
 
 /* Nie zwei Angebote auf einmal: das wichtigste zuerst, das nächste erst, wenn dieses beantwortet ist */
-const angebotErst=()=>neuHtml()||einOffer()||pushOffer()||kalOffer(),angebot=()=>angebotErst()||altCard();
+const angebotErst=()=>neuHtml()||einOffer()||pushOffer()||kalOffer()||oftOffer(),angebot=()=>angebotErst()||altCard();
 /* Termine von morgen schon heute kurz zeigen */
 const morgenListe=()=>{const k=tagAb(dayKey(),1);return [...tasksAll().filter(t=>!t.done&&!t.repeat&&!t.frist&&t.plan==='later'&&t.dueSlot&&t.due===k).map(t=>({slot:t.dueSlot,titel:t.title,m:toMin(t.dueSlot)})),
   ...kalAm(k).zeit.filter(e=>!e.frei).map(e=>({slot:hm(e.min%1440),titel:e.titel,m:e.min,kal:true}))].sort((a,b)=>a.m-b.m)};
@@ -1262,6 +1304,7 @@ function holSheet(){
    <div class="row" style="margin-top:16px"><button class="btn" data-act="close">Doch nicht</button>${l.length>8?`<button class="btn ghost grow" data-act="filter" data-id="later">Alle ${l.length} ansehen</button>`:''}</div>`);
 }
 
+const dfHint=()=>{const s=dfOk(),lab=AKKU;return s&&s.form_suggestion?`<p class="df-hint" style="color:var(--mute);font-size:14px;margin:0 0 8px">Laut DigiFit: ${esc(dfLine())}. Vorschlag: <b style="color:var(--ink)">${lab[s.form_suggestion-1]}</b>. Du entscheidest.</p>`:''};
 function todayView(){
   const p=prof(),tt=todayTasks(),open=tt.filter(t=>!t.done),done=tt.length-open.length;
   const dd=dayRec(dayKey()),pct=Math.min(100,Math.round(dd.xp/(p.goal||100)*100)),e=energyLvl(),nx=pickNext();
@@ -1273,7 +1316,7 @@ function todayView(){
     hero=`<section class="card now c${(nx.color||0)%5}" aria-label="Jetzt dran">
       <span class="eyebrow">${warte?'Als Nächstes':'Jetzt dran'}</span><div class="now-h"><button class="chk" data-act="nowok" data-id="${nx.id}" aria-label="Als erledigt abhaken">${ico('check')}</button><h2>${esc(nx.title)}</h2></div>
       <div class="meta">${warte?'':`<span class="pill">${ico('clock','s')}${nx.mins} Min.</span>`}${nx.prio==='high'?'<span class="pill hi">Wichtig</span>':''}${warte?`<span class="pill">${ico('clock','s')}${nx.slot} Uhr</span>`:''}${nx.weg&&toMin(nx.slot)!=null?`<span class="pill">${losTxt(nx)}</span>`:''}${warte&&prof().termin!=='off'?`<span class="pill">Noch ${dauerTxt(losMin(nx)-tlNow())} Zeit</span>`:''}${nx.frist&&nx.due?`<span class="pill">${esc(fristTxt(nx))}</span>`:''}${prof().calm?'':`<span class="pill xpp">+${xpFor(nx)} Punkte</span>`}</div>
-      <div class="step">${ico('target')}<span>${nx.einkauf&&ns?'Auf der Liste: '+esc((nx.steps||[]).filter(s=>!s.d).slice(0,6).map(s=>s.t).join(', ')):ns?schrittWort(nx)+': '+esc(ns.t):vorlage(nx.title).passt?'Zum Reinkommen: '+esc(vorlage(nx.title).start):'Fang einfach mit zwei Minuten an.'}</span></div>
+      <div class="step">${ico('target')}<span>${nx.einkauf&&ns?'Auf der Liste: '+esc((nx.steps||[]).filter(s=>!s.d).slice(0,6).map(s=>s.t).join(', ')):ns?schrittWort(nx)+': '+esc(ns.t)+(gefuehrt(nx)?` · ${stepMins(nx)[nx.steps.indexOf(ns)]} Min.`:''):vorlage(nx.title).passt?'Zum Reinkommen: '+esc(vorlage(nx.title).start):'Fang einfach mit zwei Minuten an.'}</span></div>
       ${prof().drive==='sinn'?(nx.why?`<div class="step">${ico('star')}<span class="why-l">Wofür: ${esc(nx.why)}</span></div>`:`<button class="btn sm ghost" data-act="edit" data-id="${nx.id}" style="align-self:flex-start">${ico('star','s')}Wofür mache ich das?</button>`):''}
       ${nx.iff?`<div class="step">${ico('bolt')}<span>${esc(iffText(nx))}</span></div>`:''}${notizHtml(nx)}
       <div class="row" style="flex-wrap:wrap"><button class="btn pri big" data-act="focus" data-id="${nx.id}">${ico('play')}${!warte?'Los geht’s':istTermin(nx)?'Vorbereiten':'Schon anfangen'}</button>
@@ -1301,7 +1344,7 @@ function todayView(){
   const eve=abends&&nx?eveningCard(done):'';
   return `<header class="greet"><div class="row" style="align-items:center"><span class="eyebrow grow">${esc(dateStr())}</span><button class="btn sm ghost" data-act="toomuch" style="margin-right:6px">Zu viel?</button><button class="avatar c${p.hue||0}" data-act="profile" aria-label="Profil und Einstellungen">${p.name?esc(p.name.slice(0,1).toUpperCase()):ico('user')}</button></div>
       <h1>${hello()}${p.name?', '+esc(p.name):''}.</h1></header>
-    ${open.length<2&&!e?''/* der Akku hilft beim Aussuchen, dafür braucht es mindestens zwei offene Aufgaben */:e&&!G.eEdit?`<section aria-label="Energie" class="e-mini"><span>Akku heute: ${bat(e)} <b>${lab[e-1]}</b></span><span class="row" style="gap:16px"><button class="btn sm ghost" data-act="verlauf">Verlauf</button><button class="btn sm ghost" data-act="eedit">Ändern</button></span></section>`:`<section aria-label="Energie"><span class="lbl" style="margin-top:0">Wie viel Akku hast du gerade?</span>${(()=>{const s=dfOk();return s&&s.form_suggestion?`<p class="df-hint" style="color:var(--mute);font-size:14px;margin:0 0 8px">Laut DigiFit: ${esc(dfLine())}. Vorschlag: <b style="color:var(--ink)">${lab[s.form_suggestion-1]}</b>. Du entscheidest.</p>`:''})()}
+    ${open.length<2&&!e?''/* der Akku hilft beim Aussuchen, dafür braucht es mindestens zwei offene Aufgaben */:e&&!G.eEdit?`<section aria-label="Energie" class="e-mini"><span>Akku heute: ${bat(e)} <b>${lab[e-1]}</b></span><span class="row" style="gap:16px"><button class="btn sm ghost" data-act="verlauf">Verlauf</button><button class="btn sm ghost" data-act="eedit">Ändern</button></span></section>`:`<section aria-label="Energie"><span class="lbl" style="margin-top:0">Wie viel Akku hast du gerade?</span>${dfHint()}
       <div class="energy">${[1,2,3,4].map(n=>`<button data-act="energy" data-id="${n}" aria-pressed="${e===n}">${bat(n)}${lab[n-1]}</button>`).join('')}</div></section>`}
     ${hero}
     ${terminZeile(nx)}
@@ -1887,7 +1930,7 @@ function captureSheet(plan='today'){
   G.form={plan,mins:15,prio:'mid'};
   sheet(`<h2>Alles raus aus dem Kopf</h2>
     <textarea class="inp" id="cap-t" placeholder="${G.sample?'Schreib oder sprich einfach drauflos. Claude sortiert.':'Eine Sache pro Zeile&#10;z. B. Steuerunterlagen sortieren'}" aria-label="Aufgaben"></textarea>
-    <small id="cap-when" style="display:block;min-height:18px;margin-top:6px;color:var(--mute)">Tipp: Tag, Uhrzeit oder Frist einfach dazuschreiben, „Mama anrufen morgen 18 Uhr“ oder „Steuer bis 31.1.“.</small>
+    <small id="cap-when" style="display:block;min-height:18px;margin-top:6px;color:var(--mute)">Tipp: Tag, Uhrzeit oder Frist einfach dazuschreiben, „Mama anrufen morgen 18 Uhr“ oder „Steuer bis 31.1., 45 Min.“.</small>
     <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">${G.dict?`<button class="btn sm" id="mic" data-act="mic">${ico('mic','s')}Einsprechen</button>`:''}${G.sample&&G.imgOK?fotoWahl():''}</div>
     <p id="ph-st" class="f-hint" aria-live="polite" hidden></p>
     ${G.sample?`<label class="row" style="margin-top:14px;cursor:pointer"><input type="checkbox" id="cap-ai"${plan==='einkauf'?'':' checked'} style="width:20px;height:20px;flex:none"><span><b>Claude sortiert und zerlegt</b><br><small style="color:var(--mute)">Aus deinem Text werden Aufgaben mit Dauer, Wichtigkeit und Mini-Schritten.</small></span></label>`:''}
@@ -1937,6 +1980,8 @@ const RX={
   amErsten:/\s(?:am|zum|bis\s+zum|ab\s+dem)\s+(\d{1,2})\.(?=\s*$|\s+(?:um|gegen|ab)\s|\s+\d{1,2}(?::\d{2})?\s*uhr)/i,
   // „8 und 14 Uhr“, „8:00, 14:00 und 20 Uhr“, „morgens um 8 und abends um 9“
   mehr:reI('\\s'+MZ+'(?:\\s*(?:,|und|\\+|&)\\s*'+MZ+'){1,3}(?=[\\s,.!?])'),
+  dauer:/,?\s\(?(?:(?:ca\.?|etwa|ungefähr|für|dauert|dauer:?)\s+)*(?:(\d{1,2})\s*(?:min(?:\.|uten?)?)|((?:1|eine)\s*(?:std\.?|stunde)))\)?[\s,.!]*$/i,
+  wichtig:/,?\s\(?(?:wichtig|dringend)\)?[\s,.!]*$/i,
   halb:reI('\\s(?:(?:um|gegen|ab)\\s+)?(halb|viertel\\s+nach|viertel\\s+vor|dreiviertel)\\s+('+ZWR+')(?:\\s*uhr)?(?=[\\s,.!?])')};
 function parseWhen(txt){
   let t=' '+txt+' ',day=null,slot='',repeat='',repDay=null;const now=nowD(),base=new Date(now.getFullYear(),now.getMonth(),now.getDate());
@@ -2011,16 +2056,25 @@ function parseWhen(txt){
   const fest=!!day;if(slot&&!day&&!repeat){day=new Date(base); // fest: Der Tag steht wirklich da, zum Beispiel „heute“
     // „Arzt 8 Uhr“, abends um elf notiert: Heute ist das längst vorbei, gemeint ist morgen. Sonst käme die Erinnerung nie.
     const j=new Date(Date.now()),tagMin=m=>m<SH()*60?m+1440:m;if(tagMin(j.getHours()*60+j.getMinutes())-tagMin(toMin(slot))>60)day.setDate(day.getDate()+1)}
+  // „45 min“ und „wichtig“ nur am Ende, sonst gehört es zum Titel („Eier 10 min kochen“, „alle 30 min aufstehen“)
+  let mins=0,prio='';
+  for(let i=0;i<2;i++){
+    if(!prio&&cut(RX.wichtig,m=>{const v=t.slice(0,m.index).trim();return !!v&&!/(?:^|\s)(?:ist|sind|war|nicht|mir|warum|wie|so|sehr|mehr|was|und|oder)$/i.test(v)}))prio='high';
+    if(!mins&&(m=cut(RX.dauer,m=>{const v=t.slice(0,m.index).trim(),n=m[2]?60:+m[1];return n>0&&n<=60&&!!v&&!/(?:^|\s)(?:alle|nach|vor|in|auf|unter|über|um|noch|bis|und|oder|als|mindestens|maximal|höchstens|je|pro|jede)$|[\d-]$/i.test(v)})))mins=m[2]?60:+m[1];
+  }
+  if(!prio&&/^\s*wichtig\s*[:!]\s*\S/i.test(t)){t=t.replace(/^\s*wichtig\s*[:!]/i,' ');prio='high'}
   if(repeat)frist=false;if(day&&!repeat)t=t.replace(RX.bis,' ');t=t.replace('\u0001',sp);if(!slot)t+=wegTxt; // ohne Uhrzeit nützt die Wegzeit nichts, im Titel geht sie nicht verloren
-  return {frist,fest,title:t.replace(/\s{2,}/g,' ').replace(/\s+([,.!?])/g,'$1').replace(/^[\s,.]+|[\s,]+$/g,'').trim()||txt.trim(),day,slot,repeat,repDay,repTag,...(jede>1?{repEvery:jede,repStart,abFest:!!von}:{}),...(slots.length?{slots}:{}),weg:slot?weg:0,found:!!(day||slot||repeat)};
+  return {frist,fest,title:t.replace(/\s{2,}/g,' ').replace(/\s+([,.!?])/g,'$1').replace(/^[\s,.]+|[\s,]+$/g,'').trim()||txt.trim(),day,slot,repeat,repDay,repTag,...(jede>1?{repEvery:jede,repStart,abFest:!!von}:{}),...(slots.length?{slots}:{}),weg:slot?weg:0,mins,prio,found:!!(day||slot||repeat)};
 }
+const dauerPrio=w=>[w.mins?w.mins+' Min.':'',w.prio?'wichtig':''].filter(Boolean).join(', ');
+const allesTxt=w=>[whenLabel(w),dauerPrio(w)].filter(Boolean).join(', ');
 function whenLabel(w){if(!w.found)return '';const um=(w.slot?' um '+[w.slot,...(w.slots||[])].join(', ').replace(/, (?=[^,]*$)/,' und '):'')+(w.weg?`, los um ${hm((toMin(w.slot)-w.weg+1440)%1440)}`:'');if(w.repeat)return (w.repeat==='monthly'?(w.repTag>28?'jeden Monat am '+w.repTag+'. oder letzten Tag':'jeden Monat am '+w.repTag+'.'):w.repeat==='weekly'?(takt(w)>1?taktTxt(w).replace('A','a'):'jeden '+WD[w.repDay]):w.repeat==='daily'?'jeden Tag':'jeden Werktag')+um+(takt(w)>1?', ab '+tagNah(naechster(w,0)).replace(/^[HM](?=eute|orgen)/,x=>x.toLowerCase()):'');
   const k=dayKey(w.day),d0=dayKey(),t=new Date(nowD());t.setDate(t.getDate()+1);
   const dl=k===d0?'heute':k===dayKey(t)?'morgen':w.day.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'numeric',...(w.day-nowD()>180*864e5&&w.day.getFullYear()!==nowD().getFullYear()?{year:'numeric'}:{})});return (w.frist?'bis ':'')+dl+um}
 document.addEventListener('input',e=>{if(e.target.id==='erste-t'){G.erste=e.target.value;return}if(e.target.id!=='cap-t')return;const el=$('#cap-when');if(!el)return;
-  const alle=e.target.value.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,12).map(l=>[l,parseWhen(l)]),ls=alle.filter(x=>x[1].found||einkaufAus(x[1].title));
-  const klar=!!ls.length&&ls.length===alle.length&&G.form.plan!=='einkauf',wo=$('#cap-wo'),ok=$('#cap-ok');if(wo&&ok){wo.hidden=klar;ok.hidden=!klar}
-  el.textContent=ls.length?'Erkannt: '+ls.slice(0,3).map(([l,w])=>{const e=w.repeat?null:einkaufAus(w.title);return e?`${e.join(', ')} → Einkaufsliste${w.found?', '+whenLabel(w):''}`:`${w.title} → ${whenLabel(w)}`}).join(' · ')+(ls.length>3?' …':''):'Tipp: Tag, Uhrzeit oder Frist einfach dazuschreiben, „Mama anrufen morgen 18 Uhr“ oder „Steuer bis 31.1.“.'});
+  const alle=e.target.value.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,12).map(l=>[l,parseWhen(l)]),ls=alle.filter(x=>x[1].found||x[1].mins||x[1].prio||einkaufAus(x[1].title));
+  const klar=!!ls.length&&alle.every(x=>x[1].found||einkaufAus(x[1].title))&&G.form.plan!=='einkauf',wo=$('#cap-wo'),ok=$('#cap-ok');if(wo&&ok){wo.hidden=klar;ok.hidden=!klar}
+  el.textContent=ls.length?'Erkannt: '+ls.slice(0,3).map(([l,w])=>{const e=w.repeat?null:einkaufAus(w.title);return e?`${e.join(', ')} → Einkaufsliste${w.found?', '+whenLabel(w):''}`:`${w.title} → ${allesTxt(w)}`}).join(' · ')+(ls.length>3?' …':''):'Tipp: Tag, Uhrzeit oder Frist einfach dazuschreiben, „Mama anrufen morgen 18 Uhr“ oder „Steuer bis 31.1., 45 Min.“.'});
 function capSave(){
   const roh=$('#cap-t').value||'',hasWhen=KR.ernst(KR.stufe(roh))||roh.split('\n').some(l=>{const w=l.trim()&&parseWhen(l);return w&&(w.found||einkaufAus(w.title))});
   if(!hasWhen&&$('#cap-ai')?.checked&&G.sample&&($('#cap-t').value||'').trim()){smartCapture();return}
@@ -2028,6 +2082,7 @@ function capSave(){
   if(!lines.length){toast('Schreib erst etwas rein.');return}
   $('#cap-t').value='';closeSheet();festhalten(lines,G.form);
 }
+const WIEZ='Den Rest kenne ich vom letzten Mal.';
 /* Zeilen eintragen, aus dem Plus-Fenster und aus dem Feld auf „Heute“ */
 function festhalten(lines,f,ok){
   // Klingt eine Zeile nach einer Krise, wird keine Aufgabe daraus. Der Rest wird ganz normal eingetragen.
@@ -2041,19 +2096,20 @@ function festhalten(lines,f,ok){
   // „Einkaufen: Milch, Brot“ gehört auf die Liste. Bleibt danach nichts übrig, sind wir fertig.
   const ek=[];lines=lines.filter(l=>{const w=parseWhen(l),s=w.repeat?null:einkaufAus(w.title);if(s)ek.push([s,w]);return !s});
   if(ek.length){const alle=ek.flatMap(x=>x[0]),w=(ek.find(x=>x[1].found)||[])[1];einkaufDazu(alle,w,lines.length);if(!lines.length)return}
-  const ids=lines.map((t,i)=>{const w=parseWhen(t),weg=w.weg?{weg:w.weg}:{};
-    if(w.repeat)return [w.slot,...(w.slots||[])].map(slot=>addRoutine({title:w.title.slice(0,140),mins:f.mins,prio:f.prio,slot,repeat:w.repeat,repDay:w.repDay,repTag:w.repTag,repEvery:w.repEvery,repStart:w.repStart,...weg}))[0];
-    if(w.found){const k=dayKey(w.day);if(w.frist){const ab=fristStart(k);return newTask({title:w.title.slice(0,140),mins:f.mins,prio:f.prio,slot:'',due:k,dueSlot:w.slot,frist:true,...(ab<=today?{plan:'today'}:{plan:'later',ab})})}
-      if(k<=today)return newTask({title:w.title.slice(0,140),plan:'today',mins:f.mins,prio:f.prio,slot:w.slot,...(w.fest&&w.slot?{due:k}:{}),...weg});
-      return newTask({...weg,title:w.title.slice(0,140),plan:'later',mins:f.mins,prio:f.prio,slot:'',due:k,dueSlot:w.slot})}
-    return newTask({title:t.slice(0,140),plan:f.plan,mins:f.mins,prio:f.prio,slot:i===0?slot:''})});
+  let bekannt=false;const ids=lines.map((t,i)=>{const w=parseWhen(t),name=w.found||w.mins||w.prio?w.title:t,z=wieZuletzt(name.slice(0,140)),nimm=z&&f.mins===15&&!w.mins,mins=w.mins||(nimm?z.mins:f.mins),prio=w.prio||f.prio,steps=z?z.steps:[],g=w.weg||(w.slot&&z?z.weg:0),weg=g?{weg:g}:{};
+    if(z&&(steps.length||(nimm&&mins!==15)||(!w.weg&&g)))bekannt=true;
+    if(w.repeat)return [w.slot,...(w.slots||[])].map(slot=>addRoutine({title:w.title.slice(0,140),mins,prio,slot,repeat:w.repeat,repDay:w.repDay,repTag:w.repTag,repEvery:w.repEvery,repStart:w.repStart,...weg})).map(x=>{if(steps.length)edit(x,o=>{o.steps=cl(steps)});return x})[0];
+    if(w.found){const k=dayKey(w.day);if(w.frist){const ab=fristStart(k);return newTask({title:w.title.slice(0,140),mins,prio,steps,slot:'',due:k,dueSlot:w.slot,frist:true,...(ab<=today?{plan:'today'}:{plan:'later',ab})})}
+      if(k<=today)return newTask({title:w.title.slice(0,140),plan:'today',steps,mins,prio,slot:w.slot,...(w.fest&&w.slot?{due:k}:{}),...weg});
+      return newTask({...weg,title:w.title.slice(0,140),plan:'later',steps,mins,prio,slot:'',due:k,dueSlot:w.slot})}
+    return newTask({title:name.slice(0,140),plan:f.plan,steps,mins,prio,slot:i===0?slot:''})});
   if(ok!=='still')award(Math.min(10,lines.length*2));syncShared();
   const w1=lines.length===1?parseWhen(lines[0]):null,t1=w1&&w1.frist?G.items.get(ids[0]):null;
-  toast(t1?`Festgehalten, ${punktEnde(whenLabel(w1))} ${t1.ab?`Ab ${tagLang(t1.ab)} liegt es auf „Heute“.`:'Es liegt schon auf „Heute“.'}`:w1&&w1.found?`Festgehalten für ${punktEnde(whenLabel(w1))}${w1.slot&&pushAn()?' Ich erinnere dich.':''}`:lines.length===1?'Festgehalten. Dein Kopf ist leichter.':lines.length+' Dinge festgehalten. Dein Kopf ist leichter.');
+  toast(t1?`Festgehalten, ${punktEnde(whenLabel(w1))} ${t1.ab?`Ab ${tagLang(t1.ab)} liegt es auf „Heute“.`:'Es liegt schon auf „Heute“.'}`:w1&&w1.found?`Festgehalten für ${punktEnde(whenLabel(w1))}${w1.slot&&pushAn()?' Ich erinnere dich.':''}`:lines.length===1?`Festgehalten${w1.mins||w1.prio?`, ${punktEnde(dauerPrio(w1))}`:'.'} ${bekannt?WIEZ:'Dein Kopf ist leichter.'}`:lines.length+' Dinge festgehalten. Dein Kopf ist leichter.');
   render();
   if(!ok&&!(w1&&w1.found)&&lines.some(l=>KR.stufe(l)==='sorge'))toastUndo('Festgehalten. Klingt nach richtig viel gerade.',()=>openHilfe('schlecht'),'Kurz reden');
   if(w1&&takt(w1)>1&&!w1.abFest){taktFrage(ids[0]);return}
-  if(w1&&w1.found&&w1.slot&&!w1.slots&&!t1){const termin=!w1.weg&&TERMIN.test(w1.title);toastUndo(`Festgehalten für ${whenLabel(w1)}.${pushAn()?' Ich erinnere dich.':''}`,()=>termin?wegSheet(ids[0]):calSheet(ids[0]),termin?'Wegzeit dazu':'In den Kalender')}
+  if(w1&&w1.found&&w1.slot&&!w1.slots&&!t1){const termin=!(G.items.get(ids[0])||{}).weg&&TERMIN.test(w1.title);toastUndo(`Festgehalten für ${whenLabel(w1)}.${bekannt?' '+WIEZ:pushAn()?' Ich erinnere dich.':''}`,()=>termin?wegSheet(ids[0]):calSheet(ids[0]),termin?'Wegzeit dazu':'In den Kalender')}
 }
 /* „Alle 2 Wochen“ ohne Startdatum: Welche Woche dran ist, kann Fluselo nicht wissen. Ein Tipp verschiebt um eine Woche. */
 function taktFrage(id,noch){
@@ -2313,7 +2369,7 @@ function reminderList(){
   stupser(out,stups,jetzt,{[dk]:gefragt});
   // Ende vom Fokus-Timer. Fünf Sekunden Luft: Ist die App offen, klingelt sie selbst und nimmt die Meldung vorher zurück.
   const f=G.focus;if(f&&(f.running||(f.ended&&document.hidden))){const t=f.id&&G.items.get(f.id),brk=f.phase==='break';
-    out.push({key:focRemKey(),at:Math.round(f.endAt)+5000,title:brk?'Pause vorbei':'Deine Fokuszeit ist um',body:kurz((brk?'Weiter geht es, wenn du so weit bist.':(t?t.title+' · ':'')+'Kurz strecken, dann entscheidest du, wie es weitergeht.'))})}
+    out.push({key:focRemKey(),at:Math.round(f.endAt)+5000,title:brk?'Pause vorbei':f.gef&&t?('Zeit um: '+f.st).slice(0,110):'Deine Fokuszeit ist um',body:f.gef&&t&&!brk?kurz(t.title+' · Fertig? Dann geht es weiter. Sonst nimm dir einfach mehr Zeit.'):kurz((brk?'Weiter geht es, wenn du so weit bist.':(t?t.title+' · ':'')+'Kurz strecken, dann entscheidest du, wie es weitergeht.'))})}
   // Das iPhone merkt sich nur gut 60 Meldungen, die nächsten zuerst
   const liste=out.concat(wiederList()).sort((a,b)=>a.at-b.at),vor=liste.filter(x=>x.at>jetzt).slice(0,NAT&&NAT.ios?60:250);
   // Danach wird es still. Damit das niemanden überrascht, steht es in der letzten Nachricht einer Routine.
@@ -2680,15 +2736,16 @@ function seedExamples(){
 /* ---------- Fokus-Modus ---------- */
 const DIAL_C=2*Math.PI*42;
 let tick=null,wake=null;
-function dialSvg(color){
+// ganz: die volle Scheibe ist der ganze Schritt, nicht eine Stunde. Deshalb ohne Zahlen.
+function dialSvg(ganz){
   let s='';
   for(let m=0;m<60;m++){const a=m*6*Math.PI/180,big=m%5===0,r1=big?80:82,x1=100+Math.sin(a)*r1,y1=100-Math.cos(a)*r1,x2=100+Math.sin(a)*86,y2=100-Math.cos(a)*86;
     s+=`<line class="tick" x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"/>`}
-  for(let m=5;m<=60;m+=5){const a=m*6*Math.PI/180;s+=`<text x="${(100+Math.sin(a)*96).toFixed(1)}" y="${(100-Math.cos(a)*96).toFixed(1)}">${m===60?'0':m}</text>`}
+  if(!ganz)for(let m=5;m<=60;m+=5){const a=m*6*Math.PI/180;s+=`<text x="${(100+Math.sin(a)*96).toFixed(1)}" y="${(100-Math.cos(a)*96).toFixed(1)}">${m===60?'0':m}</text>`}
   return `<svg viewBox="0 0 200 200" aria-hidden="true"><circle class="face" cx="100" cy="100" r="86"/>
-   <circle id="wedge" class="wedge" cx="100" cy="100" r="42" stroke-width="84" transform="rotate(-90 100 100)" stroke-dasharray="0 ${DIAL_C}"/>${s}<circle class="hub" cx="100" cy="100" r="5"/></svg>`;
+   <circle id="wedge" class="wedge" cx="100" cy="100" r="42" stroke-width="84" transform="rotate(-90 100 100)" stroke-dasharray="${G.focus?(frac(G.focus)*DIAL_C).toFixed(2):0} ${DIAL_C}"/>${s}<circle class="hub" cx="100" cy="100" r="5"/></svg>`;
 }
-function frac(f){return Math.max(0,Math.min(1,(f.running?(f.endAt-Date.now())/1000:f.left)/3600))}
+function frac(f){return Math.max(0,Math.min(1,(f.running?(f.endAt-Date.now())/1000:f.left)/(f.gef?f.total||60:3600)))}
 function paintDial(){
   const f=G.focus;if(!f)return;const w=$('#wedge'),t=$('#ftime');if(!w)return;
   const left=f.running?Math.max(0,(f.endAt-Date.now())/1000):f.left;
@@ -2704,9 +2761,10 @@ function openFocus(id,opts={}){
   const t=id?G.items.get(id):null;if(id&&!t)return;
   const mins=opts.mins||(opts.join?Math.max(1,Math.ceil((opts.join-Date.now())/60000)):fMins(id));
   G.fMehr=false;G.focus={id,phase:opts.phase||'work',join:!!opts.join,total:mins*60,left:mins*60,running:false,ended:false,focused:0,last:0,endAt:0,tip:Math.floor(Math.random()*MOVES.length)};
+  if(!opts.mins&&!opts.join&&!opts.phase&&gefuehrt(t)&&t.steps.some(s=>!s.d)){G.focus.gef=true;gSchritt(-1)}
   G.focVor=merkFokus();
   {const x=$('.toast');if(x)x.remove()} // läge sonst über den Knöpfen vom Timer
-  startFocus();
+  startFocus();gSag();
   $('#focus').classList.add('on');document.body.style.overflow='hidden';hinten();$('#focus').focus({preventScroll:true});
 }
 /* Der Timer liegt auf dem Gerät und überlebt Neuladen und Schließen. sid gibt es je Abrechnung einmal,
@@ -2724,7 +2782,7 @@ function wakeOff(){if(NAT)return NAT.wach(false);try{wake&&wake.release()}catch{
 const FOC_ALT=2*36e5; // so lange nach dem Ende wird die Ansicht noch geöffnet, danach nur gutgeschrieben
 function focRestore(){
   const r=focRead();if(!r||G.focus||!Number.isFinite(r.left)||!Number.isFinite(r.endAt)||!Number.isFinite(r.focused))return;
-  if(r.id&&!G.items.has(r.id))r.id=null;
+  if(r.id&&!G.items.has(r.id)){r.id=null;r.gef=false}
   G.focus=r;
   if(Date.now()-(r.running?r.endAt:r.at)>FOC_ALT){
     if(r.running&&r.phase==='work')r.focused+=Math.max(0,r.endAt-r.last)/1000;
@@ -2750,7 +2808,7 @@ function startFocus(){
 function onTick(){
   const f=G.focus;if(!f||!f.running)return;
   const now=Date.now(),bis=Math.min(now,f.endAt);if(f.phase==='work')f.focused+=Math.max(0,bis-f.last)/1000;f.last=now;
-  if(f.endAt-now<=0){f.running=false;f.ended=true;f.left=0;wakeOff();bell();try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch{}syncShared();drawFocus();return}
+  if(f.endAt-now<=0){f.running=false;f.ended=true;f.left=0;wakeOff();bell();try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch{}syncShared();drawFocus();gSag();return}
   paintDial();
 }
 function focusPay(){
@@ -2762,9 +2820,10 @@ function closeFocus(){
   focusPay();
   // Keine Minute gelaufen: Die Erinnerungen von vorher gelten wieder
   {const f=G.focus,t=f&&f.nmAlt!==undefined&&G.items.get(f.id);if(t&&!t.done)edit(f.id,o=>{if(f.nmAlt)o.nm=f.nmAlt;else delete o.nm})}
-  clearInterval(tick);tick=null;wakeOff();
+  clearInterval(tick);tick=null;wakeOff();if(G.focus&&G.focus.gef)gStill();
   G.focus=null;focSave();noiseSync();$('#focus').classList.remove('on');document.body.style.overflow='';hinten();zumFokus(G.focVor);G.focVor=null;syncShared();render();if(G.globe&&GL)GL.refresh();
 }
+function fFertig(){const id=G.focus.id;closeFocus();const t=id&&G.items.get(id);if(t&&!t.done)toggleTask(id,{clientX:innerWidth/2,clientY:innerHeight/2})}
 function drawFocus(){
   const f=G.focus,el=$('#focus');if(!f)return;focSave();uhrSync();
   const t=f.id?G.items.get(f.id):null,ns=t&&(t.steps||[]).findIndex(s=>!s.d),brk=f.phase==='break';
@@ -2773,10 +2832,11 @@ function drawFocus(){
   const nz=prof().noise||'off',laut=`<button class="btn sm" data-act="fnoise">${ico(nz==='off'?'mute':'vol','s')}Rauschen: ${NZL[nz]}</button>`;
   /* Alles, was man beim Arbeiten selten braucht, liegt hinter einem Knopf */
   const mehr=(name,html)=>`<button class="btn sm ghost f-min" data-act="fmehr" aria-expanded="${!!G.fMehr}">${G.fMehr?'Weniger':name}</button>${G.fMehr?`<div class="f-opts">${html}</div>`:''}`;
-  let mid;
-  if(f.ended){
+  let mid;const gef=!brk&&f.gef&&t;
+  if(gef)mid=gMitte(f,t,mehr,laut);
+  else if(f.ended){
     mid=`<div class="dial">${dialSvg()}</div><div class="f-time">Zeit um</div>${brk?'':'<p class="f-hint">Kurz zum Körper: trinken, aufs Klo, strecken? Dann entscheidest du, ob es weitergeht.</p>'}
-     <div class="f-row">${brk?`<button class="btn pri big" data-act="fwork">Weiterarbeiten</button>`:`${t&&!t.done?`<button class="btn pri big" data-act="fdone">${ico('check')}Aufgabe erledigt</button>`:''}<button class="btn" data-act="fplus" data-id="10">Noch 10 Min.</button><button class="btn" data-act="fbreak">5 Min. Pause</button>`}</div>`;
+     <div class="f-row">${brk?`<button class="btn pri big" data-act="fwork">Weiterarbeiten</button>`:`${t&&!t.done?`<button class="btn pri big" data-act="fdone">${ico('check')}Aufgabe erledigt</button>`:''}<button class="btn" data-act="fplus" data-id="10">Noch 10 Min.</button><button class="btn" data-act="fbreak">5 Min. Pause</button>${t&&!t.done&&!t.repeat&&!(t.frist&&t.due&&tageBis(t.due)<=0)?'<button class="btn" data-act="fmorgen">Rest morgen</button>':''}`}</div>`;
   }else{
     const zeit=`<div class="dial">${dialSvg()}</div><div class="f-time" id="ftime">${mmss(f.running?(f.endAt-Date.now())/1000:f.left)}</div>${focusExtras(f,brk)}`;
     if(brk)mid=`${zeit}<div class="f-row">${f.running?'':`<button class="btn ink big" data-act="fpause">${ico('play')}Weiter</button>`}<button class="btn pri big" data-act="fwork">Weiterarbeiten</button><button class="btn" data-act="fplus" data-id="5">+5 Min.</button></div>`;
@@ -2784,13 +2844,13 @@ function drawFocus(){
      ${t&&ns>=0?`<button class="f-step" style="text-align:left" data-act="fstep"><span class="s-row d" style="min-height:0;width:auto"><span class="sb" style="border-color:var(--ink);color:transparent;background:none"></span></span><span class="grow">${esc(t.steps[ns].t)}</span></button>`:''}
      <div class="f-row"><button class="btn ink big" data-act="fpause" style="min-width:150px">${ico(f.running?'pause':'play')}${f.running?'Pause':'Weiter'}</button>${t&&!t.done?`<button class="btn big" data-act="fdone">${ico('check','s')}Fertig</button>`:''}</div>
      <form class="park" data-form="park"><input class="inp" name="p" placeholder="Ablenkung? Hier parken" aria-label="Gedanken parken" autocomplete="off" maxlength="120"><button class="btn" type="submit" aria-label="Parken">${ico('park','s')}</button></form>
-     ${mehr('Dauer und mehr',`<div class="dur" role="group" aria-label="Dauer in Minuten">${FMIN.map(m=>`<button data-act="fdur" data-id="${m}" aria-pressed="${f.total===m*60}">${m}</button>`).join('')}</div>${t&&ns>=0?`<button class="btn sm" data-act="fshrink">${ico('spark','s')}Schritt noch kleiner</button>`:''}<button class="btn sm" data-act="fplus" data-id="5">+5 Min.</button><button class="btn sm" data-act="fbd">${ico('users','s')}Begleiter: ${BDL[prof().bd||'quiet']}</button>${laut}${G.sample?`<button class="btn sm" data-act="coach">${ico('spark','s')}Coach</button>`:''}${focAskHtml()}`)}`;
+     ${mehr('Dauer und mehr',`<div class="dur" role="group" aria-label="Dauer in Minuten">${FMIN.map(m=>`<button data-act="fdur" data-id="${m}" aria-pressed="${f.total===m*60}">${m}</button>`).join('')}</div>${t&&ns>=0?`<button class="btn sm" data-act="fshrink">${ico('spark','s')}Schritt noch kleiner</button>`:''}${t&&ns>=0&&!t.einkauf&&t.steps.length>1?`<button class="btn sm" data-act="gan">Schritt für Schritt</button>`:''}<button class="btn sm" data-act="fplus" data-id="5">+5 Min.</button><button class="btn sm" data-act="fbd">${ico('users','s')}Begleiter: ${BDL[prof().bd||'quiet']}</button>${laut}${G.sample?`<button class="btn sm" data-act="coach">${ico('spark','s')}Coach</button>`:''}${focAskHtml()}`)}`;
   }
   // Der Knopf mit Fokus wird gleich neu gezeichnet: danach wieder dorthin, sonst zurück auf das Fenster
   const ae=document.activeElement,hat=ae&&(ae===el||el.contains(ae)),sel=hat&&ae.dataset.act?`[data-act="${ae.dataset.act}"]${ae.dataset.id!=null?`[data-id="${ae.dataset.id}"]`:''}`:'';
-  el.innerHTML=`<div class="focus-in${f.ended||brk?'':' f-run'}"><div class="f-top"><button class="btn sm" data-act="fclose">${ico('x','s')}Beenden</button><span class="eyebrow">${brk?'Pause':f.ended||f.running?'Fokus':'Pausiert'}</span>
+  el.innerHTML=`<div class="focus-in${f.ended||brk?'':' f-run'}${gef?' f-gef':''}"><div class="f-top"><button class="btn sm" data-act="fclose">${ico('x','s')}Beenden</button><span class="eyebrow">${brk?'Pause':gef?(f.gende?'Fast fertig':!f.running&&!f.ended?'Pausiert':`Schritt ${f.si+1} von ${t.steps.length}`):f.ended||f.running?'Fokus':'Pausiert'}</span>
     <button class="btn sm ghost" data-act="fsound" aria-label="Ton ${G.sound?'ausschalten':'einschalten'}">${ico(G.sound?'vol':'mute','s')}</button></div>
-    <h2 class="f-title">${title}</h2>${mid}${t&&!brk&&!f.ended?notizHtml(t):''}</div>`;
+    ${gef&&!f.gende?`<div class="g-seg" aria-hidden="true">${t.steps.map((s,i)=>`<i class="${i===f.si?'j':s.d?'d':''}"></i>`).join('')}</div>`:''}<h2 class="f-title">${gef&&!f.gende?esc(f.st):title}</h2>${mid}${t&&!brk&&!f.ended?notizHtml(t):''}</div>`;
   if(hat)(sel&&el.querySelector(sel)||el).focus({preventScroll:true});
   paintDial();noiseSync();
 }
@@ -2803,9 +2863,9 @@ const UHR_OK='fluselo.uhr.ok',uhrOk=()=>{try{return JSON.parse(localStorage.getI
 function uhrStand(){
   const nx=pickNext(),tt=todayTasks(),z=t=>toMin(t.slot)!=null?tagMin(t):1e4,rest=tt.filter(t=>!t.done&&(!nx||t.id!==nx.id)).sort((a,b)=>z(a)-z(b)),f=G.focus;
   return {tag:dayKey(new Date()),push:pushAn(),geheim:jeWahl().titel==='off',ok:uhrOk(),fertig:tt.filter(t=>t.done).length,
-    auf:(nx?[nx,...rest]:rest).slice(0,12).map(t=>{const st=t.steps||[],v=vorlage(t.title),zu=st.map((s,i)=>({i,t:s.t,d:s.d})).filter(s=>!s.d);
-      return {id:t.id,t:t.title,m:fMins(t.id),s:toMin(t.slot)!=null?t.slot:'',c:(t.color||0)%5,h:v.passt?v.start:'Fang einfach mit zwei Minuten an.',kauf:!!t.einkauf,sch:zu.slice(0,t.einkauf?60:12).map(({i,t})=>({i,t})),schon:st.length-zu.length}}),
-    timer:f?{auf:f.id||'',t:((f.id&&G.items.get(f.id))||{}).title||'Freier Fokus',c:(((f.id&&G.items.get(f.id))||{}).color||0)%5,pause:f.phase==='break',an:f.running||f.ended,ende:Math.round(f.endAt),rest:f.running||f.ended?0:Math.round(f.left),ganz:f.total}:null}}
+    auf:(nx?[nx,...rest]:rest).slice(0,12).map(t=>{const st=t.steps||[],v=vorlage(t.title),gef=gefuehrt(t),zm=gef?stepMins(t):[],zu=st.map((s,i)=>({i,t:s.t,d:s.d})).filter(s=>!s.d);
+      return {id:t.id,t:t.title,m:fMins(t.id),s:toMin(t.slot)!=null?t.slot:'',c:(t.color||0)%5,h:v.passt?v.start:'Fang einfach mit zwei Minuten an.',kauf:!!t.einkauf,gef,sch:zu.slice(0,60).map(({i,t})=>({i,t,...(gef?{m:zm[i]}:{})})),schon:st.length-zu.length}}),
+    timer:f?{auf:f.id||'',t:((f.id&&G.items.get(f.id))||{}).title||'Freier Fokus',c:(((f.id&&G.items.get(f.id))||{}).color||0)%5,pause:f.phase==='break',an:!!(f.running||f.ended||f.gende),gef:!!f.gef,st:f.st||'',ende:Math.round(f.gende?Math.min(f.endAt,f.last):f.endAt),rest:f.running||f.ended||f.gende?0:Math.round(f.left),ganz:f.total}:null}}
 function uhrSync(){if(!NAT||!NAT.uhr)return;clearTimeout(uhrT);uhrT=setTimeout(()=>{
   if(!G.ready||G.vorab||uhrBusy||!G.items.has('profile'))return;
   const s=uhrStand(),sig=JSON.stringify(s);if(sig!==uhrSig){uhrSig=sig;NAT.uhr.stand(s)}},300)}
@@ -2827,21 +2887,124 @@ function uhrHalt(f,at){
   if(f.phase==='work')f.focused=Math.max(0,f.focused+(bis-Math.min(f.last,f.endAt))/1000);
   f.last=bis;f.left=Math.max(0,(f.endAt-at)/1000);f.running=false;f.ended=false;wakeOff();
 }
+// In einer geführten Routine beginnt mit dem Haken gleich die Zeit für den nächsten Schritt
+function uhrSchritt(t,i,f,at){
+  const gef=f&&f.gef&&t.steps[i].t===f.st;
+  if(f&&(gef||t.steps.every((s,j)=>s.d||j===i)))uhrHalt(f,at);
+  if(!gef)return toggleStep(t.id,i);
+  const sek=Math.round(f.focused-f.sek0);if(sek>=15)edit(t.id,o=>{const s=o.steps[i];s.z=[...(s.z||[]),Math.min(7200,sek)].slice(-5)});
+  toggleStep(t.id,i);f.gvor=i;
+  if(gSchritt(i)){startFocus();Object.assign(f,{endAt:at+f.total*1000,last:at})}else gWeiter(i);
+}
 function uhrTat(a){
   const at=Math.min(+a.at||Date.now(),Date.now()),t=G.items.get(a.auf),f=G.focus&&(G.focus.id||'')===(a.auf||'')?G.focus:null;
   // Eine Routine von gestern steht heute wieder frisch da und bleibt so
   const gilt=t&&!t.done&&(!t.repeat||dayKey(new Date(at-SH()*36e5))===dayKey());
-  if(a.art==='schritt'){const s=t&&t.steps||[],da=x=>x&&x.t===a.t&&!x.d,i=da(s[a.i])?a.i:s.findIndex(da);if(gilt&&i>=0)toggleStep(t.id,i)}
+  if(a.art==='schritt'){const s=t&&t.steps||[],da=x=>x&&x.t===a.t&&!x.d,i=da(s[a.i])?a.i:s.findIndex(da);if(gilt&&i>=0)uhrSchritt(t,i,f,at)}
   else if(a.art==='fertig'){if(f){uhrHalt(f,at);closeFocus()}if(gilt)toggleTask(t.id)}
   else if(a.art==='start'){
     if(a.auf&&!t)return;if(G.focus)closeFocus();
-    const s=Math.min(7200,Math.max(60,+a.s||900));openFocus(a.auf||null,{mins:s/60});Object.assign(G.focus,{endAt:at+s*1000,last:at,focused:0});
+    const s=Math.min(7200,Math.max(60,+a.s||900));openFocus(a.auf||null,gefuehrt(t)?{}:{mins:s/60});Object.assign(G.focus,{total:s,left:s,endAt:at+s*1000,last:at,focused:0});
   }
   else if(!f)return;
   else if(a.art==='pause')uhrHalt(f,at);
   else if(a.art==='weiter'){if(!f.running&&!f.ended){f.running=true;f.endAt=at+f.left*1000;f.last=at;clearInterval(tick);tick=setInterval(onTick,250);wakeOn()}}
   else if(a.art==='stopp'){uhrHalt(f,at);closeFocus()}
 }
+/* ---------- Geführte Routine: ein Schritt nach dem anderen, jeder mit eigener Zeit ----------
+   Am Schritt: m = Minuten (fehlt es, teilen sich die übrigen Schritte die Dauer der Aufgabe), z = die letzten fünf Male in Sekunden.
+   An der Aufgabe: fuehr = selbst gewählt. Ohne Wahl werden Routinen geführt und alles, wo jemand einem Schritt eine Zeit gegeben hat.
+   Am Timer: gef = geführt, si/st = welcher Schritt, sek0 = Fokuszeit beim Start des Schritts, gvor = Schritt davor, gende = durch, aber etwas ist offen.
+   Ist die Zeit um, passiert nichts von selbst. Weiter geht es erst, wenn die Person tippt. */
+const stepMins=t=>{const l=t.steps||[],frei=l.filter(s=>!s.m).length,rest=t.mins-l.reduce((n,s)=>n+(s.m||0),0),je=rest>0&&frei?Math.min(60,Math.max(1,Math.round(rest/frei))):2;return l.map(s=>s.m||je)};
+const gefuehrt=t=>!!t&&!t.einkauf&&(t.steps||[]).length>1&&(t.fuehr??(!!t.repeat||t.steps.some(s=>s.m)));
+const stepSumme=l=>snapMin(l.reduce((a,b)=>a+b,0)+.1);
+/* „Duschen 10 Min.“ wird zum Schritt „Duschen“ mit zehn Minuten */
+function schrittLies(x){
+  const v=x.trim(),m=/^(.*[^\s,:(–-])[\s,:(–-]+(\d{1,2})\s*min(?:\.|uten?)?\)?$/i.exec(v),n=m?+m[2]:0,t=m?m[1].replace(/\s+(?:für|ca\.?|etwa|circa)$/i,''):'';
+  return n>=1&&n<=60&&!/(?:^|\s)(?:nach|in|auf|alle|bis|vor|um|noch|und|oder|nur)$/i.test(t)?{t:t.slice(0,90),d:false,m:n}:{t:v.slice(0,90),d:false};
+}
+/* Eigenes Tempo: erst ab zwei Messungen und nur, wenn es wirklich anders ist */
+function tempoNeu(t){
+  const a=stepMins(t),b=t.steps.map((s,i)=>{const z=s.z||[];if(z.length<2)return a[i];const e=Math.min(60,Math.max(1,Math.round(mitte(z)/60)));return Math.abs(e-a[i])>=Math.max(1,a[i]*.25)?e:a[i]});
+  return b.some((x,i)=>x!==a[i])?b:null;
+}
+const stepZeiten=(id,l)=>edit(id,o=>{o.steps.forEach((s,i)=>{if(l[i])s.m=l[i]});o.mins=stepSumme(stepMins(o))});
+const gBis=f=>{const t=f.gef&&f.id&&G.items.get(f.id);return f.endAt+(t?stepMins(t).reduce((n,m,i)=>n+(i>f.si&&!t.steps[i].d?m:0),0)*6e4:0)};
+const gNext=(f,t)=>t.steps.findIndex((s,i)=>i>f.si&&!s.d);
+// Ändert sich die Liste nebenbei (anderes Gerät), zählt der Text und nicht die Stelle
+const gIdx=(f,t)=>t.steps[f.si]&&t.steps[f.si].t===f.st?f.si:t.steps.findIndex(s=>s.t===f.st);
+function gSchritt(ab){
+  const f=G.focus,t=G.items.get(f.id),i=t?t.steps.findIndex((s,j)=>j>ab&&!s.d):-1;if(i<0)return false;
+  if(f.focused>=3000)focusPay(); // eine Abrechnung zählt höchstens 60 Minuten
+  const s=stepMins(t)[i]*60;Object.assign(f,{si:i,st:t.steps[i].t,total:s,left:s,ended:false,running:false,gende:false,sek0:f.focused,seit:Date.now()});return true;
+}
+function gWeiter(ab){
+  if(gSchritt(ab)){startFocus();gSag();return}
+  const f=G.focus,t=G.items.get(f.id);
+  if(t&&t.steps.some(s=>!s.d)){Object.assign(f,{gende:true,running:false,ended:false,left:0});wakeOff();gStill();syncShared();drawFocus()}else fFertig();
+}
+/* Zeit bis jetzt gutschreiben. Nach dem Klingeln zählen bis zu zehn Minuten mit, danach war wohl das Handy vergessen. */
+function gZeit(){
+  const f=G.focus,now=Date.now();if(f.running){f.focused+=Math.max(0,Math.min(now,f.endAt)-f.last)/1000;f.last=now;return true}
+  if(f.ended){const x=(now-f.endAt)/1000;if(x>600)return false;f.focused+=Math.max(0,x)}
+  return true;
+}
+// Ein Doppeltipp soll nicht gleich den nächsten Schritt mitnehmen
+const gDoppelt=()=>Date.now()-(G.focus.seit||0)<500;
+function gFertig(e){
+  const f=G.focus,t=G.items.get(f.id);if(!t)return closeFocus();if(gDoppelt())return;
+  const ok=gZeit(),i=gIdx(f,t),sek=Math.round(f.focused-f.sek0);
+  if(i>=0&&!t.steps[i].d){if(ok&&sek>=15)edit(f.id,o=>{const s=o.steps[i];s.z=[...(s.z||[]),Math.min(7200,sek)].slice(-5)});toggleStep(f.id,i,e);burst(e.clientX,e.clientY,12)}
+  f.gvor=i;gWeiter(i<0?f.si:i);
+}
+function gUeber(){const f=G.focus;if(gDoppelt())return;gZeit();f.gvor=f.si;gWeiter(f.si)}
+function gZurueck(){
+  const f=G.focus,t=G.items.get(f.id),i=f.gvor;if(!t||!t.steps[i])return;
+  gZeit();if(t.steps[i].d)toggleStep(f.id,i);f.gvor=-1;gWeiter(i-1);
+}
+/* Ansage, nur wenn eingeschaltet. Immer mit der Stimme vom Gerät: Die natürlichen haben ein Tageslimit. */
+const gStill=()=>{try{if(G.tts&&prof().ansage)G.tts.stop()}catch{}};
+function gSag(){
+  const f=G.focus,t=f&&f.gef&&G.items.get(f.id);if(!t||!prof().ansage||!G.tts||!G.sound)return;
+  const v=prof().buddy&&prof().buddy.voice,m=Math.round(f.total/60),n=gNext(f,t);
+  vorlesen(f.ended?`Zeit um. ${n<0?'Das war der letzte Schritt.':`Wenn du so weit bist: ${t.steps[n].t}.`}`:`${f.st}. ${m===1?'Eine Minute':m+' Minuten'}.`,isNatur(v)?'':v);
+}
+function gMitte(f,t,mehr,laut){
+  if(f.gende){const l=t.steps.filter(s=>!s.d);
+    return `<p class="f-hint">${l.length===1?'Ein Schritt ist':l.length+' Schritte sind'} noch offen. Das darf so bleiben.</p><div class="g-auf">${l.map(s=>`<div class="f-step"><span class="grow">${esc(s.t)}</span></div>`).join('')}</div>
+     <div class="f-row"><button class="btn pri big" data-act="fdone">${ico('check')}Reicht so, abhaken</button><button class="btn" data-act="gnoch">Offene Schritte machen</button></div>`}
+  const m=stepMins(t),n=gNext(f,t),nach=`<p class="g-nach">${n<0?'Das ist der letzte Schritt.':`Danach: ${esc(t.steps[n].t)} · ${m[n]} Min.`}</p>`;
+  const fertig=`<button class="btn pri big" data-act="gfertig" aria-label="${n<0?'Fertig':'Fertig, weiter'}. Dran ist: ${esc(f.st)}">${ico('check')}${n<0?'Fertig':'Fertig, weiter'}</button>`,ueber=`<button class="btn" data-act="gueber">Überspringen</button>`;
+  if(f.ended)return `<div class="dial">${dialSvg(true)}</div><div class="f-time">Zeit um</div><p class="f-hint">Noch mittendrin? Kein Stress, nimm dir mehr Zeit.</p>${nach}
+     <div class="f-row">${fertig}<button class="btn" data-act="fplus" data-id="2">Noch 2 Min.</button>${ueber}</div>`;
+  return `<div class="dial">${dialSvg(true)}</div><div class="f-time" id="ftime">${mmss(f.running?(f.endAt-Date.now())/1000:f.left)}</div>${focusExtras(f,false)}${nach}
+     <div class="f-row">${fertig}<button class="btn big" data-act="fpause">${ico(f.running?'pause':'play')}${f.running?'Pause':'Weiter'}</button></div>
+     <div class="f-row"><button class="btn sm" data-act="fplus" data-id="1">+1 Min.</button><button class="btn sm" data-act="gueber">Überspringen</button></div>
+     <form class="park" data-form="park"><input class="inp" name="p" placeholder="Ablenkung? Hier parken" aria-label="Gedanken parken" autocomplete="off" maxlength="120"><button class="btn" type="submit" aria-label="Parken">${ico('park','s')}</button></form>
+     ${mehr('Ansage, Zeiten und mehr',`${G.tts?`<button class="btn sm" data-act="gansage" aria-pressed="${!!prof().ansage}">${ico('vol','s')}Ansage: ${prof().ansage?'an':'aus'}</button>`:''}${f.gvor>=0?'<button class="btn sm" data-act="gzur">Einen Schritt zurück</button>':''}<button class="btn sm" data-act="zeiten" data-id="${t.id}">${ico('clock','s')}Zeit je Schritt</button><button class="btn sm" data-act="gaus">Ein Timer für alles</button><button class="btn sm" data-act="fbd">${ico('users','s')}Begleiter: ${BDL[prof().bd||'quiet']}</button>${laut}${focAskHtml()}`)}`;
+}
+/* Zeiten je Schritt einstellen */
+const Z_STUFEN=[1,2,3,4,5,6,7,8,10,12,15,20,25,30,40,50,60];
+const zSumme=()=>`Zusammen ${dauerTxt(G.form.l.reduce((a,b)=>a+b,0))}`;
+function zeitSheet(id){
+  const t=G.items.get(id);if(!t||t.einkauf)return;G.form={id,l:stepMins(t),st:t.steps.map(s=>s.t),fuehr:gefuehrt(t)?1:0};
+  sheet(`<h2>Zeit je Schritt</h2><p style="color:var(--mute)">Schätzen reicht. Fluselo merkt sich, wie lange du wirklich brauchst.</p>
+   <div style="margin-top:10px">${t.steps.map((s,i)=>`<div class="z-r"><span class="grow">${esc(s.t)}</span><button class="btn" data-act="zdiff" data-i="${i}" data-v="-1" aria-label="Weniger Zeit für ${esc(s.t)}">−</button><b id="z-${i}" aria-live="polite">${G.form.l[i]} Min.</b><button class="btn" data-act="zdiff" data-i="${i}" data-v="1" aria-label="Mehr Zeit für ${esc(s.t)}">+</button></div>`).join('')}</div>
+   <p id="z-sum" style="font-weight:600;margin-top:8px">${zSumme()}</p>
+   <span class="lbl">Bei „Los geht’s“</span>${seg3('fuehr',[['1','Schritt für Schritt'],['0','Ein Timer für alles']],G.form.fuehr)}
+   <div class="row" style="margin-top:20px"><button class="btn" data-act="close">Abbrechen</button><button class="btn pri grow" data-act="zsave">Speichern</button></div>`);
+}
+function zDiff(i,v){
+  const l=G.form.l,x=v>0?Z_STUFEN.find(z=>z>l[i]):[...Z_STUFEN].reverse().find(z=>z<l[i]);if(!x)return;
+  l[i]=x;$('#z-'+i).textContent=x+' Min.';$('#z-sum').textContent=zSumme();
+}
+function zSave(){
+  const F=G.form,t=G.items.get(F.id);if(!t){closeSheet();return}
+  stepZeiten(F.id,t.steps.map((s,i)=>F.l[F.st[i]===s.t?i:F.st.indexOf(s.t)]));edit(F.id,o=>{o.fuehr=!!+F.fuehr});
+  syncShared();closeSheet();render();if(G.focus)drawFocus();else toast('Gespeichert.');
+}
+
 /* Dauer-Lernen: wie lange brauchen Aufgaben wirklich? Gemessen wird nur mit dem Fokus-Timer. */
 const mitte=l=>[...l].sort((a,b)=>a-b)[l.length>>1];
 /* Routinen merken sich die letzten fünf Male (echt), sonst zählen erledigte Aufgaben mit demselben Namen */
@@ -2861,7 +3024,8 @@ const durHint=()=>{const f=durFactor();return f&&(f>1.25||f<.8)?` Erfahrung aus 
 /* ---------- Claude-Funktionen ---------- */
 let aiCtl=null;
 function aiAbort(){if(aiCtl){try{aiCtl.abort()}catch{}aiCtl=null}}
-function aiErr(e){const c=e&&e.code;return c==='offline'?'Du bist offline. Dafür braucht Claude Internet.':c==='not_granted'?'Ohne deine Erlaubnis kann Claude hier nicht helfen.':c==='rate_limited'?'Claude braucht kurz Pause. Versuch es später noch einmal.':'Das hat gerade nicht geklappt. Versuch es gleich noch mal.'}
+const kiFrei=()=>(window.fokusAccount||{}).kiFrei||0,kiLeer=()=>(window.fokusAccount||{}).kiLeer||'';
+function aiErr(e){const c=e&&e.code;return c==='offline'?'Du bist offline. Dafür braucht Claude Internet.':c==='not_granted'?'Ohne deine Erlaubnis kann Claude hier nicht helfen.':c==='rate_limited'?(e.grund==='tag'?'Für heute ist die KI aufgebraucht, morgen geht es weiter.':e.grund==='monat'?'Die kostenlose KI macht bis zum nächsten Monat Pause.':'Claude braucht kurz Pause. Versuch es später noch einmal.'):'Das hat gerade nicht geklappt. Versuch es gleich noch mal.'}
 const nowStr=()=>new Intl.DateTimeFormat('de-DE',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}).format(new Date())+' Uhr';
 const MINS=[5,15,25,45,60];
 const snapMin=n=>MINS.reduce((a,b)=>Math.abs(b-n)<Math.abs(a-n)?b:a,15);
@@ -2995,7 +3159,7 @@ async function shrinkStep(id){
     const s=(Array.isArray(r)?r:[]).map(x=>String(x).trim().slice(0,90)).filter(Boolean).slice(0,4);
     if(!s.length)throw {code:'invalid_json'};
     edit(id,o=>{o.steps.splice(i,1,...s.map(x=>({t:x,d:false})))});G.open.add(id);toast('Kleiner gemacht. Der erste Schritt dauert jetzt unter zwei Minuten.');
-  }catch(e){toast(aiErr(e))}
+  }catch(e){if(e&&e.grund)vorlKlein(id);else toast(aiErr(e))}
   finally{G.busy.delete(id);render();if(G.focus)drawFocus()}
 }
 
@@ -3030,14 +3194,15 @@ const repTagLies=()=>num(($('#rep-t')||{}).value,1,31,nowD().getDate());
 const shuffled=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const dayStartMs=()=>{const d=nowD();d.setHours(0,0,0,0);return d.getTime()+SH()*36e5};
 const TPL=[
- {title:'Morgenroutine',mins:25,slot:'07:30',repeat:'daily',steps:['Ein Glas Wasser trinken','Zähne putzen und anziehen','Tabletten nehmen, falls du welche hast','Frühstück hinstellen']},
- {title:'Abendroutine',mins:15,slot:'21:30',repeat:'daily',steps:['Tasche für morgen packen','Kleidung rauslegen','Bildschirme dimmen','Handy ans Ladegerät']},
- {title:'Zehn Minuten aufräumen',mins:15,slot:'',repeat:'daily',steps:['Timer auf zehn Minuten stellen','Müll einsammeln','Geschirr in die Küche bringen','Eine Fläche ganz frei räumen']},
- {title:'Woche anschauen',mins:15,slot:'',repeat:'weekly',steps:['Kalender öffnen','Drei wichtige Dinge für die Woche aufschreiben']},
- {title:'Rechnungen und Miete',mins:15,slot:'',repeat:'monthly',repTag:1,steps:['Banking-App öffnen','Offene Rechnungen anschauen','Überweisen, was fällig ist']}];
+ {title:'Morgenroutine',mins:25,slot:'07:30',repeat:'daily',steps:['Ein Glas Wasser trinken 1 Min.','Zähne putzen und anziehen 12 Min.','Tabletten nehmen, falls du welche hast 2 Min.','Frühstück hinstellen 10 Min.']},
+ {title:'Abendroutine',mins:15,slot:'21:30',repeat:'daily',steps:['Tasche für morgen packen 6 Min.','Kleidung rauslegen 5 Min.','Bildschirme dimmen 2 Min.','Handy ans Ladegerät 2 Min.']},
+ {title:'Zehn Minuten aufräumen',mins:15,slot:'',repeat:'daily',steps:['Müll einsammeln 3 Min.','Geschirr in die Küche bringen 3 Min.','Eine Fläche ganz frei räumen 4 Min.']},
+ {title:'Woche anschauen',mins:15,slot:'',repeat:'weekly',steps:['Kalender öffnen und durchschauen 5 Min.','Drei wichtige Dinge für die Woche aufschreiben 10 Min.']},
+ {title:'Rechnungen und Miete',mins:15,slot:'',repeat:'monthly',repTag:1,steps:['Banking-App öffnen 2 Min.','Offene Rechnungen anschauen 5 Min.','Überweisen, was fällig ist 8 Min.']}];
 function addRoutine(o){
   const t={title:o.title,mins:o.mins||15,prio:o.prio||'mid',slot:o.slot||'',repeat:o.repeat,lastReset:dayKey(),echt:[],
-    steps:(o.steps||[]).map(s=>({t:s,d:false}))};
+    steps:(o.steps||[]).map(schrittLies)};
+  if(t.steps.length>1&&t.steps.every(s=>s.m))t.mins=stepSumme(t.steps.map(s=>s.m));
   if(o.shuffle)t.shuffle=true;
   if(o.repeat==='weekly'){t.repDay=o.repDay??nowD().getDay();if(o.repEvery>1){t.repEvery=o.repEvery;t.repStart=o.repStart||naechster({repeat:'weekly',repDay:t.repDay},0)}}
   if(o.repeat==='monthly')t.repTag=o.repTag||nowD().getDate();
@@ -3052,7 +3217,8 @@ function routineSheet(){
    <div class="stack" style="gap:8px;margin-top:10px">${TPL.map((r,i)=>`<button class="rw" data-act="tpl" data-id="${i}" style="text-align:left"><span class="grow"><b>${esc(r.title)}</b><br><small style="color:var(--mute)">${REPL[r.repeat]} · ${r.mins} Min.${r.slot?' · '+r.slot+' Uhr':''}</small></span><span class="btn sm">Dazu</span></button>`).join('')}</div>
    <span class="lbl">Eigene Routine</span>
    <input class="inp" id="rt-t" placeholder="z. B. Pflanzen gießen" maxlength="60" aria-label="Name der Routine" style="margin-bottom:10px">
-   ${repWahl([['daily','Täglich'],['weekdays','Werktags'],['weekly','Wöchentlich'],['monthly','Monatlich']],'daily',nowD().getDay(),nowD().getDate())}
+   <label class="lbl" for="rt-s">Schritte (optional), jeder in einer eigenen Zeile</label><textarea class="inp" id="rt-s" rows="3" maxlength="2000" placeholder="Duschen 10 Min.&#10;Anziehen 5 Min."></textarea><small class="e-hint">Mit „Los geht’s“ führt dich Fluselo durch, einen nach dem anderen.</small>
+   <span class="lbl">Wie oft</span>${repWahl([['daily','Täglich'],['weekdays','Werktags'],['weekly','Wöchentlich'],['monthly','Monatlich']],'daily',nowD().getDay(),nowD().getDate())}
    <span class="lbl">Wie lange ungefähr, in Minuten</span>${chipRow('mins',[5,15,25],15)}
    <label class="row" style="margin-top:14px;cursor:pointer"><input type="checkbox" id="rt-sh" style="width:20px;height:20px;flex:none"><span>Schritte jeden Tag neu mischen<br><small style="color:var(--mute)">Gegen Langeweile. Gleiche Reihenfolge ist für viele irgendwann zäh.</small></span></label>
    <div class="row" style="margin-top:20px"><button class="btn" data-act="close">Schließen</button><button class="btn pri grow" data-act="rtsave">Anlegen</button></div>`);
@@ -3064,7 +3230,7 @@ function tplAdd(i){
 }
 function rtSave(){
   const n=($('#rt-t').value||'').trim();if(!n){toast('Gib der Routine einen Namen.');return}
-  addRoutine({title:n.slice(0,60),mins:G.form.mins,repeat:G.form.repeat,repDay:G.form.repDay,repEvery:G.form.repEvery,repStart:G.form.repStart,repTag:repTagLies(),shuffle:$('#rt-sh')?.checked});
+  addRoutine({title:n.slice(0,60),steps:($('#rt-s').value||'').split('\n').map(x=>x.trim()).filter(Boolean).slice(0,30),mins:G.form.mins,repeat:G.form.repeat,repDay:G.form.repDay,repEvery:G.form.repEvery,repStart:G.form.repStart,repTag:repTagLies(),shuffle:$('#rt-sh')?.checked});
   syncShared();closeSheet();render();toast('Routine angelegt. Sie kommt von selbst zurück.');
 }
 
@@ -3209,7 +3375,7 @@ function rollover(k){
       if(o.done&&o.doneAt)o.zuletzt=o.doneAt;
       if(!o.echt)o.echt=[];else if(o.done&&o.spent>=3)o.echt=[...o.echt,Math.min(600,o.spent)].slice(-5);delete o.spent;
       o.lastReset=k;o.done=false;o.xpGot=0;delete o.doneAt;
-      o.steps=(o.steps||[]).map(s=>({t:s.t,d:false}));
+      o.steps=(o.steps||[]).map(s=>({...s,d:false}));
       if(o.shuffle&&o.steps.length>1)o.steps=shuffled(o.steps);
       o.plan=dran?'today':'later';
     });n++;
@@ -3236,23 +3402,36 @@ function morningCheck(k){
   const weg=p.lastOpen?Math.round((Date.parse(k)-Date.parse(p.lastOpen))/864e5):0;
   mutProf(o=>{o.lastOpen=k});
   const left=carryList().slice(0,30);
-  if(left.length)weg>=PAUSE[0]?wiederSheet(left):carrySheet(left);
+  if(left.length)weg>=PAUSE[0]?wiederSheet(left):left.length>CARRY_N&&carrySheet(left); // wenige Sachen bleiben einfach auf „Heute“, da gibt es nichts zu sortieren
 }
+const CARRY_N=3,AKKU_N=[1,2,3,5]; // so viele Sachen sind je nach Akku vorausgewählt, Fristen und Termine von heute immer
+const carryWahl=left=>{const e=energyLvl(),n=e?AKKU_N[e-1]:CARRY_N;return new Set(left.filter((t,i)=>i<n||vorne(t)).map(t=>t.id))};
 function carrySheet(left){
-  const keep=new Set(left.filter((t,i)=>i<3||vorne(t)).map(t=>t.id));G.form={ids:left.map(t=>t.id),keep};
+  const keep=carryWahl(left),e=energyLvl();G.form={ids:left.map(t=>t.id),keep};
   const y=nowD();y.setDate(y.getDate()-1);const yd=dayRec(dayKey(y)).done;
   sheet(`<h2>Neuer Tag, frische Karten</h2>
    <p style="color:var(--mute)">${yd?`Gestern hast du ${yd} ${yd===1?'Sache':'Dinge'} geschafft. `:''}Such dir aus, was heute dran sein soll. Alles andere wartet unter „Später“. Nichts geht verloren.</p>
-   <div class="stack" style="gap:2px;margin-top:10px">${left.map(t=>`<button class="s-row ${keep.has(t.id)?'on':''}" data-act="ctoggle" data-id="${t.id}" aria-pressed="${keep.has(t.id)}"><span class="sb">${ico('check')}</span><span class="tx">${esc(t.title)}<br><small style="color:var(--mute)">${t.mins} Min.${t.prio==='high'?' · Wichtig':''}${t.due?' · '+esc(t.frist?fristTxt(t):t.due===dayKey()?'Für heute geplant':'Geplant für '+tagKurz(t.due)):''}</small></span></button>`).join('')}</div>
+   <span class="lbl" id="ca-l">Wie viel Akku hast du gerade?</span>${dfHint()}<div class="energy" role="group" aria-labelledby="ca-l">${[1,2,3,4].map(n=>`<button data-act="cakku" data-id="${n}" aria-pressed="${e===n}">${bat(n)}${AKKU[n-1]}</button>`).join('')}</div>
+   <div class="stack" style="gap:2px;margin-top:14px">${left.map(t=>`<button class="s-row ${keep.has(t.id)?'on':''}" data-act="ctoggle" data-id="${t.id}" aria-pressed="${keep.has(t.id)}"><span class="sb">${ico('check')}</span><span class="tx">${esc(t.title)}<br><small style="color:var(--mute)">${t.mins} Min.${t.prio==='high'?' · Wichtig':''}${t.due?' · '+esc(t.frist?fristTxt(t):t.due===dayKey()?'Für heute geplant':'Geplant für '+tagKurz(t.due)):''}</small></span></button>`).join('')}</div>
    <div class="eyebrow" id="carry-n" style="margin-top:10px">${keep.size} für heute</div><small id="carry-z" style="display:block;color:var(--mute);margin-top:4px" aria-live="polite">${carryZeit(keep,G.form.ids)}</small>
    <div class="row" style="margin-top:16px"><button class="btn" data-act="close">So lassen</button><button class="btn pri grow" data-act="carryok">Los geht’s</button></div>`);
 }
 /* Mitgezählt wird alles, was heute offen ist, auch Routinen und Termine, die nicht in der Auswahl stehen */
 const carryZeit=(keep,ids)=>tagBraucht(todayTasks().filter(t=>!t.done&&(keep.has(t.id)||!ids.includes(t.id))));
 function carryToggle(el){
-  const k=G.form&&G.form.keep;if(!k)return;const id=el.dataset.id;
-  k.has(id)?k.delete(id):k.add(id);
-  const on=k.has(id);el.classList.toggle('on',on);el.setAttribute('aria-pressed',String(on));
+  const k=G.form&&G.form.keep;if(!k)return;const id=el.dataset.id;G.form.hand=true;
+  k.has(id)?k.delete(id):k.add(id);carryZeig();
+}
+/* Der Akku passt die Auswahl an, solange noch niemand selbst ausgesucht hat */
+function carryAkku(n){
+  const f=G.form;if(!f||!f.keep)return;akkuSetzen(n);G.skip=0;G.eEdit=false;
+  document.querySelectorAll('#layer [data-act=cakku]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.id===n)));
+  if(!f.hand)f.keep=carryWahl(f.ids.filter(id=>G.items.has(id)).map(id=>({id,...G.items.get(id)})));
+  render();carryZeig();
+}
+function carryZeig(){
+  const k=G.form.keep;
+  document.querySelectorAll('#layer [data-act=ctoggle]').forEach(el=>{const on=k.has(el.dataset.id);el.classList.toggle('on',on);el.setAttribute('aria-pressed',String(on))});
   const n=$('#carry-n');if(n)n.textContent=k.size+' für heute';const z=$('#carry-z');if(z)z.textContent=carryZeit(k,G.form.ids);
 }
 function carryOk(){
@@ -3326,7 +3505,7 @@ async function eveningSheet(){
    <span class="lbl">Noch etwas geschafft, das nicht auf der Liste stand?</span>${extraForm()}
    <div class="row" style="margin-top:18px"><button class="btn pri grow" data-act="evclose">Gute Nacht</button></div>`);
   mutDay(d=>{d.wrapped=true});render();
-  if(!G.sample)return;
+  if(!G.sample||kiFrei())return; // Gratis-Anfragen nicht ungefragt verbrauchen
   const el=$('#ev-t');if(!el)return;el.textContent='Claude schreibt …';
   const ctl=newCtl();
   try{
@@ -3416,15 +3595,15 @@ function cleanItem(k,v){
   if(/^t_[a-z0-9]{1,24}$/.test(k)){
     if(v.kind!=='task')return null;
     const t={kind:'task',title:str(v.title,140).trim(),
-      steps:(Array.isArray(v.steps)?v.steps:[]).slice(0,60).map(s=>({t:str(s&&s.t,90).trim(),d:!!(s&&s.d)})).filter(s=>s.t),
+      steps:(Array.isArray(v.steps)?v.steps:[]).slice(0,60).map(s=>({t:str(s&&s.t,90).trim(),d:!!(s&&s.d),...(s&&s.m?{m:num(s.m,1,60,5)}:{}),...(s&&Array.isArray(s.z)&&s.z.length?{z:s.z.slice(-5).map(x=>num(x,1,7200,60))}:{})})).filter(s=>s.t),
       prio:['low','mid','high'].includes(v.prio)?v.prio:'mid',mins:snapMin(num(v.mins,1,600,15)),
       slot:/^([01]?\d|2[0-3]):[0-5]\d$/.test(v.slot||'')?v.slot:'',plan:v.plan==='later'?'later':'today',
       done:!!v.done,color:num(v.color,0,4),created:num(v.created,0,4e12,Date.now())};
     if(!t.title)return null;
     if(t.done){t.doneAt=num(v.doneAt,0,4e12,Date.now());t.xpGot=num(v.xpGot,0,1000)}
-    if(v.parked)t.parked=true;
+    if(v.parked)t.parked=true;if(typeof v.fuehr==='boolean')t.fuehr=v.fuehr;
     if(typeof v.why==='string'&&v.why.trim())t.why=str(v.why,120).trim();
-    if(typeof v.notiz==='string'&&v.notiz.trim())t.notiz=str(v.notiz,NOTIZ_N).trim();if(v.extra===true)t.extra=true;
+    if(typeof v.notiz==='string'&&v.notiz.trim())t.notiz=str(v.notiz,NOTIZ_N).trim();if(v.extra===true)t.extra=true;if(v.oft===true)t.oft=true;
     if(/^\d{4}-\d{2}-\d{2}$/.test(v.due||'')){t.due=v.due;if(/^([01]?\d|2[0-3]):[0-5]\d$/.test(v.dueSlot||''))t.dueSlot=v.dueSlot;if(v.frist===true&&!v.repeat){t.frist=true;if(DKR.test(v.ab||''))t.ab=v.ab}}
     if(v.iff&&typeof v.iff==='object'){const w=str(v.iff.w,80).trim(),d=str(v.iff.t,80).trim();if(w&&d)t.iff={w,t:d}}
     if(v.spent)t.spent=num(v.spent,0,1e5);
@@ -3447,7 +3626,7 @@ function cleanItem(k,v){
       redeemed:num(v.redeemed,0,1e6),partnerId:prof().partnerId||'',share:v.share!==false,goal:num(v.goal,10,1000,100),energy:null,
       hue:num(v.hue,0,4),cheerSeen:prof().cheerSeen||0,streakBest:num(v.streakBest,0,1e4),lastOpen:dayKey(),
       calm:!!v.calm,play:['full','quiet','off'].includes(v.play)?v.play:'full',tone:['soft','direct','fun'].includes(v.tone)?v.tone:'soft',
-      dayStart:[0,3,5].includes(+v.dayStart)?+v.dayStart:0,span:[0,10,15,25,45].includes(+v.span)?+v.span:0,bd:['off','quiet','talk'].includes(v.bd)?v.bd:'quiet',noise:['off','white','pink'].includes(v.noise)?v.noise:'off'};
+      dayStart:[0,3,5].includes(+v.dayStart)?+v.dayStart:0,span:[0,10,15,25,45].includes(+v.span)?+v.span:0,bd:['off','quiet','talk'].includes(v.bd)?v.bd:'quiet',noise:['off','white','pink'].includes(v.noise)?v.noise:'off',...(v.ansage===true?{ansage:true}:{})};
     if(v.us)pr.us=cleanUs(v.us);
     if(v.partnerPush===false)pr.partnerPush=false;if(v.drive==='sinn')pr.drive='sinn';if(['off','an'].includes(v.social))pr.social=v.social;if(v.spaeter==='off')pr.spaeter='off';if(v.termin==='off')pr.termin='off';if(v.verlauf==='off')pr.verlauf='off';if(prof().kal)pr.kal=prof().kal;if(v.kalFrage)pr.kalFrage=1;
     if(v.teile)pr.teile=cleanTeile(v.teile);
@@ -4709,7 +4888,7 @@ function datenSheet(){
      '<b>Aufgaben sortieren und zerlegen:</b> dein Text oder die Aufgabe, um die es geht. Dazu, wie lange du meist dranbleibst.',
      '<b>Foto:</b> das Bild, das du auswählst. Fluselo speichert es nicht.',
      '<b>Tag planen:</b> Aufgaben von heute mit Zeiten und Fristen, dazu dein Akku.',
-     '<b>Tag abschließen:</b> dein Name und was du heute geschafft hast. Das passiert von selbst, wenn du den Abschluss öffnest.',
+     ...(kiFrei()?[]:['<b>Tag abschließen:</b> dein Name und was du heute geschafft hast. Das passiert von selbst, wenn du den Abschluss öffnest.']),
      '<b>Wochenrückblick:</b> nur Zahlen, keine Titel.',
      '<b>Schwieriges gut sagen:</b> der Text, den du dort schreibst.',
      '<b>Nur wenn du es einschaltest:</b> Schlaf, Puls, Schritte und Training aus DigiFit und wie du tickst.'])}
@@ -4725,7 +4904,7 @@ function datenSheet(){
 }
 function kiWahlSheet(){
   const an=window.fokusAccount.kiWahl.an;
-  sheet(`<h2>KI ${an?'ausschalten':'einschalten'}</h2><p>${an?'Ab dann geht nichts mehr an Claude. Alles andere bleibt, wie es ist, und du kannst die KI jederzeit wieder einschalten.':'Deine Eingaben und der nötige Zusammenhang (zum Beispiel dein Name, Aufgaben und Akku-Stand) gehen dann an den KI-Anbieter Anthropic in den USA. Darin können Angaben zu deiner Gesundheit stecken. Du kannst das jederzeit wieder ausschalten.'}</p>
+  sheet(`<h2>KI ${an?'ausschalten':'einschalten'}</h2><p>${an?'Ab dann geht nichts mehr an Claude. Alles andere bleibt, wie es ist, und du kannst die KI jederzeit wieder einschalten.':'Deine Eingaben und der nötige Zusammenhang (zum Beispiel dein Name, Aufgaben und Akku-Stand) gehen dann an den KI-Anbieter Anthropic in den USA. Darin können Angaben zu deiner Gesundheit stecken. Du kannst das jederzeit wieder ausschalten.'}</p>${kiFrei()?`<p>Die KI ist kostenlos, bis zu ${kiFrei()}-mal am Tag. Danach hilft dir Fluselo ohne sie weiter.</p>`:''}
    <button class="btn sm ghost" data-act="daten">Was genau geht an die KI?</button>
    <div class="row" style="margin-top:18px"><button class="btn" data-act="close">Abbrechen</button><button class="btn pri grow" data-act="kiwahlgo">${an?'KI ausschalten':'Zustimmen und einschalten'}</button></div>`);
 }
@@ -5070,7 +5249,7 @@ REDEN.init({esc,tag:dayKey,set:()=>bSet(),fill:s=>bFill(s),blase:(m,mehr)=>bmsg(
 function openHilfe(k){
   const b=buddyOn()?bud():null;
   sheet(`${b?hubHead('chat'):'<h2>Was ist gerade los?</h2>'}<div id="red-h">${REDEN.neu(typeof k==='string'?k:'')}</div>
-   <p class="c-note">${navigator.onLine===false&&G.sample?'Du bist offline, deshalb antworte ich ohne KI. ':''}Fluselo ersetzt keine Therapie. In einer Krise: ${krise()} oder <a href="tel:112">112</a>.</p>${b?'<button class="btn sm ghost" data-act="tour">Rundgang durch die App</button>':''}`);
+   <p class="c-note">${navigator.onLine===false&&G.sample?'Du bist offline, deshalb antworte ich ohne KI. ':G.sample&&kiLeer()?aiErr({code:'rate_limited',grund:kiLeer()})+' Ich helfe dir so lange ohne sie. ':''}Fluselo ersetzt keine Therapie. In einer Krise: ${krise()} oder <a href="tel:112">112</a>.</p>${b?'<button class="btn sm ghost" data-act="tour">Rundgang durch die App</button>':''}`);
 }
 function redTipp(k,label){
   if(!REDEN.tipp(k,label)){
@@ -5087,7 +5266,7 @@ function redTipp(k,label){
   const b=buddyOn()?bud():null;if(b&&b.talk&&!['mehr','leben','gewalt'].includes(k))speak(REDEN.letzter()); // Ernstes nie laut, es könnte jemand mithören
 }
 function openCoach(){
-  if(!G.sample||navigator.onLine===false&&!KR.ernst(G.coach.st))return openHilfe();
+  if(!G.sample||(navigator.onLine===false||kiLeer())&&!KR.ernst(G.coach.st))return openHilfe();
   const b=buddyOn()?bud():null;
   const Q=['Ich komme nicht in Gang','Womit fange ich an?','Alles ist zu viel'],Q2=(b?['Ich erzähl dir, was ansteht']:[]).concat(['Ich bin abgelenkt','Ich mache mir Vorwürfe','Mir geht es nicht gut','Ich hab was geschafft']);
   const qb=q=>`<button class="chip" data-act="coachq" data-text="${esc(q)}">${esc(q)}</button>`;
@@ -5121,7 +5300,7 @@ async function coachSend(text){
   const inp=$('#coach-in');if(inp)inp.value='';
   const ctl=newCtl();let reply='';
   try{
-    const r=await G.sample(buildTurns(kriseKi(coachRules()),C.turns,ernst?HINWEIS.ernst:C.st==='sorge'?HINWEIS.leise:''),{modelTier:ernst?'default':'quick',cache:false,signal:ctl.signal,
+    const r=await G.sample(buildTurns(kriseKi(coachRules()),C.turns,ernst?HINWEIS.ernst:C.st==='sorge'?HINWEIS.leise:''),{modelTier:ernst?'complex':'quick',cache:false,signal:ctl.signal,
       onText:({text:t})=>{const l=$('#live');if(l){l.textContent=ohne(t);const c=$('#chat');if(c)c.scrollTop=c.scrollHeight}}});
     reply=ohne(r.text);if(!reply)throw {code:'leer'};C.turns.push({role:'assistant',content:reply});
   }catch(e){
@@ -5130,7 +5309,7 @@ async function coachSend(text){
   }
   C.busy=false;chatDraw();
   if(reply&&b&&b.talk)speak(reply);
-  if(b&&reply&&!C.st&&TASKY.test(text))bExtract(text);
+  if(b&&reply&&!C.st&&!kiFrei()&&TASKY.test(text))bExtract(text);
 }
 function bMic(){
   const d=G.dict,inp=$('#coach-in'),btn=$('#bmic');if(!d||!inp)return;
@@ -5294,6 +5473,10 @@ document.addEventListener('click',e=>{
     case 'nowweg':erNein(id);break;
     case 'toggle':G.more.delete(id);gleitAb();if(G.open.has(id))G.open.delete(id);else{G.open.add(id);G.frisch=id}render();break;
     case 'mehr':G.more.has(id)?G.more.delete(id):G.more.add(id);render();break;
+    case 'zeiten':zeitSheet(id);break;
+    case 'zdiff':zDiff(+el.dataset.i,+el.dataset.v);break;
+    case 'zsave':zSave();break;
+    case 'tempo':{const t=G.items.get(id),l=t&&gefuehrt(t)&&tempoNeu(t);if(l){stepZeiten(id,l);syncShared();render();toast('Übernommen. Die Schritte passen jetzt besser zu dir.')}break}
     case 'step':toggleStep(id,+el.dataset.i,e);break;
     case 'split':splitTask(id);break;
     case 'focus':openFocus(id);break;
@@ -5377,6 +5560,7 @@ document.addEventListener('click',e=>{
     case 'routine':routineSheet();break;
     case 'tpl':tplAdd(+id);break;
     case 'rtsave':rtSave();break;
+    case 'cakku':carryAkku(+id);break;
     case 'ctoggle':carryToggle(el);break;
     case 'carryok':carryOk();break;
     case 'wiego':wiederGo(id);break;
@@ -5457,6 +5641,8 @@ document.addEventListener('click',e=>{
     case 'kalweg':kalRuf({was:'weg',id},()=>toast('Getrennt. In deinem Kalender ändert sich nichts.'));break;
     case 'kalhandy':kalHandyAct(id);break;
     case 'widget':NAT.jetzt.anheften().then(ok=>{if(!ok)toast('Das klappt hier nicht von allein. Unten steht, wie es geht.')}).catch(()=>{});break;
+    case 'oftja':oftJa(id);break;
+    case 'oftnein':edit(id,o=>{o.oft=true});render();toast('Alles klar. Ich frage dazu nicht noch mal.');break;
     case 'kalwahl':NAT.termine.waehle(id).then(()=>{kalWahlHol();return kalLauf}).then(()=>kalHol(true)).catch(()=>{});break;
     case 'kaloffer':mutProf(p=>{p.kalFrage=1});render();profileSheet('termine');setTimeout(()=>{const b=$('#kal-box');if(b)b.scrollIntoView({block:'start'})},60);break;
     case 'kalnein':mutProf(p=>{p.kalFrage=1});render();toast('Alles klar. Im Profil unter „Erinnerungen & Kalender“ geht es jederzeit.');break;
@@ -5490,11 +5676,19 @@ document.addEventListener('click',e=>{
     /* Fokus */
     case 'fdur':f.total=f.left=+id*60;if(f.running)f.endAt=Date.now()+f.left*1000;syncShared();drawFocus();break;
     case 'fpause':if(f.running){f.left=Math.max(0,(f.endAt-Date.now())/1000);f.running=false;wakeOff();syncShared();drawFocus()}else{f.running=true;f.endAt=Date.now()+f.left*1000;f.last=Date.now();wakeOn();syncShared();drawFocus()}break;
-    case 'fplus':{const s=+id*60;f.left+=f.running?0:s;if(f.running)f.endAt+=s*1000;if(f.ended){f.ended=false;f.left=s;f.running=true;f.endAt=Date.now()+s*1000;f.last=Date.now();clearInterval(tick);tick=setInterval(onTick,250);wakeOn()}syncShared();drawFocus();break}
+    case 'fplus':{const s=+id*60;if(f.gef){const r=f.ended?0:f.running?(f.endAt-Date.now())/1000:f.left;f.total=Math.max(f.total,r+s)}f.left+=f.running?0:s;if(f.running)f.endAt+=s*1000;if(f.ended){f.ended=false;f.left=s;f.running=true;f.endAt=Date.now()+s*1000;f.last=Date.now();clearInterval(tick);tick=setInterval(onTick,250);wakeOn()}syncShared();drawFocus();break}
     case 'fbreak':focusPay();Object.assign(f,{phase:'break',total:300,left:300,ended:false,running:false});startFocus();break;
     case 'fwork':{const s=fPasst(f.id,prof().span|0||25)*60;Object.assign(f,{phase:'work',total:s,left:s,ended:false,running:false});startFocus();break}
     case 'fstep':{const t=G.items.get(f.id),i=t.steps.findIndex(s=>!s.d);if(i>=0){toggleStep(f.id,i,e);burst(e.clientX,e.clientY,12);drawFocus()}break}
-    case 'fdone':{const tid=f.id;focusPay();closeFocus();if(tid&&G.items.get(tid)&&!G.items.get(tid).done)toggleTask(tid,{clientX:innerWidth/2,clientY:innerHeight/2});break}
+    case 'fdone':fFertig();break;
+    case 'fmorgen':{const tid=f.id;closeFocus();verschiebe(tid,'morgen');break}
+    case 'gfertig':gFertig(e);break;
+    case 'gueber':gUeber();break;
+    case 'gzur':gZurueck();break;
+    case 'gnoch':f.gvor=-1;gWeiter(-1);break;
+    case 'gan':edit(f.id,o=>{o.fuehr=true});gZeit();f.gef=true;f.gvor=-1;G.fMehr=false;gWeiter(-1);break;
+    case 'gaus':{edit(f.id,o=>{o.fuehr=false});gZeit();gStill();const s=FMIN.find(m=>m>=G.items.get(f.id).mins)*60||3600;Object.assign(f,{gef:false,total:s,left:s,ended:false,running:false});G.fMehr=false;startFocus();break}
+    case 'gansage':mutProf(p=>{if(p.ansage)delete p.ansage;else p.ansage=true});if(prof().ansage)gSag();else try{G.tts.stop()}catch{}drawFocus();break;
     case 'fclose':closeFocus();break;
     case 'fsound':G.sound=!G.sound;try{localStorage.setItem('fokus.sound',G.sound?'1':'0')}catch{}noiseSync();drawFocus();break;
   }
@@ -5508,7 +5702,7 @@ document.addEventListener('submit',e=>{
   }else if(fm.dataset.form==='suche'){$('#sp-q').blur()
   }else if(fm.dataset.form==='addstep'){
     const v=fm.s.value.trim();if(!v)return;const id=fm.dataset.id;
-    edit(id,o=>{o.steps=[...(o.steps||[]),...(o.einkauf?sachen(v):[v]).map(x=>({t:x.slice(0,90),d:false}))]});G.refocus='#ns-'+id;render();
+    edit(id,o=>{o.steps=[...(o.steps||[]),...(o.einkauf?sachen(v).map(x=>({t:x.slice(0,90),d:false})):[schrittLies(v)])]});G.refocus='#ns-'+id;render();
   }else if(fm.dataset.form==='park'){
     const v=fm.p.value.trim(),st=KR.stufe(v),rein=()=>{newTask({title:v,plan:'later',mins:15,prio:'low',parked:true});mutProf(p=>{p.stats.parked++});award(2);toast('Geparkt. Das läuft dir nicht weg.')};if(!v)return;
     fm.p.value='';if(KR.ernst(st))kriseSheet(st,rein);else rein();

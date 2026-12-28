@@ -23,11 +23,14 @@ struct Aufgabe: Codable, Equatable, Identifiable {
     var kauf: Bool?          // Einkaufsliste
     var sch: [Schritt]       // nur die offenen
     var schon: Int           // schon erledigte Schritte
+    var gef: Bool?           // geführte Routine: jeder Schritt hat seine eigene Zeit
+    var sekunden: Double { Double((gef == true ? sch.first?.m : nil) ?? m) * 60 }
 }
 
 struct Schritt: Codable, Equatable, Identifiable {
     var i: Int
     var t: String
+    var m: Int?              // Minuten, nur geführt
     var id: Int { i }
 }
 
@@ -40,6 +43,8 @@ struct Lauf: Codable, Equatable {
     var ende: Double
     var rest: Double         // Sekunden, gilt nur angehalten
     var ganz: Double
+    var gef: Bool?
+    var st: String?          // Schritt, der geführt gerade läuft
     var endet: Date { Date(timeIntervalSince1970: ende / 1000) }
 }
 
@@ -69,6 +74,19 @@ extension Stand {
                 if let n, let k = alle[n].sch.firstIndex(where: { $0.i == tat.i && $0.t == tat.t }) ?? alle[n].sch.firstIndex(where: { $0.t == tat.t }) {
                     alle[n].sch.remove(at: k)
                     alle[n].schon += 1
+                    let a = alle[n], l = x.timer?.auf == a.id ? x.timer : nil
+                    // Der letzte von mehreren Schritten schließt die Aufgabe mit ab, genau wie am iPhone
+                    if a.sch.isEmpty, a.schon > 1 {
+                        alle.remove(at: n)
+                        x.fertig = (x.fertig ?? 0) + 1
+                        if l != nil { x.timer = nil }
+                    } else if var l, l.gef == true, l.st == tat.t, let w = a.sch.first(where: { $0.i > (tat.i ?? -1) }) {
+                        l.st = w.t
+                        l.ganz = Double(w.m ?? 2) * 60
+                        l.an = true
+                        l.ende = tat.at + l.ganz * 1000
+                        x.timer = l
+                    }
                 }
             case .fertig:
                 if let n {
@@ -78,7 +96,8 @@ extension Stand {
                 if x.timer?.auf == tat.auf { x.timer = nil }
             case .start:
                 let s = tat.s ?? 900
-                x.timer = Lauf(auf: tat.auf, t: tat.t ?? "", c: n.map { alle[$0].c } ?? x.timer?.c ?? 0, pause: nil, an: true, ende: tat.at + s * 1000, rest: s, ganz: s)
+                x.timer = Lauf(auf: tat.auf, t: tat.t ?? "", c: n.map { alle[$0].c } ?? x.timer?.c ?? 0, pause: nil, an: true, ende: tat.at + s * 1000, rest: s, ganz: s,
+                               gef: n.map { alle[$0].gef == true && !alle[$0].sch.isEmpty }, st: n.flatMap { alle[$0].sch.first?.t })
             case .pause:
                 if var l = x.timer, l.an, l.auf == tat.auf {
                     l.an = false
