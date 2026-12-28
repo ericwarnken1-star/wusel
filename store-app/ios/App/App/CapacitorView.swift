@@ -12,6 +12,7 @@ public struct CapacitorView: UIViewControllerRepresentable {
 // Plugins, die nicht aus einem Paket kommen, muss man hier selbst anmelden.
 final class FluseloBruecke: CAPBridgeViewController {
     override func capacitorDidLoad() {
+        bridge?.registerPluginInstance(JetztPlugin())
         bridge?.registerPluginInstance(UhrPlugin())
     }
 }

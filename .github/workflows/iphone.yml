@@ -39,7 +39,7 @@ jobs:
           # Das Laden der Pakete von GitHub bricht manchmal ab
           for i in 1 2 3; do xcodebuild -resolvePackageDependencies -project ios/App/App.xcodeproj -scheme App -derivedDataPath bau | tail -1 && break; sleep 10; done
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
-            -destination 'generic/platform=iOS Simulator' -derivedDataPath bau CODE_SIGNING_ALLOWED=NO build | tail -60
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath bau CODE_SIGN_IDENTITY=- build | tail -60
       - name: Im Simulator starten
         run: |
           ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k,v in sorted(d.items()) if 'iOS' in k for x in v if 'iPhone' in x['name'] and 'Pro Max' in x['name']][-1])")
@@ -92,6 +92,18 @@ jobs:
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/Fluselo.xcarchive" MARKETING_VERSION="$(node -p "require('./package.json').version")" \
             CURRENT_PROJECT_VERSION="${{ github.run_number }}" CODE_SIGNING_ALLOWED=NO archive | tail -40
+      # Ohne Vorab-Signatur wüsste der Export nicht, welche Rechte App und Widget brauchen (gemeinsamer Schlüsselbund)
+      - name: Rechte eintragen
+        env: { TEAM: '${{ secrets.APPLE_TEAM_ID }}' }
+        run: |
+          set -e; TEAM=$(echo $TEAM); A="$RUNNER_TEMP/Fluselo.xcarchive/Products/Applications/App.app"
+          find "$A/Frameworks" -maxdepth 1 -name '*.framework' -exec codesign -f -s - {} \; 2>/dev/null || true
+          # Von innen nach außen, sonst passt die Signatur der Hülle nicht mehr
+          U="$A/Watch/FluseloUhr.app"
+          for z in "FluseloWidget:$A/PlugIns/FluseloWidget.appex" "FluseloUhrWidget:$U/PlugIns/FluseloUhrWidget.appex" "FluseloUhr:$U" "App:$A"; do
+            n=${z%%:*}; sed "s/\$(AppIdentifierPrefix)/$TEAM./" "ios/App/$n/$n.entitlements" > "$RUNNER_TEMP/$n.entitlements"
+            codesign -f -s - --entitlements "$RUNNER_TEMP/$n.entitlements" "${z#*:}"
+          done
       - name: Signieren und zu TestFlight schicken
         env:
           KEY_ID: ${{ secrets.ASC_KEY_ID }}

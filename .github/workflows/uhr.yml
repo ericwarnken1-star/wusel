@@ -4,7 +4,7 @@ name: Uhr-Check
 on:
   push:
     branches: [main, 'claude/**']
-    paths: ['store-app/ios/App/FluseloUhr/**', 'store-app/ios/App/App/UhrBruecke.swift', 'store-app/ios/App/App.xcodeproj/**', 'store-app/test/uhr.mjs', '.github/workflows/uhr.yml']
+    paths: ['store-app/ios/App/FluseloUhr/**', 'store-app/ios/App/FluseloUhrWidget/**', 'store-app/ios/App/App/UhrBruecke.swift', 'store-app/ios/App/App.xcodeproj/**', 'store-app/test/uhr.mjs', '.github/workflows/uhr.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -26,9 +26,10 @@ jobs:
           set -o pipefail
           for i in 1 2 3; do xcodebuild -resolvePackageDependencies -project ios/App/App.xcodeproj -scheme App -derivedDataPath bau | tail -1 && break; sleep 10; done
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' ARCHS=$(uname -m) \
-            -derivedDataPath bau CODE_SIGNING_ALLOWED=NO build > bau.txt 2>&1 || { grep -E 'error:' bau.txt | sort -u | head -30; tail -20 bau.txt; exit 1; }
+            -derivedDataPath bau CODE_SIGN_IDENTITY=- build > bau.txt 2>&1 || { grep -E 'error:' bau.txt | sort -u | head -30; tail -20 bau.txt; exit 1; }
           grep -E 'FluseloUhr.*warning:' bau.txt | sort -u | head -20 || true
           /usr/libexec/PlistBuddy -c 'Add :NSAppTransportSecurity dict' -c 'Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true' bau/Build/Products/Debug-iphonesimulator/App.app/Info.plist
+          codesign -f -s - --preserve-metadata=entitlements bau/Build/Products/Debug-iphonesimulator/App.app
       - name: Fotos und Hin und Zurück
         run: node test/uhr.mjs bau/Build/Products/Debug-iphonesimulator/App.app
       - uses: actions/upload-artifact@v4

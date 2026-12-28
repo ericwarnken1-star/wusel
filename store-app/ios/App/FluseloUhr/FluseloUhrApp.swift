@@ -2,7 +2,7 @@ import SwiftUI
 
 @main
 struct FluseloUhrApp: App {
-    @StateObject private var sp = Speicher()
+    @StateObject private var sp = Speicher.shared
     @Environment(\.scenePhase) private var phase
 
     var body: some Scene {
@@ -10,6 +10,7 @@ struct FluseloUhrApp: App {
             Start().environmentObject(sp)
                 .onChange(of: phase) { _, p in if p != .active { sp.abschicken() } }
         }
+        .backgroundTask(.watchConnectivity) { await Speicher.shared.imHintergrund() }
     }
 }
 

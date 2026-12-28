@@ -8,7 +8,7 @@ import WatchConnectivity
    Deshalb liegen die Taten hier, bis die Web-App sie abholt und mit weg() bestätigt. */
 final class UhrBruecke: NSObject, WCSessionDelegate {
     static let shared = UhrBruecke()
-    private let ablage = UserDefaults.standard, STAND = "fluselo.uhr.stand", TATEN = "fluselo.uhr.taten"
+    private let ablage = UserDefaults.standard, STAND = "fluselo.uhr.stand", TATEN = "fluselo.uhr.taten", BLICK = "fluselo.uhr.blick"
     var neueTat: (() -> Void)?
 
     func starten() {
@@ -28,6 +28,18 @@ final class UhrBruecke: NSObject, WCSessionDelegate {
         let s = WCSession.default
         guard s.activationState == .activated, s.isPaired, s.isWatchAppInstalled, let json = ablage.string(forKey: STAND) else { return }
         do { try s.updateApplicationContext(["stand": json]) } catch { NSLog("Uhr: Stand ging nicht raus: %@", error.localizedDescription) }
+        // Fluselo auf dem Zifferblatt: weckt die Uhr sofort. Davon gibt es rund 50 am Tag, deshalb nur, wenn dort etwas anderes stehen muss.
+        guard s.isComplicationEnabled, s.remainingComplicationUserInfoTransfers > 0, let k = blick(json), k != ablage.string(forKey: BLICK) else { return }
+        ablage.set(k, forKey: BLICK)
+        s.transferCurrentComplicationUserInfo(["stand": json])
+    }
+
+    /// Was auf dem Zifferblatt zu sehen ist: erste Aufgabe, ihr nächster Schritt und der Timer
+    private func blick(_ json: String) -> String? {
+        guard let o = try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any] else { return nil }
+        let a = (o["auf"] as? [[String: Any]])?.first, t = o["timer"] as? [String: Any]
+        let teile: [Any?] = [o["ab"], o["geheim"], a?["t"], (a?["sch"] as? [[String: Any]])?.first?["t"], a?["s"], t?["an"], t?["ende"]]
+        return teile.map { $0.map { "\($0)" } ?? "-" }.joined(separator: "|")
     }
 
     var taten: [String: String] { ablage.dictionary(forKey: TATEN) as? [String: String] ?? [:] }

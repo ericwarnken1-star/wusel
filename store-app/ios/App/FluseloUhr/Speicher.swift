@@ -3,10 +3,12 @@ import SwiftUI
 import UserNotifications
 import WatchConnectivity
 import WatchKit
+import WidgetKit
 
 /// Merkt sich den letzten Stand vom iPhone und alles, was an der Uhr passiert ist, bis das iPhone es bestätigt.
 @MainActor
 final class Speicher: NSObject, ObservableObject {
+    static let shared = Speicher()
     @Published private(set) var stand: Stand?
     @Published private(set) var offen: [Tat] = []
     @Published private(set) var rueck: Tat?   // lässt sich noch zurückholen und ist deshalb noch nicht raus
@@ -111,6 +113,25 @@ final class Speicher: NSObject, ObservableObject {
         }
     }
 
+    // MARK: Zifferblatt
+
+    private var kurz: Kurz?
+    private func zifferblatt() {
+        guard let s = sicht, s.ab != true else { return Kurz.sichern(nil) }
+        let a = s.auf?.first, l = s.timer.flatMap { $0.an && $0.endet > Date() ? $0 : nil }, geheim = s.geheim == true
+        let k = Kurz(titel: geheim ? "" : l?.t ?? a?.t ?? "", schritt: geheim ? "" : a?.sch.first?.t ?? "", um: a?.s ?? "", offen: s.auf?.count ?? 0, geheim: geheim,
+                     tag: s.tag ?? "", ende: l?.ende, ganz: l?.ganz)
+        guard k != kurz else { return }
+        kurz = k
+        Kurz.sichern(k)
+    }
+
+    /// watchOS weckt die App kurz, wenn vom iPhone etwas Neues da ist. Warten, bis es abgeholt ist.
+    func imHintergrund() async {
+        for _ in 0..<20 where WCSession.default.activationState != .activated || WCSession.default.hasContentPending { try? await Task.sleep(for: .milliseconds(250)) }
+        try? await Task.sleep(for: .milliseconds(300))
+    }
+
     // MARK: Ende vom Timer
 
     private static let meldung = "fokus-ende"
@@ -118,6 +139,7 @@ final class Speicher: NSObject, ObservableObject {
     private func endeStellen() {
         endeUhr?.cancel()
         guard !probe else { return }
+        zifferblatt()
         let lauf = sicht?.timer, vomIphone = stand?.timer?.an == true && stand?.timer?.ende == lauf?.ende
         let hier = lauf?.an == true && (!vomIphone || eigen == lauf?.ende)
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [Self.meldung])
@@ -157,6 +179,11 @@ extension Speicher: WCSessionDelegate {
     }
     nonisolated func session(_ session: WCSession, didReceiveApplicationContext ctx: [String: Any]) {
         guard let json = ctx["stand"] as? String else { return }
+        Task { @MainActor in self.neuerStand(json) }
+    }
+    // Dieser Weg kommt auch an, wenn die App zu ist, aber nur mit Fluselo auf dem Zifferblatt
+    nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
+        guard let json = userInfo["stand"] as? String else { return }
         Task { @MainActor in self.neuerStand(json) }
     }
 }

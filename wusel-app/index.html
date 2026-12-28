@@ -1132,6 +1132,51 @@ function pickNext(){
   return c[G.skip%c.length];
 }
 
+/* ---------- Widget und Timer auf dem Sperrbildschirm (nur Handy-App) ----------
+   Schickt dem Handy nach jeder Änderung, was dran ist, und holt ab, was im Widget angetippt wurde. Aufbau: siehe Jetzt.java und JetztStand.swift. */
+const JE_LS='fluselo.widget',jeWahl=()=>{try{return JSON.parse(localStorage.getItem(JE_LS)||'{}')}catch{return {}}}; // je Gerät: titel:'off', timer:'off'
+let jeT=0,jeSig='',jeKette=Promise.resolve();
+function jetztStand(){
+  const W=jeWahl(),geheim=W.titel==='off',um=(m,k=0)=>{const d=nowD();d.setDate(d.getDate()+k);d.setHours(SH(),m-SH()*60,0,0);return d.getTime()};
+  const auf=t=>({id:t.id,titel:geheim?'':t.title,min:t.mins,um:t.slot||'',schritte:geheim?[]:(t.steps||[]).slice(0,40).map(s=>({t:s.t,d:!!s.d}))});
+  const tt=todayTasks(),offen=tt.filter(t=>!t.done),n=pickNext(),f=G.focus,ft=f&&f.id&&G.items.get(f.id),fs=ft&&(ft.steps||[]).find(s=>!s.d);
+  return {v:1,bis:um(SH()*60,1),offen:offen.length,fertig:tt.length-offen.length,geheim,sperr:W.timer!=='off',aufgabe:n?auf(n):null,
+    // Termine rücken von selbst nach vorn, auch wenn Fluselo zu ist: eine Viertelstunde vor dem Losgehen
+    termine:offen.filter(nochZeit).sort((a,b)=>losMin(a)-losMin(b)).slice(0,8).map(t=>({ab:um(losMin(t)-15),bis:um(tagMin(t)+t.mins),aufgabe:auf(t)})),
+    timer:f&&!f.ended?{titel:geheim||!ft?'':ft.title,schritt:geheim||!fs||f.phase==='break'?'':fs.t,phase:f.phase,laeuft:!!f.running,bis:f.running?Math.round(f.endAt/1000)*1000:0,rest:f.running?0:Math.ceil(f.left)}:null};
+}
+function jetztBald(ms=300){if(NAT&&NAT.jetzt&&!jeT)jeT=setTimeout(jetztLos,ms)}
+function jetztLos(){
+  clearTimeout(jeT);jeT=0;if(!NAT||!NAT.jetzt)return;
+  jeKette=jeKette.then(async()=>{
+    if(!G.ready||G.vorab||G.onb||!G.items.has('profile'))return;
+    // Erst abholen, sonst überschreibt der alte Stand einen gerade abgehakten Schritt
+    const l=await NAT.jetzt.taten();if(l.length){jeSig='';l.forEach(jetztTat)}
+    const o=jetztStand(),sig=JSON.stringify(o);if(sig===jeSig)return;
+    await NAT.jetzt.setze(o);jeSig=sig;
+  }).catch(()=>{});
+}
+function jetztTat(a){
+  const t=G.items.get(a.id);if(!t||t.kind!=='task'||t.done)return;
+  if(a.art==='schritt'){
+    const l=t.steps||[],i=l[a.nr]&&l[a.nr].t===a.t?a.nr:l.findIndex(s=>s.t===a.t&&!s.d);
+    // Eine Routine fängt jeden Tag neu an, der Haken von gestern gehört nicht zu heute
+    if(i>=0&&!l[i].d&&!(t.repeat&&a.at<dayStartMs())){toggleStep(a.id,i);if(G.focus)drawFocus()}
+  }else if(a.art==='fokus'&&!G.focus&&Date.now()-a.at<5*6e4){if($('#layer').firstChild)closeSheet();openFocus(a.id)}
+}
+window.fluseloJetzt=jetztLos;
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(jeT)jetztLos()}else jetztLos()});
+/* Im Profil: Widget holen und wählen, was andere auf dem Handy sehen können */
+function jetztHtml(){
+  const W=jeWahl(),N=NAT.jetzt;
+  if(!NAT.ios)N.info().then(i=>{const b=$('#je-w');if(b)b.innerHTML=i.da?mut('Liegt auf deinem Startbildschirm.'):i.anheften?'<div class="chips"><button class="btn sm pri" data-act="widget">Widget hinzufügen</button></div>':''}).catch(()=>{});
+  const wo=NAT.ios?['Halte den Finger auf eine freie Stelle auf deinem <b>Home-Bildschirm</b>, bis alles wackelt.','Tippe oben links auf <b>„Bearbeiten“</b> und dann auf <b>„Widget hinzufügen“</b>.','Such nach <b>„Fluselo“</b> und tippe darauf.','Wisch zur Größe, die dir gefällt, und tippe auf <b>„Widget hinzufügen“</b>.','Für den Sperrbildschirm: Halte den Finger auf den <b>Sperrbildschirm</b>, tippe auf <b>„Anpassen“</b> und dann auf das Feld unter der Uhr.']
+    :['Halte den Finger auf eine freie Stelle auf deinem <b>Startbildschirm</b>.','Tippe auf <b>„Widgets“</b>.','Such nach <b>„Fluselo“</b>.','Halte das Widget gedrückt und zieh es auf den Startbildschirm.'];
+  return `<span class="lbl">Widget auf dem Startbildschirm</span>${mut('Zeigt, was jetzt dran ist, ohne dass du Fluselo öffnest. Schritte kannst du dort gleich abhaken.')}<div id="je-w" style="margin-top:8px"></div>${soGehts('widget','So kommt es auf deinen Bildschirm',wo)}<div style="height:12px"></div>
+   ${seg3('je-titel',[['','Aufgabe zeigen'],['off','Nur ein Hinweis']],W.titel||'')}${mut('„Nur ein Hinweis“ verrät niemandem, was du vorhast, auch nicht auf dem Sperrbildschirm.')}
+   <span class="lbl">Fokus-Timer auf dem Sperrbildschirm</span>${seg3('je-timer',[['','Zeigen'],['off','Nicht zeigen']],W.timer||'')}${NAT.ios?'':mut('Dafür muss Fluselo dir Nachrichten schicken dürfen.')}`;
+}
+
 function taskCard(t,tl){
   const open=G.open.has(t.id),steps=t.steps||[],sd=steps.filter(s=>s.d).length,m=toMin(t.slot);
   const slot=m!=null?`${t.slot}–${hm(m+t.mins)}`:'';
@@ -1755,7 +1800,7 @@ ${v.slice(0,1000)}
 
 /* ---------- Zeichnen ---------- */
 let rq=0;
-function render(){if(rq)return;rq=requestAnimationFrame(()=>{rq=0;draw()})}
+function render(){if(rq)return;rq=requestAnimationFrame(()=>{rq=0;draw();jetztBald()})}
 /* Der Partner-Tab erscheint erst, wenn es dort etwas zu sehen gibt. Einladen geht übers Profil. */
 const partnerDa=()=>{const p=prof();return G.tab==='partner'||p.social==='an'||p.social!=='off'&&!!(p.partnerId||G.demo||G.inv||G.sh.paired||G.sh.list.length)};
 function draw(){
@@ -1810,6 +1855,7 @@ const chipRow=(grp,vals,cur,suffix='')=>`<div class="chips" data-grp="${grp}">${
 function pick3(el){
   const k=el.dataset.k,v=el.dataset.v;G.form[k]=isNaN(v)||v===''?v:+v;
   el.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===el)));
+  if(/^je-/.test(k)){const W=jeWahl();W[k.slice(3)]=v;try{localStorage.setItem(JE_LS,JSON.stringify(W))}catch{}jetztBald(0);return}
   if(G.form.prof)profSet(k,v);
   if(k==='verlauf'){verlaufSheet();const b=$(`#layer [data-k=verlauf][data-v="${v}"]`);if(b)b.focus({preventScroll:true})}
   if(k==='plan'){const z=$('#e-tag');if(z)z.hidden=v!=='tag'}
@@ -2136,7 +2182,7 @@ const PROF_S={
    <span class="lbl">Mein Tag beginnt um</span>${seg3('dayStart',[['0','Mitternacht'],['3','3 Uhr'],['5','5 Uhr']],p.dayStart||0)}${mut('Nachteule? Dann zählt die Nacht noch zum alten Tag.')}`,
   termine:()=>`<span class="lbl">Erinnerungen</span><div id="push-box">${pushBoxHtml(null)}</div><span class="lbl">Deine Termine in Fluselo</span><div id="kal-box">${kalBoxHtml()}</div><span class="lbl">Aufgaben in deinem Kalender</span><div id="cal-box">${calBoxHtml()}</div>
    <span class="lbl">Alte Aufgaben aus „Später“</span>${seg3('spaeter',[['','Ab und zu zeigen'],['off','Nie']],prof().spaeter||'')}${mut('Höchstens alle drei Tage eine einzelne auf „Heute“, ohne Nachricht aufs Handy.')}
-   <span class="lbl">Nächster Termin auf „Heute“</span>${seg3('termin',[['','Zeigen'],['off','Nicht zeigen']],prof().termin||'')}${mut('Eine Zeile mit der Zeit, die dir bis dahin bleibt.')}`,
+   <span class="lbl">Nächster Termin auf „Heute“</span>${seg3('termin',[['','Zeigen'],['off','Nicht zeigen']],prof().termin||'')}${mut('Eine Zeile mit der Zeit, die dir bis dahin bleibt.')}${NAT&&NAT.jetzt?jetztHtml():''}`,
   konto:()=>`<span class="lbl">Daten</span><button class="tz p-z" data-act="daten"><span class="grow"><b>Was mit deinen Daten passiert</b><small>Kurz erklärt: wo sie liegen und wer sie sieht</small></span>${ico('chev','s')}</button><div class="chips" style="margin-top:12px"><button class="btn sm" data-act="exp">Sichern</button><button class="btn sm" data-act="imp">Wiederherstellen</button></div>${accountBlock()}
    ${dfTok()?`<span class="lbl">DigiFit</span>${dfBlock()}`:`<details class="so" data-so="dfzu"${soAuf.dfzu?' open':''} style="margin-top:18px"><summary>Mit DigiFit verbinden</summary>${dfBlock()}</details>`}
    <span class="lbl">Hintergrund</span><div class="chips"><button class="btn sm" data-act="know">Was die Forschung sagt</button></div>`};
@@ -2611,7 +2657,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){if(pushT)p
 addEventListener('pagehide',()=>{if(pushT)pushLos()});addEventListener('online',()=>pushSync());
 async function pushAct(a,id){const P=window.fokusPush;if(!P)return;
   try{
-    if(a==='pushon'){await P.enable();localStorage.setItem(PUSH_LS,'1');pushSync(true);toast('Erinnerungen sind an.');render();if(G.focus)drawFocus()}
+    if(a==='pushon'){await P.enable();jeSig='';jetztBald();localStorage.setItem(PUSH_LS,'1');pushSync(true);toast('Erinnerungen sind an.');render();if(G.focus)drawFocus()}
     else if(a==='pushoff'){await P.disable();localStorage.removeItem(PUSH_LS);pushSync(true);toast('Erinnerungen sind aus.')}
     else if(a==='pushlead')mutProf(p=>{p.erin={...p.erin,l:+id}})
     else if(a==='pushwieder')mutProf(p=>{p.erin={...p.erin,w:id==='0'?0:1}})
@@ -2670,7 +2716,7 @@ const focRead=()=>{try{return JSON.parse(localStorage.getItem(focKey())||'null')
 function focSave(){
   const f=G.focus;
   try{if(f){f.sid=f.sid||uid8();localStorage.setItem(focKey(),JSON.stringify({...f,at:Date.now()}));f.saved=true}else localStorage.removeItem(focKey())}catch{}
-  pushSync(true);
+  pushSync(true);jetztBald();
 }
 // Der Bildschirm bleibt an, solange der Timer läuft. In der Pause und nach dem Ende darf er wieder ausgehen.
 function wakeOn(){if(NAT)return NAT.wach(true);if(wake&&!wake.released)return;try{navigator.wakeLock?.request('screen').then(w=>{if(G.focus&&G.focus.running)wake=w;else w.release()}).catch(()=>{})}catch{}}
@@ -2756,7 +2802,7 @@ let uhrT=0,uhrSig='',uhrBusy=false;
 const UHR_OK='fluselo.uhr.ok',uhrOk=()=>{try{return JSON.parse(localStorage.getItem(UHR_OK)||'[]')}catch{return []}};
 function uhrStand(){
   const nx=pickNext(),tt=todayTasks(),z=t=>toMin(t.slot)!=null?tagMin(t):1e4,rest=tt.filter(t=>!t.done&&(!nx||t.id!==nx.id)).sort((a,b)=>z(a)-z(b)),f=G.focus;
-  return {tag:dayKey(new Date()),push:pushAn(),ok:uhrOk(),fertig:tt.filter(t=>t.done).length,
+  return {tag:dayKey(new Date()),push:pushAn(),geheim:jeWahl().titel==='off',ok:uhrOk(),fertig:tt.filter(t=>t.done).length,
     auf:(nx?[nx,...rest]:rest).slice(0,12).map(t=>{const st=t.steps||[],v=vorlage(t.title),zu=st.map((s,i)=>({i,t:s.t,d:s.d})).filter(s=>!s.d);
       return {id:t.id,t:t.title,m:fMins(t.id),s:toMin(t.slot)!=null?t.slot:'',c:(t.color||0)%5,h:v.passt?v.start:'Fang einfach mit zwei Minuten an.',kauf:!!t.einkauf,sch:zu.slice(0,t.einkauf?60:12).map(({i,t})=>({i,t})),schon:st.length-zu.length}}),
     timer:f?{auf:f.id||'',t:((f.id&&G.items.get(f.id))||{}).title||'Freier Fokus',c:(((f.id&&G.items.get(f.id))||{}).color||0)%5,pause:f.phase==='break',an:f.running||f.ended,ende:Math.round(f.endAt),rest:f.running||f.ended?0:Math.round(f.left),ganz:f.total}:null}}
@@ -5410,6 +5456,7 @@ document.addEventListener('click',e=>{
     case 'morgenauf':morgenSheet();break;
     case 'kalweg':kalRuf({was:'weg',id},()=>toast('Getrennt. In deinem Kalender ändert sich nichts.'));break;
     case 'kalhandy':kalHandyAct(id);break;
+    case 'widget':NAT.jetzt.anheften().then(ok=>{if(!ok)toast('Das klappt hier nicht von allein. Unten steht, wie es geht.')}).catch(()=>{});break;
     case 'kalwahl':NAT.termine.waehle(id).then(()=>{kalWahlHol();return kalLauf}).then(()=>kalHol(true)).catch(()=>{});break;
     case 'kaloffer':mutProf(p=>{p.kalFrage=1});render();profileSheet('termine');setTimeout(()=>{const b=$('#kal-box');if(b)b.scrollIntoView({block:'start'})},60);break;
     case 'kalnein':mutProf(p=>{p.kalFrage=1});render();toast('Alles klar. Im Profil unter „Erinnerungen & Kalender“ geht es jederzeit.');break;

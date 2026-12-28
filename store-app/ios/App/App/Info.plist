@@ -38,6 +38,8 @@
 	<string>Damit du Zettel fotografieren und daraus Aufgaben machen kannst. Für die Kamera-Mimik deines Helfers bleibt das Bild auf dem iPhone.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Damit du Aufgaben und Nachrichten einsprechen kannst, statt zu tippen.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Damit aus dem, was du einsprichst, Text wird.</string>
 	<key>UIApplicationSceneManifest</key>

@@ -6,6 +6,7 @@ struct Stand: Codable, Equatable {
     var ab: Bool?            // abgemeldet
     var tag: String?         // JJJJ-MM-TT, an dem der Stand gilt
     var push: Bool?          // das iPhone meldet das Timer-Ende selbst
+    var geheim: Bool?        // keine Titel, wo andere sie sehen können
     var ok: [String]?        // Taten, die das iPhone schon eingetragen hat
     var fertig: Int?
     var auf: [Aufgabe]?
