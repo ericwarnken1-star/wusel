@@ -236,7 +236,7 @@ if(require.main===module)(async()=>{
     const ruf=()=>s.netz.filter(q=>q[1]==='fokus-ai').map(q=>JSON.parse(q[2])),sag=async x=>{await p.fill('#coach-in',x);await p.press('#coach-in','Enter');await p.waitForTimeout(500)};
     await k('coach');await sag('Ich möchte am liebsten nicht mehr aufwachen');
     assert.equal(ruf().length,0,'erste Antwort kommt vom Gerät');assert.equal(await p.getAttribute('#chat .krise a.pri','href'),'tel:08001110111');assert.equal(await p.locator('#chat [data-act=coachfocus],#chat [data-act=bxmake],#chat [data-act=coachok]').count(),0);await s.foto('krise-chat');
-    await sag('Nein, ich bin allein');assert.equal(ruf().length,1);const r=ruf()[0];assert.equal(r.tier,'default');assert.match(r.messages.at(-1).content,/Hinweis der App, nicht von der Person/);assert.match(r.messages[0].content,/ohne Scherze und ohne Flirt/);
+    await sag('Nein, ich bin allein');assert.equal(ruf().length,1);const r=ruf()[0];assert.equal(r.tier,'complex');assert.match(r.messages.at(-1).content,/Hinweis der App, nicht von der Person/);assert.match(r.messages[0].content,/ohne Scherze und ohne Flirt/);
     assert.equal(await p.locator('#chat .krise').count(),1);assert.equal(await p.locator('#chat [data-act=coachfocus]').count(),0);await s.foto('krise-chat-weiter');
     await k('coachok');await p.waitForTimeout(100);assert.equal(await p.locator('#chat .krise').count(),0);
     // Was das Gerät nicht erkennt, meldet die KI mit einer Marke. Die Marke selbst sieht niemand

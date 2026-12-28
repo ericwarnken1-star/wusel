@@ -86,6 +86,7 @@ const user={id:async()=>uid,me:async()=>({id:uid}),isOwner:async()=>true,canEdit
 
 /* ---- KI über die Edge Function ---- */
 const toB64=b=>new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(',')[1]);fr.onerror=rej;fr.readAsDataURL(b)});
+let kiLeer=null; // Tageslimit oder Monatsbudget erreicht: {tag,grund}
 async function ask(input,o={}){
   if(!kiAn)throw {code:'not_granted'};
   const messages=typeof input==='string'?[{role:'user',content:input}]:input;
@@ -95,7 +96,7 @@ async function ask(input,o={}){
   try{res=await fetch(CFG.url+'/functions/v1/fokus-ai',{method:'POST',signal:o.signal,headers:{'Content-Type':'application/json',apikey:CFG.key,Authorization:'Bearer '+(session?session.access_token:CFG.key)},body:JSON.stringify({messages,images,tier:o.modelTier||'default',max_tokens:o.json?1500:1200})})}
   catch(e){if(e&&e.name==='AbortError')throw {code:'cancelled'};throw {code:'network',message:'Keine Verbindung'}}
   const out=await res.json().catch(()=>({}));
-  if(!res.ok)throw {code:out.code||(res.status===401?'not_granted':'error'),message:out.message||'Fehler'};
+  if(!res.ok){if(out.grund)kiLeer={tag:new Date().toDateString(),grund:out.grund};throw {code:out.code||(res.status===401?'not_granted':'error'),grund:out.grund,message:out.message||'Fehler'}}
   return out;
 }
 const sample=async(input,o={})=>{const r=await ask(input,o);if(o.onText)try{o.onText({text:r.text,delta:r.text})}catch{}return {text:r.text,truncated:!!r.truncated}};
@@ -342,7 +343,8 @@ async function jaPruefen(){
     if(!g.querySelector('#g-agb').checked||!g.querySelector('#g-art9').checked){m(HAKEN_FEHLEN);return}
     b.disabled=true;try{await jaSpeichern();r()}catch{b.disabled=false;m('Das Speichern hat nicht geklappt. Versuch es gleich noch mal.')}}));
 }
-/* KI: nur für Admins und für Konten, denen die Verwaltung ein Paket mit KI gegeben hat. Diese stimmen vorher ausdrücklich zu. */
+/* KI: für Admins, für Konten mit einem Paket mit KI und, wenn „KI für alle“ in der Verwaltung an ist, gratis mit Tageslimit (ACC.ki_frei).
+   Alle außer Admins stimmen vorher ausdrücklich zu. */
 const KI_M='fluselo.ki';let kiAn=false;
 const kiMerk=v=>{try{if(v===undefined)return localStorage.getItem(KI_M);localStorage.setItem(KI_M,v)}catch{}return v};
 async function kiSetzen(an){
@@ -354,7 +356,7 @@ async function kiPruefen(acc){
   if(error){kiAn=kiMerk()==='an';return}
   kiAn=!!(data&&data.length);if(kiAn){kiMerk('an');return}
   if(kiMerk()==='aus')return;
-  const g=await shell(`<h1>KI ist für dich frei</h1><p>Für dein Konto wurden KI-Funktionen freigeschaltet: mit deinem Helfer reden, Aufgaben zerlegen, den Tag planen.</p><p>Dafür gehen deine Eingaben und der nötige Zusammenhang (zum Beispiel dein Name, Aufgaben und Akku-Stand) an den KI-Anbieter Anthropic in den USA. Darin können Angaben zu deiner Gesundheit stecken. Das passiert nur, wenn du zustimmst (Art. 9 Abs. 2 lit. a DSGVO). Du kannst es jederzeit im Profil wieder ausschalten. Was genau wohin geht, steht unten unter „Datenschutz“ ganz oben.</p>
+  const g=await shell(`<h1>KI ist für dich frei</h1><p>Für dein Konto wurden KI-Funktionen freigeschaltet: mit deinem Helfer reden, Aufgaben zerlegen, den Tag planen.${acc.ki_frei?` Das ist kostenlos, bis zu ${+acc.ai_per_day||0}-mal am Tag.`:''}</p><p>Dafür gehen deine Eingaben und der nötige Zusammenhang (zum Beispiel dein Name, Aufgaben und Akku-Stand) an den KI-Anbieter Anthropic in den USA. Darin können Angaben zu deiner Gesundheit stecken. Das passiert nur, wenn du zustimmst (Art. 9 Abs. 2 lit. a DSGVO). Du kannst es jederzeit im Profil wieder ausschalten. Was genau wohin geht, steht unten unter „Datenschutz“ ganz oben.</p>
    <button id="g-kia">Zustimmen und KI nutzen</button><button class="alt" id="g-kio">Ohne KI weiter</button><div class="msg" id="g-msg" role="status"></div>${legal}`);
   await new Promise(r=>{g.querySelector('#g-kia').addEventListener('click',async()=>{try{await kiSetzen(true);r()}catch{g.querySelector('#g-msg').textContent='Das Speichern hat nicht geklappt. Versuch es gleich noch mal.'}});
     g.querySelector('#g-kio').addEventListener('click',()=>{kiMerk('aus');r()})});
@@ -434,6 +436,10 @@ window.fokusAccount={
   get access(){return ACC},
   // Nur gesetzt, wenn KI für dieses Konto frei ist und man sie selbst an- und ausschalten kann
   get kiWahl(){return ACC&&ACC.ki&&!ACC.admin?{an:kiAn}:null},
+  // Gratis-KI: so viele Anfragen am Tag, sonst 0. Die App fragt die KI dann nur, wenn man es selbst antippt
+  get kiFrei(){return ACC&&ACC.ki_frei?+ACC.ai_per_day||0:0},
+  // Heute keine KI mehr: 'tag' (Tageslimit) oder 'monat' (Gratis-Budget leer), sonst ''
+  get kiLeer(){return kiLeer&&kiLeer.tag===new Date().toDateString()?kiLeer.grund:''},
   async kiSetzen(an){await kiSetzen(an);location.reload()},
   get isAdmin(){return !!(ACC&&ACC.admin)},
   async signOut(){await abmelden();try{await caches.delete('wusel-ics')}catch{}try{['fokus.acc',KI_M,STIMME_M,'fokus.v1','fokus.v1.vor','fokus.v1.m','fokus.v1.mu','fokus.v1.sh',EINL_M,'wusel.push','wusel.pushask','wusel.calok','wusel.digifit.sum','fluselo.hilfe','fluselo.termine','fluselo.sanft','fluselo.entwurf'].forEach(k=>localStorage.removeItem(k))}catch{}location.reload()},
@@ -556,7 +562,7 @@ window.fokusTermine={async ruf(o){
 const dict=NAT?NAT.dict:makeDictation(),tts=NAT?NAT.tts:makeTts();
 window.__fokusGate=gate().then(ok=>{
   let vor=tts;
-  if(kiAn){
+  if(kiAn&&!ACC.ki_frei){ // natürliche Stimmen kosten extra und gehören nicht zur Gratis-KI
     const N=mitNatur(tts);vor=N.tts;
     window.fokusStimme={bereit:N.bereit,get erlaubt(){return stimmeMerk()},
       async erlauben(an){const q=sb.from('fokus_consents');const {error}=an?await q.upsert({uid,kind:'stimme',version:LEGAL_V}):await q.delete().eq('uid',uid).eq('kind','stimme');if(error)throw error;stimmeMerk(an)}};
