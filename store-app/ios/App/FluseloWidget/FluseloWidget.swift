@@ -88,6 +88,7 @@ struct SchrittAnsicht: View {
         guard let a = s.dran(e.date) else { return .hinweis("Fluselo", s.geheim ? "Gerade ist nichts offen." : s.fertig > 0 ? "Alles geschafft für heute." : "Was steht an?") }
         return s.geheim ? .hinweis("Fluselo", "Dein nächster Schritt wartet.") : .aufgabe(a)
     }
+    private func spaeter(_ a: JetztStand.Aufgabe) -> Bool { JetztStand.ms(e.date) < a.ab ?? 0 }
     private func titel(_ t: JetztStand.Timer) -> String { t.phase == "break" ? "Kurze Pause" : t.titel.isEmpty ? "Fokus" : t.titel }
 
     var body: some View {
@@ -117,7 +118,7 @@ struct SchrittAnsicht: View {
                 Text(timerInterval: e.date...JetztStand.datum(t.bis), countsDown: true).font(.title2.monospacedDigit())
             case .aufgabe(let a):
                 Text(a.titel).font(.headline).lineLimit(1).privacySensitive()
-                Text(a.offen.map { a.schritte[$0].t } ?? "Jetzt dran").font(.subheadline).lineLimit(2).privacySensitive()
+                Text(a.offen.map { a.schritte[$0].t } ?? (spaeter(a) ? "Um \(a.um) Uhr" : "Jetzt dran")).font(.subheadline).lineLimit(2).privacySensitive()
             case .hinweis(_, let x): Text(x).font(.subheadline).lineLimit(3)
             }
         }
@@ -133,7 +134,7 @@ struct SchrittAnsicht: View {
                 Text(timerInterval: e.date...JetztStand.datum(t.bis), countsDown: true)
                     .font(.system(size: 34, weight: .bold, design: .rounded).monospacedDigit()).foregroundStyle(Farbe.text)
             case .aufgabe(let a):
-                kopf(a.um.isEmpty ? "Jetzt dran" : "Jetzt dran · \(a.um) Uhr", a.titel, a.schritte.isEmpty ? 3 : 1)
+                kopf((spaeter(a) ? "Als Nächstes" : "Jetzt dran") + (a.um.isEmpty ? "" : " · \(a.um) Uhr"), a.titel, a.schritte.isEmpty ? 3 : 1)
                 if let n = a.offen { schritt(a, n) } else if !a.schritte.isEmpty { Text("Alle Schritte geschafft.").font(.subheadline).foregroundStyle(Farbe.text) }
                 Spacer(minLength: 0)
                 if art == .systemMedium { knopf(a) }
@@ -167,7 +168,7 @@ struct SchrittAnsicht: View {
         let fertig = a.offen == nil && !a.schritte.isEmpty
         if let url = URL(string: fertig ? "fluselo://heute" : "fluselo://fokus/\(a.id)") {
             Link(destination: url) {
-                Text(fertig ? "Abhaken" : "Los geht’s").font(.subheadline.bold()).foregroundStyle(Farbe.aufKnopf)
+                Text(fertig ? "Abhaken" : spaeter(a) ? "Schon anfangen" : "Los geht’s").font(.subheadline.bold()).foregroundStyle(Farbe.aufKnopf)
                     .padding(.horizontal, 18).frame(minHeight: 36).background(Farbe.knopf, in: RoundedRectangle(cornerRadius: 12))
             }
         }
