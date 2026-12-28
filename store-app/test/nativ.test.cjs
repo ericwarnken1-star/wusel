@@ -129,14 +129,14 @@ if(require.main===module)(async()=>{
     await k('focus',{id:'t_1'});await s.p.evaluate(()=>{const jetzt=Date.now;Date.now=()=>jetzt()+6e4});await s.p.waitForTimeout(500);await zur();assert.equal(await hat('#focus.on'),1);assert.equal(await raus(),1);await k('fclose');
     await zur();assert.equal(await raus(),2);assert.deepEqual(s.fehler,[]);await s.c.close()});
   for(const plat of ['android','ios'])await t('Widget und Timer auf dem Sperrbildschirm: '+plat,async()=>{
-    const s=await seite(br,{plat,acc:OK,items:[{...alles[0],slot:undefined,steps:[{t:'Datei öffnen',d:false},{t:'Drei Punkte tippen',d:false}]},...alles.slice(1)]}),{p}=s,k=drueck(p);await p.waitForFunction(()=>!document.querySelector('#gate')&&document.querySelector('#nav'));
+    const s=await seite(br,{plat,acc:OK,items:[{...alles[0],slot:undefined,steps:[{t:'Datei öffnen',d:false},{t:'Drei Punkte tippen',d:false},{t:'Abschicken',d:false}]},...alles.slice(1)]}),{p}=s,k=drueck(p);await p.waitForFunction(()=>!document.querySelector('#gate')&&document.querySelector('#nav'));
     const stand=()=>p.evaluate(()=>{const l=window.__log.filter(x=>x[0]==='Jetzt.setze');return l.length?JSON.parse(l.at(-1)[1].json):null}),bis=async(f,was)=>{for(let i=0;i<40;i++){const o=await stand();if(o&&f(o))return o;await p.waitForTimeout(100)}assert.fail(was+': '+JSON.stringify(await stand()))};
     const tat=a=>p.evaluate(a=>{window.__taten=[{at:Date.now(),...a}];window.__hoerer['Jetzt.tat'].forEach(f=>f({}))},a),schritte=async()=>(await stand()).aufgabe.schritte.map(x=>x.d);
-    let o=await bis(o=>o.aufgabe,'Aufgabe kommt an');assert.deepEqual([o.aufgabe.id,o.aufgabe.titel,o.aufgabe.schritte.length,o.timer,o.geheim,o.sperr,o.fertig],['t_1','Bericht schreiben',2,null,false,true,1]);assert(o.bis>Date.now()&&o.bis<=Date.now()+25*36e5);
+    let o=await bis(o=>o.aufgabe,'Aufgabe kommt an');assert.deepEqual([o.aufgabe.id,o.aufgabe.titel,o.aufgabe.schritte.length,o.timer,o.geheim,o.sperr,o.fertig],['t_1','Bericht schreiben',3,null,false,true,1]);assert(o.bis>Date.now()&&o.bis<=Date.now()+25*36e5);
     const n=()=>p.evaluate(()=>window.__log.filter(x=>x[0]==='Jetzt.setze').length),n0=await n();await k('tab',{id:'tasks'});await k('tab',{id:'today'});await p.waitForTimeout(700);assert.equal(await n(),n0,'Gleiches nicht noch mal schicken');
     // Im Widget abgehakt: derselbe Tipp zählt nur einmal, ein verrutschter Schritt wird am Text erkannt
-    await tat({art:'schritt',id:'t_1',nr:0,t:'Datei öffnen'});await bis(o=>o.aufgabe.schritte[0].d,'Haken');assert.deepEqual(await schritte(),[true,false]);
-    await tat({art:'schritt',id:'t_1',nr:0,t:'Datei öffnen'});await p.waitForTimeout(700);assert.deepEqual(await schritte(),[true,false]);await tat({art:'schritt',id:'gibtsnicht',nr:0,t:'x'});await p.waitForTimeout(200);
+    await tat({art:'schritt',id:'t_1',nr:0,t:'Datei öffnen'});await bis(o=>o.aufgabe.schritte[0].d,'Haken');assert.deepEqual(await schritte(),[true,false,false]);
+    await tat({art:'schritt',id:'t_1',nr:0,t:'Datei öffnen'});await p.waitForTimeout(700);assert.deepEqual(await schritte(),[true,false,false]);await tat({art:'schritt',id:'gibtsnicht',nr:0,t:'x'});await p.waitForTimeout(200);
     await tat({art:'schritt',id:'t_1',nr:0,t:'Drei Punkte tippen'});await bis(o=>o.aufgabe.schritte[1].d,'am Text erkannt');await k('step',{id:'t_1',i:'1'});await bis(o=>!o.aufgabe.schritte[1].d,'Haken wieder weg');
     // „Los geht’s“ öffnet den Timer, ein alter Tipp nicht mehr
     await tat({art:'fokus',id:'t_1',nr:-1,t:'',at:Date.now()-36e5});await p.waitForTimeout(300);assert.equal(await p.locator('#focus.on').count(),0);await tat({art:'fokus',id:'t_1',nr:-1,t:''});await p.waitForSelector('#focus.on');
