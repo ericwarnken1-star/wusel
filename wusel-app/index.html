@@ -1331,9 +1331,9 @@ function todayView(){
   const mitZeit=open.filter(t=>toMin(t.slot)!=null).sort((a,b)=>tagMin(a)-tagMin(b)),ohne=open.filter(t=>toMin(t.slot)==null),kurz=ohne.length>4&&!G.tlAll;
   const tlItem=t=>`<div class="tl-item" data-open="${!t.done&&toMin(t.slot)!=null?1:0}"><div class="tl-time">${toMin(t.slot)!=null?t.slot:''}${gripHtml(t)}</div>${taskCard(t,true)}</div>`,jetzt=`<div class="tl-now"><span>${hm(nowMin())}</span><i></i></div>`;
   /* Termine aus dem eigenen Kalender stehen dazwischen, ohne Haken und ohne Punkte. Was vorbei ist, verschwindet. */
-  const kal=kalAm(dayKey()),kz=kal.zeit.filter(e=>e.bis>tlNow()),kv=kz.length>KAL_N+1&&!G.kalAll?kz.slice(0,KAL_N):kz,zeiten=[...mitZeit.map(t=>[tagMin(t),tlItem(t)]),...kv.map(e=>[e.min,kalItem(e)])].sort((a,b)=>a[0]-b[0]);
-  const kn=kz.length+kal.ganz.length;
-  let tl=kalGanz(kal.ganz),marked=false;
+  const {zeit:kz,ganz:kg}=kalNoch(),kv=kz.length>KAL_N+1&&!G.kalAll?kz.slice(0,KAL_N):kz,zeiten=[...mitZeit.map(t=>[tagMin(t),tlItem(t)]),...kv.map(e=>[e.min,kalItem(e)])].sort((a,b)=>a[0]-b[0]);
+  const kn=kz.length+kg.length;
+  let tl=kalGanz(kg),marked=false;
   zeiten.forEach(([m,h])=>{if(!marked&&m>tlNow()){tl+=jetzt;marked=true}tl+=h});
   if(!marked&&zeiten.length)tl+=jetzt;
   if(kv.length<kz.length)tl+=`<button class="btn sm ghost tl-m" data-act="kalall">Noch ${kz.length-kv.length} Termine zeigen</button>`;
@@ -1370,7 +1370,10 @@ function spaeterHtml(l){
   return teil('Demnächst',bald)+irgend+teil(!irgend&&(bald.length||rout.length)?'Irgendwann':'',kurz?rest.slice(0,SP_N):rest)+(kurz?`<button class="btn sm ghost" data-act="spall">Noch ${rest.length-SP_N} zeigen</button>`:'')+teil('Routinen',rout);
 }
 /* Suche über alles: „Heute“, „Später“ und Erledigtes, auch in den Mini-Schritten. Groß und klein, Umlaute und ß sind egal („mull“ und „muell“ finden „Müll“). */
-const suchF=x=>x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss').replace(/([aou])e/g,'$1');
+const suchF0=x=>x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss').replace(/([aou])e/g,'$1');
+// Beim Zeichnen werden oft alle Titel verglichen, bei tausenden Aufgaben dauert das auf dem Handy sonst spürbar
+const suchM=new Map();
+function suchF(x){let y=suchM.get(x);if(y===undefined){if(suchM.size>9999)suchM.clear();suchM.set(x,y=suchF0(x))}return y}
 function suchen(q){
   const w=suchF(q).split(/\s+/).filter(Boolean);
   return tasksAll().filter(t=>{const h=suchF([t.title,t.notiz||'',...(t.steps||[]).map(s=>s.t)].join(' '));return w.every(x=>h.includes(x))}).sort((a,b)=>(b.created||0)-(a.created||0));
@@ -1980,8 +1983,8 @@ const RX={
   amErsten:/\s(?:am|zum|bis\s+zum|ab\s+dem)\s+(\d{1,2})\.(?=\s*$|\s+(?:um|gegen|ab)\s|\s+\d{1,2}(?::\d{2})?\s*uhr)/i,
   // „8 und 14 Uhr“, „8:00, 14:00 und 20 Uhr“, „morgens um 8 und abends um 9“
   mehr:reI('\\s'+MZ+'(?:\\s*(?:,|und|\\+|&)\\s*'+MZ+'){1,3}(?=[\\s,.!?])'),
-  dauer:/,?\s\(?(?:(?:ca\.?|etwa|ungefähr|für|dauert|dauer:?)\s+)*(?:(\d{1,2})\s*(?:min(?:\.|uten?)?)|((?:1|eine)\s*(?:std\.?|stunde)))\)?[\s,.!]*$/i,
-  wichtig:/,?\s\(?(?:wichtig|dringend)\)?[\s,.!]*$/i,
+  dauer:/,?\s\(?(?:(?:ca\.?|etwa|ungefähr|für|dauert|dauer:?)\s+)*(?:(\d{1,2})\s*(?:min(?:\.|uten?)?)|((?:1|eine)\s*(?:std\.?|stunde)|1\s*h)|((?:eine\s+)?halbe\s+(?:std\.?|stunde)))\)?[\s,.!]*$/i,
+  wichtig:/\s*[,:–-]?\s\(?(?:wichtig|dringend)\)?[\s,.!]*$/i,
   halb:reI('\\s(?:(?:um|gegen|ab)\\s+)?(halb|viertel\\s+nach|viertel\\s+vor|dreiviertel)\\s+('+ZWR+')(?:\\s*uhr)?(?=[\\s,.!?])')};
 function parseWhen(txt){
   let t=' '+txt+' ',day=null,slot='',repeat='',repDay=null;const now=nowD(),base=new Date(now.getFullYear(),now.getMonth(),now.getDate());
@@ -2059,10 +2062,10 @@ function parseWhen(txt){
   // „45 min“ und „wichtig“ nur am Ende, sonst gehört es zum Titel („Eier 10 min kochen“, „alle 30 min aufstehen“)
   let mins=0,prio='';
   for(let i=0;i<2;i++){
-    if(!prio&&cut(RX.wichtig,m=>{const v=t.slice(0,m.index).trim();return !!v&&!/(?:^|\s)(?:ist|sind|war|nicht|mir|warum|wie|so|sehr|mehr|was|und|oder)$/i.test(v)}))prio='high';
-    if(!mins&&(m=cut(RX.dauer,m=>{const v=t.slice(0,m.index).trim(),n=m[2]?60:+m[1];return n>0&&n<=60&&!!v&&!/(?:^|\s)(?:alle|nach|vor|in|auf|unter|über|um|noch|bis|und|oder|als|mindestens|maximal|höchstens|je|pro|jede)$|[\d-]$/i.test(v)})))mins=m[2]?60:+m[1];
+    if(!prio&&cut(RX.wichtig,m=>{const v=t.slice(0,m.index).trim();return !!v&&!/(?:^|\s)(?:ist|sind|war|nicht|mir|warum|wie|so|sehr|mehr|was|ich|und|oder)$/i.test(v)}))prio='high';
+    if(!mins&&(m=cut(RX.dauer,m=>{const v=t.slice(0,m.index).trim(),n=m[2]?60:m[3]?30:+m[1];return n>0&&n<=60&&!!v&&!/(?:^|\s)(?:alle|nach|vor|in|auf|unter|über|um|noch|bis|und|oder|als|mindestens|max\.?|maximal|höchstens|je|pro|jede)$|[\d-]$/i.test(v)})))mins=m[2]?60:m[3]?30:+m[1];
   }
-  if(!prio&&/^\s*wichtig\s*[:!]\s*\S/i.test(t)){t=t.replace(/^\s*wichtig\s*[:!]/i,' ');prio='high'}
+  if(!prio&&/^\s*(?:wichtig|dringend)\s*[:!]\s*\S/i.test(t)){t=t.replace(/^\s*(?:wichtig|dringend)\s*[:!]/i,' ');prio='high'}
   if(repeat)frist=false;if(day&&!repeat)t=t.replace(RX.bis,' ');t=t.replace('\u0001',sp);if(!slot)t+=wegTxt; // ohne Uhrzeit nützt die Wegzeit nichts, im Titel geht sie nicht verloren
   return {frist,fest,title:t.replace(/\s{2,}/g,' ').replace(/\s+([,.!?])/g,'$1').replace(/^[\s,.]+|[\s,]+$/g,'').trim()||txt.trim(),day,slot,repeat,repDay,repTag,...(jede>1?{repEvery:jede,repStart,abFest:!!von}:{}),...(slots.length?{slots}:{}),weg:slot?weg:0,mins,prio,found:!!(day||slot||repeat)};
 }
@@ -2555,7 +2558,7 @@ function kalRoh(k){
     if(e.tag){if(!(e.tag<=k&&e.bis>k))continue}else if(!(e.start<bis&&Math.max(e.ende,e.start+1)>von))continue;
     const s=e.titel.toLowerCase()+'|'+(e.tag||e.start);if(da.has(s))continue;da.add(s);
     if(e.tag)o.ganz.push(t);
-    else if(e.start<von||e.ende-e.start>=864e5)o.ganz.push({...t,rest:e.ende<bis?'bis '+hm(min(new Date(e.ende))):''});
+    else if(e.start<von||e.ende-e.start>=864e5)o.ganz.push({...t,...(e.ende<bis?{rest:'bis '+hm(min(new Date(e.ende))),bis:min(new Date(e.ende))}:{})});
     else{const m=min(new Date(e.start));o.zeit.push({...t,min:m,bis:m+Math.max(15,Math.round((e.ende-e.start)/6e4)),dauer:Math.round((e.ende-e.start)/6e4)})}
   }
   o.zeit.sort((a,b)=>a.min-b.min);return kalTag[k]=o;
@@ -2566,6 +2569,8 @@ function kalAm(k){
   const neu=e=>!als.has(e.id)&&!auch.has(e.titel.toLowerCase()+'|'+(e.min==null?'':e.min%1440));
   return {zeit:o.zeit.filter(neu),ganz:o.ganz.filter(neu)};
 }
+/* Was heute noch kommt oder gerade läuft */
+function kalNoch(){const o=kalAm(dayKey()),n=tlNow(),da=e=>!e.bis||e.bis>n;return {zeit:o.zeit.filter(da),ganz:o.ganz.filter(da)}}
 const kalUm=e=>hm(e.min%1440)+(e.dauer?'–'+hm((e.min+e.dauer)%1440):'');
 const kalItem=e=>`<div class="tl-item"><div class="tl-time">${hm(e.min%1440)}</div><button class="kt" data-act="kalauf" data-id="${esc(e.id)}">${ico('cal','s')}<span class="grow"><b>${esc(e.titel)}</b><small>${e.dauer?'bis '+hm((e.min+e.dauer)%1440):'Termin'}</small></span></button></div>`;
 const kalGanz=l=>l.length?`<div class="kt-g">${ico('cal','s')}<span>${l.slice(0,3).map(e=>`<button data-act="kalauf" data-id="${esc(e.id)}">${esc(e.titel)}${e.rest?' '+e.rest:''}</button>`).join('')}${l.length>3?`<small>und ${l.length-3} mehr</small>`:''}</span></div>`:'';
@@ -2578,7 +2583,7 @@ function kalSheet(id){
 }
 function kalNeu(id){
   const e=kalFind(id);if(!e)return;
-  const t=newTask({title:e.titel.slice(0,140),plan:'today',slot:e.min==null?'':hm(e.min%1440),mins:snapMin(Math.min(600,Math.max(5,e.dauer||30))),kal:id});
+  const t=newTask({title:e.titel.slice(0,140),plan:'today',slot:e.min==null?'':hm(e.min%1440),mins:snapMin(Math.min(600,Math.max(5,e.dauer||30))),kal:id,...(e.min==null?{}:{due:dayKey()})}); // mit Datum: Der Countdown läuft weiter, und morgen gilt die Uhrzeit nicht mehr
   closeSheet();syncShared();render();toastUndo('Liegt jetzt bei deinen Aufgaben.',()=>e.min==null?editSheet(t):wegSheet(t),e.min==null?'Bearbeiten':'Wegzeit dazu');
 }
 /* Einmaliges Angebot, sobald Fluselo im Alltag angekommen ist */
@@ -2619,7 +2624,7 @@ async function kalRuf(o,gut){
   finally{kalBusy=false;const i=$('#kal-u');if(i)i.blur();kalDraw();render()}
 }
 const kalVerbinde=v=>{kalText=v.trim();if(!kalText){kalFehler='Füge erst den Link ein.';kalDraw();return}
-  kalRuf({was:'neu',url:kalText},()=>{const o=kalAm(dayKey()),n=o.zeit.length+o.ganz.length;toast(n?`Verbunden. Heute ${n===1?'steht ein Termin':`stehen ${n} Termine`} an.`:'Verbunden. Heute steht kein Termin an.')})};
+  kalRuf({was:'neu',url:kalText},()=>{const o=kalNoch(),n=o.zeit.length+o.ganz.length;toast(n?`Verbunden. Heute ${n===1?'steht noch ein Termin':`stehen noch ${n} Termine`} an.`:'Verbunden. Heute steht nichts mehr an.')})};
 async function kalHandyAct(k){
   kalNatF='';
   if(k==='aus'){NAT.termine.aus();kalWahl=null;kalMerk(kalFern());toast('Getrennt. In deinem Kalender ändert sich nichts.')}
@@ -2982,7 +2987,7 @@ function gMitte(f,t,mehr,laut){
      <div class="f-row">${fertig}<button class="btn big" data-act="fpause">${ico(f.running?'pause':'play')}${f.running?'Pause':'Weiter'}</button></div>
      <div class="f-row"><button class="btn sm" data-act="fplus" data-id="1">+1 Min.</button><button class="btn sm" data-act="gueber">Überspringen</button></div>
      <form class="park" data-form="park"><input class="inp" name="p" placeholder="Ablenkung? Hier parken" aria-label="Gedanken parken" autocomplete="off" maxlength="120"><button class="btn" type="submit" aria-label="Parken">${ico('park','s')}</button></form>
-     ${mehr('Ansage, Zeiten und mehr',`${G.tts?`<button class="btn sm" data-act="gansage" aria-pressed="${!!prof().ansage}">${ico('vol','s')}Ansage: ${prof().ansage?'an':'aus'}</button>`:''}${f.gvor>=0?'<button class="btn sm" data-act="gzur">Einen Schritt zurück</button>':''}<button class="btn sm" data-act="zeiten" data-id="${t.id}">${ico('clock','s')}Zeit je Schritt</button><button class="btn sm" data-act="gaus">Ein Timer für alles</button><button class="btn sm" data-act="fbd">${ico('users','s')}Begleiter: ${BDL[prof().bd||'quiet']}</button>${laut}${focAskHtml()}`)}`;
+     ${mehr('Ansage, Zeiten und mehr',`${G.tts?`<button class="btn sm" data-act="gansage" aria-pressed="${!!prof().ansage}">${ico('vol','s')}Ansage: ${prof().ansage?'an':'aus'}</button>`:''}${f.gvor>=0?'<button class="btn sm" data-act="gzur">Einen Schritt zurück</button>':''}<button class="btn sm" data-act="zeiten" data-id="${f.id}">${ico('clock','s')}Zeit je Schritt</button><button class="btn sm" data-act="gaus">Ein Timer für alles</button><button class="btn sm" data-act="fbd">${ico('users','s')}Begleiter: ${BDL[prof().bd||'quiet']}</button>${laut}${focAskHtml()}`)}`;
 }
 /* Zeiten je Schritt einstellen */
 const Z_STUFEN=[1,2,3,4,5,6,7,8,10,12,15,20,25,30,40,50,60];
@@ -2999,9 +3004,22 @@ function zDiff(i,v){
   const l=G.form.l,x=v>0?Z_STUFEN.find(z=>z>l[i]):[...Z_STUFEN].reverse().find(z=>z<l[i]);if(!x)return;
   l[i]=x;$('#z-'+i).textContent=x+' Min.';$('#z-sum').textContent=zSumme();
 }
+/* Neue Zeit für den Schritt, der gerade läuft: Was schon vorbei ist, zählt mit. Kürzer heißt nicht, dass es sofort klingelt. */
+function gDauer(vor){
+  const f=G.focus,t=G.items.get(f.id),neu=stepMins(t)[gIdx(f,t)];if(!vor||!neu||neu===vor||f.ended||f.gende)return;
+  gZeit();const d=(neu-vor)*60,alt=f.running?(f.endAt-Date.now())/1000:f.left,r=Math.max(Math.min(60,alt),alt+d);
+  f.total=Math.max(r,f.total+d);f.left=r;if(f.running)f.endAt=Date.now()+r*1000;
+}
+/* Ab hier ein Timer für alles */
+function gAus(){
+  const f=G.focus;edit(f.id,o=>{o.fuehr=false});gZeit();gStill();const s=FMIN.find(m=>m>=G.items.get(f.id).mins)*60||3600;
+  Object.assign(f,{gef:false,total:s,left:s,ended:false,running:false});G.fMehr=false;startFocus();
+}
 function zSave(){
   const F=G.form,t=G.items.get(F.id);if(!t){closeSheet();return}
+  const f=G.focus,g=f&&f.gef&&f.id===F.id,vor=g?stepMins(t)[gIdx(f,t)]:0;
   stepZeiten(F.id,t.steps.map((s,i)=>F.l[F.st[i]===s.t?i:F.st.indexOf(s.t)]));edit(F.id,o=>{o.fuehr=!!+F.fuehr});
+  if(g){if(!+F.fuehr){closeSheet();gAus();return}gDauer(vor)}
   syncShared();closeSheet();render();if(G.focus)drawFocus();else toast('Gespeichert.');
 }
 
@@ -3596,7 +3614,7 @@ function cleanItem(k,v){
     if(v.kind!=='task')return null;
     const t={kind:'task',title:str(v.title,140).trim(),
       steps:(Array.isArray(v.steps)?v.steps:[]).slice(0,60).map(s=>({t:str(s&&s.t,90).trim(),d:!!(s&&s.d),...(s&&s.m?{m:num(s.m,1,60,5)}:{}),...(s&&Array.isArray(s.z)&&s.z.length?{z:s.z.slice(-5).map(x=>num(x,1,7200,60))}:{})})).filter(s=>s.t),
-      prio:['low','mid','high'].includes(v.prio)?v.prio:'mid',mins:snapMin(num(v.mins,1,600,15)),
+      prio:['low','mid','high'].includes(v.prio)?v.prio:'mid',mins:num(v.mins,1,600,15),
       slot:/^([01]?\d|2[0-3]):[0-5]\d$/.test(v.slot||'')?v.slot:'',plan:v.plan==='later'?'later':'today',
       done:!!v.done,color:num(v.color,0,4),created:num(v.created,0,4e12,Date.now())};
     if(!t.title)return null;
@@ -5687,7 +5705,7 @@ document.addEventListener('click',e=>{
     case 'gzur':gZurueck();break;
     case 'gnoch':f.gvor=-1;gWeiter(-1);break;
     case 'gan':edit(f.id,o=>{o.fuehr=true});gZeit();f.gef=true;f.gvor=-1;G.fMehr=false;gWeiter(-1);break;
-    case 'gaus':{edit(f.id,o=>{o.fuehr=false});gZeit();gStill();const s=FMIN.find(m=>m>=G.items.get(f.id).mins)*60||3600;Object.assign(f,{gef:false,total:s,left:s,ended:false,running:false});G.fMehr=false;startFocus();break}
+    case 'gaus':gAus();break;
     case 'gansage':mutProf(p=>{if(p.ansage)delete p.ansage;else p.ansage=true});if(prof().ansage)gSag();else try{G.tts.stop()}catch{}drawFocus();break;
     case 'fclose':closeFocus();break;
     case 'fsound':G.sound=!G.sound;try{localStorage.setItem('fokus.sound',G.sound?'1':'0')}catch{}noiseSync();drawFocus();break;

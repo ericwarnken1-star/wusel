@@ -57,8 +57,9 @@ Deno.serve(async (req) => {
     r = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      // Gratis: wenig Nachdenken, das zählt als Ausgabe mit. Die Obergrenze lässt trotzdem Platz für die ganze Antwort.
-      body: JSON.stringify({ model, max_tokens: frei ? 3000 : Math.min(Number(body.max_tokens) || 1500, 3000), ...(frei ? { output_config: { effort: "low" } } : {}), messages }),
+      // Nachdenken zählt als Ausgabe mit. Die Obergrenze lässt deshalb Platz für beides, sonst käme die Antwort abgeschnitten oder leer an.
+      // Wie lang die Antwort wird, steht im Auftrag. Gratis und bei kleinen Aufgaben reicht wenig Nachdenken.
+      body: JSON.stringify({ model, max_tokens: frei ? 3000 : 6000, output_config: { effort: frei || model === MODELS.quick ? "low" : "medium" }, messages }),
     });
   } catch { await fertig(0, 0, false); return j({ code: "upstream", message: "Fehler" }, 502); }
   const out = await r.json().catch(() => ({}));
