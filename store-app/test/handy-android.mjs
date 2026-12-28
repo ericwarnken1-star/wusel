@@ -216,7 +216,7 @@ await pruef('Abmelden räumt auf, Rückweg über Anmelden',async()=>{
   await tipp('#g-mail');await bis(tastatur,6e3);await warte(700);foto('anmelden');await zurueck();await zurueck();assert(!vorn().includes(APP),'Zurück auf der Anmeldeseite verlässt die App')});
 
 const log=sh('logcat -d');writeFileSync('fotos/protokoll.txt',log);
-await pruef('Kein Absturz',async()=>{const a=log.split('\n').filter(l=>/ANR in de\.fluselo|AndroidRuntime: Process: (de\.fluselo|com\.google\.android\.webview)|FATAL EXCEPTION/.test(l));assert.deepEqual(a.filter(l=>!/uiautomator/i.test(l)),[])});
+await pruef('Kein Absturz',async()=>{const a=log.split('\n').filter(l=>/ANR in de\.fluselo|AndroidRuntime: Process: (de\.fluselo|com\.google\.android\.webview)|FATAL EXCEPTION/.test(l));assert.deepEqual(a.filter(l=>!/uiautomat/i.test(l)),[])});
 console.log(`\n${gut} gut, ${schlecht.length} nicht: ${schlecht.join(' · ')}`);
 // Kleine Fassungen ins Protokoll, damit man sie auch ohne Download sieht
 for(const f of fotos){const r=spawnSync('convert',[f,'-resize','430x','-quality','42','jpg:-'],{maxBuffer:1e8});if(r.stdout&&r.stdout.length)console.log('FOTO '+f.slice(6,-4)+'\n'+r.stdout.toString('base64').replace(/.{200}/g,'$&\n')+'\nFOTO-ENDE')}
