@@ -8,7 +8,7 @@ const alle=Object.entries(JSON.parse(sim(['list','devices','available','-j'])).d
 const find=(os,re)=>{const d=alle.filter(d=>d.k.includes(os)&&re.test(d.name)).at(-1);assert(d,'Kein Simulator für '+re);console.log(d.name,d.k.split('.').pop());return d.udid};
 const foto=(id,n)=>{const f='fotos/'+n+'.png';spawnSync('xcrun',['simctl','io',id,'screenshot',f],{timeout:90e3});spawnSync('sips',['-Z','500','-s','format','jpeg','-s','formatOptions','60',f,'--out','klein.jpg']);
   if(existsSync('klein.jpg')){console.log('FOTO '+n+'\n'+readFileSync('klein.jpg').toString('base64').replace(/.{200}/g,'$&\n')+'\nFOTO-ENDE');rmSync('klein.jpg')}};
-const an=id=>{spawnSync('xcrun',['simctl','boot',id]);sim(['bootstatus',id,'-b'])};
+const an=id=>{const t=Date.now();spawnSync('xcrun',['simctl','boot',id]);sim(['bootstatus',id,'-b']);spawnSync('xcrun',['simctl','spawn',id,'launchctl','bootout','system/com.apple.diagnosticd'],{timeout:60e3});console.log('  gestartet in '+Math.round((Date.now()-t)/1000)+' s')};
 // Deutsch, damit Datum und Knöpfe so aussehen wie bei uns
 const start=(id,app,env={})=>sim(['launch','--terminate-running-process',id,app,'-AppleLanguages','(de)','-AppleLocale','de_DE'],Object.fromEntries(Object.entries(env).map(([k,v])=>['SIMCTL_CHILD_'+k,v])));
 
@@ -27,6 +27,7 @@ for(const p of ['heute','kauf','fokus','um','fertig','leer']){start(uhr,WID,{PRO
 an(klein);sim(['install',klein,UHR]);for(const p of ['heute','fokus','um']){start(klein,WID,{PROBE:p});await warte(p==='heute'?20e3:7e3);foto(klein,'klein-'+p)}sim(['shutdown',klein]);
 
 sim(['terminate',uhr,WID]);an(iph);sim(['install',iph,APP]);sim(['install',uhr,UHR]);start(iph,IPH);
+console.log('  iPhone installiert');
 await bis('iPhone-App läuft',()=>js(`!!document.querySelector('#nav')&&!document.querySelector('#gate')`),300e3);console.log('✓ iPhone-App läuft');foto(iph,'iphone-start');
 start(uhr,WID,{PROBE_TIPPEN:'1'});
 const db=()=>js(`JSON.parse(localStorage['probe.db'])`);

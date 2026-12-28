@@ -77,14 +77,12 @@ struct Heute: View {
                                 }
                             }
                         }
-                    }.padding(.bottom, 44) // Platz für „Rückgängig“
+                    }.padding(.horizontal, 4).padding(.bottom, 44) // unten Platz für „Rückgängig“
                 }
-                .navigationTitle("Fluselo")
                 .navigationDestination(for: String.self) { id in Einzeln(id: id) }
             } else {
                 Hinweis(bild: "checkmark.circle.fill", titel: (s.fertig ?? 0) > 0 ? "Alles erledigt" : "Heute ist frei",
                         text: (s.fertig ?? 0) > 0 ? "\(s.fertig == 1 ? "Eine Sache" : "\(s.fertig ?? 0) Dinge") geschafft. Der Rest des Tages gehört dir." : "Gerade steht nichts an. Neues schreibst du am iPhone auf.")
-                    .navigationTitle("Fluselo")
             }
         }
     }
@@ -96,7 +94,7 @@ struct Einzeln: View {
     let id: String
     var body: some View {
         let a = sp.sicht?.auf?.first { $0.id == id }
-        ScrollView { if let a { Karte(a: a).padding(.bottom, 44) } }
+        ScrollView { if let a { Karte(a: a).padding(.horizontal, 4).padding(.bottom, 44) } }
             .onChange(of: a == nil) { _, weg in if weg { zu() } }
     }
 }
@@ -107,13 +105,12 @@ struct Karte: View {
     let a: Aufgabe
     var body: some View {
         let f = Ton.farbe(a.c)
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 6) {
             if let u = a.s, !u.isEmpty { Text(u + " Uhr").font(.footnote.weight(.semibold)).foregroundStyle(f) }
-            Text(a.t).font(.title3.weight(.bold)).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+            Text(a.t).font(.headline).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
             if a.kauf == true {
                 ForEach(a.sch) { Haken(a: a, s: $0) }
             } else if let n = a.sch.first {
-                Text(a.schon > 0 ? "Nächster Schritt" : "Erster Schritt").font(.caption2).foregroundStyle(Ton.leise)
                 Haken(a: a, s: n)
             } else if let h = a.h, a.schon == 0 {
                 Text(h).font(.footnote).foregroundStyle(Ton.leise)
@@ -135,12 +132,12 @@ struct Haken: View {
         Button { sp.tu(.schritt, a.id, i: s.i, t: s.t) } label: {
             HStack(spacing: 10) {
                 Circle().strokeBorder(Ton.farbe(a.c), lineWidth: 2.5).frame(width: 24, height: 24)
-                Text(s.t).font(.body).multilineTextAlignment(.leading)
+                Text(s.t).font(.callout).multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
-            }.padding(10).frame(minHeight: 44).background(Ton.karte, in: RoundedRectangle(cornerRadius: 14)).contentShape(Rectangle())
+            }.padding(.horizontal, 10).padding(.vertical, 6).frame(minHeight: 44).background(Ton.karte, in: RoundedRectangle(cornerRadius: 14)).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Abhaken: " + s.t)
+        .accessibilityLabel("Schritt abhaken: " + s.t)
         .id(s.i)
     }
 }
@@ -163,11 +160,11 @@ struct FokusAnsicht: View {
                     Circle().stroke(Ton.karte, lineWidth: 10)
                     Circle().trim(from: 0, to: min(1, rest / max(1, lauf.ganz))).stroke(f, style: StrokeStyle(lineWidth: 10, lineCap: .round)).rotationEffect(.degrees(-90))
                     VStack(spacing: 0) {
-                        Text(zeit(rest)).font(.system(size: 34, weight: .bold, design: .rounded)).monospacedDigit()
+                        Text(zeit(rest)).font(.system(size: 30, weight: .bold, design: .rounded)).monospacedDigit()
                         Text(lauf.an ? (lauf.pause == true ? "Pause" : "Fokus") : "Angehalten").font(.caption2).foregroundStyle(Ton.leise)
                     }
                 }
-                .frame(width: 124, height: 124).padding(5)
+                .containerRelativeFrame(.vertical) { h, _ in min(124, h * 0.56) }.aspectRatio(1, contentMode: .fit).padding(5)
                 .accessibilityElement(children: .ignore).accessibilityLabel("Noch \(max(1, Int((rest / 60).rounded(.up)))) Minuten")
                 HStack(spacing: 8) {
                     Button { sp.tu(lauf.an ? .pause : .weiter, lauf.auf) } label: { Image(systemName: lauf.an ? "pause.fill" : "play.fill").frame(maxWidth: .infinity) }.tint(f).accessibilityLabel(lauf.an ? "Anhalten" : "Weiter")

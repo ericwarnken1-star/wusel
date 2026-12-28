@@ -14,7 +14,7 @@ concurrency:
 jobs:
   uhr:
     runs-on: macos-26-intel
-    timeout-minutes: 60
+    timeout-minutes: 80
     defaults: { run: { working-directory: store-app } }
     steps:
       - uses: actions/checkout@v4
@@ -31,7 +31,10 @@ jobs:
           /usr/libexec/PlistBuddy -c 'Add :NSAppTransportSecurity dict' -c 'Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true' bau/Build/Products/Debug-iphonesimulator/App.app/Info.plist
           codesign -f -s - --preserve-metadata=entitlements bau/Build/Products/Debug-iphonesimulator/App.app
       - name: Fotos und Hin und Zurück
-        run: node test/uhr.mjs bau/Build/Products/Debug-iphonesimulator/App.app
+        run: |
+          # Der Mac liest sonst alle Protokolle der Simulatoren mit und kommt kaum noch zu etwas anderem (siehe handy-check.yml)
+          sudo launchctl unload -w /System/Library/LaunchDaemons/com.apple.diagnosticd.plist || true
+          node test/uhr.mjs bau/Build/Products/Debug-iphonesimulator/App.app
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: uhr-fotos, path: 'store-app/fotos/', if-no-files-found: ignore }
