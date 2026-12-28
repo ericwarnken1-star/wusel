@@ -46,7 +46,8 @@ let fn=0;const foto=n=>{n=String(++fn).padStart(2,'0')+'-'+n;const f='fotos/'+n+
   if(existsSync('klein.jpg')){console.log('FOTO '+n+'\n'+readFileSync('klein.jpg').toString('base64').replace(/.{200}/g,'$&\n')+'\nFOTO-ENDE');rmSync('klein.jpg')}};
 async function heute(){await finger('vor');await warte(400);await js(`(()=>{document.activeElement&&document.activeElement.blur();const k=(a,o={})=>{const b=document.createElement('button');b.dataset.act=a;Object.assign(b.dataset,o);document.body.append(b);b.click();b.remove()};if(document.querySelector('#focus.on'))k('fclose');if(document.querySelector('#layer').firstChild)k('close');k('tab',{id:'today'})})()`);await warte(600)}
 // Das Plus-Fenster holt die Tastatur selbst. Erst weiter, wenn sie steht, sonst landet der Tipp auf einem Wortvorschlag.
-const plus=async()=>{await heute();await tipp('[data-act=capture]');await bis(()=>da('#cap-t'),8e3,'Plus-Fenster');if(!await bis(async()=>(await tastatur()).ok,3e3).catch(()=>0)){merke('Tastatur kam nicht von selbst');await tipp('#cap-t');await bis(async()=>(await tastatur()).ok,8e3,'Tastatur kommt')}await warte(1500)};
+// ohne: Foto und Einsprechen brauchen die Tastatur nicht, und kurz nach dem Start lässt sie sich im Simulator manchmal sehr viel Zeit
+const plus=async ohne=>{await heute();await tipp('[data-act=capture]');await bis(()=>da('#cap-t'),8e3,'Plus-Fenster');if(ohne){await warte(3000);await tastaturZu();return}if(!await bis(async()=>(await tastatur()).ok,3e3).catch(()=>0)){merke('Tastatur kam nicht von selbst');await tipp('#cap-t');await bis(async()=>(await tastatur()).ok,8e3,'Tastatur kommt')}await warte(1500)};
 const tastaturZu=async()=>{await js('document.activeElement.blur()');await bis(async()=>!(await tastatur()).ok,8e3,'Tastatur geht zu');await warte(800)};
 const neu=async(t,alt)=>{if(alt){await heute();await klick('capture');await bis(()=>da('#cap-t'),8e3,'Plus-Fenster');await js(`document.querySelector('#cap-t').focus()`)}else await plus();await tippe(t);if(alt)await klick('capsave');else await tipp('[data-act=capsave]');await bis(()=>js(`!document.querySelector('#cap-t')`),5e3,'Fenster zu')};
 const DARF='Allow|Erlauben|OK|Allow Once|Zulassen';
@@ -93,11 +94,12 @@ await pruef('Kalender lesen: Erlaubnis, dann stehen die Termine bereit',async()=
   await bis(()=>js(`/Trennen/.test(document.querySelector('#kal-box').innerText)`),12e3,'verbunden');foto('termine-verbunden');const l=await js(`FLUSELO_NATIV.termine.laden()`);merke('Gelesen: '+l.map(x=>x.titel+(x.tag?' '+x.tag+' bis '+x.bis:'')).join(', '));
   assert(l.some(x=>/Zahnarzt anrufen/.test(x.titel)&&x.start<x.ende),'der eben gespeicherte Termin fehlt');await heute()});
 await pruef('Mikrofon: fragt nach, hört zu, lässt sich stoppen',async()=>{
-  await plus();await tastaturZu();await js('__toast.splice(0).length');await tipp('#mic');for(let i=0;i<6&&!await js(`/Ich höre zu/.test(document.querySelector('#mic').innerText)||__toast.length`);i++){foto('mikrofon-frage');if(await sieht(DARF,'com.apple.springboard'))await knopf(DARF,{app:'com.apple.springboard'});await warte(2500)}merke('Meldungen: '+(await js('__toast')).join(' | '));const t=await js(`document.querySelector('#mic').innerText+' / '+((document.querySelector('.toast')||{}).innerText||'')`);foto('mikrofon');merke('Knopf: '+t);
+  await plus(true);await js('__toast.splice(0).length');await tipp('#mic');for(let i=0;i<6&&!await js(`/Ich höre zu/.test(document.querySelector('#mic').innerText)||__toast.length`);i++){foto('mikrofon-frage');if(await sieht(DARF,'com.apple.springboard'))await knopf(DARF,{app:'com.apple.springboard'});await warte(2500)}merke('Meldungen: '+(await js('__toast')).join(' | '));const t=await js(`document.querySelector('#mic').innerText+' / '+((document.querySelector('.toast')||{}).innerText||'')`);foto('mikrofon');merke('Knopf: '+t);
   if(/Ich höre zu/.test(t)){await tipp('#mic');await bis(async()=>/Einsprechen/.test(await js(`document.querySelector('#mic').innerText`)),5e3,'Stopp wirkt')}else assert.match(t,/Einsprechen/)});
 await pruef('Foto vom Zettel: Auswahl öffnet sich, Bild kommt an',async()=>{
-  await heute();await js(`localStorage['probe.ki']='1'`);if(!await js(`!!window.claude&&fokusAccount.access.ki`)){await starte();await starte()}await plus();await tastaturZu();await tipp('#layer label:has(input[type=file])');await warte(1500);foto('foto-auswahl');
-  await knopf('Photo Library|Fotomediathek|Fotos?');
+  await heute();await js(`localStorage['probe.ki']='1'`);if(!await js(`!!window.claude&&fokusAccount.access.ki`)){await starte();await starte()}await plus(true);// Nur einmal tippen: Die Auswahl von iOS liegt genau darüber, ein zweiter Tipp träfe „Datei auswählen“
+  await tipp('#layer label:has(input[type=file])',true);await warte(1500);foto('foto-auswahl');
+  await knopf('Photo Library|Fotomediathek|Fotos?',{warten:15});
   // Erst das Bild antippen, dann den Haken oben rechts. Die Mediathek braucht hier unterschiedlich lange, bis dahin soll oben kein Tipp bei Fluselo ankommen.
   await js(`window.__foto=0;window.__oben=e=>{if(e.clientY<250&&!__foto){e.stopImmediatePropagation();e.preventDefault()}};for(const t of ['pointerdown','click'])addEventListener(t,__oben,true);addEventListener('change',e=>{if(e.target.type==='file')__foto=1},{capture:true,once:true});0`);
   const gewaehlt=()=>js('window.__foto');await warte(6000);for(let i=0;i<8&&!await gewaehlt();i++){if(i<2)foto('foto-mediathek');await finger('tipp',i%2?{x:363,y:116}:{x:70,y:520});await warte(5000)}
@@ -130,4 +132,5 @@ if(NUR)NUR.test=()=>true;
 await pruef('Kein Absturz',async()=>{const o=homedir()+'/Library/Logs/DiagnosticReports',l=existsSync(o)?readdirSync(o).filter(f=>/^App-.*\.ips$/.test(f)):[];for(const f of l.slice(0,2))console.log(readFileSync(o+'/'+f,'utf8').slice(0,3500));assert.deepEqual(l,[])});
 
 await finger('ende').catch(()=>{});console.log(`\n${gut} gut, ${schlecht.length} nicht: ${schlecht.join(' · ')}`);
-process.exit(schlecht.length?1:0);
+// Erst beenden, wenn alles im Protokoll steht, sonst fehlen die letzten Zeilen
+process.stdout.write('',()=>process.exit(schlecht.length?1:0));
