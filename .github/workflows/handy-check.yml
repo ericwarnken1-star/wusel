@@ -10,7 +10,7 @@ on:
 permissions:
   contents: read
 env:
-  ALT: v1.0.3
+  ALT: v1.0.4
 jobs:
   apk:
     concurrency: { group: 'handy-apk-${{ github.ref }}', cancel-in-progress: true }
