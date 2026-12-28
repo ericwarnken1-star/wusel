@@ -140,8 +140,8 @@ await pruef('Widget auf dem Home-Bildschirm: zeigt den Schritt, Abhaken kommt an
   // SpringBoard ist der Home-Bildschirm selbst. Startet er beim Ablegen neu, steht hier eine andere Nummer und womit er ausgestiegen ist.
   const board=()=>(sim('spawn',ID,'launchctl','list').split('\n').find(l=>/com\.apple\.SpringBoard$/.test(l))||'').trim().split(/\s+/).slice(0,2).join(' Status ');
   const lege=async was=>{const vorher=board();await finger('home');await warte(2000);await finger('home');await warte(2000);await finger('lang',{x:200,y:560});await drueck('',71,33);foto('widget-bearbeiten');
-    await drueck('Widget hinzufügen|Add Widget',110,90);await warte(3000);await drueck('Widgets suchen|Search Widgets',200,130);await finger('text',{text:was,app:SB});await warte(3000);await drueck(was,200,210);foto('widget-auswahl-'+was);
-    await drueck('.*Widget hinzufügen|.*Add Widget',200,800);await warte(10000);const nachher=board();merke(`${was} abgelegt, Home-Bildschirm vorher ${vorher}, nachher ${nachher}`);if(vorher!==nachher)await warte(20e3);await finger('home');await warte(4000);foto('widget-'+was);return vorher===nachher};
+    await drueck('Widget hinzufügen|Add Widget',110,90);await warte(3000);await drueck('',200,176);await finger('text',{text:was,app:SB});await warte(4000);await drueck('',150,254);foto('widget-auswahl-'+was);
+    await drueck('.*Widget hinzufügen|.*Add Widget',200,800);await warte(10000);const nachher=board();merke(`${was} abgelegt, Home-Bildschirm vorher ${vorher}, nachher ${nachher}`);if(vorher!==nachher)await warte(20e3);await finger('home');await warte(4000);foto('widget-'+was);return vorher===nachher&&nachher};
   const zuSehen=async()=>{for(let i=0;i<4;i++){if(await sieht('.*Bericht schreiben.*',SB))return true;await finger('seite');await warte(2500)}return false};
   await nurBericht();const heil=await lege('Fluselo');let da1=await zuSehen();
   if(!da1){await finger('vor');await bereit();merke('Fluselo meldet: '+Q(await jetztInfo()));if(!heil)merke('Zum Vergleich ein Widget von Apple: Home-Bildschirm '+(await lege('Reminders')?'bleibt heil':'steigt auch aus'));await lege('Fluselo');da1=await zuSehen()}
@@ -149,7 +149,12 @@ await pruef('Widget auf dem Home-Bildschirm: zeigt den Schritt, Abhaken kommt an
   await finger('vor');await bis(async()=>(await db()).t_bericht.steps[1].d,10e3,'Haken kommt in Fluselo an')});
 await pruef('Abmelden räumt auf',async()=>{await heute();await js(`localStorage['probe.neu']='1'`);js('window.fokusAccount.signOut()').catch(()=>{});await warte(3000);await bis(()=>js(`!!document.querySelector('#gate h1')`,4000),30e3,'Anmeldeseite');assert.deepEqual([await notif(),await angekommen()],[[],[]],'keine Erinnerungen mehr');await tipp('#g-mail');await bis(async()=>(await tastatur()).ok,8e3,'Tastatur');await warte(700);foto('anmelden')});
 if(NUR)NUR.test=()=>true;
-await pruef('Kein Absturz',async()=>{const o=homedir()+'/Library/Logs/DiagnosticReports',alle=existsSync(o)?readdirSync(o):[],l=alle.filter(f=>/^(App|FluseloWidget)-.*\.ips$/.test(f));for(const f of [...l.slice(0,2),...alle.filter(f=>/^SpringBoard-.*\.ips$/.test(f)).slice(0,1)])console.log(f+'\n'+readFileSync(o+'/'+f,'utf8').slice(0,6000));console.log('  · Absturzberichte: '+alle.map(f=>f.replace(/-20.*/,'')).join(', '));assert.deepEqual(l,[])});
+await pruef('Kein Absturz',async()=>{const o=homedir()+'/Library/Logs/DiagnosticReports',alle=existsSync(o)?readdirSync(o):[],l=alle.filter(f=>/^(App|FluseloWidget)-.*\.ips$/.test(f));for(const f of [...l.slice(0,2),...alle.filter(f=>/^SpringBoard-.*\.ips$/.test(f)).slice(0,1)]){
+  // Kurz: womit und wo es ausgestiegen ist, die ganzen Berichte sind zu lang fürs Protokoll
+  const x=JSON.parse(readFileSync(o+'/'+f,'utf8').split('\n').slice(1).join('\n')),th=x.threads[x.faultingThread]||{frames:[]};
+  console.log('  · '+f+': '+JSON.stringify(x.exception)+' '+JSON.stringify(x.termination||{})+' '+JSON.stringify(x.asi||{}).slice(0,800));
+  for(const z of th.frames.slice(0,30))console.log('    '+(x.usedImages[z.imageIndex]||{}).name+' '+(z.symbol||z.imageOffset))}
+  console.log('  · Absturzberichte: '+alle.map(f=>f.replace(/-20.*/,'')).join(', '));assert.deepEqual(l,[])});
 
 await finger('ende').catch(()=>{});console.log(`\n${gut} gut, ${schlecht.length} nicht: ${schlecht.join(' · ')}`);
 // Erst beenden, wenn alles im Protokoll steht, sonst fehlen die letzten Zeilen
