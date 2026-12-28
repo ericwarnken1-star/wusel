@@ -45,7 +45,12 @@ final class Bediener: XCTestCase {
             case "tipp":
                 // Über den Home-Bildschirm getippt: Der ist gleich groß, und XCTest muss dafür nicht die ganze Webseite auslesen
                 system.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: b["x"] as? Double ?? 0, dy: b["y"] as? Double ?? 0)).tap()
-            case "text": app.typeText(text)
+            case "lang":
+                system.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: b["x"] as? Double ?? 0, dy: b["y"] as? Double ?? 0)).press(forDuration: 2)
+            case "sperren": // sperren und wieder aufwecken: Danach ist der Sperrbildschirm zu sehen
+                let taste = NSSelectorFromString("pressLockButton")
+                XCUIDevice.shared.perform(taste); sleep(3); XCUIDevice.shared.perform(taste)
+            case "text": (andere ?? app).typeText(text)
             case "knopf":
                 let ende = Date().addingTimeInterval(b["warten"] as? Double ?? 20)
                 var e: XCUIElement?

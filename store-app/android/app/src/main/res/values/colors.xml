@@ -2,4 +2,10 @@
 <resources>
     <!-- Gleiche Farbe wie der Hintergrund in index.html (Variable bg). Zu sehen, bis Fluselo gezeichnet ist, und bei älteren Webansichten hinter Status- und Navigationsleiste -->
     <color name="hintergrund">#EEF0F5</color>
+    <!-- Widget: dieselben Farben wie in index.html (surface, ink, mute, red-f, on) -->
+    <color name="widget_flaeche">#FFFFFF</color>
+    <color name="widget_text">#12141F</color>
+    <color name="widget_leise">#5B6074</color>
+    <color name="widget_knopf">#D4331B</color>
+    <color name="widget_auf_knopf">#FFFFFF</color>
 </resources>

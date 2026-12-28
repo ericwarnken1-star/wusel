@@ -91,9 +91,10 @@ jobs:
             # Das Laden der Pakete von GitHub bricht manchmal ab
             for i in 1 2 3; do (cd "$1" && xcodebuild -resolvePackageDependencies -project ios/App/App.xcodeproj -scheme App -derivedDataPath bau | tail -1) && break; sleep 10; done
             (cd "$1" && xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=$(uname -m) \
-              -derivedDataPath bau MARKETING_VERSION=$3 CODE_SIGNING_ALLOWED=NO build | tail -4)
+              -derivedDataPath bau MARKETING_VERSION=$3 CODE_SIGN_IDENTITY=- build | tail -4)
             cp -R "$1/bau/Build/Products/Debug-iphonesimulator/App.app" "app/$2.app"
-            /usr/libexec/PlistBuddy -c 'Add :NSAppTransportSecurity dict' -c 'Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true' "app/$2.app/Info.plist"; }
+            /usr/libexec/PlistBuddy -c 'Add :NSAppTransportSecurity dict' -c 'Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true' "app/$2.app/Info.plist"
+            codesign -f -s - --preserve-metadata=entitlements "app/$2.app"; }
           baue "$RUNNER_TEMP/alt/store-app" alt 1.0.1; baue store-app neu 9.0.0; tar cf apps.tar app
       - uses: actions/upload-artifact@v4
         with: { name: iphone-apps, path: apps.tar, retention-days: 3 }
@@ -103,7 +104,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { teil: 1, nur: 'Update|Nichts geht|Dunkles' }
+          - { teil: 1, nur: 'Update|Nichts geht|Dunkles|Widget' }
           - { teil: 2, nur: 'Tastatur|Text im Plus|Kalender|Mikrofon' }
           - { teil: 3, nur: 'Foto vom|Kamera-Mimik|Links|Erinnerung bei|Fokus-Timer meldet|Start ohne|Abmelden' }
     concurrency: { group: 'handy-iphone-${{ matrix.teil }}-${{ github.ref }}', cancel-in-progress: true }
