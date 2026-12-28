@@ -1040,7 +1040,7 @@ async function splitTask(id){
     if(!steps.length)throw {code:'invalid_json'};
     edit(id,o=>{o.steps=[...o.steps,...steps.map(s=>({t:s,d:false}))]});G.open.add(id);
   }catch(e){
-    toast(e&&e.code==='not_granted'?'Okay, dann ohne KI. Hier ein paar Vorschläge.':'Das hat gerade nicht geklappt. Hier ein paar Vorschläge.');
+    toast(e&&e.code==='not_granted'?'Okay, dann ohne KI. Hier ein paar Vorschläge.':e&&e.grund?aiErr(e)+' Hier ein paar Vorschläge.':'Das hat gerade nicht geklappt. Hier ein paar Vorschläge.');
     vorlSteps(id);
   }finally{G.busy.delete(id);render()}
 }
@@ -2755,7 +2755,8 @@ const durHint=()=>{const f=durFactor();return f&&(f>1.25||f<.8)?` Erfahrung aus 
 /* ---------- Claude-Funktionen ---------- */
 let aiCtl=null;
 function aiAbort(){if(aiCtl){try{aiCtl.abort()}catch{}aiCtl=null}}
-function aiErr(e){const c=e&&e.code;return c==='offline'?'Du bist offline. Dafür braucht Claude Internet.':c==='not_granted'?'Ohne deine Erlaubnis kann Claude hier nicht helfen.':c==='rate_limited'?'Claude braucht kurz Pause. Versuch es später noch einmal.':'Das hat gerade nicht geklappt. Versuch es gleich noch mal.'}
+const kiFrei=()=>(window.fokusAccount||{}).kiFrei||0,kiLeer=()=>(window.fokusAccount||{}).kiLeer||'';
+function aiErr(e){const c=e&&e.code;return c==='offline'?'Du bist offline. Dafür braucht Claude Internet.':c==='not_granted'?'Ohne deine Erlaubnis kann Claude hier nicht helfen.':c==='rate_limited'?(e.grund==='tag'?'Für heute ist die KI aufgebraucht, morgen geht es weiter.':e.grund==='monat'?'Die kostenlose KI macht bis zum nächsten Monat Pause.':'Claude braucht kurz Pause. Versuch es später noch einmal.'):'Das hat gerade nicht geklappt. Versuch es gleich noch mal.'}
 const nowStr=()=>new Intl.DateTimeFormat('de-DE',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}).format(new Date())+' Uhr';
 const MINS=[5,15,25,45,60];
 const snapMin=n=>MINS.reduce((a,b)=>Math.abs(b-n)<Math.abs(a-n)?b:a,15);
@@ -2889,7 +2890,7 @@ async function shrinkStep(id){
     const s=(Array.isArray(r)?r:[]).map(x=>String(x).trim().slice(0,90)).filter(Boolean).slice(0,4);
     if(!s.length)throw {code:'invalid_json'};
     edit(id,o=>{o.steps.splice(i,1,...s.map(x=>({t:x,d:false})))});G.open.add(id);toast('Kleiner gemacht. Der erste Schritt dauert jetzt unter zwei Minuten.');
-  }catch(e){toast(aiErr(e))}
+  }catch(e){if(e&&e.grund)vorlKlein(id);else toast(aiErr(e))}
   finally{G.busy.delete(id);render();if(G.focus)drawFocus()}
 }
 
@@ -3218,7 +3219,7 @@ async function eveningSheet(){
    <span class="lbl">Noch etwas geschafft, das nicht auf der Liste stand?</span>${extraForm()}
    <div class="row" style="margin-top:18px"><button class="btn pri grow" data-act="evclose">Gute Nacht</button></div>`);
   mutDay(d=>{d.wrapped=true});render();
-  if(!G.sample)return;
+  if(!G.sample||kiFrei())return; // Gratis-Anfragen nicht ungefragt verbrauchen
   const el=$('#ev-t');if(!el)return;el.textContent='Claude schreibt …';
   const ctl=newCtl();
   try{
@@ -4543,7 +4544,7 @@ function datenSheet(){
      '<b>Aufgaben sortieren und zerlegen:</b> dein Text oder die Aufgabe, um die es geht. Dazu, wie lange du meist dranbleibst.',
      '<b>Foto:</b> das Bild, das du auswählst. Fluselo speichert es nicht.',
      '<b>Tag planen:</b> Aufgaben von heute mit Zeiten und Fristen, dazu dein Akku.',
-     '<b>Tag abschließen:</b> dein Name und was du heute geschafft hast. Das passiert von selbst, wenn du den Abschluss öffnest.',
+     ...(kiFrei()?[]:['<b>Tag abschließen:</b> dein Name und was du heute geschafft hast. Das passiert von selbst, wenn du den Abschluss öffnest.']),
      '<b>Wochenrückblick:</b> nur Zahlen, keine Titel.',
      '<b>Schwieriges gut sagen:</b> der Text, den du dort schreibst.',
      '<b>Nur wenn du es einschaltest:</b> Schlaf, Puls, Schritte und Training aus DigiFit und wie du tickst.'])}
@@ -4559,7 +4560,7 @@ function datenSheet(){
 }
 function kiWahlSheet(){
   const an=window.fokusAccount.kiWahl.an;
-  sheet(`<h2>KI ${an?'ausschalten':'einschalten'}</h2><p>${an?'Ab dann geht nichts mehr an Claude. Alles andere bleibt, wie es ist, und du kannst die KI jederzeit wieder einschalten.':'Deine Eingaben und der nötige Zusammenhang (zum Beispiel dein Name, Aufgaben und Akku-Stand) gehen dann an den KI-Anbieter Anthropic in den USA. Darin können Angaben zu deiner Gesundheit stecken. Du kannst das jederzeit wieder ausschalten.'}</p>
+  sheet(`<h2>KI ${an?'ausschalten':'einschalten'}</h2><p>${an?'Ab dann geht nichts mehr an Claude. Alles andere bleibt, wie es ist, und du kannst die KI jederzeit wieder einschalten.':'Deine Eingaben und der nötige Zusammenhang (zum Beispiel dein Name, Aufgaben und Akku-Stand) gehen dann an den KI-Anbieter Anthropic in den USA. Darin können Angaben zu deiner Gesundheit stecken. Du kannst das jederzeit wieder ausschalten.'}</p>${kiFrei()?`<p>Die KI ist kostenlos, bis zu ${kiFrei()}-mal am Tag. Danach hilft dir Fluselo ohne sie weiter.</p>`:''}
    <button class="btn sm ghost" data-act="daten">Was genau geht an die KI?</button>
    <div class="row" style="margin-top:18px"><button class="btn" data-act="close">Abbrechen</button><button class="btn pri grow" data-act="kiwahlgo">${an?'KI ausschalten':'Zustimmen und einschalten'}</button></div>`);
 }
@@ -4904,7 +4905,7 @@ REDEN.init({esc,tag:dayKey,set:()=>bSet(),fill:s=>bFill(s),blase:(m,mehr)=>bmsg(
 function openHilfe(k){
   const b=buddyOn()?bud():null;
   sheet(`${b?hubHead('chat'):'<h2>Was ist gerade los?</h2>'}<div id="red-h">${REDEN.neu(typeof k==='string'?k:'')}</div>
-   <p class="c-note">${navigator.onLine===false&&G.sample?'Du bist offline, deshalb antworte ich ohne KI. ':''}Fluselo ersetzt keine Therapie. In einer Krise: ${krise()} oder <a href="tel:112">112</a>.</p>${b?'<button class="btn sm ghost" data-act="tour">Rundgang durch die App</button>':''}`);
+   <p class="c-note">${navigator.onLine===false&&G.sample?'Du bist offline, deshalb antworte ich ohne KI. ':G.sample&&kiLeer()?aiErr({code:'rate_limited',grund:kiLeer()})+' Ich helfe dir so lange ohne sie. ':''}Fluselo ersetzt keine Therapie. In einer Krise: ${krise()} oder <a href="tel:112">112</a>.</p>${b?'<button class="btn sm ghost" data-act="tour">Rundgang durch die App</button>':''}`);
 }
 function redTipp(k,label){
   if(!REDEN.tipp(k,label)){
@@ -4921,7 +4922,7 @@ function redTipp(k,label){
   const b=buddyOn()?bud():null;if(b&&b.talk&&!['mehr','leben','gewalt'].includes(k))speak(REDEN.letzter()); // Ernstes nie laut, es könnte jemand mithören
 }
 function openCoach(){
-  if(!G.sample||navigator.onLine===false&&!KR.ernst(G.coach.st))return openHilfe();
+  if(!G.sample||(navigator.onLine===false||kiLeer())&&!KR.ernst(G.coach.st))return openHilfe();
   const b=buddyOn()?bud():null;
   const Q=['Ich komme nicht in Gang','Womit fange ich an?','Alles ist zu viel'],Q2=(b?['Ich erzähl dir, was ansteht']:[]).concat(['Ich bin abgelenkt','Ich mache mir Vorwürfe','Mir geht es nicht gut','Ich hab was geschafft']);
   const qb=q=>`<button class="chip" data-act="coachq" data-text="${esc(q)}">${esc(q)}</button>`;
@@ -4955,7 +4956,7 @@ async function coachSend(text){
   const inp=$('#coach-in');if(inp)inp.value='';
   const ctl=newCtl();let reply='';
   try{
-    const r=await G.sample(buildTurns(kriseKi(coachRules()),C.turns,ernst?HINWEIS.ernst:C.st==='sorge'?HINWEIS.leise:''),{modelTier:ernst?'default':'quick',cache:false,signal:ctl.signal,
+    const r=await G.sample(buildTurns(kriseKi(coachRules()),C.turns,ernst?HINWEIS.ernst:C.st==='sorge'?HINWEIS.leise:''),{modelTier:ernst?'complex':'quick',cache:false,signal:ctl.signal,
       onText:({text:t})=>{const l=$('#live');if(l){l.textContent=ohne(t);const c=$('#chat');if(c)c.scrollTop=c.scrollHeight}}});
     reply=ohne(r.text);if(!reply)throw {code:'leer'};C.turns.push({role:'assistant',content:reply});
   }catch(e){
@@ -4964,7 +4965,7 @@ async function coachSend(text){
   }
   C.busy=false;chatDraw();
   if(reply&&b&&b.talk)speak(reply);
-  if(b&&reply&&!C.st&&TASKY.test(text))bExtract(text);
+  if(b&&reply&&!C.st&&!kiFrei()&&TASKY.test(text))bExtract(text);
 }
 function bMic(){
   const d=G.dict,inp=$('#coach-in'),btn=$('#bmic');if(!d||!inp)return;
