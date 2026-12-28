@@ -14,7 +14,7 @@ concurrency:
 jobs:
   uhr:
     runs-on: macos-26-intel
-    timeout-minutes: 80
+    timeout-minutes: 110
     defaults: { run: { working-directory: store-app } }
     steps:
       - uses: actions/checkout@v4
