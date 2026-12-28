@@ -97,8 +97,9 @@ await pruef('Mikrofon: fragt nach, hört zu, lässt sich stoppen',async()=>{
   await plus(true);await js('__toast.splice(0).length');await tipp('#mic');for(let i=0;i<6&&!await js(`/Ich höre zu/.test(document.querySelector('#mic').innerText)||__toast.length`);i++){foto('mikrofon-frage');if(await sieht(DARF,'com.apple.springboard'))await knopf(DARF,{app:'com.apple.springboard'});await warte(2500)}merke('Meldungen: '+(await js('__toast')).join(' | '));const t=await js(`document.querySelector('#mic').innerText+' / '+((document.querySelector('.toast')||{}).innerText||'')`);foto('mikrofon');merke('Knopf: '+t);
   if(/Ich höre zu/.test(t)){await tipp('#mic');await bis(async()=>/Einsprechen/.test(await js(`document.querySelector('#mic').innerText`)),5e3,'Stopp wirkt')}else assert.match(t,/Einsprechen/)});
 await pruef('Foto vom Zettel: Auswahl öffnet sich, Bild kommt an',async()=>{
-  await heute();await js(`localStorage['probe.ki']='1'`);if(!await js(`!!window.claude&&fokusAccount.access.ki`)){await starte();await starte()}await plus(true);await tipp('#layer label:has(input[type=file])');await warte(1500);foto('foto-auswahl');
-  await knopf('Photo Library|Fotomediathek|Fotos?');
+  await heute();await js(`localStorage['probe.ki']='1'`);if(!await js(`!!window.claude&&fokusAccount.access.ki`)){await starte();await starte()}await plus(true);// Nur einmal tippen: Die Auswahl von iOS liegt genau darüber, ein zweiter Tipp träfe „Datei auswählen“
+  await tipp('#layer label:has(input[type=file])',true);await warte(1500);foto('foto-auswahl');
+  await knopf('Photo Library|Fotomediathek|Fotos?',{warten:15});
   // Erst das Bild antippen, dann den Haken oben rechts. Die Mediathek braucht hier unterschiedlich lange, bis dahin soll oben kein Tipp bei Fluselo ankommen.
   await js(`window.__foto=0;window.__oben=e=>{if(e.clientY<250&&!__foto){e.stopImmediatePropagation();e.preventDefault()}};for(const t of ['pointerdown','click'])addEventListener(t,__oben,true);addEventListener('change',e=>{if(e.target.type==='file')__foto=1},{capture:true,once:true});0`);
   const gewaehlt=()=>js('window.__foto');await warte(6000);for(let i=0;i<8&&!await gewaehlt();i++){if(i<2)foto('foto-mediathek');await finger('tipp',i%2?{x:363,y:116}:{x:70,y:520});await warte(5000)}
