@@ -47,6 +47,9 @@ final class Bediener: XCTestCase {
                 system.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: b["x"] as? Double ?? 0, dy: b["y"] as? Double ?? 0)).tap()
             case "lang":
                 system.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: b["x"] as? Double ?? 0, dy: b["y"] as? Double ?? 0)).press(forDuration: 2)
+            case "seite": // eine Seite weiter auf dem Home-Bildschirm
+                let von = system.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.62))
+                von.press(forDuration: 0.05, thenDragTo: system.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.62)))
             case "sperren": // sperren und wieder aufwecken: Danach ist der Sperrbildschirm zu sehen
                 let taste = NSSelectorFromString("pressLockButton")
                 XCUIDevice.shared.perform(taste); sleep(3); XCUIDevice.shared.perform(taste)
