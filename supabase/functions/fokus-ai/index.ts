@@ -1,6 +1,11 @@
-// Fokus KI-Proxy: hält den Anthropic-Schlüssel geheim. Nur Admins und Konten mit einem gültigen Paket, das KI enthält, nach Zustimmung und mit Tageslimit je Paket (fokus_ki_nehmen).
+// Fokus KI-Proxy: hält den Anthropic-Schlüssel geheim. Admins, Konten mit einem gültigen Paket, das KI enthält, und (wenn eingeschaltet) alle mit der Gratis-KI,
+// immer nach Zustimmung und mit Tageslimit (fokus_ki_nehmen, supabase/fokus_ki_frei.sql).
 import { createClient } from "jsr:@supabase/supabase-js@2";
 const MODELS: Record<string, string> = { quick: "claude-haiku-5-5", default: "claude-sonnet-5-5", complex: "claude-sonnet-5-5" };
+// Gratis-KI: immer das kleine Modell. Nur in einer ernsten Lage ("complex", siehe coachSend in index.html) antwortet das große.
+const FREI: Record<string, string> = { complex: MODELS.complex };
+// Preise in Dollar je Million Tokens [rein, raus] (platform.claude.com/docs/en/about-claude/pricing, 28.12.2026). Bei einem neuen Modell hier nachtragen.
+const PREIS: Record<string, [number, number]> = { "claude-haiku-5-5": [0.1, 0.5], "claude-sonnet-5-5": [2, 10] };
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const j = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
 
@@ -33,18 +38,32 @@ Deno.serve(async (req) => {
     return { role, content };
   });
   if (size > 120000) return j({ error: "too long" }, 413);
-  // Zugang prüfen und zählen in einem Schritt (supabase/fokus_sicherheit.sql), sonst kämen gleichzeitige Anfragen am Tageslimit vorbei
+  // Zugang prüfen und zählen in einem Schritt (supabase/fokus_ki_frei.sql), sonst kämen gleichzeitige Anfragen am Tageslimit vorbei
   const { data: st, error: stErr } = await admin.rpc("fokus_ki_nehmen", { p_uid: uid });
   if (stErr) { console.error("fokus-ai zugang", stErr.message); return j({ code: "error", message: "Fehler" }, 500); }
-  if (st === "limit") return j({ code: "rate_limited", message: "Tageslimit für KI erreicht." }, 429);
-  if (st !== "ok") return j({ code: "not_granted", message: st === "zustimmung" ? "Bitte stimme der KI-Nutzung zuerst zu." : "KI ist für dieses Konto nicht freigeschaltet." }, 403);
-  const r = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({ model: MODELS[body.tier] ?? MODELS.default, max_tokens: Math.min(Number(body.max_tokens) || 1500, 3000), messages }),
-  });
+  if (st === "limit") return j({ code: "rate_limited", grund: "tag", message: "Tageslimit für KI erreicht." }, 429);
+  if (st === "pause") return j({ code: "rate_limited", grund: "monat", message: "Die kostenlose KI macht bis zum nächsten Monat Pause." }, 429);
+  const frei = st === "frei";
+  if (st !== "ok" && !frei) return j({ code: "not_granted", message: st === "zustimmung" ? "Bitte stimme der KI-Nutzung zuerst zu." : "KI ist für dieses Konto nicht freigeschaltet." }, 403);
+  // Sehr langer Text geht gratis nie an das große Modell, sonst ließe sich das Budget schnell leeren
+  const model = frei ? (size < 20000 && FREI[body.tier] || MODELS.quick) : (MODELS[body.tier] ?? MODELS.default);
+  const fertig = async (rein: number, raus: number, geklappt: boolean) => {
+    const [pr, pa] = PREIS[model] ?? [10, 50];
+    const { error } = await admin.rpc("fokus_ki_fertig", { p_uid: uid, p_art: frei ? "frei" : "paket", p_modell: model, p_rein: rein, p_raus: raus, p_mikro: Math.ceil(rein * pr + raus * pa), p_geklappt: geklappt });
+    if (error) console.error("fokus-ai kosten", error.message);
+  };
+  let r: Response;
+  try {
+    r = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+      // Gratis: wenig Nachdenken, das zählt als Ausgabe mit. Die Obergrenze lässt trotzdem Platz für die ganze Antwort.
+      body: JSON.stringify({ model, max_tokens: frei ? 3000 : Math.min(Number(body.max_tokens) || 1500, 3000), ...(frei ? { output_config: { effort: "low" } } : {}), messages }),
+    });
+  } catch { await fertig(0, 0, false); return j({ code: "upstream", message: "Fehler" }, 502); }
   const out = await r.json().catch(() => ({}));
-  if (!r.ok) return j({ code: r.status === 429 ? "rate_limited" : "upstream", message: out?.error?.message ?? "Fehler" }, r.status === 429 ? 429 : 502);
+  if (!r.ok) { await fertig(0, 0, false); return j({ code: r.status === 429 ? "rate_limited" : "upstream", message: out?.error?.message ?? "Fehler" }, r.status === 429 ? 429 : 502); }
+  await fertig(Number(out.usage?.input_tokens) || 0, Number(out.usage?.output_tokens) || 0, true);
   const text = (out.content ?? []).filter((c: any) => c.type === "text").map((c: any) => c.text).join("");
   return j({ text, truncated: out.stop_reason === "max_tokens" });
 });

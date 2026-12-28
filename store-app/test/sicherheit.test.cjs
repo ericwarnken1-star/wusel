@@ -39,7 +39,7 @@ async function lauschen(p,k,topic,privat,pg){
 // Edge Function auf diesem Rechner starten. fetch zu Anthropic wird nachgestellt.
 async function funktion(name,port,env,vorher=''){
   const d=fs.mkdtempSync('/tmp/fn-'),f=path.join(d,'los.ts');
-  fs.writeFileSync(f,`${vorher}const f=globalThis.fetch;globalThis.fetch=((u:any,o:any)=>String(u).startsWith("https://api.stripe.com")?Promise.resolve(/sub_weg/.test(String(u))?new Response(JSON.stringify({error:{message:"No such subscription",type:"invalid_request_error"}}),{status:404}):new Response(JSON.stringify({id:"sub",object:"subscription",cancel_at_period_end:/cancel_at_period_end=true/.test(String(o&&o.body)),items:{data:[{current_period_end:4102444800}]}}))):String(u).startsWith("https://api.anthropic.com")?new Promise(r=>setTimeout(()=>r(new Response(JSON.stringify({content:[{type:"text",text:"ok"}]}))),60)):f(u,o)) as any;await import(${JSON.stringify(path.join(FN,name,'index.ts'))});`);
+  fs.writeFileSync(f,`${vorher}const f=globalThis.fetch;globalThis.fetch=((u:any,o:any)=>String(u).startsWith("https://api.stripe.com")?Promise.resolve(/sub_weg/.test(String(u))?new Response(JSON.stringify({error:{message:"No such subscription",type:"invalid_request_error"}}),{status:404}):new Response(JSON.stringify({id:"sub",object:"subscription",cancel_at_period_end:/cancel_at_period_end=true/.test(String(o&&o.body)),items:{data:[{current_period_end:4102444800}]}}))):String(u).startsWith("https://api.anthropic.com")?new Promise(r=>setTimeout(()=>r(String(o.body).includes("KAPUTT")?new Response("{}",{status:500}):new Response(JSON.stringify({content:[{type:"text",text:"ok "+JSON.parse(o.body).model}],usage:{input_tokens:4000,output_tokens:400}}))),60)):f(u,o)) as any;await import(${JSON.stringify(path.join(FN,name,'index.ts'))});`);
   const p=spawn('npx',['--yes','deno@2','run','-A','--node-modules-dir=none',f],{cwd:d,detached:true,env:{...process.env,DENO_TLS_CA_STORE:'system,mozilla',NO_PROXY:'127.0.0.1,localhost',DENO_SERVE_ADDRESS:'tcp:127.0.0.1:'+port,SUPABASE_URL:API,SUPABASE_SERVICE_ROLE_KEY:SECRET,...env},stdio:['ignore','pipe','pipe']});
   let log='';p.stdout.on('data',x=>log+=x);p.stderr.on('data',x=>log+=x);
   await bis(async()=>(await fetch('http://127.0.0.1:'+port,{method:'OPTIONS'}).then(()=>1,()=>0)),'Function '+name+' startet',60000).catch(e=>{console.log(log);throw e});
@@ -58,6 +58,46 @@ const T={
     assert.equal((await k.rpc('fokus_delete_me')).s,204);sql(`update fokus_access set plan_id='t7',status='active',valid_until=null where uid='${k.uid}'`);await k.api('fokus_consents',{uid:k.uid,kind:'ki',version:'t'});
     assert.equal(await frag(k),429)}finally{F.zu()}
   assert.equal((await k.rpc('fokus_ki_nehmen',{p_uid:k.uid})).s,403,'nur der Server darf zählen')},
+
+ 'Gratis-KI: aus, bis die Verwaltung sie einschaltet, dann mit Tageslimit und Monatsbudget':async()=>{
+  const aus=()=>sql(`update fokus_settings set value='false' where key='ki_frei';update fokus_settings set value='{"tag":5,"budget_cent":1000}' where key='ki_grenzen';delete from fokus_ki_kosten`);aus();
+  const a=await konto(),k=await konto(),b=await konto('basis'),z=await konto(null,'paused');sql(`insert into fokus_admins values('${a.uid}')`);
+  const F=await funktion('fokus-ai',4704,{ANTHROPIC_API_KEY:'x'}),ruf=async(x,o={})=>{const r=await F.ruf(JSON.stringify({messages:[{role:'user',content:'hi'}],tier:'default',...o}),{Authorization:'Bearer '+x.ses.access_token});return {s:r.status,...await r.json()}};
+  const lies=async(x,key)=>(await x.api('fokus_settings?select=value&key=eq.'+key,undefined,{method:'GET'})).j,ich=async x=>(await x.rpc('fokus_my_access')).j,ja=x=>x.api('fokus_consents',{uid:x.uid,kind:'ki',version:'t'});
+  try{
+    // Aus: alles wie bisher, auch mit Zustimmung
+    await ja(k);assert.equal((await ruf(k)).s,403);let m=await ich(k);assert.deepEqual([m.ki,m.ki_frei,m.ai_per_day],[false,false,null]);
+    // Nur die Verwaltung schaltet, und nur sie sieht Budget und Kosten
+    await k.api('fokus_settings?key=eq.ki_frei',{value:true},{method:'PATCH'});assert.equal(sql(`select value from fokus_settings where key='ki_frei'`),'false');assert.deepEqual(await lies(k,'ki_grenzen'),[]);
+    const P=await geraet(a);await P.goto(BASE+'admin.html');await P.waitForSelector('#kig');await P.fill('#kig [name=tag]','2');await P.click('#kig button');await bis(async()=>/Gespeichert/.test(await P.innerText('#kimsg')),'Grenzen gespeichert');await P.check('#kifrei');await bis(async()=>/für alle an/.test(await P.innerText('#kimsg')),'eingeschaltet');
+    m=await ich(k);assert.deepEqual([m.ki,m.ki_frei,m.ai_per_day],[true,true,2]);m=await ich(b);assert.deepEqual([m.ki,m.ki_frei,m.ai_per_day],[true,false,40]);
+    // Gratis: kleines Modell. Fehler bei Anthropic zählen nicht. Danach Schluss, auch bei vielen gleichzeitig
+    let r=await ruf(k);assert.deepEqual([r.s,r.text],[200,'ok claude-haiku-5-5']);assert.equal((await ruf(k,{messages:[{role:'user',content:'KAPUTT'}]})).s,502);
+    const v=await Promise.all(Array.from({length:8},()=>ruf(k)));assert.equal(v.filter(x=>x.s===200).length,1);assert(v.filter(x=>x.s!==200).every(x=>x.s===429&&x.grund==='tag'));
+    // Ernste Lage: das große Modell, aber nicht mit riesigem Text
+    const e=await konto();assert.equal((await ruf(e)).s,403,'erst zustimmen');await ja(e);assert.equal((await ruf(e,{tier:'complex'})).text,'ok claude-sonnet-5-5');assert.equal((await ruf(e,{tier:'complex',messages:[{role:'user',content:'x'.repeat(30000)}]})).text,'ok claude-haiku-5-5');
+    await ja(z);assert.equal((await ruf(z)).s,403,'gesperrt bleibt gesperrt');await ja(b);assert.equal((await ruf(b)).text,'ok claude-sonnet-5-5');
+    // Natürliche Stimmen kosten extra und bleiben zu
+    await k.api('fokus_consents',{uid:k.uid,kind:'stimme',version:'t'});assert.equal(sql(`select fokus_stimme_nehmen('${k.uid}',10,1000)`),'ki');
+    // Kosten: 4000 rein, 400 raus sind 600 Millionstel Dollar beim kleinen und 12000 beim großen Modell
+    assert.equal(sql(`select string_agg(art||' '||modell||' '||anfragen||' '||mikro,',' order by art,modell) from fokus_ki_kosten`),'frei claude-haiku-5-5 3 1800,frei claude-sonnet-5-5 1 12000,paket claude-sonnet-5-5 1 12000');
+    assert.deepEqual((await k.api('fokus_ki_kosten?select=*',undefined,{method:'GET'})).j,[]);assert.equal((await a.api('fokus_ki_kosten?select=*',undefined,{method:'GET'})).j.length,3);assert((await k.rpc('fokus_ki_fertig',{p_uid:k.uid,p_art:'frei',p_modell:'x',p_rein:0,p_raus:0,p_mikro:0,p_geklappt:false})).s>=400);
+    await P.reload();await P.waitForSelector('#kig');assert.match(await P.innerText('#view'),/0,01 \$\s*von 10,00 \$ Budget/);if(process.env.BILD)await P.screenshot({path:process.env.BILD+'/admin.png'});
+    // In der App: fragen, dann reden, dann freundlich ohne KI weiter
+    const n=await konto(),Q=await geraet({...n}).catch(()=>null);assert(!Q,'erst kommt die Frage nach der Zustimmung');
+    const c=await br.newContext({viewport:{width:393,height:852},locale:'de-DE',timezoneId:'Europe/Berlin',serviceWorkers:'block'}),H=await c.newPage();H.setDefaultTimeout(9000);
+    await c.addInitScript(s=>{if(!sessionStorage.da){sessionStorage.da=1;localStorage.setItem('sb-127-auth-token',s)}},JSON.stringify(n.ses));
+    await c.route('**/functions/v1/fokus-ai',async q=>{const x=await F.ruf(q.request().postData(),{Authorization:q.request().headers().authorization});await q.fulfill({status:x.status,headers:{'access-control-allow-origin':'*'},contentType:'application/json',body:await x.text()})});
+    await n.neu('profile',PROF);await H.goto(BASE);await H.waitForSelector('#g-kia');assert.match(await H.innerText('#gate'),/kostenlos, bis zu 2-mal am Tag/);if(process.env.BILD)await H.screenshot({path:process.env.BILD+'/frage.png'});
+    await H.click('#g-kia');await H.waitForSelector('#view h1');assert.equal(await H.evaluate(()=>!!window.fokusStimme),false);
+    const rede=()=>H.evaluate(()=>{const b=document.createElement('button');b.dataset.act='coach';document.querySelector('#view').append(b);b.click()});await rede();
+    for(const t of ['Hallo','Ich muss morgen einkaufen','Und jetzt'])await H.fill('#coach-in',t).then(()=>H.press('#coach-in','Enter')).then(()=>H.waitForTimeout(700));
+    const chat=await H.innerText('#chat');assert.equal((chat.match(/ok claude-haiku/g)||[]).length,2,chat);assert.match(chat,/Für heute ist die KI aufgebraucht/);
+    await H.keyboard.press('Escape');await rede();await H.waitForSelector('#red-h');assert.match(await H.innerText('#layer'),/morgen geht es weiter.*ohne sie/s);if(process.env.BILD)await H.screenshot({path:process.env.BILD+'/leer.png'});
+    // Budget leer: Pause für alle Gratis-Konten, Pakete laufen weiter. Danach wieder aus
+    sql(`update fokus_settings set value='{"tag":2,"budget_cent":1}' where key='ki_grenzen'`);const w=await konto();await ja(w);r=await ruf(w);assert.deepEqual([r.s,r.grund],[429,'monat']);assert.equal((await ruf(b)).s,200);
+    await P.uncheck('#kifrei');await bis(async()=>/für alle ist aus/.test(await P.innerText('#kimsg')),'ausgeschaltet');assert.equal((await ruf(w)).s,403);assert.equal((await ich(w)).ki,false);
+  }finally{F.zu();aus()}},
 
  'Eigene Kalender: Link bleibt auf dem Server, jeder sieht nur seine, höchstens fünf':async()=>{
   const heute=new Date().toISOString().slice(0,10).replace(/-/g,''),ics='BEGIN:VCALENDAR\\r\\nX-WR-CALNAME:Privat\\r\\nBEGIN:VEVENT\\r\\nUID:a\\r\\nSUMMARY:Zahnarzt\\r\\nDTSTART;VALUE=DATE:'+heute+'\\r\\nEND:VEVENT\\r\\nEND:VCALENDAR\\r\\n';

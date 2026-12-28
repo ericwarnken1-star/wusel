@@ -118,7 +118,7 @@ const T={
     for(const [wer,ruf] of [['ohne Anmeldung',anon],['fremdes Konto',b.api]]){const r=await ruf(t+wo);if(!ohne)assert(r.s>=400||r.j.length===0,`${t} lesen, ${wer}`);if(t==='fokus_intern')assert(r.s>=400,t);if(ohne)continue;
       await ruf(t+wo,{method:'DELETE'});await ruf(t+wo,{method:'PATCH',body:JSON.stringify({[s]:b.uid})});assert((await ruf(t,{method:'POST',body:JSON.stringify({[s]:a.uid})})).s>=400,`${t} schreiben, ${wer}`)}}
   assert.equal(stand(),vor,'Nichts verändert');
-  assert.deepEqual((await anon('fokus_settings')).j.map(x=>x.key).sort().filter(x=>!['company','contact','sales_live','trial_days'].includes(x)),[]);
+  assert.deepEqual((await anon('fokus_settings')).j.map(x=>x.key).sort().filter(x=>!['company','contact','sales_live','trial_days','ki_frei'].includes(x)),[]);
   // Sich selbst mehr geben, als einem zusteht
   for(const x of [{plan_id:'plus'},{status:'active'},{sales_tester:true},{valid_until:null},{stripe_subscription:'sub_x'}])await b.api('fokus_access?uid=eq.'+b.uid,{method:'PATCH',body:JSON.stringify(x)});
   assert.equal(sql(`select plan_id||status||sales_tester||coalesce(stripe_subscription,'') from fokus_access where uid='${b.uid}'`),'gratisactivefalse');assert((await b.neu('fokus_admins',{uid:b.uid})).s>=400);
