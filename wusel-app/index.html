@@ -401,6 +401,16 @@ body.play-off .wk{display:none}
 .wk-v{font-size:12px;font-weight:700}
 .wk-l{font-size:12px;color:var(--mute);align-self:end}
 .wk-col.wk-now .wk-l{color:var(--ink);font-weight:700}
+/* Verlauf: oben Akku, darunter Stimmung, eine Spalte pro Tag */
+.vl-p{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));margin-top:6px}
+.vl-d{display:grid;grid-template-rows:76px 30px 18px 16px;justify-items:center;align-items:center;padding:6px 0;border-radius:10px;min-width:0}
+.vl-d[aria-pressed="true"]{background:var(--surface2)}
+.vl-a{align-self:stretch;width:min(16px,68%);display:flex;flex-direction:column-reverse;gap:2px}
+.vl-a i{flex:1;border-radius:4px}.vl-a.da i{background:var(--surface2)}.vl-d[aria-pressed="true"] .vl-a.da i{background:var(--line)}.vl-a.da i.on,.vl-d[aria-pressed="true"] .vl-a.da i.on{background:var(--mint)}
+.vl-l{font-size:12px;line-height:1;color:var(--mute);white-space:nowrap}.vl-d.h .vl-l{color:var(--ink);font-weight:700}
+.vl-n{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:14px;font-weight:700;font-size:14px}.vl-n .btn[disabled]{visibility:hidden}.vl-n .ico{transform:rotate(-90deg)}.vl-n .z .ico{transform:rotate(90deg)}
+.vl-t{margin-top:10px;padding:10px 14px;border-radius:14px;background:var(--surface2);font-size:14px}
+.ges{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;flex:none}.vl-d .ges{width:min(20px,86%);height:auto}
 .b-av.cheer{animation:bjump .7s ease-out 2}
 @keyframes bjump{0%,100%{transform:translateY(0) rotate(0)}30%{transform:translateY(-8px) rotate(-6deg)}60%{transform:translateY(0) rotate(5deg)}}
 @media (prefers-reduced-motion:reduce){.b-av.cheer{animation:none}}
@@ -609,6 +619,7 @@ const toMin=h=>{const m=/^(\d{1,2}):(\d{2})$/.exec(h||'');return m?(+m[1])*60+(+
 const G={items:new Map(),tab:'today',ready:false,definitive:false,mode:'local',uid:null,db:null,sample:null,dict:null,
   open:new Set(),more:new Set(),filter:'later',spQ:'',skip:0,people:new Map(),cheers:[],cheersFresh:new Set(),demo:false,focus:null,busy:new Set(),sound:true,onb:false,refocus:null};
 try{G.sound=localStorage.getItem('fokus.sound')!=='0'}catch{}
+const AKKU=['Leer','Wenig','Okay','Voll'],STIM=['Schwer','Geht so','Gut','Richtig gut'];
 const DEF={kind:'profile',name:'',xp:0,spent:0,stats:{done:0,focusMin:0,parked:0,cheers:0,early:0},rewards:[],redeemed:0,partnerId:'',share:true,goal:100,energy:null,hue:0,cheerSeen:0,streakBest:0,calm:true,teile:{}};
 const prof=()=>G.items.get('profile')||DEF;
 const SH=()=>{const p=G.items.get('profile');return p&&+p.dayStart>0?+p.dayStart:0};
@@ -1094,6 +1105,7 @@ const nowMin=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
 const tlNow=()=>nowMin()+(new Date().getHours()<SH()?1440:0);
 const DEMO={name:'Sarah',hue:4,day:dayKey(),done:5,total:7,xp:140,level:4,tage:23,focusUntil:0,at:Date.now()-120000};
 const energyLvl=()=>{const e=prof().energy;return e&&e.day===dayKey()?e.lvl:null};
+const bat=n=>`<span class="bat">${[1,2,3,4].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</span>`;
 const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<2?'gerade eben':m<60?`vor ${m} Min.`:m<1440?`vor ${Math.round(m/60)} Std.`:'zuletzt gestern oder früher'};
 
 /* Was erst später eine Uhrzeit hat, ist jetzt noch nicht dran. Dafür steht da, wie lange noch: Vor einem Termin fällt vielen mit ADHS
@@ -1208,8 +1220,7 @@ function holSheet(){
 function todayView(){
   const p=prof(),tt=todayTasks(),open=tt.filter(t=>!t.done),done=tt.length-open.length;
   const dd=dayRec(dayKey()),pct=Math.min(100,Math.round(dd.xp/(p.goal||100)*100)),e=energyLvl(),nx=pickNext();
-  const lab=['Leer','Wenig','Okay','Voll'];
-  const bat=n=>`<span class="bat">${[1,2,3,4].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</span>`;
+  const lab=AKKU;
   const abends=(hour()>=17||hour()<SH())&&done>0&&!dd.wrapped;
   let hero;
   if(nx){
@@ -1245,7 +1256,7 @@ function todayView(){
   const eve=abends&&nx?eveningCard(done):'';
   return `<header class="greet"><div class="row" style="align-items:center"><span class="eyebrow grow">${esc(dateStr())}</span><button class="btn sm ghost" data-act="toomuch" style="margin-right:6px">Zu viel?</button><button class="avatar c${p.hue||0}" data-act="profile" aria-label="Profil und Einstellungen">${p.name?esc(p.name.slice(0,1).toUpperCase()):ico('user')}</button></div>
       <h1>${hello()}${p.name?', '+esc(p.name):''}.</h1></header>
-    ${open.length<2&&!e?''/* der Akku hilft beim Aussuchen, dafür braucht es mindestens zwei offene Aufgaben */:e&&!G.eEdit?`<section aria-label="Energie" class="e-mini"><span>Akku heute: ${bat(e)} <b>${lab[e-1]}</b></span><button class="btn sm ghost" data-act="eedit">Ändern</button></section>`:`<section aria-label="Energie"><span class="lbl" style="margin-top:0">Wie viel Akku hast du gerade?</span>${(()=>{const s=dfOk();return s&&s.form_suggestion?`<p class="df-hint" style="color:var(--mute);font-size:14px;margin:0 0 8px">Laut DigiFit: ${esc(dfLine())}. Vorschlag: <b style="color:var(--ink)">${lab[s.form_suggestion-1]}</b>. Du entscheidest.</p>`:''})()}
+    ${open.length<2&&!e?''/* der Akku hilft beim Aussuchen, dafür braucht es mindestens zwei offene Aufgaben */:e&&!G.eEdit?`<section aria-label="Energie" class="e-mini"><span>Akku heute: ${bat(e)} <b>${lab[e-1]}</b></span><span class="row" style="gap:16px"><button class="btn sm ghost" data-act="verlauf">Verlauf</button><button class="btn sm ghost" data-act="eedit">Ändern</button></span></section>`:`<section aria-label="Energie"><span class="lbl" style="margin-top:0">Wie viel Akku hast du gerade?</span>${(()=>{const s=dfOk();return s&&s.form_suggestion?`<p class="df-hint" style="color:var(--mute);font-size:14px;margin:0 0 8px">Laut DigiFit: ${esc(dfLine())}. Vorschlag: <b style="color:var(--ink)">${lab[s.form_suggestion-1]}</b>. Du entscheidest.</p>`:''})()}
       <div class="energy">${[1,2,3,4].map(n=>`<button data-act="energy" data-id="${n}" aria-pressed="${e===n}">${bat(n)}${lab[n-1]}</button>`).join('')}</div></section>`}
     ${hero}
     ${terminZeile(nx)}
@@ -1799,6 +1810,7 @@ function pick3(el){
   const k=el.dataset.k,v=el.dataset.v;G.form[k]=isNaN(v)||v===''?v:+v;
   el.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===el)));
   if(G.form.prof)profSet(k,v);
+  if(k==='verlauf'){verlaufSheet();const b=$(`#layer [data-k=verlauf][data-v="${v}"]`);if(b)b.focus({preventScroll:true})}
   if(k==='plan'){const z=$('#e-tag');if(z)z.hidden=v!=='tag'}
   if(k==='repeat'){const w=$('#rep-w'),m=$('#rep-m');if(w)w.hidden=v!=='weekly';if(m)m.hidden=v!=='monthly'}
   if(k==='repDay'||k==='repEvery'){const n=$('#rep-n');if(n)n.innerHTML=repNaechst()}
@@ -2134,7 +2146,7 @@ function profileSheet(sec){
   G.swap=!!$('#layer .sheet');
   sheet(x?`<div class="row p-kopf"><button class="btn sm" data-act="profile" aria-label="Zurück zum Profil">${ico('chev','s')}Profil</button></div><h2>${x[1]}</h2>${PROF_S[sec](p)}
    <div class="row" style="margin-top:22px"><button class="btn grow" data-act="close">Fertig</button></div>`
-  :`<h2>Profil</h2><div>${T.map(([k,n,t])=>`<button class="tz p-z" data-act="profile" data-id="${k}"><span class="grow"><b>${n}</b><small>${t}</small></span>${ico('chev','s')}</button>`).join('')}<button class="tz p-z" data-act="tab" data-id="partner"><span class="grow"><b>Partner</b><small>${p.partnerId?'Euer Fortschritt und gemeinsame Aufgaben':'Einladen und zu zweit dranbleiben'}</small></span>${ico('chev','s')}</button><button class="tz p-z" data-act="hilfe"><span class="grow"><b>Hilfe finden</b><small>Offizielle Suchen für Therapie und Diagnostik</small></span>${ico('chev','s')}</button></div>
+  :`<h2>Profil</h2><div>${T.map(([k,n,t])=>`<button class="tz p-z" data-act="profile" data-id="${k}"><span class="grow"><b>${n}</b><small>${t}</small></span>${ico('chev','s')}</button>`).join('')}<button class="tz p-z" data-act="tab" data-id="partner"><span class="grow"><b>Partner</b><small>${p.partnerId?'Euer Fortschritt und gemeinsame Aufgaben':'Einladen und zu zweit dranbleiben'}</small></span>${ico('chev','s')}</button><button class="tz p-z" data-act="verlauf"><span class="grow"><b>Akku und Stimmung</b><small>Deine letzten Tage auf einen Blick</small></span>${ico('chev','s')}</button><button class="tz p-z" data-act="hilfe"><span class="grow"><b>Hilfe finden</b><small>Offizielle Suchen für Therapie und Diagnostik</small></span>${ico('chev','s')}</button></div>
    <div class="chips" style="margin-top:14px"><button class="btn sm" data-act="ein">Startfragen noch mal durchgehen</button></div>
    <p style="color:var(--mute);font-size:13px;margin-top:14px">Fluselo ersetzt keine Behandlung. ${helpline()}</p>
    <div class="row" style="margin-top:18px"><button class="btn grow" data-act="close">Schließen</button></div>`);
@@ -2149,7 +2161,7 @@ function profSet(k,v){
     else if(['goal','dayStart','span','hue'].includes(k))p[k]=+v||0;
     else if(k==='walk'){if(p.buddy)p.buddy.walk=v}
     else if(k==='stil'){if(p.buddy)stilSetzen(p.buddy,num(+v,0,2,2))}
-    else if(['drive','social','play','tone','bd','noise','spaeter','termin'].includes(k))p[k]=v;
+    else if(['drive','social','play','tone','bd','noise','spaeter','termin','verlauf'].includes(k))p[k]=v;
   });
   if(HF)HF.plan();syncShared();render();
 }
@@ -3216,6 +3228,7 @@ async function eveningSheet(){
    <div class="ev-stats"><div><b class="mono" id="ev-n">${done.length}</b><span>erledigt</span></div>${p.drive==='sinn'||play()==='off'?'':`<div><b class="mono" id="ev-p">${dd.xp}</b><span>Punkte</span></div>`}<div><b class="mono">${dd.focus||0}</b><span>Min. Fokus</span></div></div>
    <p id="ev-t" class="ev-t" aria-live="polite">${esc(staticWrap(done.length,open))}</p>
    ${p.drive==='sinn'?`<p class="ev-q">${esc(EVQ[new Date().getDate()%EVQ.length])}</p><textarea class="inp" id="ev-note" rows="3" maxlength="500" placeholder="Nur für dich. Ein Satz reicht.">${esc(dd.note||'')}</textarea>`:''}
+   ${vlAn()?stimmHtml('Wie war deine Stimmung heute? Nur wenn du magst.'):''}
    <span class="lbl">Noch etwas geschafft, das nicht auf der Liste stand?</span>${extraForm()}
    <div class="row" style="margin-top:18px"><button class="btn pri grow" data-act="evclose">Gute Nacht</button></div>`);
   mutDay(d=>{d.wrapped=true});render();
@@ -3330,7 +3343,7 @@ function cleanItem(k,v){
   if(/^d_\d{4}-\d{2}-\d{2}$/.test(k)){
     if(v.kind!=='day')return null;
     const d={kind:'day',xp:num(v.xp,0,1e6),done:num(v.done,0,1e4),focus:num(v.focus,0,1e4)};
-    if(v.wrapped)d.wrapped=true;if(typeof v.note==='string'&&v.note.trim())d.note=str(v.note,500);return d;
+    if(v.wrapped)d.wrapped=true;if(typeof v.note==='string'&&v.note.trim())d.note=str(v.note,500);if(stufe4(v.akku))d.akku=v.akku;if(stufe4(v.stimm))d.stimm=v.stimm;return d;
   }
   if(k==='profile'){
     if(v.kind!=='profile')return null;const s=v.stats||{};
@@ -3342,7 +3355,7 @@ function cleanItem(k,v){
       calm:!!v.calm,play:['full','quiet','off'].includes(v.play)?v.play:'full',tone:['soft','direct','fun'].includes(v.tone)?v.tone:'soft',
       dayStart:[0,3,5].includes(+v.dayStart)?+v.dayStart:0,span:[0,10,15,25,45].includes(+v.span)?+v.span:0,bd:['off','quiet','talk'].includes(v.bd)?v.bd:'quiet',noise:['off','white','pink'].includes(v.noise)?v.noise:'off'};
     if(v.us)pr.us=cleanUs(v.us);
-    if(v.partnerPush===false)pr.partnerPush=false;if(v.drive==='sinn')pr.drive='sinn';if(['off','an'].includes(v.social))pr.social=v.social;if(v.spaeter==='off')pr.spaeter='off';if(v.termin==='off')pr.termin='off';if(prof().kal)pr.kal=prof().kal;if(v.kalFrage)pr.kalFrage=1;
+    if(v.partnerPush===false)pr.partnerPush=false;if(v.drive==='sinn')pr.drive='sinn';if(['off','an'].includes(v.social))pr.social=v.social;if(v.spaeter==='off')pr.spaeter='off';if(v.termin==='off')pr.termin='off';if(v.verlauf==='off')pr.verlauf='off';if(prof().kal)pr.kal=prof().kal;if(v.kalFrage)pr.kalFrage=1;
     if(v.teile)pr.teile=cleanTeile(v.teile);
     if(v.einst)pr.einst=1;if(v.erin)pr.erin=cleanErin(v.erin);
     if(v.buddy&&typeof v.buddy==='object')pr.buddy=cleanBuddy(v.buddy);
@@ -3431,7 +3444,7 @@ function stuckGo(a,id){
 }
 /* Die nächste Aufgabe, die nicht länger dauert als diese. Gibt es keine, bleibt diese stehen. */
 function leichter(id){
-  closeSheet();mutProf(p=>{p.energy={day:dayKey(),lvl:1}});
+  closeSheet();akkuSetzen(1);
   const n=todayTasks().filter(x=>!x.done).length,max=G.items.get(id).mins,suche=ok=>{for(G.skip=0;G.skip<n;G.skip++)if(ok(pickNext()))return true;G.skip=0;return false};
   const da=suche(x=>x.id!==id&&x.mins<=max);if(!da)suche(x=>x.id===id);
   G.why=false;spLeer();G.tab='today';render();scrollTo(0,0);toast(da?'Okay, dann etwas Leichteres. Auch Kleines zählt.':'Kleiner wird es heute nicht. Eine Pause ist auch okay.');
@@ -4447,6 +4460,64 @@ function weekChart(){
    <p style="color:var(--mute);font-size:13px;margin-top:8px">Leere Tage sind okay. Es zählt, dass du wiederkommst.</p></section>`;
 }
 
+/* ---------- Verlauf von Akku und Stimmung ----------
+   Steht am jeweiligen Tag (d_…: akku, stimm), je 1 bis 4. Es gilt, was zuletzt angetippt wurde. Geht weder an den Partner noch an die KI.
+   Kommt hier etwas dazu, müssen datenSheet und datenschutz.html dazu passen. */
+const vlAn=()=>prof().verlauf!=='off';
+const stufe4=x=>Number.isInteger(x)&&x>=1&&x<=4?x:0;
+// Ältere App-Versionen merken sich den Akku nur im Profil, deshalb zählt der auch
+const vlTag=k=>{const d=dayRec(k),e=prof().energy;return {a:stufe4(d.akku)||(vlAn()&&e&&e.day===k&&!e.aus?stufe4(e.lvl):0),s:stufe4(d.stimm),n:d.done|0}};
+function akkuSetzen(lvl){
+  const k=dayKey(),v=prof().energy,an=vlAn();
+  if(an&&v&&v.day<k&&DKR.test(v.day)&&vlTag(v.day).a)mutDay(d=>{d.akku=vlTag(v.day).a},v.day);
+  mutProf(p=>{p.energy=an?{day:k,lvl}:{day:k,lvl,aus:1}});if(!an)return;
+  mutDay(d=>{d.akku=lvl});
+  try{if(!localStorage.getItem('fluselo.verlauf')){localStorage.setItem('fluselo.verlauf','1');toast('Gemerkt, nur für dich. Unter „Verlauf“ siehst du deine letzten Tage und kannst das Merken ausschalten.')}}catch{}
+}
+const gesicht=n=>`<svg class="ges" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8.5 9.5v.6M15.5 9.5v.6M${['8 16.5q4-3.5 8 0','8 15.5h8','8 14.5q4 3.5 8 0','7 13.5q5 7 10 0z'][n-1]}"/></svg>`;
+const stimmHtml=f=>{const s=vlTag(dayKey()).s;return `<span class="lbl">${f}</span><div class="energy" role="group" aria-label="Stimmung">${STIM.map((t,i)=>`<button data-act="stimm" data-id="${i+1}" aria-pressed="${s===i+1}">${gesicht(i+1)}${t}</button>`).join('')}</div><p id="stimm-t" aria-live="polite" style="color:var(--mute);font-size:14px;margin-top:8px"${s===1?'':' hidden'}>${s===1?stimmTxt():''}</p>`};
+const stimmTxt=()=>`Schwere Tage gehören dazu, du musst heute nichts leisten. ${helpline()}`;
+function stimmSetzen(n){
+  const neu=vlTag(dayKey()).s===n?0:n;mutDay(d=>{if(neu)d.stimm=neu;else delete d.stimm});
+  document.querySelectorAll('#layer [data-act=stimm]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.id===neu)));
+  const t=$('#stimm-t');if(t){t.hidden=neu!==1;t.innerHTML=neu===1?stimmTxt():''}
+  if($('#vl')){G.vl={z:0,k:dayKey()};vlDraw()}
+}
+const vlAlle=()=>[...G.items.keys()].filter(k=>k.startsWith('d_')).map(k=>k.slice(2)).concat(dayKey()).filter(k=>{const x=vlTag(k);return x.a||x.s}).sort();
+const vlDat=(k,o)=>new Intl.DateTimeFormat('de-DE',o).format(new Date(k+'T12:00'));
+function vlHtml(){
+  const v=G.vl,h=dayKey(),alle=vlAlle(),tage=[...Array(14)].map((_,i)=>tagAb(h,i-13-14*v.z));
+  if(!alle.length)return `<p class="vl-t">Hier ist noch nichts. ${vlAn()?'Tipp einfach mal auf deinen Akku oder deine Stimmung, dann erscheint der Tag hier.':'Das Merken ist gerade aus.'}</p>`;
+  const x=tage.map(vlTag),oft=(f,w)=>{const l=x.map(t=>t[f]).filter(Boolean);if(l.length<3)return '';const z=[1,2,3,4].map(i=>l.filter(y=>y===i).length),m=Math.max(...z);return z.filter(y=>y===m).length>1?'':`${w} „${(f==='a'?AKKU:STIM)[z.indexOf(m)]}“`};
+  const meist=[oft('a','dein Akku'),oft('s','deine Stimmung')].filter(Boolean);
+  const wort=t=>[t.a?'Akku: '+AKKU[t.a-1]:'',t.s?'Stimmung: '+STIM[t.s-1]:'',t.n?(t.n===1?'1 Sache':t.n+' Dinge')+' geschafft':''].filter(Boolean).join(' · ')||'Nichts eingetragen, das ist okay';
+  const w=v.k&&tage.includes(v.k)?v.k:'';
+  return `<div class="vl-n"><button class="btn sm ghost z" data-act="vlz" data-id="1" aria-label="Frühere zwei Wochen"${alle[0]<tage[0]?'':' disabled'}>${ico('chev')}</button><span>${vlDat(tage[0],{day:'numeric',month:'short'})} bis ${v.z?vlDat(tage[13],{day:'numeric',month:'short'}):'heute'}</span><button class="btn sm ghost" data-act="vlz" data-id="-1" aria-label="Spätere zwei Wochen"${v.z?'':' disabled'}>${ico('chev')}</button></div>
+   <div class="vl-p">${tage.map((k,i)=>{const t=x[i];return `<button class="vl-d${k===h?' h':''}" data-act="vltag" data-id="${k}" aria-pressed="${k===w}" aria-label="${vlDat(k,{weekday:'long',day:'numeric',month:'long'})}: ${wort(t)}"><span class="vl-a${t.a?' da':''}">${[1,2,3,4].map(n=>`<i${n<=t.a?' class="on"':''}></i>`).join('')}</span><span style="display:grid;place-items:center;width:100%">${t.s?gesicht(t.s):''}</span><span class="vl-l">${vlDat(k,{weekday:'short'}).slice(0,2)}</span><span class="vl-l">${+k.slice(8)}</span></button>`}).join('')}</div>
+   <p class="vl-t" aria-live="polite">${w?`<b>${vlDat(w,{weekday:'long',day:'numeric',month:'long'})}</b><br>${wort(vlTag(w))}`:meist.length?`In diesen zwei Wochen war ${meist.join(' und ')} am häufigsten.`:'Balken: dein Akku. Gesicht: deine Stimmung. Tipp auf einen Tag, dann steht er hier.'}</p>`;
+}
+function vlDraw(){
+  const b=$('#vl');if(!b)return;const a=b.contains(document.activeElement)&&document.activeElement.dataset;b.innerHTML=vlHtml();
+  if(a&&a.act){const l=[...b.querySelectorAll(`[data-act=${a.act}]:not([disabled])`)],z=l.find(x=>x.dataset.id===a.id)||l[0];if(z)z.focus({preventScroll:true})}
+}
+function verlaufSheet(){
+  G.vl={z:0,k:''};G.form={prof:'verlauf'};const an=vlAn();G.swap=!!$('#layer .sheet');
+  sheet(`<h2>Akku und Stimmung</h2><p style="color:var(--mute)">Nur für dich. Lücken sind völlig okay.</p>
+   <div id="vl">${vlHtml()}</div>
+   ${an?stimmHtml('Wie ist deine Stimmung heute?'):''}
+   <span class="lbl">Für den Verlauf merken</span>${seg3('verlauf',[['','An'],['off','Aus']],prof().verlauf||'')}${mut('Dein Partner und die KI bekommen den Verlauf nicht. Er liegt bei deinen anderen Fluselo-Daten und ist keine Diagnose.')}
+   <div class="row" style="margin-top:18px"><button class="btn sm ghost" data-act="vlweg"${vlAlle().length?'':' hidden'}>Verlauf löschen</button><button class="btn grow" data-act="close">Fertig</button></div>`);
+  G.swap=false;
+}
+/* Löscht nur Akku und Stimmung. Erledigtes, Punkte und Abendnotizen an denselben Tagen bleiben. */
+function verlaufWeg(){
+  const vor=[],e=prof().energy;
+  [...G.items.keys()].filter(k=>k.startsWith('d_')).forEach(k=>{const d=G.items.get(k);if(!d||!('akku' in d||'stimm' in d))return;vor.push([k,d.akku,d.stimm]);edit(k,o=>{delete o.akku;delete o.stimm})});
+  if(e)mutProf(p=>{p.energy=null});
+  closeSheet();render();
+  toastUndo('Akku und Stimmung sind gelöscht.',()=>{vor.forEach(([k,a,s])=>mutDay(d=>{if(a)d.akku=a;if(s)d.stimm=s},k.slice(2)));if(e)mutProf(p=>{p.energy=e});render()});
+}
+
 /* ---------- Warum jetzt? ---------- */
 function whyNow(t){
   const r=[],e=energyLvl(),m=losMin(t),n=tlNow(),z=naechsterTermin(t.id);
@@ -4549,10 +4620,10 @@ function datenSheet(){
      '<b>Schwieriges gut sagen:</b> der Text, den du dort schreibst.',
      '<b>Nur wenn du es einschaltest:</b> Schlaf, Puls, Schritte und Training aus DigiFit und wie du tickst.'])}
      <p>Anthropic löscht die Texte nach eigenen Angaben in der Regel nach 30 Tagen und trainiert damit normalerweise keine KI. Bei Verdacht auf Missbrauch bewahrt Anthropic sie länger auf.</p>`,true)
-   +so('nicht','Das geht nicht an die KI',`${l(['deine E-Mail-Adresse und dein Passwort','Notizen an Aufgaben und dein Satz am Abend','Termine aus deinem eigenen Kalender','Name und Fortschritt deines Partners','alles, was du unter „Hilfe finden“ einträgst','das Kamerabild, wenn dein Helfer deine Mimik nachmacht'])}<p>Schreibst du so etwas selbst in den Chat, geht es natürlich mit. Klingt ein Satz nach einer Krise, antwortet zuerst dein Gerät. Redest du danach mit der KI weiter, liest sie ihn mit.</p>`):''}
-   ${so('ohne','Das geht ohne KI',`<p>Aufgaben mit Mini-Schritten, Tagesplan, Akku, Fokus-Timer, Erinnerungen, Belohnungen, Partner-Modus und „Hilfe finden“. Dein Helfer antwortet dann mit fertigen Sätzen aus der App.</p>`,!ki&&!wahl)}
-   ${so('wo','Wo deine Daten liegen',`<p>Auf deinem Gerät und in einer Datenbank in der EU (Irland), damit du sie auf allen Geräten hast. Andere Nutzer kommen nicht an sie heran, und in unserer Verwaltung stehen sie nicht.</p><p>Ganz ehrlich: Sie sind nicht so verschlüsselt, dass nur du sie lesen könntest. Der Betreiber von Fluselo und der Datenbank-Anbieter könnten sie technisch sehen.</p><p>${ki?'Gespräche mit deinem Helfer speichert Fluselo nicht. ':''}Mit „Sichern“ bekommst du alles als Kopie, mit „Konto löschen“ löschst du sie.</p>`)}
-   ${so('partner','Was dein Partner sieht','<p>Deinen Namen und deinen Fortschritt, nie deine Aufgabentitel. Nur Aufgaben, die ihr zu zweit macht, seht ihr beide. Den Fortschritt kannst du im Partner-Bereich ausschalten.</p>')}
+   +so('nicht','Das geht nicht an die KI',`${l(['deine E-Mail-Adresse und dein Passwort','Notizen an Aufgaben und dein Satz am Abend','deine Stimmung und dein Akku von früheren Tagen','Termine aus deinem eigenen Kalender','Name und Fortschritt deines Partners','alles, was du unter „Hilfe finden“ einträgst','das Kamerabild, wenn dein Helfer deine Mimik nachmacht'])}<p>Schreibst du so etwas selbst in den Chat, geht es natürlich mit. Klingt ein Satz nach einer Krise, antwortet zuerst dein Gerät. Redest du danach mit der KI weiter, liest sie ihn mit.</p>`):''}
+   ${so('ohne','Das geht ohne KI',`<p>Aufgaben mit Mini-Schritten, Tagesplan, Akku und Stimmung mit Verlauf, Fokus-Timer, Erinnerungen, Belohnungen, Partner-Modus und „Hilfe finden“. Dein Helfer antwortet dann mit fertigen Sätzen aus der App.</p>`,!ki&&!wahl)}
+   ${so('wo','Wo deine Daten liegen',`<p>Auf deinem Gerät und in einer Datenbank in der EU (Irland), damit du sie auf allen Geräten hast. Andere Nutzer kommen nicht an sie heran, und in unserer Verwaltung stehen sie nicht.</p><p>Dazu gehören auch dein Akku und deine Stimmung der letzten Tage. Das Merken kannst du unter „Akku und Stimmung“ im Profil ausschalten, den Verlauf dort löschen.</p><p>Ganz ehrlich: Sie sind nicht so verschlüsselt, dass nur du sie lesen könntest. Der Betreiber von Fluselo und der Datenbank-Anbieter könnten sie technisch sehen.</p><p>${ki?'Gespräche mit deinem Helfer speichert Fluselo nicht. ':''}Mit „Sichern“ bekommst du alles als Kopie, mit „Konto löschen“ löschst du sie.</p>`)}
+   ${so('partner','Was dein Partner sieht','<p>Deinen Namen und deinen Fortschritt, nie deine Aufgabentitel, deinen Akku oder deine Stimmung. Nur Aufgaben, die ihr zu zweit macht, seht ihr beide. Den Fortschritt kannst du im Partner-Bereich ausschalten.</p>')}
    ${so('kal','Dein eigener Kalender','<p>Nur wenn du ihn verbindest. Auf dem Handy liest Fluselo die Termine direkt vom Gerät, sie bleiben dort. Beim Kalender-Link liegt der Link auf unserem Server. Der holt damit deine Termine und gibt sie an dein Gerät weiter, ohne sie zu speichern.</p><p>Dein Partner sieht sie nie. Machst du aus einem Termin eine Aufgabe, gilt für sie dasselbe wie für jede andere Aufgabe. Trennst du den Kalender im Profil, löschen wir den Link.</p>')}
    ${so('stimme','Einsprechen und Vorlesen',`<p>Beim Einsprechen macht dein Gerät oder Browser aus deiner Stimme Text. Dabei kann die Aufnahme an den Hersteller gehen, zum Beispiel Apple oder Google.${ki?' Wählst du eine natürliche Stimme, geht der vorgelesene Text an ElevenLabs in den USA und kann dort gespeichert werden. Danach fragen wir dich vorher.':''}</p>`)}
    <p class="c-note">Alles im Detail: <a href="datenschutz.html" target="_blank">Datenschutzerklärung</a></p>
@@ -5137,7 +5208,12 @@ document.addEventListener('click',e=>{
     case 'editsave':editSave();break;
     case 'rm':loeschen(id);break;
     case 'skip':G.why=false;G.skip++;render();break;
-    case 'energy':mutProf(p=>{p.energy={day:dayKey(),lvl:+id}});G.skip=0;G.eEdit=false;render();break;
+    case 'verlauf':verlaufSheet();break;
+    case 'vltag':G.vl.k=G.vl.k===id?'':id;vlDraw();break;
+    case 'vlz':G.vl={z:Math.max(0,G.vl.z+ +id),k:''};vlDraw();break;
+    case 'vlweg':verlaufWeg();break;
+    case 'stimm':stimmSetzen(+id);break;
+    case 'energy':akkuSetzen(+id);G.skip=0;G.eEdit=false;render();break;
     case 'extra':extraSheet();break;
     case 'exzu':{const x=$('#ex-t');if(!x||extraDazu(x.value))closeSheet();break}
     case 'evclose':{const x=$('#ex-t'),n=$('#ev-note');let not='';if(n){const v=n.value.trim().slice(0,500);not=KR.stufe(v);mutDay(d=>{if(v)d.note=v;else delete d.note})}
