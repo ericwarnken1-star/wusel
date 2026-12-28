@@ -24,7 +24,7 @@ LOESCHEN="create or replace function public.delete_account() returns void langua
   insert into private.stripe_tasks(action,subscription_id,note) select 'cancel_now',stripe_subscription,'Konto geloescht (Wusel)' from public.fokus_access where uid=auth.uid() and stripe_subscription is not null and status<>'ended';
   delete from auth.users where id=auth.uid(); end \$\$; revoke all on function public.delete_account() from public, anon; grant execute on function public.delete_account() to authenticated"
 # Der Minutentakt für Mitteilungen bleibt aus, damit nichts an den echten Server geht
-for f in fokus fokus_zugang fokus_gemeinsam fokus_einladung fokus_meldungen fokus_kostenlos fokus_testkauf fokus_kalender fokus_termine fokus_stimme fokus_erinnern fokus_sicherheit fokus_partner; do
+for f in fokus fokus_zugang fokus_gemeinsam fokus_einladung fokus_meldungen fokus_kostenlos fokus_testkauf fokus_kalender fokus_termine fokus_stimme fokus_erinnern fokus_sicherheit fokus_partner fokus_ki_frei; do
   [ -e "$SQL/$f.sql" ] || continue
   sed -e 's#https://lysvcbekyxsykoyhclse.supabase.co#http://127.0.0.1:1#' -e '/^select cron\./d' "$SQL/$f.sql" |
     sed -E 's/^create policy ("[^"]+") on (public\.fokus_(push_subs|reminders)) /drop policy if exists \1 on \2; &/' |
