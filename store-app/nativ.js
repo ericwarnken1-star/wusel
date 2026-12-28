@@ -4,7 +4,7 @@
 (function(){
 const Cap=window.Capacitor;if(!Cap||!Cap.isNativePlatform())return;
 const P=n=>Cap.registerPlugin(n);
-const Notif=P('LocalNotifications'),Share=P('Share'),Files=P('Filesystem'),Web=P('Browser'),App=P('App'),Cal=P('CapacitorCalendar'),Sr=P('SpeechRecognition'),Tts=P('TextToSpeech'),Hap=P('Haptics'),Wach=P('KeepAwake');
+const Notif=P('LocalNotifications'),Share=P('Share'),Files=P('Filesystem'),Web=P('Browser'),App=P('App'),Cal=P('CapacitorCalendar'),Sr=P('SpeechRecognition'),Tts=P('TextToSpeech'),Hap=P('Haptics'),Wach=P('KeepAwake'),Jetzt=P('Jetzt');
 const ios=Cap.getPlatform()==='ios',WEB='https://fluselo.pages.dev/';
 
 /* ---- Erinnerungen: liegen nur auf dem Gerät, kein Push-Server ---- */
@@ -163,8 +163,19 @@ const termine={
       return e.isAllDay?{...o,tag:(ios?ort:utc)(e.startDate),bis:ios?ort(Math.max(e.endDate,e.startDate)+12*36e5):utc(Math.max(e.endDate,e.startDate+864e5))}:{...o,start:e.startDate,ende:Math.max(e.endDate,e.startDate)}})}
 };
 
+/* ---- Widget und Timer auf dem Sperrbildschirm: Der Stand bleibt auf dem Gerät. Android: Jetzt.java, iPhone: JetztPlugin.swift ---- */
+let jetztZu=false; // nach dem Abmelden nichts mehr hinschreiben
+const jetzt={
+  setze:async o=>{if(!jetztZu)await Jetzt.setze({json:JSON.stringify(o)})},
+  // Was im Widget angetippt wurde: [{art:'schritt'|'fokus',id,nr,t,at}]. Jede Tat kommt nur einmal.
+  taten:async()=>JSON.parse((await Jetzt.taten()).json||'[]'),
+  info:()=>Jetzt.info(),
+  anheften:async()=>!!(await Jetzt.anheften()).ok
+};
+Promise.resolve(Jetzt.addListener('tat',()=>{if(window.fluseloJetzt)window.fluseloJetzt()})).catch(()=>{});
+
 window.FLUSELO_NATIV={
-  ios,web:WEB,push,wach,termine,dict:dict(),tts:tts(),
+  ios,web:WEB,push,wach,termine,jetzt,dict:dict(),tts:tts(),
   // ev: {title,start,mins,rule,alarm} wie in index.html. Das Handy zeigt sein eigenes Kalender-Fenster.
   async kalender(ev){
     const TAG={MO:1,TU:2,WE:3,TH:4,FR:5,SA:6,SU:7},by=/BYDAY=([A-Z,]+)/.exec(ev.rule||''),bm=/BYMONTHDAY=([\d,]+)/.exec(ev.rule||'');
@@ -172,7 +183,7 @@ window.FLUSELO_NATIV={
     const r=await Cal.createEventWithPrompt({title:ev.title,startDate:ev.start,endDate:ev.start+ev.mins*6e4,...(ev.alarm!=null?{alerts:[-ev.alarm]}:{}),...(recurrence?{recurrence}:{})});
     return ios?!!(r&&r.id):true},
   // beim Abmelden: keine Aufgabentitel mehr auf dem Sperrbildschirm, auch nicht in Meldungen, die schon dastehen
-  abmelden(){termine.aus();seq(()=>Notif.removeAllDeliveredNotifications());return push.disable().catch(()=>{})},
+  abmelden(){termine.aus();jetztZu=true;Jetzt.weg().catch(()=>{});seq(()=>Notif.removeAllDeliveredNotifications());return push.disable().catch(()=>{})},
   // Android kommt nicht aus einem Store, deshalb schaut die App selbst nach einer neuen Version
   async neueVersion(){
     if(ios)return null;
