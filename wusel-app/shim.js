@@ -477,6 +477,8 @@ window.fokusShared={
     sb.channel('f-shared').on('postgres_changes',{event:'*',schema:'public',table:'fokus_shared'},go).subscribe();
     setInterval(()=>{if(document.visibilityState==='visible')cb()},30000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')cb()})}
 };
+/* ---- Zusammen auf dem Globus (treff.js, supabase/fokus_treff.sql) ---- */
+window.fokusTreff=rpc;
 /* ---- Push-Erinnerungen ---- */
 const b64u=s=>{const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
 const isIos=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);

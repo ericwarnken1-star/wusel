@@ -2,7 +2,7 @@
 <meta http-equiv="Content-Security-Policy" content="script-src-attr 'none'; object-src 'none'; base-uri 'self'"><meta name="theme-color" content="#EEF0F5" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#0D0F17" media="(prefers-color-scheme:dark)"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Fluselo">
 <style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
-<script src="teile.js"></script><script src="helfer.js"></script><script src="gemalt.js"></script><script src="krise.js"></script><script src="reden.js"></script><script src="config.js"></script><script src="supabase.js"></script><script src="shim.js"></script></head><body>
+<script src="teile.js"></script><script src="helfer.js"></script><script src="gemalt.js"></script><script src="krise.js"></script><script src="reden.js"></script><script src="treff.js"></script><script src="config.js"></script><script src="supabase.js"></script><script src="shim.js"></script></head><body>
 <title>Fluselo</title>
 <meta name="claude:search" content="Fluselo ist eine Alltags-App für Erwachsene mit ADHS. Man kippt Gedanken in eine Aufgabenliste, zerlegt sie in Mini-Schritte, plant den Tag in Zeitblöcken, startet einen Time-Timer-Fokus mit schrumpfender Scheibe, sammelt Punkte und löst eigene Belohnungen ein. Claude sortiert Gedanken zu Aufgaben, plant den Tag, zerlegt Hürden in Mini-Schritte, coacht im Chat und schreibt einen Wochenrückblick. Ein Partner-Modus zeigt den Fortschritt eines zweiten Menschen und erlaubt gemeinsames Fokussieren. Ähnlich wie ein To-do-Planer, Pomodoro-Timer und Habit-Tracker in einem.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -658,7 +658,7 @@ function pendSet(id,e){pend.set(id,e);try{localStorage.setItem(pendKey(id),JSON.
 function pendDrop(id){pend.delete(id);try{localStorage.removeItem(pendKey(id))}catch{}}
 /* Was sich zwischen b (Stand beim Ändern) und v (danach) getan hat, auf s (Stand vom Server) übertragen.
    Zähler werden addiert, alles andere übernommen. So geht nichts verloren, was inzwischen auf einem anderen Gerät dazukam. */
-const ZAEHLER=new Set(['xp','spent','done','focus','focusMin','early','parked','cheers','redeemed']),istObj=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
+const ZAEHLER=new Set(['xp','spent','done','focus','focusMin','early','parked','cheers','redeemed','schritte']),istObj=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
 function zusammen(b,v,s){
   const o=cl(s);
   for(const k of new Set([...Object.keys(b),...Object.keys(v)])){
@@ -699,7 +699,7 @@ function vorNachtragen(m){
     if(v.kind==='task'){
       if(!s)n=v.created>=ab?v:null;
       else if(v.done&&!s.done&&v.doneAt>=ab&&!(v.repeat&&s.lastReset>dayKey(new Date(v.doneAt))))n={...s,done:true,doneAt:v.doneAt,xpGot:v.xpGot}}
-    else if(v.kind==='day')n=s?mehr(s,v,['xp','done','focus']):k.slice(2)>=abTag?v:null;
+    else if(v.kind==='day')n=s?mehr(s,v,['xp','done','focus','schritte']):k.slice(2)>=abTag?v:null;
     else if(k==='profile'&&s)n=mehr(s,v,['xp','spent']);
     if(n)pendSet(k,s?{v:n,f:s}:{v:n})}
 }
@@ -985,6 +985,7 @@ function toggleStep(id,i,ev){
   const t=G.items.get(id);if(!t||!t.steps[i])return;
   const was=t.steps[i].d;
   edit(id,o=>{o.steps[i].d=!was});
+  mutDay(d=>{d.schritte=Math.max(0,(d.schritte|0)+(was?-1:1))});
   if(!was){award(3,ev?.clientX,ev?.clientY);tone([880],.08,.05);G.hakt=[id,i]}else award(-3);
   syncShared();G.refocus=null;render();
   // Der letzte Haken schließt die Aufgabe mit ab. Bei nur einem Schritt nicht: Dann kommt oft noch einer dazu. Der geführte Ablauf macht das selbst.
@@ -1112,7 +1113,12 @@ const gruesse=()=>G.cheers.filter(c=>c.from===prof().partnerId);
 const grussNeu=()=>gruesse().filter(c=>c.at>(prof().cheerSeen||0)).length;
 const grussGelesen=()=>{if(grussNeu()){mutProf(p=>{p.cheerSeen=Math.max(Date.now(),...gruesse().map(c=>c.at))});if(window.fokusShared&&!G.demo)window.fokusShared.gelesen()}};
 let lastSig='',syncT;
-function syncShared(){clearTimeout(syncT);syncT=setTimeout(doSync,800)}
+/* Zusammen auf dem Globus: Ansicht und Ablauf stehen in treff.js */
+const TR=window.wuselTreff({G,$,esc,ico,sheet,close:closeSheet,toast,soAuf,rpc:()=>G.mode==='db'?window.fokusTreff:null,
+  an:()=>!!window.wuselTeile.an('treff'),setze:v=>{if(window.wuselTeile.gewaehlt('treff')!==v)window.wuselTeile.setze('treff',v)},
+  tag:()=>dayKey(),schritte:()=>{const d=dayRec(dayKey());return (d.done|0)+(d.schritte|0)},
+  focus:()=>{const f=G.focus;return f&&{running:f.running,phase:f.phase,bis:gBis(f)}},globus:()=>{if(G.globe&&GL)GL.gaeste()}});
+function syncShared(){TR.tag();TR.fokus();clearTimeout(syncT);syncT=setTimeout(doSync,800)}
 async function doSync(){
   if(!G.db||!G.uid||!G.items.has('profile')||G.vorab)return;
   const ref=G.db.doc('people/'+G.uid);
@@ -2202,7 +2208,7 @@ function profileSheet(sec){
   G.swap=!!$('#layer .sheet');
   sheet(x?`<div class="row p-kopf"><button class="btn sm" data-act="profile" aria-label="Zurück zum Profil">${ico('chev','s')}Profil</button></div><h2>${x[1]}</h2>${PROF_S[sec](p)}
    <div class="row" style="margin-top:22px"><button class="btn grow" data-act="close">Fertig</button></div>`
-  :`<h2>Profil</h2><div>${T.map(([k,n,t])=>`<button class="tz p-z" data-act="profile" data-id="${k}"><span class="grow"><b>${n}</b><small>${t}</small></span>${ico('chev','s')}</button>`).join('')}<button class="tz p-z" data-act="tab" data-id="partner"><span class="grow"><b>Partner</b><small>${p.partnerId?'Euer Fortschritt und gemeinsame Aufgaben':'Einladen und zu zweit dranbleiben'}</small></span>${ico('chev','s')}</button><button class="tz p-z" data-act="verlauf"><span class="grow"><b>Akku und Stimmung</b><small>Deine letzten Tage auf einen Blick</small></span>${ico('chev','s')}</button><button class="tz p-z" data-act="hilfe"><span class="grow"><b>Hilfe finden</b><small>Offizielle Suchen für Therapie und Diagnostik</small></span>${ico('chev','s')}</button></div>
+  :`<h2>Profil</h2><div>${T.map(([k,n,t])=>`<button class="tz p-z" data-act="profile" data-id="${k}"><span class="grow"><b>${n}</b><small>${t}</small></span>${ico('chev','s')}</button>`).join('')}<button class="tz p-z" data-act="tab" data-id="partner"><span class="grow"><b>Partner</b><small>${p.partnerId?'Euer Fortschritt und gemeinsame Aufgaben':'Einladen und zu zweit dranbleiben'}</small></span>${ico('chev','s')}</button>${TE.an('treff')?`<button class="tz p-z" data-act="treff"><span class="grow"><b>Treffpunkt</b><small>Andere auf dem Globus treffen, Grüße und Wochenziel</small></span>${ico('chev','s')}</button>`:''}<button class="tz p-z" data-act="verlauf"><span class="grow"><b>Akku und Stimmung</b><small>Deine letzten Tage auf einen Blick</small></span>${ico('chev','s')}</button><button class="tz p-z" data-act="hilfe"><span class="grow"><b>Hilfe finden</b><small>Offizielle Suchen für Therapie und Diagnostik</small></span>${ico('chev','s')}</button></div>
    <div class="chips" style="margin-top:14px"><button class="btn sm" data-act="ein">Startfragen noch mal durchgehen</button></div>
    <p style="color:var(--mute);font-size:13px;margin-top:14px">Fluselo ersetzt keine Behandlung. ${helpline()}</p>
    <div class="row" style="margin-top:18px"><button class="btn grow" data-act="close">Schließen</button></div>`);
@@ -3428,7 +3434,7 @@ function viewHtml(){const v=viewGet(),seg=(k,items,cur)=>`<div class="seg">${ite
 applyView();
 /* ---------- Globus: Weltansicht, wird erst beim Öffnen geladen (globus/globus.js) ---------- */
 const TEILE=window.wuselTeile;let GL=null,SPL=null,glLoading=false;
-TEILE.add({id:'welt',name:'Globus',text:'Eine drehbare Welt mit echten Städten, in denen du alles aus Fluselo findest'});TEILE.add({id:'spiele',name:'Minispiele',text:'Kurze Spiele, die ab und zu auf dem Globus auftauchen'});TEILE.bei(()=>{glBtn();if(G.globe&&!glAn())glExit()});
+TEILE.add({id:'welt',name:'Globus',text:'Eine drehbare Welt mit echten Städten, in denen du alles aus Fluselo findest'});TEILE.add({id:'spiele',name:'Minispiele',text:'Kurze Spiele, die ab und zu auf dem Globus auftauchen'});TEILE.add({id:'treff',name:'Treffpunkt',text:'Mit anderen zusammen dranbleiben, als Tier mit Spitznamen und ohne Chat'});TEILE.bei(()=>{glBtn();if(G.globe&&!glAn())glExit()});
 const glAn=()=>!!TEILE.an('welt');
 const glGames=()=>play()!=='off'&&!!TEILE.an('spiele');
 function glBtn(){const b=$('#gl-btn');if(b)b.hidden=!glAn()}
@@ -3446,12 +3452,13 @@ const glApi={
   exit:()=>glExit(),toast,sheet,close:closeSheet,digifit:dfSheet,
   gamesOn:glGames,pickGame:used=>{if(!SPL)return null;const l=SPL.SPIELE.filter(s=>!used.includes(s.k)&&s.k!==G.lastGame);return l[Math.floor(Math.random()*l.length)]},
   play:k=>{if(SPL)SPL.start(k,glApi,GL)},points:n=>play()==='off'?0:Math.max(0,Math.min(n,GMAX-gpk())),
+  treff:()=>TR.stand(),tierBild:TR.ganz,tierRund:TR.rund,
   award:n=>{try{localStorage.setItem(GPKT,JSON.stringify({d:dayKey(),n:gpk()+n}))}catch{}award(n);syncShared();render()},done:k=>{G.lastGame=k},tick:()=>tone([660],.07,.05),chime};
 async function glOpen(){
   if(G.globe||glLoading||!glAn())return;glLoading=true;closeSheet();const b=$('#gl-btn');b.disabled=true;
   try{
     if(!GL)[GL,SPL]=await Promise.all([import('./globus/globus.js'),import('./globus/spiele.js')]);
-    G.globe=true;document.documentElement.classList.add('gl');await GL.open(glApi);
+    G.globe=true;document.documentElement.classList.add('gl');await GL.open(glApi);TR.globus();
   }catch(e){G.globe=false;document.documentElement.classList.remove('gl','gl-win');const g=$('#globe');if(g)g.hidden=true;toast(navigator.onLine===false?'Der Globus braucht beim ersten Mal Internet.':'Der Globus lässt sich auf diesem Gerät gerade nicht öffnen. Sonst geht alles wie immer.')}
   glLoading=false;b.disabled=false}
 function glExit(){if(!G.globe)return;G.globe=false;document.documentElement.classList.remove('gl','gl-win');if(GL)GL.close();render();scrollTo(0,0);const b=$('#gl-btn');if(b)b.focus({preventScroll:true})}
@@ -3512,7 +3519,7 @@ function cleanItem(k,v){
   if(/^d_\d{4}-\d{2}-\d{2}$/.test(k)){
     if(v.kind!=='day')return null;
     const d={kind:'day',xp:num(v.xp,0,1e6),done:num(v.done,0,1e4),focus:num(v.focus,0,1e4)};
-    if(v.wrapped)d.wrapped=true;if(typeof v.note==='string'&&v.note.trim())d.note=str(v.note,500);if(stufe4(v.akku))d.akku=v.akku;if(stufe4(v.stimm))d.stimm=v.stimm;return d;
+    if(v.schritte)d.schritte=num(v.schritte,0,1e4);if(v.wrapped)d.wrapped=true;if(typeof v.note==='string'&&v.note.trim())d.note=str(v.note,500);if(stufe4(v.akku))d.akku=v.akku;if(stufe4(v.stimm))d.stimm=v.stimm;return d;
   }
   if(k==='profile'){
     if(v.kind!=='profile')return null;const s=v.stats||{};
@@ -3657,7 +3664,7 @@ function nextSlot(excludeId){
 function focusExtras(f,brk){
   if(brk)return `<p class="f-hint" id="ftip">${esc(MOVES[(f.tip||0)%MOVES.length])}</p>`;
   const b=bdLine(f);
-  return `${b?`<div class="dabei"><i></i><span id="bdl">${esc(b)}</span></div>`:''}<div class="f-next" id="fnext" hidden></div>`;
+  return `${b?`<div class="dabei"><i></i><span id="bdl">${esc(b)}</span></div>`:''}${TR.chip()}<div class="f-next" id="fnext" hidden></div>`;
 }
 function paintExtras(f){
   const l=$('#bdl');if(l){const t=bdLine(f);if(t&&l.textContent!==t)l.textContent=t}
@@ -4791,8 +4798,9 @@ function datenSheet(){
      <p>Anthropic löscht die Texte nach eigenen Angaben in der Regel nach 30 Tagen und trainiert damit normalerweise keine KI. Bei Verdacht auf Missbrauch bewahrt Anthropic sie länger auf.</p>`,true)
    +so('nicht','Das geht nicht an die KI',`${l(['deine E-Mail-Adresse und dein Passwort','Notizen an Aufgaben und dein Satz am Abend','deine Stimmung und dein Akku von früheren Tagen','Termine aus deinem eigenen Kalender','Name und Fortschritt deines Partners','alles, was du unter „Hilfe finden“ einträgst','das Kamerabild, wenn dein Helfer deine Mimik nachmacht'])}<p>Schreibst du so etwas selbst in den Chat, geht es natürlich mit. Klingt ein Satz nach einer Krise, antwortet zuerst dein Gerät. Redest du danach mit der KI weiter, liest sie ihn mit.</p>`):''}
    ${so('ohne','Das geht ohne KI',`<p>Aufgaben mit Mini-Schritten, Tagesplan, Akku und Stimmung mit Verlauf, Fokus-Timer, Erinnerungen, Belohnungen, Partner-Modus und „Hilfe finden“. Dein Helfer antwortet dann mit fertigen Sätzen aus der App.</p>`,!ki&&!wahl)}
-   ${so('wo','Wo deine Daten liegen',`<p>Auf deinem Gerät und in einer Datenbank in der EU (Irland), damit du sie auf allen Geräten hast. Andere Nutzer kommen nicht an sie heran, und in unserer Verwaltung stehen sie nicht.</p><p>Dazu gehören auch dein Akku und deine Stimmung der letzten Tage. Das Merken kannst du unter „Akku und Stimmung“ im Profil ausschalten, den Verlauf dort löschen.</p><p>Ganz ehrlich: Sie sind nicht so verschlüsselt, dass nur du sie lesen könntest. Der Betreiber von Fluselo und der Datenbank-Anbieter könnten sie technisch sehen.</p><p>${ki?'Gespräche mit deinem Helfer speichert Fluselo nicht. ':''}Mit „Sichern“ bekommst du alles als Kopie, mit „Konto löschen“ löschst du sie.</p>`)}
+   ${so('wo','Wo deine Daten liegen',`<p>Auf deinem Gerät und in einer Datenbank in der EU (Irland), damit du sie auf allen Geräten hast. Andere Nutzer kommen nicht an sie heran, außer an das, was du am Treffpunkt selbst zeigst, und in unserer Verwaltung stehen sie nicht.</p><p>Dazu gehören auch dein Akku und deine Stimmung der letzten Tage. Das Merken kannst du unter „Akku und Stimmung“ im Profil ausschalten, den Verlauf dort löschen.</p><p>Ganz ehrlich: Sie sind nicht so verschlüsselt, dass nur du sie lesen könntest. Der Betreiber von Fluselo und der Datenbank-Anbieter könnten sie technisch sehen.</p><p>${ki?'Gespräche mit deinem Helfer speichert Fluselo nicht. ':''}Mit „Sichern“ bekommst du alles als Kopie, mit „Konto löschen“ löschst du sie.</p>`)}
    ${so('partner','Was dein Partner sieht','<p>Deinen Namen und deinen Fortschritt, nie deine Aufgabentitel, deinen Akku oder deine Stimmung. Nur Aufgaben, die ihr zu zweit macht, seht ihr beide. Den Fortschritt kannst du im Partner-Bereich ausschalten.</p>')}
+   ${so('treff','Der Treffpunkt auf dem Globus','<p>Nur wenn du mitmachst. Andere, die auch mitmachen, sehen dann dein Tier, deinen Spitznamen, die ausgesuchte Stadt, deine fertigen Grüße und ob dein Timer läuft. Deinen Namen, deine Aufgaben, deinen Akku und deinen echten Ort sehen sie nie.</p><p>Beim Wochenziel zählen deine geschafften Schritte nur zur Summe deiner Stadt. Steigst du aus, wird alles davon gelöscht.</p>')}
    ${so('kal','Dein eigener Kalender','<p>Nur wenn du ihn verbindest. Auf dem Handy liest Fluselo die Termine direkt vom Gerät, sie bleiben dort. Beim Kalender-Link liegt der Link auf unserem Server. Der holt damit deine Termine und gibt sie an dein Gerät weiter, ohne sie zu speichern.</p><p>Dein Partner sieht sie nie. Machst du aus einem Termin eine Aufgabe, gilt für sie dasselbe wie für jede andere Aufgabe. Trennst du den Kalender im Profil, löschen wir den Link.</p>')}
    ${so('stimme','Einsprechen und Vorlesen',`<p>Beim Einsprechen macht dein Gerät oder Browser aus deiner Stimme Text. Dabei kann die Aufnahme an den Hersteller gehen, zum Beispiel Apple oder Google.${ki?' Wählst du eine natürliche Stimme, geht der vorgelesene Text an ElevenLabs in den USA und kann dort gespeichert werden. Danach fragen wir dich vorher.':''}</p>`)}
    <p class="c-note">Alles im Detail: <a href="datenschutz.html" target="_blank">Datenschutzerklärung</a></p>
@@ -5257,7 +5265,7 @@ function teileHtml(){
 /* Schalter wirken sofort. Beim allerersten Einschalten lernt man den Helfer erst kennen. */
 document.addEventListener('change',e=>{
   const id=e.target.dataset&&e.target.dataset.teil,an=e.target.checked;if(!id)return;
-  if(id!=='helfer'){teileFest({[id]:an});render();return}
+  if(id!=='helfer'){teileFest({[id]:an});render();if(id==='treff'){TR.teil(an);if(an)TR.auf()}return}
   if(an&&!(bud()&&bud().met)){buddySetup(true);return}
   if(an!==buddyOn())mutProf(p=>{p.buddy.on=an});
   if(HF)HF.plan();render();reSheet(()=>profileSheet('helfer'));
@@ -5343,6 +5351,7 @@ document.addEventListener('click',e=>{
     case 'globus':glOpen();break;
     case 'glback':glWin(false);break;
     case 'glplaces':glPlaces();break;
+    case 'treff':case 'trname':case 'trort':case 'trset':case 'trmit':case 'trgruss':case 'traus':TR.klick(a,el);break;
     case 'glgo':closeSheet();glWin(false);if(GL)GL.go(el.dataset.c,el.dataset.d);break;
     case 'glshop':G.shopCat=el.dataset.c;glHub('laden','shop');break;
     case 'glhome':glHub('zuhause','home');break;

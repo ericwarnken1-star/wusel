@@ -88,9 +88,11 @@ const CSS=`
 .gl-msg[hidden]{display:none}
 .gl-c{position:absolute;left:max(12px,env(safe-area-inset-left,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));font-size:11px;color:#fff;opacity:.85;text-shadow:0 1px 4px #000;pointer-events:auto}
 .gl-c a{color:inherit}
+.gl-tr{position:absolute;left:max(12px,env(safe-area-inset-left,0px));bottom:calc(104px + env(safe-area-inset-bottom,0px));padding:0 16px 0 6px;border-radius:999px;z-index:1}.gl-tr span{display:flex}.gl-tr svg{width:34px;height:34px;border-radius:50%;margin-left:-12px;box-shadow:0 0 0 2px #fff}.gl-tr svg:first-child{margin-left:0}
+.gl-n{display:inline-flex;align-items:center;gap:5px;margin-top:3px;font-style:normal;font-size:12px;font-weight:700;color:#0d5c43}.gl-n::before{content:"";width:8px;height:8px;border-radius:50%;background:#1fc48c;box-shadow:0 0 0 3px rgba(31,196,140,.25)}
 .gl-f{position:absolute;inset:0;background:#070a14;opacity:0;pointer-events:none;transition:opacity .28s}
 .gl-f.on{opacity:1;pointer-events:auto}
-@media (min-width:860px){.gl-top{padding-left:128px}.gl-zoom{bottom:28px;right:24px}.gl-msg{bottom:28px}.gl-c{left:128px;bottom:12px}}
+@media (min-width:860px){.gl-tr{left:128px;bottom:36px}.gl-top{padding-left:128px}.gl-zoom{bottom:28px;right:24px}.gl-msg{bottom:28px}.gl-c{left:128px;bottom:12px}}
 @media (max-width:480px){.gl-ti b{font-size:17px}.gl-ti span{font-size:12px}.gl-b{padding:0 12px}}
 `;
 function mount(){
@@ -100,7 +102,7 @@ function mount(){
   root.innerHTML=`<canvas tabindex="0" aria-label="Weltkugel. Pfeiltasten drehen, Plus und Minus zoomen. Alle Orte gibt es auch als Liste unter „Orte“."></canvas><div class="gl-lab"></div>
    <div class="gl-top"><button class="gl-b" data-gl="back"></button><div class="gl-ti" aria-live="polite"><b></b><span></span></div><button class="gl-b" data-act="glplaces">Orte</button></div>
    <div class="gl-zoom"><button class="gl-b" data-gl="in" aria-label="Näher ran">+</button><button class="gl-b" data-gl="out" aria-label="Weiter weg">−</button></div>
-   <div class="gl-c" hidden></div><div class="gl-msg" role="status" hidden></div><div class="gl-f"></div>`;
+   <button class="gl-b gl-tr" data-act="treff"></button><div class="gl-c" hidden></div><div class="gl-msg" role="status" hidden></div><div class="gl-f"></div>`;
   document.body.append(root);cv=root.querySelector('canvas');lab=root.querySelector('.gl-lab');
   R=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'low-power'});R.localClippingEnabled=true;
   R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.shadowMap.autoUpdate=false;
@@ -135,7 +137,7 @@ function place(L,used=[]){
       // Im Raum lieber nach oben ausweichen, weiter unten steht der Helfer und das Schild läge über dem Gesicht
       if(hit&&l.keep){const o=hit[1]-l.h-4;if(mode==='room'&&o>=lo&&!stoss(o)){y=o;hit=null}else{y=hit[3]+4;hit=stoss(y)}}
       if(hit||(!l.keep&&y<58)){l.e.hidden=true;return}used.push([x,y,x+l.w,y+l.h])}
-    else if(used.some(u=>x<u[2]&&x+l.w>u[0]&&y<u[3]&&y+l.h>u[1])){l.e.hidden=true;return} // der Name der Figur weicht den Schildern
+    else if(used.some(u=>x<u[2]&&x+l.w>u[0]&&y<u[3]&&y+l.h>u[1])){l.e.hidden=true;return}else if(l.platz)used.push([x,y,x+l.w,y+l.h]); // der Name der Figur weicht den Schildern
     const k=min(3,devicePixelRatio||1);l.e.style.transform=`translate(${Math.round(x*k)/k}px,${Math.round(y*k)/k}px)`});
   return used;
 }
@@ -525,6 +527,42 @@ async function back(){
   cool=performance.now()+1100;fade(false);busy=false;touch();
 }
 
+/* ---------- Treffpunkt: andere Nutzer als Tiere (treff.js) ----------
+   A.treff() sagt, wer wo ist, oder null, wenn man nicht mitmacht. Auf der Kugel stehen bis zu drei neben ihrer Stadt, in der eigenen Stadt und ihren Räumen stehen sie herum. */
+const gast={sig:'',ort:'',szene:null,l:[],zeit:0,ringe:[]},gastL=[],tierTx=new Map();
+function tierBild(t,f){ // Zeichnung als Textur, je Tier nur einmal
+  const k=t+(f?'f':'');if(tierTx.has(k))return tierTx.get(k);
+  const c=document.createElement('canvas');c.width=256;c.height=384;const x=new THREE.CanvasTexture(c);x.colorSpace=THREE.SRGBColorSpace;x.anisotropy=4;tierTx.set(k,x);
+  const im=new Image();im.onload=()=>{c.getContext('2d').drawImage(im,0,0,256,384);x.needsUpdate=true;dirty=true};im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(A.tierBild(t,f,'width="256" height="384"'));return x}
+function gastWeg(){gast.l.forEach(g=>{g.o.removeFromParent();g.sp.material.dispose();if(g.sch)g.sch.children.forEach(m=>{m.geometry.dispose();m.material.dispose()})});gast.ringe.forEach(r=>{r.removeFromParent();r.geometry.dispose();r.material.dispose()});gast.l=[];gast.ringe=[];clearLabels(gastL)}
+const gastDaten=()=>A.treff?A.treff():null;
+function gastNeu(){
+  const ort=mode+(mode==='space'?'':C.id+(mode==='room'?Z.door+!!Z.foto+Z.hoch:''));if(ort===gast.ort&&gast.szene===Z.scene)return;gast.ort=ort;gast.szene=Z.scene;
+  const d=gastDaten(),da=d&&mode!=='space'&&d.ort===C.id&&!(mode==='room'&&Z.bad)?d.hier.slice(0,mode==='room'?4:6):[],sig=ort+(d?JSON.stringify([mode==='space'?d.orte:da,d.ort]):'')+(mode==='room'&&Z.scene?Z.scene.uuid:'');
+  if(sig===gast.sig)return;gast.sig=sig;gastWeg();knopf(d);dirty=true;
+  S.labels.forEach(l=>{const o=d&&d.orte[l.e.dataset.c],n=o?o.n:0;let e=l.e.querySelector('.gl-n');if(!n){if(e)e.remove();l.w=0;return}if(!e){e=document.createElement('i');e.className='gl-n';l.e.append(e)}e.textContent=n+(o.f?' · '+(o.f===n?'im Fokus':o.f+' im Fokus'):' da');l.w=0});
+  if(!d)return;
+  const neu=(t,f,i)=>{const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tierBild(t,f),transparent:true,depthWrite:false,depthTest:mode==='city'}));sp.center.set(.5,.02);sp.renderOrder=6;const g={sp,o:sp,t:i*1.7};gast.l.push(g);return g};
+  if(mode==='space')for(const k in d.orte){const c=CITY[k];if(!c)continue;
+    const r=new THREE.Mesh(new THREE.RingGeometry(.05,.062,40),new THREE.MeshBasicMaterial({color:'#5ff0b8',transparent:true,depthWrite:false,side:2}));r.position.copy(at(...c.ll,1.006));r.quaternion.setFromUnitVectors(V(0,0,1),at(...c.ll));S.scene.add(r);gast.ringe.push(r);
+    (d.orte[k].wer||[]).forEach(([,t],i)=>{const g=neu(t,i<d.orte[k].f,i);g.stadt=c;g.sp.position.copy(at(...c.ll,1.02));g.sp.center.set(.5-(i-((d.orte[k].wer.length-1)/2))*.92,-.8+(i%2)*.08);S.scene.add(g.sp)})}
+  else da.forEach((p,i)=>{const g=neu(p.t,p.f,i),n=da.length;let x,z,h;
+    if(mode==='city'){const a=C.scene.userData.doors.filter(q=>doorOn(C.id,q[0]))[0],w=i/max(n,3)*PI*2+.6,q=route(C.graph,a[1]+cos(w)*13,a[2]+sin(w)*13,a[1]+cos(w)*13,a[2]+sin(w)*13);x=q[0][0]+(i%2?.9:-.9);z=q[0][1]+(i%3-1)*.9;h=0}
+    else if(Z.foto){const [l,r,o,u]=Z.foto.F.boden;[x,z]=Z.foto.auf(l+(r-l)*[.1,.92,.7,.3][i],o+(u-o)*(Z.hoch?[.1,.14,0,0]:[.3,.36,.06,.02])[i]);h=.86}
+    else{x=[-1.7,1.7,.9,-.8][i]*(Z.hoch?.8:1);z=[.6,.8,-.5,-.6][i];h=1.15}
+    g.p=V(x,0,z);g.h=h;g.o=new THREE.Group();g.sch=schatten();g.o.add(g.sp,g.sch);g.o.position.copy(g.p);(mode==='city'?C.scene:Z.scene).add(g.o);g.kopf=V();
+    addLabel(gastL,'nm',esc(p.name),()=>g.kopf,{div:1,free:1,up:3,platz:1})});
+}
+function gastSchritt(dt){
+  gast.zeit+=dt;const t=gast.zeit,ruhe=still();
+  gast.ringe.forEach((r,i)=>{const p=ruhe?.35:(t*.45+i*.31)%1;r.scale.setScalar(.8+p*1.5);r.material.opacity=(1-p)*.9;r.visible=S.foc==='earth'&&S.d<9});
+  gast.l.forEach(g=>{const q=ruhe?0:(t+g.t)%4,hop=q>3.4?sin((q-3.4)/.6*PI):0; // ab und zu ein kleiner Hüpfer
+    if(g.stadt){const s=clamp((S.d-1)*.066,.04,.15);g.sp.scale.set(s*.667,s*(1+hop*.05),1);g.sp.visible=S.foc==='earth'&&S.d<7&&!quiz&&front(g.stadt.ll,.3);g.sp.center.y=g.y??=g.sp.center.y;if(hop)g.sp.center.y=g.y-hop*.1}
+    else{const s=g.h||clamp(cam.position.distanceTo(g.p)*.055,.7,4.6);g.sp.scale.set(s*.667,s,1);g.sp.position.y=hop*s*.1;g.sch.scale.setScalar(s);g.kopf.copy(g.p).setY(s*1.02+g.sp.position.y)}});
+}
+function knopf(d){const b=root.querySelector('.gl-tr'),n=d?Object.values(d.orte).reduce((a,o)=>a+o.n,0):0,l=d?Object.values(d.orte).flatMap(o=>o.wer||[]).slice(0,3).map(x=>x[1]):[];b.innerHTML=`<span>${(l.length?l:[1,8]).map(t=>A.tierRund(t)).join('')}</span>${d&&n?n+' da':'Treffpunkt'}`;b.setAttribute('aria-label',d&&n?`Treffpunkt, ${n} gerade da`:'Treffpunkt')}
+export function gaeste(){if(on){gast.ort='';gastNeu()}}
+
 /* ---------- Minispiele auf dem Globus ---------- */
 const SPOTS=[[64.1,-21.9],[19.4,-99.1],[-13.2,-72.5],[-1.3,36.8],[28.6,77.2],[55.7,37.6],[13.7,100.5],[-18.9,47.5],[49.3,-123.1],[69.6,18.9],[37.9,23.7],[-41.3,174.8],[6.5,3.4],[43.2,76.9]];
 const gameL=[];let gList=[],gT=0,quiz=null;
@@ -558,13 +596,14 @@ function loop(t){
 function frame(dt,q){
   if(fig.wave>0)fig.wave-=dt;if(fig.bub&&performance.now()>fig.bubT)fig.bub='';
   if(mode==='space')stepSpace(dt,q);else if(mode==='city')stepCity(dt,q);else stepRoom(dt,q);
+  gastNeu();gastSchritt(q?0:dt);
   if(fig.o){cam.updateMatrixWorld();fig.o.update(q?0:dt,fig.state,cam,mode==='room'&&!!Z.foto)}
   R.render(mode==='space'?S.scene:mode==='city'?C.scene:Z.scene,cam);
-  const belegt=mode==='space'?place(S.labels).concat(place(gameL)):place(mode==='city'?C.labels:Z.labels);if(figL.length)place(figL,belegt);
+  const belegt=mode==='space'?place(S.labels).concat(place(gameL)):place(mode==='city'?C.labels:Z.labels);if(gastL.length)place(gastL,belegt);if(figL.length)place(figL,belegt);
 }
 export async function open(api){
   A=api;mount();root.hidden=false;on=true;size();if(!S.scene)buildSpace();
-  R.compile(S.scene,cam);zone='';mode='space';await loadFig();if(!fig.o||!fig.o.object.parent)putFig();
+  gast.sig=gast.ort='';knopf(gastDaten());R.compile(S.scene,cam);zone='';mode='space';await loadFig();if(!fig.o||!fig.o.object.parent)putFig();
   if(!still()&&!S.opened){S.d=9;S.lon=-40}S.opened=true;gT=min(gT,7);touch();last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
   if(!seen('start'))say('Dreh die Welt mit dem Finger. Zoom rein in eine Stadt oder raus bis zu den Planeten.',7000);
   else if(fig.o)setTimeout(()=>{if(on&&mode==='space')bubble(A.hello())},1500);
@@ -577,4 +616,4 @@ export const goBack=()=>back();
 export const places=()=>Object.entries(CITY).map(([k,c])=>({k,n:c.n,t:c.t,doors:Object.entries(c.doors).filter(([d])=>doorOn(k,d)).map(([d,x])=>({d,n:x.n,t:x.t}))}));
 export {startQuiz,bubble};
 /* nur zum Testen */
-export const _t={S,C,Z,fig,frame,get mode(){return mode},get busy(){return busy},stop(){cancelAnimationFrame(raf)},get gList(){return gList},R,get cam(){return cam}};
+export const _t={S,C,Z,fig,gast,frame,get mode(){return mode},get busy(){return busy},stop(){cancelAnimationFrame(raf)},get gList(){return gList},R,get cam(){return cam}};
