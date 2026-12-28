@@ -192,16 +192,14 @@ struct FokusAktivitaet: Widget {
         ActivityConfiguration(for: FokusAnzeige.self) { c in
             HStack(spacing: 14) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(c.state.titel).font(.headline).foregroundStyle(Farbe.text).lineLimit(2).privacySensitive()
-                    if !c.state.schritt.isEmpty, !c.isStale { Text(c.state.schritt).font(.subheadline).foregroundStyle(Farbe.leise).lineLimit(2).privacySensitive() }
+                    Text(c.state.titel).font(.headline).lineLimit(2).privacySensitive()
+                    if !c.state.schritt.isEmpty, !c.isStale { Text(c.state.schritt).font(.subheadline).foregroundStyle(.secondary).lineLimit(2).privacySensitive() }
                     if !c.isStale { balken(c.state) }
                 }
                 Spacer(minLength: 0)
                 zeit(c, 32)
             }
-            .padding(16)
-            .activityBackgroundTint(Farbe.flaeche)
-            .activitySystemActionForegroundColor(Farbe.text)
+            .padding(16) // Farben vom System: Der Sperrbildschirm mischt hell und dunkel, eigene Farben wären dort weiß auf weiß
         } dynamicIsland: { c in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) { Text(c.state.titel).font(.headline).lineLimit(2).padding(.leading, 4) }
