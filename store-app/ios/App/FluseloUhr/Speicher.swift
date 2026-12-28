@@ -113,6 +113,15 @@ final class Speicher: NSObject, ObservableObject {
         }
     }
 
+    /// Die Warteschlange von watchOS lässt sich manchmal Zeit. Ist das iPhone wieder da, geht alles Unbestätigte gleich noch mal direkt hin.
+    private func nachreichen() {
+        guard !probe else { return }
+        for tat in offen where raus.contains(tat.id) {
+            guard let d = try? JSONEncoder().encode(tat), let json = String(data: d, encoding: .utf8) else { continue }
+            WCSession.default.sendMessage(["id": tat.id, "tat": json], replyHandler: { _ in }, errorHandler: { _ in })
+        }
+    }
+
     // MARK: Zifferblatt
 
     private var kurz: Kurz?
@@ -183,6 +192,10 @@ extension Speicher: WCSessionDelegate {
     nonisolated func session(_ session: WCSession, didReceiveApplicationContext ctx: [String: Any]) {
         guard let json = ctx["stand"] as? String else { return }
         Task { @MainActor in self.neuerStand(json) }
+    }
+    nonisolated func sessionReachabilityDidChange(_ session: WCSession) {
+        guard session.isReachable else { return }
+        Task { @MainActor in self.nachreichen() }
     }
     // Dieser Weg kommt auch an, wenn die App zu ist, aber nur mit Fluselo auf dem Zifferblatt
     nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
