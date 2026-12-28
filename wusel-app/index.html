@@ -1147,7 +1147,7 @@ function jetztStand(){
   return {v:1,bis:um(SH()*60,1),offen:offen.length,fertig:tt.length-offen.length,geheim,sperr:W.timer!=='off',aufgabe:n?auf(n):null,
     // Termine rücken von selbst nach vorn, auch wenn Fluselo zu ist: eine Viertelstunde vor dem Losgehen
     termine:offen.filter(nochZeit).sort((a,b)=>losMin(a)-losMin(b)).slice(0,8).map(t=>({ab:um(losMin(t)-15),bis:um(tagMin(t)+t.mins),aufgabe:auf(t)})),
-    timer:f&&!f.ended?{titel:geheim||!ft?'':ft.title,schritt:geheim||!fs||f.phase==='break'?'':fs.t,phase:f.phase,laeuft:!!f.running,bis:f.running?Math.round(f.endAt/1000)*1000:0,rest:f.running?0:Math.ceil(f.left)}:null};
+    timer:f&&!f.ended?{titel:geheim||!ft?'':ft.title,schritt:geheim||f.phase==='break'?'':f.gef?f.st:fs?fs.t:'',phase:f.phase,laeuft:!!f.running,bis:f.running?Math.round(f.endAt/1000)*1000:0,rest:f.running?0:Math.ceil(f.left)}:null};
 }
 function jetztBald(ms=300){if(NAT&&NAT.jetzt&&!jeT)jeT=setTimeout(jetztLos,ms)}
 function jetztLos(){
