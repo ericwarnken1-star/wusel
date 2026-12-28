@@ -401,7 +401,7 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
   await t('Profil: fünf Bereiche, jede Änderung ist sofort gespeichert',async()=>{
     const S=await seite(br,{profile:PROF,t_a:TASK('Bericht')}),P=()=>S.db.get('profile'),p=S.p,foto=async n=>process.env.FOTO&&(await p.waitForTimeout(350),await p.screenshot({path:`${process.env.FOTO}/profil-${n}.png`}));
     const auf=async k=>{await p.click(`.p-z[data-id=${k}]`);await p.waitForSelector('.p-kopf')},zu=()=>p.click('.p-kopf [data-act=profile]'),wahl=async(k,v)=>{await p.click(`#layer [data-k="${k}"][data-v="${v}"]`)};
-    await S.los();await p.waitForSelector('.now');await p.click('.avatar[data-act=profile]');assert.equal(await p.locator('.p-z').count(),7);assert.match(await p.innerText('.sheet'),/0800 111 0 111/);await foto('start');
+    await S.los();await p.waitForSelector('.now');await p.click('.avatar[data-act=profile]');assert.equal(await p.locator('.p-z').count(),8);assert.match(await p.innerText('.sheet'),/0800 111 0 111/);await foto('start');
     await auf('look');await foto('look');await p.fill('#p-n','Alex');await wahl('calm',0);await p.click('#layer [data-act=hue][data-v="2"]');await wahl('sound',0);await wahl('social','off');await zu();
     await auf('fokus');await foto('fokus');for(const [k,v] of [['span',25],['bd','talk'],['noise','pink'],['goal',150],['dayStart',3]])await wahl(k,v);await p.click('#layer [data-act=antrieb][data-v=sinn]');assert.equal(await p.locator('#layer [data-k=goal]').count(),0,'ohne Punkte kein Punkteziel');await zu();
     await auf('termine');await foto('termine');await zu();await auf('konto');await foto('konto');assert.equal(await p.locator('#layer [data-act=signout]').count(),1);await zu();
@@ -854,5 +854,27 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     await bald(()=>[...S.db.values()].find(x=>x.title==='Sport')?.steps,[{t:'Aufwärmen',d:false,m:5},{t:'Laufen',d:false,m:20},{t:'Nach 10 Minuten',d:false},{t:'Dehnen',d:false}]);
     await p.click('[data-act=routine]');await p.click('[data-act=tpl][data-id="0"]');await bald(()=>(x=>[x?.mins,x?.steps.map(s=>s.m)])([...S.db.values()].find(x=>x.title==='Morgenroutine')),[25,[1,12,2,10]]);
     assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('Verlauf: Akku und Stimmung pro Tag, abschaltbar, löschbar, nichts davon beim Partner',async()=>{
+    const D=(k,o)=>['d_2026-12-'+k,{kind:'day',xp:0,done:0,focus:0,...o}],S=await seite(br,{profile:{...PROF,lastOpen:'2026-12-28',energy:{day:'2026-12-27',lvl:3}},t_a:TASK('Bericht'),t_b:TASK('Wäsche'),
+      ...Object.fromEntries([D('02',{akku:4}),D('16',{akku:2,stimm:2}),D('18',{akku:3,stimm:3}),D('20',{stimm:4}),D('22',{akku:1,stimm:1}),D('24',{akku:3,stimm:3}),D('26',{akku:3,done:2,xp:30,note:'Bleibt'})])}),{p}=S,T=()=>S.db.get('d_2026-12-28')||{},foto=n=>process.env.FOTO&&p.screenshot({path:process.env.FOTO+'/'+n+'.png'}),w=()=>p.waitForTimeout(400);
+    await p.clock.setFixedTime(new Date('2026-12-28T18:30:00Z'));await S.los();await p.waitForSelector('.energy');
+    await p.click('[data-act=energy][data-id="2"]');await w();assert.equal(T().akku,2);assert.match(await p.innerText('.toast'),/nur für dich/);await foto('verlauf-heute');
+    await p.click('.e-mini [data-act=verlauf]');assert.equal(await p.locator('.vl-d').count(),14);assert.equal(await p.locator('.vl-a.da').count(),7,'auch der Akku, den eine ältere App nur im Profil hat');assert.match(await p.innerText('.vl-t'),/dein Akku „Okay“ und deine Stimmung „Gut“/);
+    assert(await p.evaluate(()=>{const s=document.querySelector('#layer .sheet');return s.scrollWidth<=s.clientWidth}));
+    await p.click('[data-act=stimm][data-id="1"]');await w();assert.equal(T().stimm,1);assert.match(await p.innerText('#stimm-t'),/112/);await foto('verlauf');
+    await p.click('[data-act=stimm][data-id="1"]');await w();assert.equal('stimm' in T(),false,'noch mal tippen nimmt es zurück');await p.click('[data-act=stimm][data-id="3"]');await w();
+    await p.click('[data-id="2026-12-26"]');assert.match(await p.innerText('.vl-t'),/Akku: Okay · 2 Dinge geschafft/);
+    await p.click('[data-act=vlz][data-id="1"]');assert.equal(await p.locator('.vl-a.da').count(),1);assert.equal(await p.locator('[data-act=vlz][data-id="1"]').isDisabled(),true);await p.click('[data-act=vlz][data-id="-1"]');
+    await p.click('[data-k=verlauf][data-v=off]');await w();assert.equal(S.db.get('profile').verlauf,'off');assert.equal(await p.locator('[data-act=stimm]').count(),0);await p.click('#layer [data-act=close]');
+    await p.click('[data-act=eedit]');await p.click('[data-act=energy][data-id="4"]');await w();assert.equal(T().akku,2,'aus: nichts Neues im Verlauf');assert.equal(S.db.get('profile').energy.lvl,4,'der Akku von heute geht weiter');
+    await p.click('.e-mini [data-act=verlauf]');await p.click('[data-k=verlauf][data-v=""]');await p.click('[data-act=vlweg]');await w();
+    const reste=()=>[...S.db.values()].filter(x=>'akku' in x||'stimm' in x).length;assert.equal(reste(),0);assert.equal(S.db.get('profile').energy,null);assert.deepEqual(S.db.get('d_2026-12-26'),{kind:'day',xp:30,done:2,focus:0,note:'Bleibt'});
+    await p.click('.undo');await w();assert.equal(reste(),9);assert.equal(T().stimm,3);
+    // Sicherung nimmt beides mit, der Partner bekommt nichts
+    await p.click('[data-act=profile]');await p.click('[data-act=profile][data-id=konto]');await p.click('[data-act=imp]');await p.fill('#imp-t',JSON.stringify({app:'fokus',v:1,items:{'d_2026-11-01':{kind:'day',akku:4,stimm:2},'d_2026-11-02':{kind:'day',akku:9,stimm:'<b>'}}}));
+    await p.click('[data-act=impcheck]');await p.click('[data-act=impdo]');await w();assert.deepEqual(S.db.get('d_2026-11-01'),{kind:'day',xp:0,done:0,focus:0,akku:4,stimm:2});assert.deepEqual(S.db.get('d_2026-11-02'),{kind:'day',xp:0,done:0,focus:0});
+    await p.waitForTimeout(900);assert(S.pub);assert.doesNotMatch(JSON.stringify(S.pub),/akku|stimm|energy|verlauf/);
+    // Am Abend: freiwillig, ohne Nachfrage
+    await p.click('.now [data-act=nowok]');await p.click('[data-act=evening]');await p.click('#layer [data-act=stimm][data-id="4"]');await foto('verlauf-abend');await p.click('[data-act=evclose]');await w();assert.equal(T().stimm,4);assert.equal(T().wrapped,true);assert.deepEqual(S.fehler,[]);await S.c.close()});
   await br.close();srv.close();console.log(n+' Tests ok')
 })().catch(e=>{console.error(e);process.exit(1)});
