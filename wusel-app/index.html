@@ -977,9 +977,9 @@ function toggleTask(id,ev){
   syncShared();render();
 }
 /* Abhaken, wo die Aufgabe danach verschwindet: Ein Vertipper lässt sich gleich zurückholen */
-function abhaken(id,ev){
+function abhaken(id,ev,txt='Abgehakt.'){
   toggleTask(id,ev);
-  toastUndo('Abgehakt.',()=>{const t=G.items.get(id);if(t&&t.done)toggleTask(id)});
+  toastUndo(txt,()=>{const t=G.items.get(id);if(t&&t.done)toggleTask(id)});
 }
 function toggleStep(id,i,ev){
   const t=G.items.get(id);if(!t||!t.steps[i])return;
@@ -987,6 +987,43 @@ function toggleStep(id,i,ev){
   edit(id,o=>{o.steps[i].d=!was});
   if(!was){award(3,ev?.clientX,ev?.clientY);tone([880],.08,.05);G.hakt=[id,i]}else award(-3);
   syncShared();G.refocus=null;render();
+  // Der letzte Haken schließt die Aufgabe mit ab. Bei nur einem Schritt nicht: Dann kommt oft noch einer dazu. Der geführte Ablauf macht das selbst.
+  const u=G.items.get(id);if(was||u.done||u.steps.length<2||u.steps.some(s=>!s.d)||(G.focus&&G.focus.gef))return;
+  if(G.focus&&G.focus.id===id)closeFocus();
+  abhaken(id,ev,u.einkauf?'Liste fertig und abgehakt.':'Alle Schritte fertig, Aufgabe abgehakt.');
+}
+/* ---------- Schon mal gemacht: Dauer, Mini-Schritte und Wegzeit vom letzten Mal, und wer etwas regelmäßig macht, bekommt es als Routine angeboten ---------- */
+const doneTag=t=>dayKey(new Date(t.doneAt-SH()*36e5));
+function wieZuletzt(titel){
+  const n=suchF(titel),l=tasksAll().filter(t=>!t.example&&!t.einkauf&&!t.extra&&suchF(t.title)===n).sort((a,b)=>(b.created||0)-(a.created||0));if(!l.length)return null;
+  const v=l[0],steps=((l.find(t=>(t.steps||[]).length)||{}).steps||[]).map(s=>({...s,t:s.t.startsWith(ZWEI)?s.t.slice(ZWEI.length):s.t,d:false})),mins=echteDauer({title:titel})||v.mins;
+  return {mins,steps,weg:(l.find(t=>t.weg)||{}).weg||0};
+}
+/* Dreimal an verschiedenen Tagen erledigt, und die Abstände passen zu einem Rhythmus, den Fluselo kennt? */
+function rhythmus(tage){
+  if(tage.length<3)return null;
+  const d=tage.map(kZahl),a=d.slice(1).map((x,i)=>x-d[i]).slice(-4),alle=(lo,hi)=>a.every(x=>x>=lo&&x<=hi),wt=nowD().getDay();
+  return alle(1,1)?{repeat:'daily'}:alle(5,9)?{repeat:'weekly',repDay:wt}:alle(12,16)?{repeat:'weekly',repDay:wt,repEvery:2,repStart:dayKey()}:alle(26,35)?{repeat:'monthly',repTag:nowD().getDate()}:null;
+}
+function oftFund(){
+  const all=tasksAll().filter(t=>!t.example&&!t.einkauf&&!t.extra),k=dayKey();
+  for(const t of all.filter(t=>t.done&&!t.repeat&&t.doneAt&&doneTag(t)===k)){
+    const n=suchF(t.title),l=all.filter(x=>suchF(x.title)===n);if(l.some(x=>x.repeat||x.oft))continue;
+    const r=rhythmus([...new Set(l.filter(x=>x.done&&x.doneAt).map(doneTag))].sort());if(r)return {t,r};
+  }
+  return null;
+}
+function oftOffer(){
+  const f=oftFund();if(!f)return '';const {t,r}=f,wann=r.repeat==='daily'?'jeden Tag':r.repeat==='monthly'?`jeden Monat am ${r.repTag}.`:takt(r)>1?'alle 2 Wochen':'jeden '+WD[r.repDay];
+  return `<section class="card" aria-label="Routine vorschlagen"><h2 style="font-size:18px">Soll das von selbst wiederkommen?</h2><p style="color:var(--mute);font-size:14px;margin:6px 0 12px">„${esc(t.title)}“ machst du regelmäßig. Ich kann es dir ${wann} auf „Heute“ legen.</p>
+    <div class="row" style="flex-wrap:wrap"><button class="btn sm pri" data-act="oftja" data-id="${t.id}">Ja, gern</button><button class="btn sm ghost" data-act="oftnein" data-id="${t.id}">Nein danke</button></div></section>`;
+}
+function oftJa(id){
+  const f=oftFund();if(!f||f.t.id!==id){render();return}
+  const w=wieZuletzt(f.t.title),neu=addRoutine({title:f.t.title,mins:w.mins,prio:f.t.prio,slot:f.t.slot,weg:f.t.weg,...f.r});
+  // Heute ist es ja schon erledigt
+  edit(neu,o=>{o.steps=w.steps;o.plan='later'});edit(id,o=>{o.oft=true});syncShared();render();
+  toastUndo(`Okay, das nächste Mal: ${tagNah(naechster(G.items.get(neu)))}.`,()=>{del(neu);syncShared();render()});
 }
 function newTask(o,id='t_'+uid8()){
   put(id,{kind:'task',title:'',steps:[],prio:'mid',mins:15,slot:'',plan:'today',done:false,color:Math.floor(Math.random()*5),created:Date.now(),...o});
@@ -1193,7 +1230,7 @@ const kontaktHtml=t=>{const l=kontakt(t);return l.length?`<div class="chips kon"
 const notizHtml=t=>(t.notiz?`<p class="nz">${esc(t.notiz)}</p>`:'')+kontaktHtml(t);
 
 /* Nie zwei Angebote auf einmal: das wichtigste zuerst, das nächste erst, wenn dieses beantwortet ist */
-const angebotErst=()=>neuHtml()||einOffer()||pushOffer()||kalOffer(),angebot=()=>angebotErst()||altCard();
+const angebotErst=()=>neuHtml()||einOffer()||pushOffer()||kalOffer()||oftOffer(),angebot=()=>angebotErst()||altCard();
 /* Termine von morgen schon heute kurz zeigen */
 const morgenListe=()=>{const k=tagAb(dayKey(),1);return [...tasksAll().filter(t=>!t.done&&!t.repeat&&!t.frist&&t.plan==='later'&&t.dueSlot&&t.due===k).map(t=>({slot:t.dueSlot,titel:t.title,m:toMin(t.dueSlot)})),
   ...kalAm(k).zeit.filter(e=>!e.frei).map(e=>({slot:hm(e.min%1440),titel:e.titel,m:e.min,kal:true}))].sort((a,b)=>a.m-b.m)};
@@ -1222,6 +1259,7 @@ function holSheet(){
    <div class="row" style="margin-top:16px"><button class="btn" data-act="close">Doch nicht</button>${l.length>8?`<button class="btn ghost grow" data-act="filter" data-id="later">Alle ${l.length} ansehen</button>`:''}</div>`);
 }
 
+const dfHint=()=>{const s=dfOk(),lab=AKKU;return s&&s.form_suggestion?`<p class="df-hint" style="color:var(--mute);font-size:14px;margin:0 0 8px">Laut DigiFit: ${esc(dfLine())}. Vorschlag: <b style="color:var(--ink)">${lab[s.form_suggestion-1]}</b>. Du entscheidest.</p>`:''};
 function todayView(){
   const p=prof(),tt=todayTasks(),open=tt.filter(t=>!t.done),done=tt.length-open.length;
   const dd=dayRec(dayKey()),pct=Math.min(100,Math.round(dd.xp/(p.goal||100)*100)),e=energyLvl(),nx=pickNext();
@@ -1261,7 +1299,7 @@ function todayView(){
   const eve=abends&&nx?eveningCard(done):'';
   return `<header class="greet"><div class="row" style="align-items:center"><span class="eyebrow grow">${esc(dateStr())}</span><button class="btn sm ghost" data-act="toomuch" style="margin-right:6px">Zu viel?</button><button class="avatar c${p.hue||0}" data-act="profile" aria-label="Profil und Einstellungen">${p.name?esc(p.name.slice(0,1).toUpperCase()):ico('user')}</button></div>
       <h1>${hello()}${p.name?', '+esc(p.name):''}.</h1></header>
-    ${open.length<2&&!e?''/* der Akku hilft beim Aussuchen, dafür braucht es mindestens zwei offene Aufgaben */:e&&!G.eEdit?`<section aria-label="Energie" class="e-mini"><span>Akku heute: ${bat(e)} <b>${lab[e-1]}</b></span><span class="row" style="gap:16px"><button class="btn sm ghost" data-act="verlauf">Verlauf</button><button class="btn sm ghost" data-act="eedit">Ändern</button></span></section>`:`<section aria-label="Energie"><span class="lbl" style="margin-top:0">Wie viel Akku hast du gerade?</span>${(()=>{const s=dfOk();return s&&s.form_suggestion?`<p class="df-hint" style="color:var(--mute);font-size:14px;margin:0 0 8px">Laut DigiFit: ${esc(dfLine())}. Vorschlag: <b style="color:var(--ink)">${lab[s.form_suggestion-1]}</b>. Du entscheidest.</p>`:''})()}
+    ${open.length<2&&!e?''/* der Akku hilft beim Aussuchen, dafür braucht es mindestens zwei offene Aufgaben */:e&&!G.eEdit?`<section aria-label="Energie" class="e-mini"><span>Akku heute: ${bat(e)} <b>${lab[e-1]}</b></span><span class="row" style="gap:16px"><button class="btn sm ghost" data-act="verlauf">Verlauf</button><button class="btn sm ghost" data-act="eedit">Ändern</button></span></section>`:`<section aria-label="Energie"><span class="lbl" style="margin-top:0">Wie viel Akku hast du gerade?</span>${dfHint()}
       <div class="energy">${[1,2,3,4].map(n=>`<button data-act="energy" data-id="${n}" aria-pressed="${e===n}">${bat(n)}${lab[n-1]}</button>`).join('')}</div></section>`}
     ${hero}
     ${terminZeile(nx)}
@@ -1845,7 +1883,7 @@ function captureSheet(plan='today'){
   G.form={plan,mins:15,prio:'mid'};
   sheet(`<h2>Alles raus aus dem Kopf</h2>
     <textarea class="inp" id="cap-t" placeholder="${G.sample?'Schreib oder sprich einfach drauflos. Claude sortiert.':'Eine Sache pro Zeile&#10;z. B. Steuerunterlagen sortieren'}" aria-label="Aufgaben"></textarea>
-    <small id="cap-when" style="display:block;min-height:18px;margin-top:6px;color:var(--mute)">Tipp: Tag, Uhrzeit oder Frist einfach dazuschreiben, „Mama anrufen morgen 18 Uhr“ oder „Steuer bis 31.1.“.</small>
+    <small id="cap-when" style="display:block;min-height:18px;margin-top:6px;color:var(--mute)">Tipp: Tag, Uhrzeit oder Frist einfach dazuschreiben, „Mama anrufen morgen 18 Uhr“ oder „Steuer bis 31.1., 45 Min.“.</small>
     <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">${G.dict?`<button class="btn sm" id="mic" data-act="mic">${ico('mic','s')}Einsprechen</button>`:''}${G.sample&&G.imgOK?fotoWahl():''}</div>
     <p id="ph-st" class="f-hint" aria-live="polite" hidden></p>
     ${G.sample?`<label class="row" style="margin-top:14px;cursor:pointer"><input type="checkbox" id="cap-ai"${plan==='einkauf'?'':' checked'} style="width:20px;height:20px;flex:none"><span><b>Claude sortiert und zerlegt</b><br><small style="color:var(--mute)">Aus deinem Text werden Aufgaben mit Dauer, Wichtigkeit und Mini-Schritten.</small></span></label>`:''}
@@ -1895,6 +1933,8 @@ const RX={
   amErsten:/\s(?:am|zum|bis\s+zum|ab\s+dem)\s+(\d{1,2})\.(?=\s*$|\s+(?:um|gegen|ab)\s|\s+\d{1,2}(?::\d{2})?\s*uhr)/i,
   // „8 und 14 Uhr“, „8:00, 14:00 und 20 Uhr“, „morgens um 8 und abends um 9“
   mehr:reI('\\s'+MZ+'(?:\\s*(?:,|und|\\+|&)\\s*'+MZ+'){1,3}(?=[\\s,.!?])'),
+  dauer:/,?\s\(?(?:(?:ca\.?|etwa|ungefähr|für|dauert|dauer:?)\s+)*(?:(\d{1,2})\s*(?:min(?:\.|uten?)?)|((?:1|eine)\s*(?:std\.?|stunde)))\)?[\s,.!]*$/i,
+  wichtig:/,?\s\(?(?:wichtig|dringend)\)?[\s,.!]*$/i,
   halb:reI('\\s(?:(?:um|gegen|ab)\\s+)?(halb|viertel\\s+nach|viertel\\s+vor|dreiviertel)\\s+('+ZWR+')(?:\\s*uhr)?(?=[\\s,.!?])')};
 function parseWhen(txt){
   let t=' '+txt+' ',day=null,slot='',repeat='',repDay=null;const now=nowD(),base=new Date(now.getFullYear(),now.getMonth(),now.getDate());
@@ -1969,16 +2009,25 @@ function parseWhen(txt){
   const fest=!!day;if(slot&&!day&&!repeat){day=new Date(base); // fest: Der Tag steht wirklich da, zum Beispiel „heute“
     // „Arzt 8 Uhr“, abends um elf notiert: Heute ist das längst vorbei, gemeint ist morgen. Sonst käme die Erinnerung nie.
     const j=new Date(Date.now()),tagMin=m=>m<SH()*60?m+1440:m;if(tagMin(j.getHours()*60+j.getMinutes())-tagMin(toMin(slot))>60)day.setDate(day.getDate()+1)}
+  // „45 min“ und „wichtig“ nur am Ende, sonst gehört es zum Titel („Eier 10 min kochen“, „alle 30 min aufstehen“)
+  let mins=0,prio='';
+  for(let i=0;i<2;i++){
+    if(!prio&&cut(RX.wichtig,m=>{const v=t.slice(0,m.index).trim();return !!v&&!/(?:^|\s)(?:ist|sind|war|nicht|mir|warum|wie|so|sehr|mehr|was|und|oder)$/i.test(v)}))prio='high';
+    if(!mins&&(m=cut(RX.dauer,m=>{const v=t.slice(0,m.index).trim(),n=m[2]?60:+m[1];return n>0&&n<=60&&!!v&&!/(?:^|\s)(?:alle|nach|vor|in|auf|unter|über|um|noch|bis|und|oder|als|mindestens|maximal|höchstens|je|pro|jede)$|[\d-]$/i.test(v)})))mins=m[2]?60:+m[1];
+  }
+  if(!prio&&/^\s*wichtig\s*[:!]\s*\S/i.test(t)){t=t.replace(/^\s*wichtig\s*[:!]/i,' ');prio='high'}
   if(repeat)frist=false;if(day&&!repeat)t=t.replace(RX.bis,' ');t=t.replace('\u0001',sp);if(!slot)t+=wegTxt; // ohne Uhrzeit nützt die Wegzeit nichts, im Titel geht sie nicht verloren
-  return {frist,fest,title:t.replace(/\s{2,}/g,' ').replace(/\s+([,.!?])/g,'$1').replace(/^[\s,.]+|[\s,]+$/g,'').trim()||txt.trim(),day,slot,repeat,repDay,repTag,...(jede>1?{repEvery:jede,repStart,abFest:!!von}:{}),...(slots.length?{slots}:{}),weg:slot?weg:0,found:!!(day||slot||repeat)};
+  return {frist,fest,title:t.replace(/\s{2,}/g,' ').replace(/\s+([,.!?])/g,'$1').replace(/^[\s,.]+|[\s,]+$/g,'').trim()||txt.trim(),day,slot,repeat,repDay,repTag,...(jede>1?{repEvery:jede,repStart,abFest:!!von}:{}),...(slots.length?{slots}:{}),weg:slot?weg:0,mins,prio,found:!!(day||slot||repeat)};
 }
+const dauerPrio=w=>[w.mins?w.mins+' Min.':'',w.prio?'wichtig':''].filter(Boolean).join(', ');
+const allesTxt=w=>[whenLabel(w),dauerPrio(w)].filter(Boolean).join(', ');
 function whenLabel(w){if(!w.found)return '';const um=(w.slot?' um '+[w.slot,...(w.slots||[])].join(', ').replace(/, (?=[^,]*$)/,' und '):'')+(w.weg?`, los um ${hm((toMin(w.slot)-w.weg+1440)%1440)}`:'');if(w.repeat)return (w.repeat==='monthly'?(w.repTag>28?'jeden Monat am '+w.repTag+'. oder letzten Tag':'jeden Monat am '+w.repTag+'.'):w.repeat==='weekly'?(takt(w)>1?taktTxt(w).replace('A','a'):'jeden '+WD[w.repDay]):w.repeat==='daily'?'jeden Tag':'jeden Werktag')+um+(takt(w)>1?', ab '+tagNah(naechster(w,0)).replace(/^[HM](?=eute|orgen)/,x=>x.toLowerCase()):'');
   const k=dayKey(w.day),d0=dayKey(),t=new Date(nowD());t.setDate(t.getDate()+1);
   const dl=k===d0?'heute':k===dayKey(t)?'morgen':w.day.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'numeric',...(w.day-nowD()>180*864e5&&w.day.getFullYear()!==nowD().getFullYear()?{year:'numeric'}:{})});return (w.frist?'bis ':'')+dl+um}
 document.addEventListener('input',e=>{if(e.target.id==='erste-t'){G.erste=e.target.value;return}if(e.target.id!=='cap-t')return;const el=$('#cap-when');if(!el)return;
-  const alle=e.target.value.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,12).map(l=>[l,parseWhen(l)]),ls=alle.filter(x=>x[1].found||einkaufAus(x[1].title));
-  const klar=!!ls.length&&ls.length===alle.length&&G.form.plan!=='einkauf',wo=$('#cap-wo'),ok=$('#cap-ok');if(wo&&ok){wo.hidden=klar;ok.hidden=!klar}
-  el.textContent=ls.length?'Erkannt: '+ls.slice(0,3).map(([l,w])=>{const e=w.repeat?null:einkaufAus(w.title);return e?`${e.join(', ')} → Einkaufsliste${w.found?', '+whenLabel(w):''}`:`${w.title} → ${whenLabel(w)}`}).join(' · ')+(ls.length>3?' …':''):'Tipp: Tag, Uhrzeit oder Frist einfach dazuschreiben, „Mama anrufen morgen 18 Uhr“ oder „Steuer bis 31.1.“.'});
+  const alle=e.target.value.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,12).map(l=>[l,parseWhen(l)]),ls=alle.filter(x=>x[1].found||x[1].mins||x[1].prio||einkaufAus(x[1].title));
+  const klar=!!ls.length&&alle.every(x=>x[1].found||einkaufAus(x[1].title))&&G.form.plan!=='einkauf',wo=$('#cap-wo'),ok=$('#cap-ok');if(wo&&ok){wo.hidden=klar;ok.hidden=!klar}
+  el.textContent=ls.length?'Erkannt: '+ls.slice(0,3).map(([l,w])=>{const e=w.repeat?null:einkaufAus(w.title);return e?`${e.join(', ')} → Einkaufsliste${w.found?', '+whenLabel(w):''}`:`${w.title} → ${allesTxt(w)}`}).join(' · ')+(ls.length>3?' …':''):'Tipp: Tag, Uhrzeit oder Frist einfach dazuschreiben, „Mama anrufen morgen 18 Uhr“ oder „Steuer bis 31.1., 45 Min.“.'});
 function capSave(){
   const roh=$('#cap-t').value||'',hasWhen=KR.ernst(KR.stufe(roh))||roh.split('\n').some(l=>{const w=l.trim()&&parseWhen(l);return w&&(w.found||einkaufAus(w.title))});
   if(!hasWhen&&$('#cap-ai')?.checked&&G.sample&&($('#cap-t').value||'').trim()){smartCapture();return}
@@ -1986,6 +2035,7 @@ function capSave(){
   if(!lines.length){toast('Schreib erst etwas rein.');return}
   $('#cap-t').value='';closeSheet();festhalten(lines,G.form);
 }
+const WIEZ='Den Rest kenne ich vom letzten Mal.';
 /* Zeilen eintragen, aus dem Plus-Fenster und aus dem Feld auf „Heute“ */
 function festhalten(lines,f,ok){
   // Klingt eine Zeile nach einer Krise, wird keine Aufgabe daraus. Der Rest wird ganz normal eingetragen.
@@ -1999,19 +2049,20 @@ function festhalten(lines,f,ok){
   // „Einkaufen: Milch, Brot“ gehört auf die Liste. Bleibt danach nichts übrig, sind wir fertig.
   const ek=[];lines=lines.filter(l=>{const w=parseWhen(l),s=w.repeat?null:einkaufAus(w.title);if(s)ek.push([s,w]);return !s});
   if(ek.length){const alle=ek.flatMap(x=>x[0]),w=(ek.find(x=>x[1].found)||[])[1];einkaufDazu(alle,w,lines.length);if(!lines.length)return}
-  const ids=lines.map((t,i)=>{const w=parseWhen(t),weg=w.weg?{weg:w.weg}:{};
-    if(w.repeat)return [w.slot,...(w.slots||[])].map(slot=>addRoutine({title:w.title.slice(0,140),mins:f.mins,prio:f.prio,slot,repeat:w.repeat,repDay:w.repDay,repTag:w.repTag,repEvery:w.repEvery,repStart:w.repStart,...weg}))[0];
-    if(w.found){const k=dayKey(w.day);if(w.frist){const ab=fristStart(k);return newTask({title:w.title.slice(0,140),mins:f.mins,prio:f.prio,slot:'',due:k,dueSlot:w.slot,frist:true,...(ab<=today?{plan:'today'}:{plan:'later',ab})})}
-      if(k<=today)return newTask({title:w.title.slice(0,140),plan:'today',mins:f.mins,prio:f.prio,slot:w.slot,...(w.fest&&w.slot?{due:k}:{}),...weg});
-      return newTask({...weg,title:w.title.slice(0,140),plan:'later',mins:f.mins,prio:f.prio,slot:'',due:k,dueSlot:w.slot})}
-    return newTask({title:t.slice(0,140),plan:f.plan,mins:f.mins,prio:f.prio,slot:i===0?slot:''})});
+  let bekannt=false;const ids=lines.map((t,i)=>{const w=parseWhen(t),name=w.found||w.mins||w.prio?w.title:t,z=wieZuletzt(name.slice(0,140)),nimm=z&&f.mins===15&&!w.mins,mins=w.mins||(nimm?z.mins:f.mins),prio=w.prio||f.prio,steps=z?z.steps:[],g=w.weg||(w.slot&&z?z.weg:0),weg=g?{weg:g}:{};
+    if(z&&(steps.length||(nimm&&mins!==15)||(!w.weg&&g)))bekannt=true;
+    if(w.repeat)return [w.slot,...(w.slots||[])].map(slot=>addRoutine({title:w.title.slice(0,140),mins,prio,slot,repeat:w.repeat,repDay:w.repDay,repTag:w.repTag,repEvery:w.repEvery,repStart:w.repStart,...weg})).map(x=>{if(steps.length)edit(x,o=>{o.steps=cl(steps)});return x})[0];
+    if(w.found){const k=dayKey(w.day);if(w.frist){const ab=fristStart(k);return newTask({title:w.title.slice(0,140),mins,prio,steps,slot:'',due:k,dueSlot:w.slot,frist:true,...(ab<=today?{plan:'today'}:{plan:'later',ab})})}
+      if(k<=today)return newTask({title:w.title.slice(0,140),plan:'today',steps,mins,prio,slot:w.slot,...(w.fest&&w.slot?{due:k}:{}),...weg});
+      return newTask({...weg,title:w.title.slice(0,140),plan:'later',steps,mins,prio,slot:'',due:k,dueSlot:w.slot})}
+    return newTask({title:name.slice(0,140),plan:f.plan,steps,mins,prio,slot:i===0?slot:''})});
   if(ok!=='still')award(Math.min(10,lines.length*2));syncShared();
   const w1=lines.length===1?parseWhen(lines[0]):null,t1=w1&&w1.frist?G.items.get(ids[0]):null;
-  toast(t1?`Festgehalten, ${punktEnde(whenLabel(w1))} ${t1.ab?`Ab ${tagLang(t1.ab)} liegt es auf „Heute“.`:'Es liegt schon auf „Heute“.'}`:w1&&w1.found?`Festgehalten für ${punktEnde(whenLabel(w1))}${w1.slot&&pushAn()?' Ich erinnere dich.':''}`:lines.length===1?'Festgehalten. Dein Kopf ist leichter.':lines.length+' Dinge festgehalten. Dein Kopf ist leichter.');
+  toast(t1?`Festgehalten, ${punktEnde(whenLabel(w1))} ${t1.ab?`Ab ${tagLang(t1.ab)} liegt es auf „Heute“.`:'Es liegt schon auf „Heute“.'}`:w1&&w1.found?`Festgehalten für ${punktEnde(whenLabel(w1))}${w1.slot&&pushAn()?' Ich erinnere dich.':''}`:lines.length===1?`Festgehalten${w1.mins||w1.prio?`, ${punktEnde(dauerPrio(w1))}`:'.'} ${bekannt?WIEZ:'Dein Kopf ist leichter.'}`:lines.length+' Dinge festgehalten. Dein Kopf ist leichter.');
   render();
   if(!ok&&!(w1&&w1.found)&&lines.some(l=>KR.stufe(l)==='sorge'))toastUndo('Festgehalten. Klingt nach richtig viel gerade.',()=>openHilfe('schlecht'),'Kurz reden');
   if(w1&&takt(w1)>1&&!w1.abFest){taktFrage(ids[0]);return}
-  if(w1&&w1.found&&w1.slot&&!w1.slots&&!t1){const termin=!w1.weg&&TERMIN.test(w1.title);toastUndo(`Festgehalten für ${whenLabel(w1)}.${pushAn()?' Ich erinnere dich.':''}`,()=>termin?wegSheet(ids[0]):calSheet(ids[0]),termin?'Wegzeit dazu':'In den Kalender')}
+  if(w1&&w1.found&&w1.slot&&!w1.slots&&!t1){const termin=!(G.items.get(ids[0])||{}).weg&&TERMIN.test(w1.title);toastUndo(`Festgehalten für ${whenLabel(w1)}.${bekannt?' '+WIEZ:pushAn()?' Ich erinnere dich.':''}`,()=>termin?wegSheet(ids[0]):calSheet(ids[0]),termin?'Wegzeit dazu':'In den Kalender')}
 }
 /* „Alle 2 Wochen“ ohne Startdatum: Welche Woche dran ist, kann Fluselo nicht wissen. Ein Tipp verschiebt um eine Woche. */
 function taktFrage(id,noch){
@@ -2738,7 +2789,7 @@ function drawFocus(){
   if(gef)mid=gMitte(f,t,mehr,laut);
   else if(f.ended){
     mid=`<div class="dial">${dialSvg()}</div><div class="f-time">Zeit um</div>${brk?'':'<p class="f-hint">Kurz zum Körper: trinken, aufs Klo, strecken? Dann entscheidest du, ob es weitergeht.</p>'}
-     <div class="f-row">${brk?`<button class="btn pri big" data-act="fwork">Weiterarbeiten</button>`:`${t&&!t.done?`<button class="btn pri big" data-act="fdone">${ico('check')}Aufgabe erledigt</button>`:''}<button class="btn" data-act="fplus" data-id="10">Noch 10 Min.</button><button class="btn" data-act="fbreak">5 Min. Pause</button>`}</div>`;
+     <div class="f-row">${brk?`<button class="btn pri big" data-act="fwork">Weiterarbeiten</button>`:`${t&&!t.done?`<button class="btn pri big" data-act="fdone">${ico('check')}Aufgabe erledigt</button>`:''}<button class="btn" data-act="fplus" data-id="10">Noch 10 Min.</button><button class="btn" data-act="fbreak">5 Min. Pause</button>${t&&!t.done&&!t.repeat&&!(t.frist&&t.due&&tageBis(t.due)<=0)?'<button class="btn" data-act="fmorgen">Rest morgen</button>':''}`}</div>`;
   }else{
     const zeit=`<div class="dial">${dialSvg()}</div><div class="f-time" id="ftime">${mmss(f.running?(f.endAt-Date.now())/1000:f.left)}</div>${focusExtras(f,brk)}`;
     if(brk)mid=`${zeit}<div class="f-row">${f.running?'':`<button class="btn ink big" data-act="fpause">${ico('play')}Weiter</button>`}<button class="btn pri big" data-act="fwork">Weiterarbeiten</button><button class="btn" data-act="fplus" data-id="5">+5 Min.</button></div>`;
@@ -3247,23 +3298,36 @@ function morningCheck(k){
   const weg=p.lastOpen?Math.round((Date.parse(k)-Date.parse(p.lastOpen))/864e5):0;
   mutProf(o=>{o.lastOpen=k});
   const left=carryList().slice(0,30);
-  if(left.length)weg>=PAUSE[0]?wiederSheet(left):carrySheet(left);
+  if(left.length)weg>=PAUSE[0]?wiederSheet(left):left.length>CARRY_N&&carrySheet(left); // wenige Sachen bleiben einfach auf „Heute“, da gibt es nichts zu sortieren
 }
+const CARRY_N=3,AKKU_N=[1,2,3,5]; // so viele Sachen sind je nach Akku vorausgewählt, Fristen und Termine von heute immer
+const carryWahl=left=>{const e=energyLvl(),n=e?AKKU_N[e-1]:CARRY_N;return new Set(left.filter((t,i)=>i<n||vorne(t)).map(t=>t.id))};
 function carrySheet(left){
-  const keep=new Set(left.filter((t,i)=>i<3||vorne(t)).map(t=>t.id));G.form={ids:left.map(t=>t.id),keep};
+  const keep=carryWahl(left),e=energyLvl();G.form={ids:left.map(t=>t.id),keep};
   const y=nowD();y.setDate(y.getDate()-1);const yd=dayRec(dayKey(y)).done;
   sheet(`<h2>Neuer Tag, frische Karten</h2>
    <p style="color:var(--mute)">${yd?`Gestern hast du ${yd} ${yd===1?'Sache':'Dinge'} geschafft. `:''}Such dir aus, was heute dran sein soll. Alles andere wartet unter „Später“. Nichts geht verloren.</p>
-   <div class="stack" style="gap:2px;margin-top:10px">${left.map(t=>`<button class="s-row ${keep.has(t.id)?'on':''}" data-act="ctoggle" data-id="${t.id}" aria-pressed="${keep.has(t.id)}"><span class="sb">${ico('check')}</span><span class="tx">${esc(t.title)}<br><small style="color:var(--mute)">${t.mins} Min.${t.prio==='high'?' · Wichtig':''}${t.due?' · '+esc(t.frist?fristTxt(t):t.due===dayKey()?'Für heute geplant':'Geplant für '+tagKurz(t.due)):''}</small></span></button>`).join('')}</div>
+   <span class="lbl" id="ca-l">Wie viel Akku hast du gerade?</span>${dfHint()}<div class="energy" role="group" aria-labelledby="ca-l">${[1,2,3,4].map(n=>`<button data-act="cakku" data-id="${n}" aria-pressed="${e===n}">${bat(n)}${AKKU[n-1]}</button>`).join('')}</div>
+   <div class="stack" style="gap:2px;margin-top:14px">${left.map(t=>`<button class="s-row ${keep.has(t.id)?'on':''}" data-act="ctoggle" data-id="${t.id}" aria-pressed="${keep.has(t.id)}"><span class="sb">${ico('check')}</span><span class="tx">${esc(t.title)}<br><small style="color:var(--mute)">${t.mins} Min.${t.prio==='high'?' · Wichtig':''}${t.due?' · '+esc(t.frist?fristTxt(t):t.due===dayKey()?'Für heute geplant':'Geplant für '+tagKurz(t.due)):''}</small></span></button>`).join('')}</div>
    <div class="eyebrow" id="carry-n" style="margin-top:10px">${keep.size} für heute</div><small id="carry-z" style="display:block;color:var(--mute);margin-top:4px" aria-live="polite">${carryZeit(keep,G.form.ids)}</small>
    <div class="row" style="margin-top:16px"><button class="btn" data-act="close">So lassen</button><button class="btn pri grow" data-act="carryok">Los geht’s</button></div>`);
 }
 /* Mitgezählt wird alles, was heute offen ist, auch Routinen und Termine, die nicht in der Auswahl stehen */
 const carryZeit=(keep,ids)=>tagBraucht(todayTasks().filter(t=>!t.done&&(keep.has(t.id)||!ids.includes(t.id))));
 function carryToggle(el){
-  const k=G.form&&G.form.keep;if(!k)return;const id=el.dataset.id;
-  k.has(id)?k.delete(id):k.add(id);
-  const on=k.has(id);el.classList.toggle('on',on);el.setAttribute('aria-pressed',String(on));
+  const k=G.form&&G.form.keep;if(!k)return;const id=el.dataset.id;G.form.hand=true;
+  k.has(id)?k.delete(id):k.add(id);carryZeig();
+}
+/* Der Akku passt die Auswahl an, solange noch niemand selbst ausgesucht hat */
+function carryAkku(n){
+  const f=G.form;if(!f||!f.keep)return;akkuSetzen(n);G.skip=0;G.eEdit=false;
+  document.querySelectorAll('#layer [data-act=cakku]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.id===n)));
+  if(!f.hand)f.keep=carryWahl(f.ids.filter(id=>G.items.has(id)).map(id=>({id,...G.items.get(id)})));
+  render();carryZeig();
+}
+function carryZeig(){
+  const k=G.form.keep;
+  document.querySelectorAll('#layer [data-act=ctoggle]').forEach(el=>{const on=k.has(el.dataset.id);el.classList.toggle('on',on);el.setAttribute('aria-pressed',String(on))});
   const n=$('#carry-n');if(n)n.textContent=k.size+' für heute';const z=$('#carry-z');if(z)z.textContent=carryZeit(k,G.form.ids);
 }
 function carryOk(){
@@ -3435,7 +3499,7 @@ function cleanItem(k,v){
     if(t.done){t.doneAt=num(v.doneAt,0,4e12,Date.now());t.xpGot=num(v.xpGot,0,1000)}
     if(v.parked)t.parked=true;if(typeof v.fuehr==='boolean')t.fuehr=v.fuehr;
     if(typeof v.why==='string'&&v.why.trim())t.why=str(v.why,120).trim();
-    if(typeof v.notiz==='string'&&v.notiz.trim())t.notiz=str(v.notiz,NOTIZ_N).trim();if(v.extra===true)t.extra=true;
+    if(typeof v.notiz==='string'&&v.notiz.trim())t.notiz=str(v.notiz,NOTIZ_N).trim();if(v.extra===true)t.extra=true;if(v.oft===true)t.oft=true;
     if(/^\d{4}-\d{2}-\d{2}$/.test(v.due||'')){t.due=v.due;if(/^([01]?\d|2[0-3]):[0-5]\d$/.test(v.dueSlot||''))t.dueSlot=v.dueSlot;if(v.frist===true&&!v.repeat){t.frist=true;if(DKR.test(v.ab||''))t.ab=v.ab}}
     if(v.iff&&typeof v.iff==='object'){const w=str(v.iff.w,80).trim(),d=str(v.iff.t,80).trim();if(w&&d)t.iff={w,t:d}}
     if(v.spent)t.spent=num(v.spent,0,1e5);
@@ -5392,6 +5456,7 @@ document.addEventListener('click',e=>{
     case 'routine':routineSheet();break;
     case 'tpl':tplAdd(+id);break;
     case 'rtsave':rtSave();break;
+    case 'cakku':carryAkku(+id);break;
     case 'ctoggle':carryToggle(el);break;
     case 'carryok':carryOk();break;
     case 'wiego':wiederGo(id);break;
@@ -5471,6 +5536,8 @@ document.addEventListener('click',e=>{
     case 'morgenauf':morgenSheet();break;
     case 'kalweg':kalRuf({was:'weg',id},()=>toast('Getrennt. In deinem Kalender ändert sich nichts.'));break;
     case 'kalhandy':kalHandyAct(id);break;
+    case 'oftja':oftJa(id);break;
+    case 'oftnein':edit(id,o=>{o.oft=true});render();toast('Alles klar. Ich frage dazu nicht noch mal.');break;
     case 'kalwahl':NAT.termine.waehle(id).then(()=>{kalWahlHol();return kalLauf}).then(()=>kalHol(true)).catch(()=>{});break;
     case 'kaloffer':mutProf(p=>{p.kalFrage=1});render();profileSheet('termine');setTimeout(()=>{const b=$('#kal-box');if(b)b.scrollIntoView({block:'start'})},60);break;
     case 'kalnein':mutProf(p=>{p.kalFrage=1});render();toast('Alles klar. Im Profil unter „Erinnerungen & Kalender“ geht es jederzeit.');break;
@@ -5509,6 +5576,7 @@ document.addEventListener('click',e=>{
     case 'fwork':{const s=fPasst(f.id,prof().span|0||25)*60;Object.assign(f,{phase:'work',total:s,left:s,ended:false,running:false});startFocus();break}
     case 'fstep':{const t=G.items.get(f.id),i=t.steps.findIndex(s=>!s.d);if(i>=0){toggleStep(f.id,i,e);burst(e.clientX,e.clientY,12);drawFocus()}break}
     case 'fdone':fFertig();break;
+    case 'fmorgen':{const tid=f.id;closeFocus();verschiebe(tid,'morgen');break}
     case 'gfertig':gFertig(e);break;
     case 'gueber':gUeber();break;
     case 'gzur':gZurueck();break;
