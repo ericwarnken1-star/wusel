@@ -5,7 +5,7 @@
   "description": "Fluselo als App für Google Play (und später den App Store). Verpackt wusel-app mit Capacitor.",
   "scripts": {
     "bauen": "node bauen.mjs && cap sync android",
-    "test": "node test/apple-schluessel.test.mjs && node test/nativ.test.cjs && node test/krise.test.cjs && node test/web.test.cjs && node test/einstieg.test.cjs && node test/partner.test.cjs && node test/konto.test.cjs && node test/sicherheit.test.cjs"
+    "test": "node test/apple-schluessel.test.mjs && node test/kalender.test.mjs && node test/termine.test.mjs && node test/nativ.test.cjs && node test/krise.test.cjs && node test/web.test.cjs && node test/einstieg.test.cjs && node test/partner.test.cjs && node test/konto.test.cjs && node test/sicherheit.test.cjs"
   },
   "dependencies": {
     "@capacitor-community/keep-awake": "^9.0.0",
@@ -23,5 +23,8 @@
     "@capacitor/local-notifications": "^9.0.1",
     "@capacitor/share": "^9.0.3",
     "@ebarooni/capacitor-calendar": "^9.0.0"
+  },
+  "devDependencies": {
+    "ical.js": "^2.2.1"
   }
 }

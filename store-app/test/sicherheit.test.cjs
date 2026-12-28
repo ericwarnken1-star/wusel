@@ -37,9 +37,9 @@ async function lauschen(p,k,topic,privat,pg){
     window.__c.subscribe(x=>window.__s=window.__s||x)},[API,KEY,k.ses.access_token,topic,privat,pg||'']);
   await bis(()=>p.evaluate(()=>window.__s),'Antwort vom Live-Server',15000);return p.evaluate(()=>window.__s)}
 // Edge Function auf diesem Rechner starten. fetch zu Anthropic wird nachgestellt.
-async function funktion(name,port,env){
+async function funktion(name,port,env,vorher=''){
   const d=fs.mkdtempSync('/tmp/fn-'),f=path.join(d,'los.ts');
-  fs.writeFileSync(f,`const f=globalThis.fetch;globalThis.fetch=((u:any,o:any)=>String(u).startsWith("https://api.stripe.com")?Promise.resolve(/sub_weg/.test(String(u))?new Response(JSON.stringify({error:{message:"No such subscription",type:"invalid_request_error"}}),{status:404}):new Response(JSON.stringify({id:"sub",object:"subscription",cancel_at_period_end:/cancel_at_period_end=true/.test(String(o&&o.body)),items:{data:[{current_period_end:4102444800}]}}))):String(u).startsWith("https://api.anthropic.com")?new Promise(r=>setTimeout(()=>r(new Response(JSON.stringify({content:[{type:"text",text:"ok"}]}))),60)):f(u,o)) as any;await import(${JSON.stringify(path.join(FN,name,'index.ts'))});`);
+  fs.writeFileSync(f,`${vorher}const f=globalThis.fetch;globalThis.fetch=((u:any,o:any)=>String(u).startsWith("https://api.stripe.com")?Promise.resolve(/sub_weg/.test(String(u))?new Response(JSON.stringify({error:{message:"No such subscription",type:"invalid_request_error"}}),{status:404}):new Response(JSON.stringify({id:"sub",object:"subscription",cancel_at_period_end:/cancel_at_period_end=true/.test(String(o&&o.body)),items:{data:[{current_period_end:4102444800}]}}))):String(u).startsWith("https://api.anthropic.com")?new Promise(r=>setTimeout(()=>r(new Response(JSON.stringify({content:[{type:"text",text:"ok"}]}))),60)):f(u,o)) as any;await import(${JSON.stringify(path.join(FN,name,'index.ts'))});`);
   const p=spawn('npx',['--yes','deno@2','run','-A','--node-modules-dir=none',f],{cwd:d,detached:true,env:{...process.env,DENO_TLS_CA_STORE:'system,mozilla',NO_PROXY:'127.0.0.1,localhost',DENO_SERVE_ADDRESS:'tcp:127.0.0.1:'+port,SUPABASE_URL:API,SUPABASE_SERVICE_ROLE_KEY:SECRET,...env},stdio:['ignore','pipe','pipe']});
   let log='';p.stdout.on('data',x=>log+=x);p.stderr.on('data',x=>log+=x);
   await bis(async()=>(await fetch('http://127.0.0.1:'+port,{method:'OPTIONS'}).then(()=>1,()=>0)),'Function '+name+' startet',60000).catch(e=>{console.log(log);throw e});
@@ -58,6 +58,22 @@ const T={
     assert.equal((await k.rpc('fokus_delete_me')).s,204);sql(`update fokus_access set plan_id='t7',status='active',valid_until=null where uid='${k.uid}'`);await k.api('fokus_consents',{uid:k.uid,kind:'ki',version:'t'});
     assert.equal(await frag(k),429)}finally{F.zu()}
   assert.equal((await k.rpc('fokus_ki_nehmen',{p_uid:k.uid})).s,403,'nur der Server darf zählen')},
+
+ 'Eigene Kalender: Link bleibt auf dem Server, jeder sieht nur seine, höchstens fünf':async()=>{
+  const heute=new Date().toISOString().slice(0,10).replace(/-/g,''),ics='BEGIN:VCALENDAR\\r\\nX-WR-CALNAME:Privat\\r\\nBEGIN:VEVENT\\r\\nUID:a\\r\\nSUMMARY:Zahnarzt\\r\\nDTSTART;VALUE=DATE:'+heute+'\\r\\nEND:VEVENT\\r\\nEND:VCALENDAR\\r\\n';
+  // kalender.example.com antwortet, intern.example.com zeigt auf einen privaten Rechner
+  const F=await funktion('fokus-termine',4703,{},`const g=globalThis.fetch;globalThis.fetch=((u:any,o:any)=>/^https:\\/\\/kalender\\.example\\.com/.test(String(u))?Promise.resolve(new Response(/kaputt/.test(String(u))?"<html>":"${ics}")):g(u,o)) as any;(Deno as any).resolveDns=(h:string,t:string)=>Promise.resolve(t==="AAAA"?[]:[/intern/.test(h)?"10.0.0.7":"142.250.1.1"]);`);
+  try{
+    const a=await konto(),b=await konto(),p=await konto(null,'paused'),ruf=async(k,o)=>{const r=await F.ruf(JSON.stringify(o),{Authorization:'Bearer '+k.ses.access_token});return {s:r.status,j:await r.json()}},U='https://kalender.example.com/';
+    let r=await ruf(a,{was:'neu',url:U+'geheim.ics'});assert.equal(r.s,200,JSON.stringify(r.j)+F.log());assert.deepEqual([r.j.kalender[0].name,r.j.kalender[0].termine[0].titel],['Privat','Zahnarzt']);assert.doesNotMatch(JSON.stringify(r.j),/geheim/,'Der Link kommt nie zurück');
+    assert.equal((await ruf(a,{was:'neu',url:U+'geheim.ics'})).j.kalender.length,1,'doppelt zählt einmal');assert.deepEqual((await ruf(b,{was:'termine'})).j.kalender,[]);
+    await ruf(b,{was:'weg',id:r.j.kalender[0].id});assert.equal((await ruf(a,{was:'termine'})).j.kalender.length,1,'fremde Kalender lassen sich nicht löschen');
+    assert.deepEqual((await ruf(a,{was:'neu',url:U+'kaputt'})).j,{fehler:'kein_kalender'});assert.deepEqual((await ruf(a,{was:'neu',url:'https://intern.example.com/x'})).j,{fehler:'adresse'});
+    for(const i of [2,3,4,5])assert.equal((await ruf(a,{was:'neu',url:U+i})).s,200);assert.deepEqual((await ruf(a,{was:'neu',url:U+6})).j,{fehler:'zuviele'});
+    assert.equal((await ruf(p,{was:'termine'})).s,403);assert.equal((await F.ruf('{}',{Authorization:'Bearer quatsch'})).status,401);
+    for(const o of [{method:'GET'},{method:'DELETE'}])assert((await a.api('fokus_cal_in?uid=eq.'+a.uid,undefined,o)).s>=400,'Tabelle ist zu');assert((await a.api('fokus_cal_in',{uid:a.uid,url:'https://x.de/'})).s>=400);
+    assert.equal((await ruf(a,{was:'weg',id:r.j.kalender[0].id})).j.kalender.length,4);await a.rpc('fokus_delete_me');assert.equal(sql(`select count(*) from fokus_cal_in where uid='${a.uid}'`),'0');assert.doesNotMatch(F.log(),/geheim|Zahnarzt/);
+  }finally{F.zu()}},
 
  'Fluselo-Daten löschen: Inhalte weg, Sperre und Probezeit bleiben gemerkt, Abo endet':async()=>{
   const k=await konto('plus');sql(`update fokus_access set stripe_customer='cus_1',stripe_subscription='sub_${k.uid}',note='Notiz' where uid='${k.uid}'`);

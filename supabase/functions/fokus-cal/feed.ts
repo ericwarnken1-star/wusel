@@ -1,7 +1,7 @@
 // Baut aus den Fluselo-Aufgaben einen Kalender (ICS). Reine Logik ohne Datenbank, damit sie sich testen lässt.
 export type Task = {
   kind?: string; title?: string; slot?: string; plan?: string; due?: string; dueSlot?: string; mins?: number;
-  done?: boolean; doneAt?: number; repeat?: string; repDay?: number; repEvery?: number; repStart?: string; repTag?: number; frist?: boolean; lastReset?: string; example?: boolean;
+  done?: boolean; doneAt?: number; repeat?: string; repDay?: number; repEvery?: number; repStart?: string; repTag?: number; frist?: boolean; lastReset?: string; example?: boolean; kal?: string;
 };
 export const DAYS = 60; // so weit reichen Routinen voraus
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -33,6 +33,7 @@ export function events(items: { id: string; data: Task }[], now: number, tz: str
   const today = keyOf(wall(now, tz) - dayStart * 36e5), out: Ev[] = [];
   for (const { id, data: t } of items) {
     if (!t || t.kind !== "task" || t.example || !t.title) continue;
+    if (t.kal) continue; // kam aus dem eigenen Kalender und steht dort schon
     const mins = Math.min(600, Math.max(5, Number(t.mins) || 15));
     const add = (day: string, min: number | null, done = false) => out.push({ uid: `${id}-${day}`, title: (done ? "✓ " : "") + t.title, day, min, mins });
     const slot = toMin(t.slot);
