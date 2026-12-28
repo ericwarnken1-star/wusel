@@ -159,6 +159,16 @@ await pruef('Kalender: Termin-Fenster der Kalender-App öffnet sich',async()=>{
   await tipp('[data-act=calgo][data-id=ics]');await warte(4000);const w=vorn();foto('kalender-app');merke('Es öffnet sich: '+w);assert.match(sh('logcat -d -s ActivityTaskManager'),/act=android\.intent\.action\.INSERT dat=content:\/\/com\.android\.calendar/,'neuer Termin');
   if(w.includes(APP)){merke('Keine Kalender-App: '+await js(`(document.querySelector('.toast')||{}).innerText||''`))}else{const k=knoten().map(k=>k.t).filter(Boolean);merke('Dort steht: '+k.slice(0,14).join(' | '));await zurueck();for(let i=0;i<3&&!vorn().includes(APP);i++)await zurueck();assert(vorn().includes(APP),'zurück in Fluselo')}});
 
+await pruef('Kalender lesen: Termine vom Handy stehen auf „Heute“',async()=>{
+  // Ein echter Kalender auf dem Gerät mit einem Termin, der gerade läuft, und einem ganztägigen
+  const U='content://com.android.calendar/',sync='?caller_is_syncadapter=true\\&account_name=probe\\&account_type=LOCAL',n=Date.now(),d=new Date(),utc=Date.UTC(d.getFullYear(),d.getMonth(),d.getDate());
+  merke('Anlegen: '+sh(`content insert --uri ${U}calendars${sync} --bind account_name:s:probe --bind account_type:s:LOCAL --bind name:s:Probe --bind calendar_displayName:s:Probekalender --bind calendar_access_level:i:700 --bind ownerAccount:s:probe --bind visible:i:1 --bind sync_events:i:1`).trim());
+  const id=/_id=(\d+)/.exec(sh(`content query --uri ${U}calendars --projection _id:account_name`).split('\n').find(l=>/account_name=probe/.test(l))||'')?.[1];assert(id,'Kalender ließ sich nicht anlegen');
+  const ev=(t,a,b,x)=>sh(`content insert --uri ${U}events --bind calendar_id:i:${id} --bind title:s:${t} --bind dtstart:l:${a} --bind dtend:l:${b} ${x}`);ev('Physiotherapie',n-6e5,n+30*6e4,'--bind eventTimezone:s:Europe/Berlin');ev('Feiertag',utc,utc+864e5,'--bind allDay:i:1 --bind eventTimezone:s:UTC');
+  await heute();await klick('profile',{id:'termine'});await tipp('[data-act=kalhandy][data-id=an]');await systemTipp(/permission_allow_button$/);await bis(()=>js(`/Trennen/.test(document.querySelector('#kal-box').innerText)`),10e3,'verbunden');foto('termine-verbunden');merke((await js(`document.querySelector('#kal-box').innerText`)).split('\n').slice(0,2).join(', '));
+  await heute();await bis(()=>js(`/Feiertag[\\s\\S]*Physiotherapie/.test((document.querySelector('.tl')||{}).innerText||'')`),8e3,'Termine auf „Heute“');await js(`document.querySelector('.kt').scrollIntoView({block:'center'});0`);await warte(600);foto('termine-heute');
+  assert(!await js(`PROBE_NETZ.some(x=>x[1]==='fokus-termine')`),'Nichts geht an den Server')});
+
 await pruef('Links nach draußen: Webseite, Telefon, SMS, E-Mail',async()=>{
   const geh=async(href,re)=>{await heute();await js(`(()=>{const a=document.createElement('a');a.href=${Q(href)};a.target='_blank';a.textContent='x';document.body.append(a);a.click();a.remove()})()`,true);await warte(3500);const w=vorn();merke(href.slice(0,40)+' → '+w);
     for(let i=0;i<4&&!vorn().includes(APP+'/.Main');i++)await zurueck();return w};

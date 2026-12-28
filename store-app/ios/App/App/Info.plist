@@ -28,10 +28,12 @@
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Damit deine Termine in Fluselo zwischen deinen Aufgaben stehen. Sie bleiben auf dem iPhone, und Fluselo ändert nichts daran.</string>
 	<key>NSCalendarsUsageDescription</key>
-	<string>Damit du eine Aufgabe als Termin in deinen Kalender legen kannst.</string>
+	<string>Damit deine Termine in Fluselo stehen und du eine Aufgabe als Termin in deinen Kalender legen kannst.</string>
 	<key>NSCalendarsWriteOnlyAccessUsageDescription</key>
-	<string>Damit du eine Aufgabe als Termin in deinen Kalender legen kannst. Fluselo liest deinen Kalender nicht.</string>
+	<string>Damit du eine Aufgabe als Termin in deinen Kalender legen kannst.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Damit du Zettel fotografieren und daraus Aufgaben machen kannst. Für die Kamera-Mimik deines Helfers bleibt das Bild auf dem iPhone.</string>
 	<key>NSMicrophoneUsageDescription</key>

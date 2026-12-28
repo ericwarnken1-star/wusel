@@ -50,6 +50,8 @@
     <!-- Erinnerungen sollen pünktlich kommen -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+    <!-- Termine aus dem eigenen Kalender auf „Heute“ zeigen. Nur lesen, sie bleiben auf dem Gerät. -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
     <!-- Zettel fotografieren, Kamera-Mimik (bleibt auf dem Gerät) -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />

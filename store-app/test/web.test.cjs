@@ -28,6 +28,7 @@ async function seite(br,items,opt={}){
     if(k==='fokus_erinnern'){const {p_liste:l,p_geraet:g}=JSON.parse(q.postData()),jetzt=S.jetzt||Date.now(),n=S.geraete??1;S.abgleich=(S.abgleich||0)+1;if(!n){S.rem.clear();return j({geraete:0})}if(!l)return j({geraete:n});
       assert(l.length<800);const da=new Set(l.map(x=>x.key));for(const [k,r] of S.rem)if(Date.parse(r.at)>jetzt&&!da.has(k)&&k!=='test'&&!/^partner_/.test(k)&&(!/^fokus_/.test(k)||k==='fokus_'+g))S.rem.delete(k);
       for(const x of l){assert.match(x.key,/^[\w-]{3,80}$/);assert(x.title.length<=120&&x.body.length<=300,x.body);const st=x.statt&&S.rem.get(x.statt);if(Date.parse(x.at)>jetzt&&!(st&&Date.parse(st.at)<=jetzt))S.rem.set(x.key,x)}return j({geraete:n})}
+    if(k==='fokus-termine'){const o=JSON.parse(q.postData());(S.kalRufe??=[]).push(o);const a=S.kal?S.kal(o):[];return Array.isArray(a)?j({kalender:a}):r.fulfill({status:422,headers:h,json:{fehler:a}})}
     if(k==='fokus_consents'&&q.method()==='GET')return j(/art9/.test(u.search)?[{kind:'art9'}]:[]);
     if(k==='fokus_reminders'&&q.method()==='POST')for(const x of [JSON.parse(q.postData())].flat())S.rem.set(x.key,x);
     return j([])});
@@ -356,6 +357,31 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     if(process.env.FOTO)await p.screenshot({path:process.env.FOTO+'/timer-klein.png'});
     assert.equal(await p.locator('#focus .f-row button').count(),2);const lauf=await passt();assert(lauf<=0,'Timer passt nicht: '+lauf);
     await p.locator('[data-act=fmehr]').click();await p.locator('#focus [data-act=fplus]').click();assert.match(await p.textContent('#ftime'),/^20:00$/);assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('Eigener Kalender: verbinden, auf „Heute“ sehen, übernehmen, trennen',async()=>{
+    const S=await seite(br,{profile:PROF,t_a:{...TASK('Bericht'),slot:'16:00'},t_b:TASK('Müll')}),{p}=S,ms=x=>Date.parse(`2027-03-23T${x}:00+01:00`),foto=async n=>process.env.FOTO&&p.screenshot({path:`${process.env.FOTO}/kal-${n}.png`});
+    const T=[{id:'z',titel:'Zahnarzt',start:ms('15:00'),ende:ms('15:45')},{id:'alt',titel:'Frühstück',start:ms('08:00'),ende:ms('08:30')},{id:'b',titel:'Bericht',start:ms('16:00'),ende:ms('16:15')},{id:'u',titel:'Oma hat Geburtstag',tag:'2027-03-23',bis:'2027-03-24'},{id:'f',titel:'Nur geblockt',start:ms('11:00'),ende:ms('12:00'),frei:true},{id:'m',titel:'Kita <b>Fest</b>',start:ms('09:30')+864e5,ende:ms('10:30')+864e5}];
+    let da=[];S.kal=o=>{if(o.was==='neu'){if(!/ics$/.test(o.url))return 'google';da=[{id:'11111111-1111-4111-8111-111111111112',name:'Privat',termine:T}]}if(o.was==='weg')da=[];return da};
+    await p.clock.setFixedTime(new Date(ms('09:00')));await S.los();await p.waitForSelector('.tl');assert.equal(S.kalRufe,undefined,'Ohne Kalender keine Anfrage');
+    const auf=async()=>{await p.locator('[data-act=profile]').first().click();await p.click('.p-z[data-id=termine]');await p.waitForSelector('#kal-box')};
+    await auf();await p.locator('#kal-box').scrollIntoViewIfNeeded();await foto('verbinden');
+    await p.fill('#kal-u','https://calendar.google.com/calendar/embed?src=a');await p.locator('#kal-box [type=submit]').click();await p.waitForSelector('#kal-f');assert.match(await p.innerText('#kal-f'),/Privatadresse/);assert.match(await p.inputValue('#kal-u'),/embed/);
+    await p.fill('#kal-u','https://a.de/x.ics');await p.locator('#kal-box [type=submit]').click();await p.waitForSelector('.kt-k');assert.match(await p.innerText('.kt-k'),/Privat[\s\S]*Verbunden/);await p.waitForTimeout(400);assert.equal(S.db.get('profile').kal,1);await foto('verbunden');
+    await p.locator('#layer [data-act=close]').click();
+    const tl=await p.innerText('.tl');assert.match(tl,/Geburtstag[\s\S]*09:00[\s\S]*Nur geblockt[\s\S]*Zahnarzt[\s\S]*bis 15:45[\s\S]*Bericht[\s\S]*Müll/);assert.doesNotMatch(tl,/Frühstück/,'Vorbei ist vorbei');assert.equal(tl.match(/Bericht/g).length,1,'Schon als Aufgabe da');
+    assert.match(await p.innerText('.ter'),/Noch 6 Std[\s\S]*Zahnarzt um 15:00/);assert.match(await p.innerText('.mo-z'),/Morgen 09:30: Kita <b>Fest<\/b>/);if(process.env.FOTO){await p.waitForTimeout(4500);await p.screenshot({path:process.env.FOTO+'/kal-heute.png',fullPage:true})}
+    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    await p.locator('.mo-z').click();assert.match(await p.innerText('#layer'),/Kita/);await p.locator('#layer [data-act=close]').click();
+    await p.locator('.ter').click();await p.waitForTimeout(200);await foto('termin');await p.locator('[data-act=kalneu]').click();await p.waitForTimeout(500);
+    const z=[...S.db.values()].find(t=>t.title==='Zahnarzt');assert.deepEqual([z.slot,z.plan,z.kal,z.mins],['15:00','today','kal|z',45]);assert.equal((await p.innerText('.tl')).match(/Zahnarzt/g).length,1);
+    // Offline und nach dem Neuladen liegt der letzte Stand auf dem Gerät. Fehler bei einem Kalender löschen nichts.
+    da=[{...da[0],termine:[],fehler:'erreichbar'}];await S.los();await p.waitForSelector('.kt');await p.waitForTimeout(500);assert.match(await p.innerText('.tl'),/Nur geblockt/);
+    await auf();assert.match(await p.innerText('.kt-k'),/antwortet gerade nicht/i);await p.click('[data-act=kalweg]');await p.waitForFunction(()=>!document.querySelector('.kt-k'));await p.locator('#layer [data-act=close]').click();await p.waitForTimeout(500);
+    assert.equal(await p.locator('.kt').count(),0);assert.equal(S.db.get('profile').kal,undefined);assert.equal(await p.evaluate(()=>localStorage.getItem('fluselo.termine')),null);assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('Eigener Kalender: ohne Aufgaben, schlichte Ansicht, viele Termine, anderer Tagesbeginn',async()=>{
+    const ms=x=>Date.parse(`2027-03-23T${x}:00+01:00`),T=[...Array(9)].map((_,i)=>({id:'t'+i,titel:'Schicht '+i,start:ms('1'+i+':00'),ende:ms('1'+i+':30')}));T.push({id:'n',titel:'Nachtbus',start:ms('01:30')+864e5,ende:ms('02:00')+864e5});
+    const S=await seite(br,{profile:{...PROF,kal:1,dayStart:3},t_s:{...TASK('Irgendwann'),plan:'later'}}),{p}=S;S.kal=()=>[{id:'x',name:'Dienst',termine:T}];await p.clock.setFixedTime(new Date(ms('09:00')));await S.los();await p.waitForSelector('.kt');
+    assert.match(await p.innerText('.erste'),/Noch keine Aufgabe für heute/);assert.equal(await p.locator('.kt').count(),5);await p.click('[data-act=kalall]');await p.waitForFunction(()=>document.querySelectorAll('.kt').length===10);assert.match(await p.locator('.kt').last().innerText(),/Nachtbus/);await S.c.close();
+    const C=await seite(br,{profile:{...PROF,kal:1,calm:true}});C.kal=()=>[{id:'x',name:'Dienst',termine:T}];await C.p.clock.setFixedTime(new Date(ms('09:00')));await C.los();await C.p.waitForSelector('[data-act=showtl]');assert.match(await C.p.innerText('[data-act=showtl]'),/\(9\)/);assert.match(await C.p.innerText('.ter'),/Noch 1 Std[\s\S]*Schicht 0 um 10:00/);assert.deepEqual([...S.fehler,...C.fehler],[]);await C.c.close()});
   await t('Anleitungen zum Verbinden passen zum Gerät',async()=>{
     const UA={iphone:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1',android:'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36',computer:'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36'};
     for(const [g,userAgent] of Object.entries(UA)){
@@ -699,7 +725,7 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     await p.click('.now [data-act=focus]');await vor(5000);assert.equal(await zeit(),'44:55');await vor(2000);assert.equal(S.db.get('t_a').nm.at,0,'angefangen: Ruhe');
     await p.click('[data-act=fclose]');await vor(3000);assert.equal(S.db.get('t_a').nm,undefined);assert.equal(rem(),n,'Erinnerungen sind wieder da');assert.equal(S.db.get('profile').stats.focusMin,0);
     await p.click('.now [data-act=focus]');await vor(1000);await p.click('[data-act=fmehr]');await p.click('#focus [data-act=fdur][data-id="10"]');assert.equal(await zeit(),'10:00');assert.equal(await p.getAttribute('#focus [data-act=fdur][data-id="10"]','aria-pressed'),'true');
-    await vor(120000);assert.match(await zeit(),/^08:0[01]$/);await p.click('[data-act=fclose]');await vor(2000);assert.equal(S.db.get('profile').stats.focusMin,2);assert.equal(S.db.get('t_a').nm.at,0,'zwei Minuten zählen als angefangen');
+    await vor(120000);assert.match(await zeit(),/^08:0[01]$/,'die Anzeige tickt jede Sekunde und darf eine nachhängen');await p.click('[data-act=fclose]');await vor(2000);assert.equal(S.db.get('profile').stats.focusMin,2);assert.equal(S.db.get('t_a').nm.at,0,'zwei Minuten zählen als angefangen');
     // Nach der Pause geht es mit einem Tipp weiter
     await p.click('.now [data-act=focus]');await p.click('[data-act=fmehr]');await p.click('#focus [data-act=fdur][data-id="10"]');await vor(601000);await p.click('[data-act=fbreak]');await vor(1000);await p.click('[data-act=fwork]');await vor(2000);assert.equal(await zeit(),'24:58');
     await p.click('[data-act=fclose]');assert.deepEqual(S.fehler,[]);await S.c.close()});

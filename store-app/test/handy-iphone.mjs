@@ -88,6 +88,10 @@ await pruef('Kalender: Fenster von Apple öffnet sich ausgefüllt und speichert'
   // Über den Namen träfe es das „Abbrechen“ von Fluselo, das liegt unter dem Kalender-Fenster
   await finger('tipp',{x:37,y:106});await warte(2500);for(const x of ['Discard Changes','Änderungen verwerfen'])if(await sieht(x)){await knopf(x);await warte(1500)}
   assert(await da('#k-d'),'nach dem Abbrechen bleibt das Fenster offen');await tipp('#layer [data-act=close]');await bis(async()=>!await da('#k-d'),5e3,'Fenster von Fluselo geht zu')});
+await pruef('Kalender lesen: Erlaubnis, dann stehen die Termine bereit',async()=>{
+  await heute();await klick('profile',{id:'termine'});await warte(800);await tipp('[data-act=kalhandy][data-id=an]');await warte(2500);foto('termine-frage');await knopf('Allow Full Access|Vollen Zugriff erlauben|Voller Zugriff.*',{app:'com.apple.springboard',warten:15});
+  await bis(()=>js(`/Trennen/.test(document.querySelector('#kal-box').innerText)`),12e3,'verbunden');foto('termine-verbunden');const l=await js(`FLUSELO_NATIV.termine.laden()`);merke('Gelesen: '+l.map(x=>x.titel+(x.tag?' '+x.tag+' bis '+x.bis:'')).join(', '));
+  assert(l.some(x=>/Zahnarzt anrufen/.test(x.titel)&&x.start<x.ende),'der eben gespeicherte Termin fehlt');await heute()});
 await pruef('Mikrofon: fragt nach, hört zu, lässt sich stoppen',async()=>{
   await plus();await tastaturZu();await js('__toast.splice(0).length');await tipp('#mic');for(let i=0;i<6&&!await js(`/Ich höre zu/.test(document.querySelector('#mic').innerText)||__toast.length`);i++){foto('mikrofon-frage');if(await sieht(DARF,'com.apple.springboard'))await knopf(DARF,{app:'com.apple.springboard'});await warte(2500)}merke('Meldungen: '+(await js('__toast')).join(' | '));const t=await js(`document.querySelector('#mic').innerText+' / '+((document.querySelector('.toast')||{}).innerText||'')`);foto('mikrofon');merke('Knopf: '+t);
   if(/Ich höre zu/.test(t)){await tipp('#mic');await bis(async()=>/Einsprechen/.test(await js(`document.querySelector('#mic').innerText`)),5e3,'Stopp wirkt')}else assert.match(t,/Einsprechen/)});
