@@ -127,18 +127,19 @@ await pruef('Dunkles Design und Bildschirm im Fokus-Timer',async()=>{await heute
   await finger('home');await warte(3000);await finger('vor');await warte(3000);if(!await wach())aus.push('nach der Rückkehr');
   await tipp('[data-act=fpause]');await warte(800);const p=await wach();await tipp('[data-act=fpause]');await warte(800);if(!await wach())aus.push('nach der Pause');await heute();const z=await wach();merke('Bildschirm bleibt an: Pause '+p+', beendet '+z);
   assert.deepEqual([aus,p,z],[[],false,false])});
-await pruef('Widget und Fokus-Timer auf dem Sperrbildschirm',async()=>{
-  const SB={app:'com.apple.springboard',warten:12},info=()=>js(`Capacitor.registerPlugin('Jetzt').info()`);
-  await heute();await js(`(()=>{const d=JSON.parse(localStorage['probe.db']);for(const [k,x] of Object.entries(d))if(x.kind==='task'&&k!=='t_bericht')delete d[k];d.t_bericht={...d.t_bericht,done:false,steps:[{t:'Datei öffnen',d:true},{t:'Drei Punkte tippen',d:false},{t:'Absatz schreiben',d:false}]};localStorage['probe.db']=JSON.stringify(d)})()`);await beende();await starte();
-  await bis(async()=>(await info()).gelesen,8e3,'gemeinsamer Schlüsselbund lässt sich lesen');await warte(2000);
-  // Widget wie von Hand auf den Home-Bildschirm legen
-  await finger('home');await warte(2000);await finger('lang',{x:200,y:560});await warte(1500);foto('widget-bearbeiten');
-  await knopf('Bearbeiten|Edit',SB);await knopf('Widget hinzufügen|Add Widget',SB);await warte(3000);await knopf('Widgets suchen|Search Widgets|Suchen|Search',SB);await finger('text',{text:'Fluselo',app:SB.app});await warte(3000);foto('widget-suche');
-  await knopf('Fluselo.*',SB);await warte(2500);foto('widget-auswahl');await knopf('.*Widget hinzufügen|.*Add Widget',SB);await warte(1500);await finger('home');await warte(4000);foto('widget');
-  assert(await sieht('.*Bericht schreiben.*',SB.app),'Widget zeigt die Aufgabe nicht');await knopf('Schritt abhaken.*',SB);await warte(4000);foto('widget-abgehakt');assert(!await sieht('Schritt abhaken: Drei Punkte tippen',SB.app),'Haken im Widget wirkt nicht');
-  await finger('vor');await bis(async()=>(await db()).t_bericht.steps[1].d,10e3,'Haken kommt in Fluselo an');
-  await klick('focus',{id:'t_bericht'});await bis(async()=>(await info()).timer===1,10e3,'Timer steht auf dem Sperrbildschirm');await finger('sperren');await warte(4000);foto('sperrbildschirm');assert(await sieht('.*Bericht schreiben.*',SB.app),'Timer fehlt auf dem Sperrbildschirm');
-  await finger('home');await warte(1500);await finger('vor');await warte(1500);await heute();await bis(async()=>(await info()).timer===0,10e3,'Timer verschwindet nach dem Beenden')});
+const SB='com.apple.springboard',jetztInfo=()=>js(`Capacitor.registerPlugin('Jetzt').info()`),nurBericht=async()=>{await heute();await js(`(()=>{const d=JSON.parse(localStorage['probe.db']);for(const [k,x] of Object.entries(d))if(x.kind==='task'&&k!=='t_bericht')delete d[k];d.t_bericht={...d.t_bericht,done:false,steps:[{t:'Datei öffnen',d:true},{t:'Drei Punkte tippen',d:false},{t:'Absatz schreiben',d:false}]};localStorage['probe.db']=JSON.stringify(d)})()`);await beende();await starte();
+  await bis(async()=>(await jetztInfo()).gelesen,8e3,'gemeinsamer Schlüsselbund lässt sich lesen');await warte(2000)};
+await pruef('Sperrbildschirm zeigt den Fokus-Timer',async()=>{
+  await nurBericht();await klick('focus',{id:'t_bericht'});await bis(async()=>(await jetztInfo()).timer===1,10e3,'Timer läuft auch bei iOS');await finger('sperren');await warte(4000);foto('sperrbildschirm');assert(await sieht('.*Bericht schreiben.*',SB),'Timer fehlt auf dem Sperrbildschirm');
+  await finger('home');await warte(1500);await finger('vor');await warte(1500);await heute();await bis(async()=>(await jetztInfo()).timer===0,10e3,'Timer verschwindet nach dem Beenden')});
+await pruef('Widget auf dem Home-Bildschirm: zeigt den Schritt, Abhaken kommt an',async()=>{
+  // Wie von Hand hinlegen. Solange die Symbole wackeln, findet XCTest keine Knöpfe, deshalb notfalls nach Stelle tippen.
+  const drueck=async(re,x,y)=>{if(!re||!(await finger('knopf',{text:re,app:SB,warten:4})).ok)await finger('tipp',{x,y});await warte(2500)};
+  await nurBericht();await finger('home');await warte(2000);await finger('lang',{x:200,y:560});await drueck('',71,33);foto('widget-bearbeiten');
+  await drueck('Widget hinzufügen|Add Widget',110,90);await warte(3000);foto('widget-galerie');await drueck('Widgets suchen|Search Widgets',200,130);await finger('text',{text:'Fluselo',app:SB});await warte(3000);foto('widget-suche');
+  await drueck('Fluselo',200,210);foto('widget-auswahl');await drueck('.*Widget hinzufügen|.*Add Widget',200,800);await finger('home');await warte(4000);foto('widget');
+  assert(await sieht('.*Bericht schreiben.*',SB),'Widget zeigt die Aufgabe nicht');await knopf('Schritt abhaken.*',{app:SB});await warte(4000);foto('widget-abgehakt');assert(!await sieht('Schritt abhaken: Drei Punkte tippen',SB),'Haken im Widget wirkt nicht');
+  await finger('vor');await bis(async()=>(await db()).t_bericht.steps[1].d,10e3,'Haken kommt in Fluselo an')});
 await pruef('Abmelden räumt auf',async()=>{await heute();await js(`localStorage['probe.neu']='1'`);js('window.fokusAccount.signOut()').catch(()=>{});await warte(3000);await bis(()=>js(`!!document.querySelector('#gate h1')`,4000),30e3,'Anmeldeseite');assert.deepEqual([await notif(),await angekommen()],[[],[]],'keine Erinnerungen mehr');await tipp('#g-mail');await bis(async()=>(await tastatur()).ok,8e3,'Tastatur');await warte(700);foto('anmelden')});
 if(NUR)NUR.test=()=>true;
 await pruef('Kein Absturz',async()=>{const o=homedir()+'/Library/Logs/DiagnosticReports',l=existsSync(o)?readdirSync(o).filter(f=>/^App-.*\.ips$/.test(f)):[];for(const f of l.slice(0,2))console.log(readFileSync(o+'/'+f,'utf8').slice(0,3500));assert.deepEqual(l,[])});
