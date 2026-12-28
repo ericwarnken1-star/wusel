@@ -168,7 +168,7 @@ struct FokusAnsicht: View {
                     VStack(spacing: 0) {
                         Text(zeit(rest)).font(.system(size: 30, weight: .bold, design: .rounded)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
                         Text(lauf.an ? (lauf.pause == true ? "Pause" : "Fokus") : "Angehalten").font(.caption2).foregroundStyle(Ton.leise)
-                    }.padding(.horizontal, 17)
+                    }.padding(.horizontal, 7)
                 }
                 .aspectRatio(1, contentMode: .fit).containerRelativeFrame(.vertical) { h, _ in min(124, h * 0.56) }.padding(5)
                 .accessibilityElement(children: .ignore).accessibilityLabel("Noch \(max(1, Int((rest / 60).rounded(.up)))) Minuten")

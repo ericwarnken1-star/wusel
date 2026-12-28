@@ -150,6 +150,9 @@ final class Speicher: NSObject, ObservableObject {
             if !Task.isCancelled, WKApplication.shared().applicationState == .active { WKInterfaceDevice.current().play(.notification) }
         }
         guard hier, !(vomIphone && stand?.push == true) else { return }
+        #if DEBUG
+        if Probe.tippen { return } // die Frage nach Mitteilungen läge auf den Fotos über der App
+        #endif
         let c = UNMutableNotificationContent()
         c.title = l.pause == true ? "Pause vorbei" : "Zeit um"
         c.body = l.pause == true ? "Magst du weitermachen?" : "Kurz strecken und was trinken. Dann schaust du, wie es weitergeht."

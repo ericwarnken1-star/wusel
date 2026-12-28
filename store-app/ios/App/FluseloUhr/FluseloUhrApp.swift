@@ -18,7 +18,8 @@ struct FluseloUhrApp: App {
 /// Feste Beispiele für die Fotos beim Probe-Bau: SIMCTL_CHILD_PROBE=heute|kauf|fokus|um|fertig|leer
 @MainActor enum Probe {
     /// Für test/uhr.mjs: hakt den ersten Schritt ab und startet danach den Timer, sobald der Stand vom iPhone da ist
-    private static var los = ProcessInfo.processInfo.environment["PROBE_TIPPEN"] != nil
+    static let tippen = ProcessInfo.processInfo.environment["PROBE_TIPPEN"] != nil
+    private static var los = tippen
     static func tippe(_ sp: Speicher) {
         guard los, let a = sp.sicht?.auf?.first, let n = a.sch.first else { return }
         los = false
