@@ -1,0 +1,162 @@
+import Foundation
+import SwiftUI
+import UserNotifications
+import WatchConnectivity
+import WatchKit
+
+/// Merkt sich den letzten Stand vom iPhone und alles, was an der Uhr passiert ist, bis das iPhone es bestätigt.
+@MainActor
+final class Speicher: NSObject, ObservableObject {
+    @Published private(set) var stand: Stand?
+    @Published private(set) var offen: [Tat] = []
+    @Published private(set) var rueck: Tat?   // lässt sich noch zurückholen und ist deshalb noch nicht raus
+    private let ablage = UserDefaults.standard
+    private var raus: Set<String> = []        // schon übergeben
+    private var rueckUhr: Task<Void, Never>?
+    private var endeUhr: Task<Void, Never>?
+    private var probe = false
+
+    var sicht: Stand? { stand?.mit(offen) }
+
+    override init() {
+        super.init()
+        #if DEBUG
+        if let p = Probe.stand { stand = p; probe = true; return }
+        #endif
+        stand = lies("stand")
+        offen = lies("offen") ?? []
+        raus = Set(ablage.stringArray(forKey: "raus") ?? [])
+        if WCSession.isSupported() {
+            WCSession.default.delegate = self
+            WCSession.default.activate()
+        }
+        endeStellen()
+    }
+
+    private func lies<T: Decodable>(_ k: String) -> T? { ablage.data(forKey: k).flatMap { try? JSONDecoder().decode(T.self, from: $0) } }
+    private func sichern() {
+        guard !probe else { return }
+        ablage.set(try? JSONEncoder().encode(stand), forKey: "stand")
+        ablage.set(try? JSONEncoder().encode(offen), forKey: "offen")
+        ablage.set(Array(raus), forKey: "raus")
+    }
+
+    // MARK: Vom iPhone
+
+    private func neuerStand(_ json: String) {
+        guard let s = try? JSONDecoder().decode(Stand.self, from: Data(json.utf8)) else { return }
+        stand = s
+        if s.ab == true {
+            offen = []; raus = []; rueck = nil; rueckUhr?.cancel()
+        } else {
+            let ok = Set(s.ok ?? []), alt = jetztMs() - 14 * 86_400_000
+            offen.removeAll { ok.contains($0.id) || $0.at < alt }
+            raus.formIntersection(offen.map(\.id))
+        }
+        sichern()
+        endeStellen()
+        #if DEBUG
+        Probe.tippe(self)
+        #endif
+    }
+
+    // MARK: An der Uhr
+
+    func tu(_ art: Tat.Art, _ auf: String, i: Int? = nil, t: String? = nil, s: Double? = nil) {
+        abschicken()
+        let tat = Tat(id: "u" + UUID().uuidString.prefix(12).lowercased(), art: art, at: jetztMs(), auf: auf, i: i, t: t, s: s)
+        withAnimation(.snappy) { offen.append(tat) }
+        sichern()
+        // Abgehakt ist schnell mal aus Versehen: vier Sekunden Zeit, bevor es ans iPhone geht
+        if art == .schritt || art == .fertig {
+            WKInterfaceDevice.current().play(.success)
+            withAnimation(.snappy) { rueck = tat }
+            rueckUhr = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(4))
+                if !Task.isCancelled { self?.abschicken() }
+            }
+        } else {
+            WKInterfaceDevice.current().play(art == .start || art == .weiter ? .start : .stop)
+            gib(tat)
+        }
+        endeStellen()
+    }
+
+    func zurueck() {
+        guard let r = rueck else { return }
+        rueckUhr?.cancel()
+        withAnimation(.snappy) { offen.removeAll { $0.id == r.id }; rueck = nil }
+        sichern()
+        endeStellen()
+    }
+
+    /// Alles, was noch hier liegt, auf den Weg bringen. Auch beim Weglegen der Uhr, sonst ginge der letzte Haken erst beim nächsten Öffnen raus.
+    func abschicken() {
+        rueckUhr?.cancel()
+        withAnimation(.snappy) { rueck = nil }
+        offen.filter { !raus.contains($0.id) }.forEach(gib)
+    }
+
+    private func gib(_ tat: Tat) {
+        guard !probe, WCSession.default.activationState == .activated, let d = try? JSONEncoder().encode(tat), let json = String(data: d, encoding: .utf8) else { return }
+        raus.insert(tat.id)
+        sichern()
+        let m = ["id": tat.id, "tat": json]
+        // Direkt, wenn das iPhone da ist. Sonst in die Warteschlange von watchOS, die kommt an, sobald beide wieder verbunden sind.
+        // Kommt eine Tat doppelt an, trägt Fluselo sie über ihre Nummer trotzdem nur einmal ein.
+        if WCSession.default.isReachable {
+            WCSession.default.sendMessage(m, replyHandler: { _ in }, errorHandler: { _ in WCSession.default.transferUserInfo(m) })
+        } else {
+            WCSession.default.transferUserInfo(m)
+        }
+    }
+
+    // MARK: Ende vom Timer
+
+    private static let meldung = "fokus-ende"
+    /// Ist die App offen, tippt die Uhr selbst ans Handgelenk. Sonst kommt eine Meldung, aber nur, wenn das iPhone keine eigene plant.
+    private func endeStellen() {
+        endeUhr?.cancel()
+        guard !probe else { return }
+        let lauf = sicht?.timer, vomIphone = stand?.timer?.an == true && stand?.timer?.ende == lauf?.ende
+        let hier = lauf?.an == true && (!vomIphone || eigen == lauf?.ende)
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [Self.meldung])
+        guard let l = lauf, l.an, l.endet > Date() else { return }
+        if hier { eigen = l.ende }
+        endeUhr = Task {
+            try? await Task.sleep(for: .seconds(max(0, l.endet.timeIntervalSinceNow)))
+            if !Task.isCancelled, WKApplication.shared().applicationState == .active { WKInterfaceDevice.current().play(.notification) }
+        }
+        guard hier, !(vomIphone && stand?.push == true) else { return }
+        let c = UNMutableNotificationContent()
+        c.title = l.pause == true ? "Pause vorbei" : "Zeit um"
+        c.body = l.pause == true ? "Magst du weitermachen?" : "Kurz strecken und was trinken. Dann schaust du, wie es weitergeht."
+        c.sound = .default
+        let r = UNNotificationRequest(identifier: Self.meldung, content: c, trigger: UNTimeIntervalNotificationTrigger(timeInterval: max(1, l.endet.timeIntervalSinceNow), repeats: false))
+        Task {
+            // Fragt nur beim ersten Timer, den man an der Uhr startet
+            if (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) == true, self.sicht?.timer?.ende == l.ende {
+                try? await UNUserNotificationCenter.current().add(r)
+            }
+        }
+    }
+    /// Endzeit des letzten Timers, der von der Uhr kam
+    private var eigen: Double {
+        get { ablage.double(forKey: "eigen") }
+        set { ablage.set(newValue, forKey: "eigen") }
+    }
+}
+
+extension Speicher: WCSessionDelegate {
+    nonisolated func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {
+        let json = session.receivedApplicationContext["stand"] as? String
+        Task { @MainActor in
+            if let json { self.neuerStand(json) }
+            if self.rueck == nil { self.abschicken() }
+        }
+    }
+    nonisolated func session(_ session: WCSession, didReceiveApplicationContext ctx: [String: Any]) {
+        guard let json = ctx["stand"] as? String else { return }
+        Task { @MainActor in self.neuerStand(json) }
+    }
+}

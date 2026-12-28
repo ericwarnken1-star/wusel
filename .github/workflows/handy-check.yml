@@ -90,7 +90,7 @@ jobs:
           baue(){ (cd "$1" && npm ci && node bauen.mjs && npx cap sync ios); node store-app/test/handy-einbauen.mjs "$1"
             # Das Laden der Pakete von GitHub bricht manchmal ab
             for i in 1 2 3; do (cd "$1" && xcodebuild -resolvePackageDependencies -project ios/App/App.xcodeproj -scheme App -derivedDataPath bau | tail -1) && break; sleep 10; done
-            (cd "$1" && xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=$(uname -m) \
+            (cd "$1" && xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' ARCHS=$(uname -m) \
               -derivedDataPath bau MARKETING_VERSION=$3 CODE_SIGNING_ALLOWED=NO build | tail -4)
             cp -R "$1/bau/Build/Products/Debug-iphonesimulator/App.app" "app/$2.app"
             /usr/libexec/PlistBuddy -c 'Add :NSAppTransportSecurity dict' -c 'Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true' "app/$2.app/Info.plist"; }

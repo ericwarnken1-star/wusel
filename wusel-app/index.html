@@ -1753,6 +1753,7 @@ function draw(){
   const unread=grussNeu();
   const np=$('#nav-partner'),old=np.querySelector('.dot');if(old)old.remove();np.style.display=partnerDa()?'':'none';
   if(unread&&G.tab!=='partner')np.insertAdjacentHTML('beforeend',`<span class="dot">${unread}</span>`);
+  uhrSync();
   if(!G.ready){v.innerHTML='<p class="sr">Fluselo lädt</p><div class="skel"></div><div class="skel"></div><div class="skel"></div>';return}
   applyStyle();buddyFab();TE.pruefe();if(!document.hidden&&!G.vorab)kalHol();
   const sy=scrollY,ae=document.activeElement,kp=ae&&ae.id&&ae.tagName==='INPUT'&&v.contains(ae)?{id:ae.id,v:ae.value,a:ae.selectionStart,b:ae.selectionEnd}:null;
@@ -2640,10 +2641,10 @@ function paintDial(){
 const FMIN=[10,15,25,45,60];
 // Steht bald ein Termin an, läuft der Timer nur so lange, wie es bis dahin passt
 const fPasst=(id,m)=>{const z=id&&G.items.get(id)&&naechsterTermin(id);return z&&z.in<m&&[45,25,15,10].find(x=>x<=z.in)||m};
+const fMins=id=>{const t=id?G.items.get(id):null,base=FMIN.find(m=>m>=Math.min(60,t?t.mins:25))||25,sp=prof().span|0;return fPasst(id,sp?Math.min(sp,base):base)};
 function openFocus(id,opts={}){
   const t=id?G.items.get(id):null;if(id&&!t)return;
-  const base=FMIN.find(m=>m>=Math.min(60,t?t.mins:25))||25,sp=prof().span|0;
-  const mins=opts.mins||(opts.join?Math.max(1,Math.ceil((opts.join-Date.now())/60000)):fPasst(id,sp?Math.min(sp,base):base));
+  const mins=opts.mins||(opts.join?Math.max(1,Math.ceil((opts.join-Date.now())/60000)):fMins(id));
   G.fMehr=false;G.focus={id,phase:opts.phase||'work',join:!!opts.join,total:mins*60,left:mins*60,running:false,ended:false,focused:0,last:0,endAt:0,tip:Math.floor(Math.random()*MOVES.length)};
   G.focVor=merkFokus();
   {const x=$('.toast');if(x)x.remove()} // läge sonst über den Knöpfen vom Timer
@@ -2707,7 +2708,7 @@ function closeFocus(){
   G.focus=null;focSave();noiseSync();$('#focus').classList.remove('on');document.body.style.overflow='';hinten();zumFokus(G.focVor);G.focVor=null;syncShared();render();if(G.globe&&GL)GL.refresh();
 }
 function drawFocus(){
-  const f=G.focus,el=$('#focus');if(!f)return;focSave();
+  const f=G.focus,el=$('#focus');if(!f)return;focSave();uhrSync();
   const t=f.id?G.items.get(f.id):null,ns=t&&(t.steps||[]).findIndex(s=>!s.d),brk=f.phase==='break';
   el.className='focus on '+(brk?'c2':'c'+((t?.color||0)%5));
   const title=brk?'Kurze Pause':t?esc(t.title):'Freier Fokus';
@@ -2736,6 +2737,53 @@ function drawFocus(){
   paintDial();noiseSync();
 }
 
+/* ---------- Apple Watch (nur in der iPhone-App) ----------
+   Hin: der Tag in klein, sobald sich etwas daran ändert. Zurück: Taten mit Uhrzeit, auch wenn sie erst Stunden später ankommen.
+   Die Uhr zeigt eine Tat sofort an und wartet, bis ihre Nummer unter ok auftaucht. Aufbau und Gegenstück: ios/App/FluseloUhr/Daten.swift */
+let uhrT=0,uhrSig='',uhrBusy=false;
+const UHR_OK='fluselo.uhr.ok',uhrOk=()=>{try{return JSON.parse(localStorage.getItem(UHR_OK)||'[]')}catch{return []}};
+function uhrStand(){
+  const nx=pickNext(),tt=todayTasks(),z=t=>toMin(t.slot)!=null?tagMin(t):1e4,rest=tt.filter(t=>!t.done&&(!nx||t.id!==nx.id)).sort((a,b)=>z(a)-z(b)),f=G.focus;
+  return {tag:dayKey(new Date()),push:pushAn(),ok:uhrOk(),fertig:tt.filter(t=>t.done).length,
+    auf:(nx?[nx,...rest]:rest).slice(0,12).map(t=>{const st=t.steps||[],v=vorlage(t.title),zu=st.map((s,i)=>({i,t:s.t,d:s.d})).filter(s=>!s.d);
+      return {id:t.id,t:t.title,m:fMins(t.id),s:toMin(t.slot)!=null?t.slot:'',c:(t.color||0)%5,h:v.passt?v.start:'Fang einfach mit zwei Minuten an.',kauf:!!t.einkauf,sch:zu.slice(0,t.einkauf?60:12).map(({i,t})=>({i,t})),schon:st.length-zu.length}}),
+    timer:f?{auf:f.id||'',t:((f.id&&G.items.get(f.id))||{}).title||'Freier Fokus',c:(((f.id&&G.items.get(f.id))||{}).color||0)%5,pause:f.phase==='break',an:f.running||f.ended,ende:Math.round(f.endAt),rest:f.running||f.ended?0:Math.round(f.left),ganz:f.total}:null}}
+function uhrSync(){if(!NAT||!NAT.uhr)return;clearTimeout(uhrT);uhrT=setTimeout(()=>{
+  if(!G.ready||G.vorab||uhrBusy||!G.items.has('profile'))return;
+  const s=uhrStand(),sig=JSON.stringify(s);if(sig!==uhrSig){uhrSig=sig;NAT.uhr.stand(s)}},300)}
+async function uhrLos(){
+  if(!NAT||!NAT.uhr||uhrBusy||!G.ready||!(G.mode==='local'||G.definitive)||!G.items.has('profile')||G.rollKey!==dayKey())return;
+  uhrBusy=true;const ton=G.sound;
+  try{
+    const l=(await NAT.uhr.holen()).sort((a,b)=>a.at-b.at);if(!l.length)return;
+    const ok=uhrOk();G.sound=false; // Was am Handgelenk schon getan ist, muss am iPhone nicht nachklingeln
+    for(const a of l)if(!ok.includes(a.id)){ok.push(a.id);try{localStorage.setItem(UHR_OK,JSON.stringify(ok.slice(-100)))}catch{}try{uhrTat(a)}catch(e){console.warn('Uhr',e)}}
+    const f=G.focus;if(f){if(f.running)onTick();if(f.ended&&Date.now()-f.endAt>FOC_ALT)closeFocus();else drawFocus()}
+    await NAT.uhr.weg(l.map(a=>a.id));render();
+  }finally{G.sound=ton;uhrBusy=false;uhrSync()}
+}
+window.fluseloUhr=checkDay;
+/* Den Timer auf den Moment stellen, in dem an der Uhr getippt wurde. Lief er hier inzwischen weiter, zählt das nicht mit. */
+function uhrHalt(f,at){
+  const bis=Math.min(at,f.endAt);if(!f.running&&!(f.ended&&at<f.endAt))return;
+  if(f.phase==='work')f.focused=Math.max(0,f.focused+(bis-Math.min(f.last,f.endAt))/1000);
+  f.last=bis;f.left=Math.max(0,(f.endAt-at)/1000);f.running=false;f.ended=false;wakeOff();
+}
+function uhrTat(a){
+  const at=Math.min(+a.at||Date.now(),Date.now()),t=G.items.get(a.auf),f=G.focus&&(G.focus.id||'')===(a.auf||'')?G.focus:null;
+  // Eine Routine von gestern steht heute wieder frisch da und bleibt so
+  const gilt=t&&!t.done&&(!t.repeat||dayKey(new Date(at-SH()*36e5))===dayKey());
+  if(a.art==='schritt'){const s=t&&t.steps||[],da=x=>x&&x.t===a.t&&!x.d,i=da(s[a.i])?a.i:s.findIndex(da);if(gilt&&i>=0)toggleStep(t.id,i)}
+  else if(a.art==='fertig'){if(f){uhrHalt(f,at);closeFocus()}if(gilt)toggleTask(t.id)}
+  else if(a.art==='start'){
+    if(a.auf&&!t)return;if(G.focus)closeFocus();
+    const s=Math.min(7200,Math.max(60,+a.s||900));openFocus(a.auf||null,{mins:s/60});Object.assign(G.focus,{endAt:at+s*1000,last:at,focused:0});
+  }
+  else if(!f)return;
+  else if(a.art==='pause')uhrHalt(f,at);
+  else if(a.art==='weiter'){if(!f.running&&!f.ended){f.running=true;f.endAt=at+f.left*1000;f.last=at;clearInterval(tick);tick=setInterval(onTick,250);wakeOn()}}
+  else if(a.art==='stopp'){uhrHalt(f,at);closeFocus()}
+}
 /* Dauer-Lernen: wie lange brauchen Aufgaben wirklich? Gemessen wird nur mit dem Fokus-Timer. */
 const mitte=l=>[...l].sort((a,b)=>a-b)[l.length>>1];
 /* Routinen merken sich die letzten fünf Male (echt), sonst zählen erledigte Aufgaben mit demselben Namen */
@@ -3116,6 +3164,7 @@ function checkDay(){
   if(G.rollKey!==k){G.rollKey=k;rollover(k)}
   altPlan(k);
   if(!erLos())morningCheck(k);
+  uhrLos();
 }
 function carryList(){
   const s=dayStartMs(),w={high:3,mid:2,low:1},f=t=>vorne(t)?1:0;

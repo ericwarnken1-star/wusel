@@ -4,7 +4,7 @@ const W=path.join(__dirname,'../www'),FOTO=process.argv[2];
 const MIME={html:'text/html',js:'text/javascript',mjs:'text/javascript',css:'text/css',json:'application/json',png:'image/png',webp:'image/webp',woff2:'font/woff2',wasm:'application/wasm'};
 const srv=http.createServer((q,r)=>{const f=path.join(W,decodeURIComponent(q.url.split('?')[0].replace(/\/$/,'/index.html')));
   fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':MIME[f.split('.').pop()]||'application/octet-stream'});r.end(d)})});
-const PL={LocalNotifications:['checkPermissions','requestPermissions','createChannel','schedule','getPending','cancel','registerActionTypes','listChannels','getDeliveredNotifications','removeDeliveredNotifications','removeAllDeliveredNotifications'],Share:['share'],Filesystem:['writeFile'],Browser:['open'],App:['getInfo','minimizeApp'],CapacitorCalendar:['createEventWithPrompt','checkPermission','requestFullCalendarAccess','requestReadOnlyCalendarAccess','listCalendars','listEventsInRange'],SpeechRecognition:['requestPermissions','available','start','stop','isListening'],TextToSpeech:['speak','stop','getSupportedVoices'],Haptics:['notification'],KeepAwake:['keepAwake','allowSleep']};
+const PL={LocalNotifications:['checkPermissions','requestPermissions','createChannel','schedule','getPending','cancel','registerActionTypes','listChannels','getDeliveredNotifications','removeDeliveredNotifications','removeAllDeliveredNotifications'],Share:['share'],Filesystem:['writeFile'],Browser:['open'],App:['getInfo','minimizeApp'],CapacitorCalendar:['createEventWithPrompt','checkPermission','requestFullCalendarAccess','requestReadOnlyCalendarAccess','listCalendars','listEventsInRange'],SpeechRecognition:['requestPermissions','available','start','stop','isListening'],TextToSpeech:['speak','stop','getSupportedVoices'],Haptics:['notification'],KeepAwake:['keepAwake','allowSleep'],Uhr:['stand','holen','weg']};
 function bruecke({PL,plat}){
   const log=window.__log=[],pend=new Map(),hoerer=window.__hoerer={};let ok='prompt';const kam=n=>!!n&&Date.parse(n.schedule.at)<=Date.now();
   if(plat==='ios')window.webkit={messageHandlers:{bridge:{postMessage(){}}}};else window.androidBridge={};
@@ -14,6 +14,7 @@ function bruecke({PL,plat}){
     listChannels:()=>({channels:[{id:'erinnerungen',importance:window.__laut??4}]}),getDeliveredNotifications:()=>({notifications:[...pend.values()].filter(n=>Date.parse(n.schedule.at)<=Date.now()).map(n=>({id:n.id}))}),removeDeliveredNotifications:(p,o)=>{o.notifications.forEach(n=>pend.delete(n.id));return {}},
     createEventWithPrompt:()=>({id:'1'}),checkPermission:()=>({result:window.__kalDarf||'prompt'}),requestFullCalendarAccess:()=>({result:window.__kalDarf=window.__kalNein?'denied':'granted'}),requestReadOnlyCalendarAccess:()=>({result:window.__kalDarf=window.__kalNein?'denied':'granted'}),
     listCalendars:()=>({calendars:[{id:'1',title:'Privat',visible:true},{id:'2',title:'Fluselo',visible:true},{id:'3',title:'Arbeit',visible:true}]}),listEventsInRange:(p,o)=>({result:(window.__termine||[]).filter(e=>o.calendarIds.includes(e.calendarId))}),available:()=>({available:true}),getSupportedVoices:()=>({voices:[{lang:'en-US',name:'Samantha'},{lang:'de-DE',name:'Eddy (Deutsch (Deutschland))'},{lang:'de-DE',name:'Anna'}]}),getInfo:()=>({version:'1.0.0'}),writeFile:(p,o)=>({uri:'file:///'+o.path})};
+  window.__taten=[];Object.assign(antwort,{holen:()=>({taten:window.__taten.map(x=>JSON.stringify(x))}),weg:(p,o)=>{window.__taten=window.__taten.filter(x=>!o.ids.includes(x.id))}});
   window.__pend=pend;
   window.Capacitor={PluginHeaders:Object.entries(PL).map(([name,m])=>({name,methods:m.map(n=>({name:n,rtype:'promise'})).concat([{name:'addListener',rtype:'callback'},{name:'removeListener'}])})),
     nativePromise:async(p,m,o)=>{o=o&&JSON.parse(JSON.stringify(o));log.push([p+'.'+m,o]);
@@ -200,6 +201,32 @@ if(require.main===module)(async()=>{
     code=502;await waehle('hannah');await s.p.waitForTimeout(500);assert.equal(ruf().length,3);assert.equal(await geraet(),2);
     await waehle('airy');await s.p.waitForTimeout(200);await k('bsave');await s.p.waitForTimeout(500);
     assert.equal(ruf().length,3);assert(s.netz.some(q=>q[0]==='DELETE'&&q[1]==='fokus_consents'));assert.deepEqual(s.fehler,[]);await s.c.close()});
+  await t('Apple Watch: Tag geht hin, Taten kommen mit ihrer Uhrzeit an, auch verspätet und doppelt',async()=>{
+    const gestern=new Date(Date.now()-864e5).toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'});
+    const T=(id,o)=>({id,kind:'task',mins:15,prio:'mid',plan:'today',day:heute,steps:[],created:1,...o});
+    const items=[T('t_b',{title:'Bericht',mins:25,prio:'high',steps:[{t:'Öffnen',d:true},{t:'Tippen',d:false},{t:'Lesen',d:false}]}),T('t_k',{title:'Einkaufen',einkauf:true,steps:[{t:'Milch',d:false},{t:'Brot',d:false}]}),
+      T('t_r',{title:'Tabletten',repeat:'daily',lastReset:heute}),T('t_w',{title:'Wäsche',done:true,doneAt:Date.now()}),alles[2]];
+    const s=await seite(br,{plat:'ios',acc:OK,items}),p=s.p;await p.waitForFunction(()=>!document.querySelector('#gate')&&document.querySelector('#nav'));await p.waitForTimeout(1500);
+    const stand=async()=>JSON.parse((await s.log()).filter(x=>x[0]==='Uhr.stand').at(-1)[1].json);
+    const tat=async(...l)=>{await p.evaluate(l=>{window.__taten.push(...l);window.__hoerer['Uhr.tat'].forEach(f=>f({}))},l);await p.waitForTimeout(900)};
+    const prof=()=>{const d=Object.fromEntries(items.map(i=>[i.id,i]));for(const q of s.netz)if(q[0]==='POST'&&q[1]==='fokus_items')for(const z of [].concat(JSON.parse(q[2])))d[z.id]=z.data;return d};
+    let x=await stand();assert.equal(x.tag,heute);assert.equal(x.fertig,1);assert.equal(x.timer,null);assert.deepEqual(x.auf.map(a=>a.id).sort(),['t_b','t_k','t_r']);
+    assert.deepEqual([x.auf[0].id,x.auf[0].m,x.auf[0].schon,x.auf[0].sch],['t_b',25,1,[{i:1,t:'Tippen'},{i:2,t:'Lesen'}]]);assert.equal(x.auf.find(a=>a.id==='t_k').kauf,true);
+    // Schritt doppelt geschickt: zählt einmal. Unbekannte Aufgabe und Routine von gestern: nichts passiert.
+    const J=Date.now(),a={id:'u1',art:'schritt',at:J-5e3,auf:'t_b',i:1,t:'Tippen'};
+    await tat(a,a,{id:'u2',art:'fertig',at:J,auf:'t_weg'},{id:'u3',art:'fertig',at:J-864e5,auf:'t_r'});await tat(a);
+    let d=await prof();assert.deepEqual(d.t_b.steps.map(q=>q.d),[true,true,false]);assert.equal(d.profile.xp,53);assert(!d.t_r.done);
+    x=await stand();assert.deepEqual(x.ok,['u3','u1','u2']);assert.deepEqual(x.auf.find(q=>q.id==='t_b').sch,[{i:2,t:'Lesen'}]);assert.equal(await p.evaluate(()=>window.__taten.length),0);
+    // Timer lief schon 10 Minuten, als das iPhone davon erfährt
+    await tat({id:'u4',art:'start',at:J-6e5,auf:'t_b',s:1500});x=await stand();assert.deepEqual([x.timer.auf,x.timer.an,x.timer.ende,x.timer.ganz],['t_b',true,J-6e5+15e5,1500]);assert.equal(await p.locator('#focus.on').count(),1);await s.foto('uhr-timer');
+    // Vor vier Minuten angehalten: sechs Minuten zählen, 19 bleiben
+    await tat({id:'u5',art:'pause',at:J-24e4,auf:'t_b'});x=await stand();assert.deepEqual([x.timer.an,x.timer.rest],[false,1140]);
+    await tat({id:'u6',art:'weiter',at:J-12e4,auf:'t_b'});x=await stand();assert.equal(x.timer.ende,J-12e4+114e4);
+    await tat({id:'u7',art:'fertig',at:J-6e4,auf:'t_b'});d=await prof();x=await stand();assert(d.t_b.done);assert.equal(d.profile.stats.focusMin,7);assert.equal(d.t_b.spent,7);assert.equal(x.timer,null);assert.equal(await p.locator('#focus.on').count(),0);
+    // Ganzer Fokus ohne iPhone, vor Stunden: wird gutgeschrieben und geht nicht mehr auf
+    await tat({id:'u8',art:'start',at:J-4*36e5,auf:'t_k',s:600});d=await prof();assert.equal(d.profile.stats.focusMin,17);assert.equal(await p.locator('#focus.on').count(),0);
+    await p.evaluate(()=>FLUSELO_NATIV.abmelden());assert.deepEqual((await s.log()).filter(q=>q[0]==='Uhr.stand').at(-1)[1],{json:'{"ab":true}',leeren:true});
+    assert.deepEqual(s.fehler,[]);await s.c.close()});
   await t('Neue Android-Version wird einmal angeboten',async()=>{
     const s=await seite(br,{plat:'android',acc:MIT_KI,ja:true,items:[{id:'profile',kind:'profile',name:'Test',goal:3}],neu:'v9.0.1'});await s.p.getByText('Fluselo 9.0.1 ist da').waitFor();await s.foto('neu');
     await s.p.click('[data-act=neuno]');await s.p.getByText('Fluselo 9.0.1 ist da').waitFor({state:'detached',timeout:5000});assert.deepEqual(s.fehler,[]);await s.c.close()});
