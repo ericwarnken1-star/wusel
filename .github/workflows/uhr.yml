@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   uhr:
-    runs-on: macos-26-intel
+    runs-on: macos-26 # zwei Simulatoren auf einmal sind für die Intel-Macs zu viel
     timeout-minutes: 110
     defaults: { run: { working-directory: store-app } }
     steps:
