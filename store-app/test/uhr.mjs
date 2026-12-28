@@ -8,9 +8,12 @@ const alle=Object.entries(JSON.parse(sim(['list','devices','available','-j'])).d
 const find=(os,re)=>{const d=alle.filter(d=>d.k.includes(os)&&re.test(d.name)).at(-1);assert(d,'Kein Simulator für '+re);console.log(d.name,d.k.split('.').pop());return d.udid};
 const foto=(id,n)=>{const f='fotos/'+n+'.png';spawnSync('xcrun',['simctl','io',id,'screenshot',f],{timeout:90e3});spawnSync('sips',['-Z','500','-s','format','jpeg','-s','formatOptions','60',f,'--out','klein.jpg']);
   if(existsSync('klein.jpg')){console.log('FOTO '+n+'\n'+readFileSync('klein.jpg').toString('base64').replace(/.{200}/g,'$&\n')+'\nFOTO-ENDE');rmSync('klein.jpg')}};
-const an=id=>{const t=Date.now();spawnSync('xcrun',['simctl','boot',id]);sim(['bootstatus',id,'-b']);spawnSync('xcrun',['simctl','spawn',id,'launchctl','bootout','system/com.apple.diagnosticd'],{timeout:60e3});spawnSync('xcrun',['simctl','spawn',id,'launchctl','disable','user/501/com.apple.mediaanalysisd'],{timeout:60e3});spawnSync('xcrun',['simctl','spawn',id,'launchctl','bootout','user/501/com.apple.mediaanalysisd'],{timeout:60e3});console.log('  gestartet in '+Math.round((Date.now()-t)/1000)+' s')};
+const an=id=>{const t=Date.now();spawnSync('xcrun',['simctl','boot',id]);sim(['bootstatus',id,'-b']);spawnSync('xcrun',['simctl','spawn',id,'launchctl','bootout','system/com.apple.diagnosticd'],{timeout:60e3});console.log('  gestartet in '+Math.round((Date.now()-t)/1000)+' s')};
 // Nach dem Einschalten richtet sich ein Simulator noch minutenlang ein, zwei auf einmal legen den Mac lahm. Weiter, wenn zweimal die Hälfte frei ist.
-const ruhe=async max=>{const t=Date.now();let r=0,f=0;while(r<2&&Date.now()-t<max){f=+(/([\d.]+)% idle/.exec((spawnSync('top',['-l','2','-n','0','-s','3'],{encoding:'utf8',timeout:60e3}).stdout||'').split('CPU usage').at(-1))||[])[1]||0;r=f>=50?r+1:0;await warte(5000)}console.log('  Mac zu '+Math.round(f)+' % frei nach '+Math.round((Date.now()-t)/1000)+' s')};
+// Foto-Analyse und Suche brauchen dabei am meisten und haben hier nichts zu tun. Beendet kämen sie wieder, deshalb werden sie angehalten.
+const stopp=()=>{for(const n of ['mediaanalysisd','photoanalysisd','spotlightknowledged','knowledgeconstructiond','generativeexperiencesd','mlhostd','triald'])spawnSync('sudo',['pkill','-STOP','-x',n])};
+const last=()=>console.log(spawnSync('bash',['-c',"ps -Ao %cpu,time,comm -r | head -9 | sed -E 's#/.*/##;s/^/    /' | cut -c1-90"],{encoding:'utf8',timeout:30e3}).stdout);
+const ruhe=async max=>{const t=Date.now();let r=0,f=0;while(r<2&&Date.now()-t<max){stopp();f=+(/([\d.]+)% idle/.exec((spawnSync('top',['-l','2','-n','0','-s','3'],{encoding:'utf8',timeout:60e3}).stdout||'').split('CPU usage').at(-1))||[])[1]||0;r=f>=50?r+1:0;await warte(5000)}console.log('  Mac zu '+Math.round(f)+' % frei nach '+Math.round((Date.now()-t)/1000)+' s');last()};
 // Deutsch, damit Datum und Knöpfe so aussehen wie bei uns
 const start=(id,app,env={})=>sim(['launch','--terminate-running-process',id,app,'-AppleLanguages','(de)','-AppleLocale','de_DE'],Object.fromEntries(Object.entries(env).map(([k,v])=>['SIMCTL_CHILD_'+k,v])));
 
@@ -37,7 +40,7 @@ try{
   await js(`document.querySelector('#focus [data-act=fpause]').click()`);await warte(8000);foto(uhr,'paar-uhr-angehalten');
   // Auch, wenn die iPhone-App zwischendurch zu war
   await js(`document.querySelector('#focus [data-act=fclose]').click()`);await warte(6000);foto(uhr,'paar-uhr-danach');
-}catch(e){foto(uhr,'fehler-uhr');foto(iph,'fehler-iphone');console.log(await js(`JSON.stringify([localStorage['fluselo.uhr.ok'],PROBE_FEHLER])`).catch(String));
+}catch(e){last();foto(uhr,'fehler-uhr');foto(iph,'fehler-iphone');console.log(await js(`JSON.stringify([localStorage['fluselo.uhr.ok'],PROBE_FEHLER])`).catch(String));
   for(const id of [uhr,iph])console.log(spawnSync('xcrun',['simctl','spawn',id,'log','show','--last','5m','--style','compact','--predicate','process CONTAINS "Fluselo" OR process == "App" OR process == "wcd"'],{encoding:'utf8',maxBuffer:1e8}).stdout.split('\n').filter(l=>/WC|Uhr|error|watch/i.test(l)).slice(-40).join('\n').slice(0,9000));fehler=e}
 
 sim(['shutdown',iph]);
