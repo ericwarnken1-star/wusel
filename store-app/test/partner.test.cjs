@@ -10,7 +10,7 @@ const sql=q=>execFileSync('docker',['exec',DB,'psql','-U','postgres','-v','ON_ER
 const W=path.join(__dirname,'../../wusel-app'),BASE='http://localhost:4173/',BILD=process.argv[2];
 const MIME={html:'text/html; charset=utf-8',js:'text/javascript',css:'text/css',json:'application/json',png:'image/png',webp:'image/webp',woff2:'font/woff2'};
 // Dieselbe Schutzschicht wie online, nur mit der Adresse vom Testserver
-const CSP=/Content-Security-Policy: (.+)/.exec(fs.readFileSync(path.join(W,'_headers'),'utf8'))[1].replace(/https:\/\/\w+\.supabase\.co/,API).replace(/wss:\/\/\w+\.supabase\.co/,API.replace('http','ws'));
+const CSP=/Content-Security-Policy: (.+)/.exec(fs.readFileSync(path.join(W,'_headers'),'utf8'))[1].replace(/https:\/\/\w+\.supabase\.co/g,API).replace(/wss:\/\/\w+\.supabase\.co/g,API.replace('http','ws'));
 const srv=http.createServer((q,a)=>{const u=decodeURIComponent(q.url.split('?')[0]).replace(/\/$/,'/index.html');
   if(u==='/config.js'){a.writeHead(200,{'content-type':MIME.js});return a.end(`window.FOKUS_CFG={url:'${API}',key:'${KEY}'};`)}
   fs.readFile(path.join(W,u),(e,d)=>{if(e){a.writeHead(404);return a.end()}a.writeHead(200,{'content-security-policy':CSP,'content-type':MIME[u.split('.').pop()]||'application/octet-stream'});a.end(d)})});
