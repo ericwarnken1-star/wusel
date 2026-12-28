@@ -820,5 +820,39 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     await p.clock.setFixedTime(um('08:12'));const id=[...S.db].find(([,x])=>x.title==='Ibuprofen'&&x.slot==='08:00')[0];await p.evaluate(id=>{const b=document.createElement('button');b.dataset.act='done';b.dataset.id=id;document.body.append(b);b.click();b.remove()},id);await p.waitForTimeout(900);
     await p.click('#nav [data-id=tasks]');await p.locator('[data-act=filter][data-id=done],[data-act=filter][data-v=done]').first().click();await p.waitForTimeout(200);assert.match(await p.innerText('#view'),/Ibuprofen\s+Abgehakt heute um 08:12/);assert.equal(await p.locator('[data-act=extra]').count(),1);
     assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('Geführte Routine: jeder Schritt mit eigener Zeit, überspringen, zurück, Ende',async()=>{
+    const R={...TASK('Morgens'),mins:25,repeat:'daily',lastReset:'2026-12-28',steps:[{t:'Wasser trinken',d:false,m:1},{t:'Duschen',d:false,m:10,z:[300]},{t:'Anziehen',d:false}]};
+    const S=await seite(br,{profile:{...PROF,lastOpen:'2026-12-28'},t_r:R,t_b:{...TASK('Bericht'),prio:'low',steps:[{t:'Öffnen',d:false},{t:'Tippen',d:false}]}}),{p}=S;await p.addInitScript(PUSH_AN);
+    await p.addInitScript(()=>{window.gesagt=[];SpeechSynthesis.prototype.speak=function(u){window.gesagt.push(u.text)}});
+    const T0=Date.parse('2026-12-28T07:00:00Z');S.jetzt=T0;await p.clock.install({time:T0});await S.los();await p.waitForSelector('.now');
+    const vor=async ms=>{await p.clock.runFor(ms);await p.waitForTimeout(150)},foto=async n=>{if(process.env.FOTO)await p.screenshot({path:`${process.env.FOTO}/${n}.png`})},f=()=>p.innerText('#focus'),zeit=()=>p.textContent('#ftime'),titel=()=>p.innerText('.f-title'),r=()=>S.db.get('t_r'),passt=()=>p.evaluate(()=>{const f=document.querySelector('#focus');return f.scrollHeight-f.clientHeight});
+    assert.match(await p.innerText('.now'),/Erster Schritt: Wasser trinken · 1 Min\./);await p.click('.now [data-act=focus]');await vor(1000);
+    assert.equal(await titel(),'Wasser trinken');assert.equal(await zeit(),'00:59');assert.match(await f(),/Schritt 1 von 3/i);assert.match(await f(),/Danach: Duschen · 10 Min\./);assert(await passt()<=0,'passt ohne Scrollen');await p.setViewportSize({width:360,height:640});await p.waitForTimeout(100);assert(await foto('g0')||await passt()<=0,'passt auch auf kleine Handys: '+await passt());await p.setViewportSize({width:393,height:852});await foto('g1');
+    // Ansage nur auf Wunsch
+    assert.deepEqual(await p.evaluate(()=>gesagt),[]);await p.click('[data-act=fmehr]');await p.click('[data-act=gansage]');assert.deepEqual(await p.evaluate(()=>gesagt),['Wasser trinken. Eine Minute.']);await foto('g2');await p.click('[data-act=fmehr]');
+    // Zeit um: nichts passiert von selbst, die Meldung nennt den Schritt
+    assert.equal([...S.rem.values()].filter(x=>x.title==='Zeit um: Wasser trinken').length,1);await vor(61000);assert.match(await f(),/Zeit um/);assert.equal(r().steps[0].d,false);assert.match((await p.evaluate(()=>gesagt)).pop(),/^Zeit um\. Wenn du so weit bist: Duschen\.$/);await foto('g3');
+    await p.click('[data-act=fplus]');await vor(1000);assert.equal(await zeit(),'01:59');await vor(29000);
+    await p.click('[data-act=gfertig]');await p.click('[data-act=gfertig]');await vor(1500);assert.equal(await titel(),'Duschen','Doppeltipp nimmt nur einen Schritt');assert.equal(r().steps[0].d,true);assert(Math.abs(r().steps[0].z[0]-90)<=4,'gemessen: '+r().steps[0].z);
+    // Neu laden mittendrin
+    await vor(60000);await p.reload();await p.waitForSelector('#focus.on');assert.equal(await titel(),'Duschen');await vor(1000);assert.match(await zeit(),/^08:5\d$/);
+    // Partner sieht das Ende der ganzen Routine: Rest vom Duschen und 14 Minuten Anziehen
+    await vor(3000);{const rest=(S.pub.focusUntil-await p.evaluate(()=>Date.now()))/6e4;assert(rest>21&&rest<23,'Partner: '+rest);assert.doesNotMatch(JSON.stringify(S.pub),/Duschen|Morgens/)}
+    await p.click('[data-act=gueber]');await vor(1000);assert.equal(await titel(),'Anziehen');assert.equal(await zeit(),'13:59');await p.click('[data-act=fmehr]');await p.click('[data-act=gzur]');await vor(1000);assert.equal(await titel(),'Duschen');
+    await p.click('[data-act=gueber]');await vor(1000);await vor(60000);await p.click('[data-act=gfertig]');await vor(1000);assert.match(await f(),/Ein Schritt ist noch offen\. Das darf so bleiben\./);await foto('g4');
+    await p.click('[data-act=gnoch]');await vor(300000);assert.equal(await titel(),'Duschen');await p.click('[data-act=gfertig]');await vor(1500);assert.equal(await p.locator('#focus.on').count(),0);await vor(1500);assert.equal(r().done,true);assert(r().spent>=8,'gemessen '+r().spent);assert.equal(r().steps[1].z.length,2);
+    // Aufgaben ohne Zeiten behalten den einen Timer, auf Wunsch geht es auch dort Schritt für Schritt
+    {const l=await p.$('.lvlup');if(l)await l.click()}await p.click('.now [data-act=focus]');await vor(1000);assert.equal(await titel(),'Bericht');await p.click('[data-act=fmehr]');await p.click('[data-act=gan]');await vor(1000);assert.equal(await titel(),'Öffnen');assert.equal(S.db.get('t_b').fuehr,true);
+    await p.click('[data-act=fmehr]');await p.click('[data-act=gaus]');await vor(1000);assert.equal(await titel(),'Bericht');assert.equal(await zeit(),'14:59');await p.click('[data-act=fclose]');assert.deepEqual(S.fehler,[]);await S.c.close()});
+  await t('Zeit je Schritt: beim Anlegen, im Blatt, eigenes Tempo, bleibt über Nacht',async()=>{
+    const S=await seite(br,{profile:{...PROF,lastOpen:'2026-12-27'},t_r:{...TASK('Abends'),mins:15,repeat:'daily',lastReset:'2026-12-27',done:true,doneAt:+um('19:12')-864e5,steps:[{t:'Tasche packen',d:true,m:5,z:[540,600]},{t:'Handy laden',d:true,m:2}]}}),{p}=S;await p.clock.setFixedTime(um('08:20'));await S.los();
+    await bald(()=>S.db.get('t_r').steps,[{t:'Tasche packen',d:false,m:5,z:[540,600]},{t:'Handy laden',d:false,m:2}]);await p.waitForTimeout(400);if(await p.$('#layer .sheet'))await p.keyboard.press('Escape');await p.waitForTimeout(300);
+    await p.click('.tl .open-btn[data-id=t_r]');await p.waitForTimeout(200);if(process.env.FOTO)await p.screenshot({path:process.env.FOTO+'/z1.png'});await p.click('[data-act=tempo]');await bald(()=>[S.db.get('t_r').steps.map(s=>s.m),S.db.get('t_r').mins],[[10,2],15]);await p.waitForTimeout(200);assert.equal(await p.locator('[data-act=tempo]').count(),0);
+    await p.click('.s-min >> nth=1');await p.click('[data-act=zdiff][data-i="1"][data-v="1"]');assert.equal(await p.innerText('#z-1'),'3 Min.');assert.equal(await p.innerText('#z-sum'),'Zusammen 13 Min.');if(process.env.FOTO)await p.screenshot({path:process.env.FOTO+'/z2.png'});await p.click('[data-act=zsave]');await bald(()=>S.db.get('t_r').steps.map(s=>s.m),[10,3]);
+    await p.fill('#ns-t_r','Zähne putzen, 3 Minuten');await p.keyboard.press('Enter');await bald(()=>S.db.get('t_r').steps[2],{t:'Zähne putzen',d:false,m:3});
+    await p.click('#nav [data-id=tasks]');await p.click('[data-act=routine]');await p.fill('#rt-t','Sport');await p.fill('#rt-s','Aufwärmen 5 Min.\n\nLaufen (20 min)\nNach 10 Minuten\nDehnen');if(process.env.FOTO)await p.screenshot({path:process.env.FOTO+'/z3.png'});await p.click('[data-act=rtsave]');
+    await bald(()=>[...S.db.values()].find(x=>x.title==='Sport')?.steps,[{t:'Aufwärmen',d:false,m:5},{t:'Laufen',d:false,m:20},{t:'Nach 10 Minuten',d:false},{t:'Dehnen',d:false}]);
+    await p.click('[data-act=routine]');await p.click('[data-act=tpl][data-id="0"]');await bald(()=>(x=>[x?.mins,x?.steps.map(s=>s.m)])([...S.db.values()].find(x=>x.title==='Morgenroutine')),[25,[1,12,2,10]]);
+    assert.deepEqual(S.fehler,[]);await S.c.close()});
   await br.close();srv.close();console.log(n+' Tests ok')
 })().catch(e=>{console.error(e);process.exit(1)});
