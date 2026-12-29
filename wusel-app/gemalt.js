@@ -138,20 +138,24 @@ async function buehne(host,b,o){
     if(nr!==ruf||!host.isConnected){api.weg();return null}
     B={wer,cv,api,sig:'',neu:0};finger(cv);
   }
-  const S=B;clearTimeout(S.zeit);S.host=host;S.o=o||{};S.b=b;host.replaceChildren(S.cv);S.cv.style.pointerEvents=S.o.still?'none':'';
+  const S=B;clearTimeout(S.zeit);stufe=Math.max(0,stufe-1);schnitt=16;S.host=host;S.o=o||{};S.b=b;host.replaceChildren(S.cv);S.cv.style.pointerEvents=S.o.still?'none':'';
   S.api.haltung('');S.api.gang(null);S.api.act('');S.api.nah(false);S.api.mimik(null);S.api.calm(ruhig());S.idee=4+Math.random()*4;
   S.sig=JSON.stringify(L);await S.api.look(L);if(nr!==ruf)return null;
-  mass();if(!S.an){S.an=true;S.last=0;requestAnimationFrame(lauf)}
+  mass();if(!S.an){S.an=true;S.last=S.tick=0;requestAnimationFrame(lauf)}
   return S.api;
 }
-function mass(){const S=B;if(!S||!S.host)return;const w=S.host.clientWidth,h=S.host.clientHeight,d=Math.min(2,devicePixelRatio||1),k=[w,h,d,S.o.hoehe,S.o.fuss].join();if(!w||!h||k===S.mk)return;S.mk=k;S.d=d;const base=Math.min((S.o.hoehe||h*.86)*d/1500,(h-(S.o.fuss||0)-8)*d/(S.api.hoehe()+40));S.api.size(Math.round(w*d),Math.round(h*d),base,(S.o.fuss||0)*d-40*base)}
+/* Kommt das Gerät nicht hinterher, zeichnet die Figur seltener und gröber, damit die App selbst immer flüssig antwortet: [Pause in ms, Schärfe] */
+const BREMSE=[[30,1],[60,.75],[120,.5],[260,.5]];let stufe=0,schnitt=16;
+function mass(){const S=B;if(!S||!S.host)return;const w=S.host.clientWidth,h=S.host.clientHeight,d=Math.min(2,devicePixelRatio||1)*BREMSE[stufe][1],k=[w,h,d,S.o.hoehe,S.o.fuss].join();if(!w||!h||k===S.mk)return;S.mk=k;S.d=d;const base=Math.min((S.o.hoehe||h*.86)*d/1500,(h-(S.o.fuss||0)-8)*d/(S.api.hoehe()+40));S.api.size(Math.round(w*d),Math.round(h*d),base,(S.o.fuss||0)*d-40*base)}
 function lauf(t){
   const S=B;if(!S)return;
   if(!S.cv.isConnected){S.an=false;S.mk='';clearTimeout(S.zeit);S.zeit=setTimeout(()=>{if(B===S&&!S.an){S.api.weg();B=null}},2e4);return}
-  requestAnimationFrame(lauf);if(document.hidden||S.last&&t-S.last<30)return;
-  const dt=Math.min(.06,(t-(S.last||t))/1000);S.last=t;mass();
+  requestAnimationFrame(lauf);if(document.hidden){S.tick=0;return}
+  if(S.tick)schnitt+=(Math.min(120,t-S.tick)-schnitt)*.1;S.tick=t;if(schnitt>45&&stufe<3){stufe++;schnitt=16}
+  if(S.last&&t-S.last<BREMSE[stufe][0])return;
+  const dt=Math.min(stufe?.4:.06,(t-(S.last||t))/1000);S.last=t;mass();
   if(!S.o.still){S.idee-=dt;if(S.idee<0&&!S.api.acting&&!S.api.haltungIst&&!ruhig()){S.idee=einfall(S)}}
-  S.api.step(dt);S.api.draw();if(S.o.takt)S.o.takt(S.api,dt);
+  let r=dt;do{S.api.step(Math.min(.05,r));r-=.05}while(r>.001);S.api.draw();if(S.o.takt)S.o.takt(S.api,dt);
 }
 /* Kleine Einfälle zwischendurch, je nach Wesen */
 function einfall(S){const z=(S.b.zug||{}),r=Math.random(),e=(z.ruhe||0)/2,f=(z.brav||0)/2;
@@ -457,7 +461,7 @@ window.wuselGemalt={
   FIG,LAGE,START,HAAR,MUSTER,SLOTS,MACKEN,WECHSEL,
   init(h){H=h},ok:()=>!kaputt,lade,cleanMal,cleanZug,cleanMacken,leer,aussehen,auto,tragen,festhalten,epoche,
   bild:img,schl,karte:(b,it)=>{const t=LAGE[it.slot]&&LAGE[it.slot][it.id];return t&&t[fig(b)]?bildchen(fig(b),t[fig(b)]):''},gibt:(b,it)=>!!(LAGE[it.slot]&&LAGE[it.slot][it.id]&&LAGE[it.slot][it.id][fig(b)]),
-  buehne,umziehen,fass,ruhig,wesenTxt,wesenHtml,spruch,editorHtml,editorAn,fertig,get stage(){return B},tab:t=>{if(E)E.tab=t;else E={tab:t}},
+  buehne,umziehen,fass,ruhig,wesenTxt,wesenHtml,spruch,editorHtml,editorAn,fertig,get stage(){return B},get bremse(){return stufe},tab:t=>{if(E)E.tab=t;else E={tab:t}},
   raumHtml,raumAn,dinge,kameraHtml,kameraAus
 };
 })();
