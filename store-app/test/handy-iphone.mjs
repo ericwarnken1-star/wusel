@@ -52,14 +52,14 @@ const tastaturZu=async()=>{await js('document.activeElement.blur()');await bis(a
 const neu=async(t,alt)=>{if(alt){await heute();await klick('capture');await bis(()=>da('#cap-t'),8e3,'Plus-Fenster');await js(`document.querySelector('#cap-t').focus()`)}else await plus();await tippe(t);if(alt)await klick('capsave');else await tipp('[data-act=capsave]');await bis(()=>js(`!document.querySelector('#cap-t')`),5e3,'Fenster zu')};
 const DARF='Allow|Erlauben|OK|Allow Once|Zulassen';
 
-let gut=0;const schlecht=[],merke=t=>console.log('  · '+t);
+let gut=0;const schlecht=[],ungeprueft=[],merke=t=>console.log('  · '+t);
 // Antwortet die App nicht mehr, liegt meist etwas über ihr, dann legt iOS sie schlafen. Festhalten, was zu sehen ist, und neu starten.
 const last=()=>console.log('  ! Am meisten rechnet gerade:\n  ! '+spawnSync('bash',['-c',"ps -Ao %cpu,time,comm -r | head -6 | sed -E 's#/.*/##' | cut -c1-100"],{encoding:'utf8',timeout:30e3}).stdout.trim().replace(/\n/g,'\n  ! '));
 async function lebt(){
   if(await js('1',12e3).catch(()=>0))return;merke('Die App antwortet nicht');foto('antwortet-nicht');last();
   await starte().catch(e=>merke('Neustart: '+e.message))}
 async function pruef(name,f){if(NUR&&!NUR.test(name))return;try{if(!/^Update|Absturz/.test(name))await lebt();await js('PROBE_FEHLER.splice(0).length',5000).catch(()=>{});await f();const e=await js('PROBE_FEHLER.splice(0)',8000).catch(()=>[]);if(e.length)throw new Error('JavaScript-Fehler: '+e.join(' | '));gut++;console.log('✓ '+name)}
-  catch(e){schlecht.push(name);console.log('✗ '+name+'\n    '+String(e&&e.message||e).split('\n').slice(0,6).join('\n    '));foto('FEHLER-'+name.replace(/[^a-zA-Z0-9]+/g,'-').slice(0,40));await js(`localStorage.removeItem('probe.aus');dispatchEvent(new Event('online'))`,5000).catch(()=>{})
+  catch(e){if(e&&e.offen){ungeprueft.push(name);console.log('– '+name+'\n    Nicht prüfbar: '+e.message);return}schlecht.push(name);console.log('✗ '+name+'\n    '+String(e&&e.message||e).split('\n').slice(0,6).join('\n    '));foto('FEHLER-'+name.replace(/[^a-zA-Z0-9]+/g,'-').slice(0,40));await js(`localStorage.removeItem('probe.aus');dispatchEvent(new Event('online'))`,5000).catch(()=>{})
    // Was noch über der App liegt, soll die nächste Prüfung nicht stören
    if(!/Absturz/.test(name))await starte().catch(e=>merke('Neustart: '+e.message))}}
 
@@ -144,7 +144,9 @@ await pruef('Widget auf dem Home-Bildschirm: zeigt den Schritt, Abhaken kommt an
     await drueck('.*Widget hinzufügen|.*Add Widget',200,800);await warte(10000);const nachher=board();merke(`${was} abgelegt, Home-Bildschirm vorher ${vorher}, nachher ${nachher}`);if(vorher!==nachher)await warte(20e3);await finger('home');await warte(4000);foto('widget-'+was);return vorher===nachher&&nachher};
   const zuSehen=async()=>{for(let i=0;i<4;i++){if(await sieht('.*Bericht schreiben.*',SB))return true;await finger('seite');await warte(2500)}return false};
   await nurBericht();const heil=await lege('Fluselo');let da1=await zuSehen();
-  if(!da1){await finger('vor');await bereit();merke('Fluselo meldet: '+Q(await jetztInfo()));if(!heil)merke('Zum Vergleich ein Widget von Apple: Home-Bildschirm '+(await lege('Reminders')?'bleibt heil':'steigt auch aus'));await lege('Fluselo');da1=await zuSehen()}
+  if(!da1){await finger('vor');await bereit();merke('Fluselo meldet: '+Q(await jetztInfo()));const apple=heil||await lege('Reminders');if(!heil)merke('Zum Vergleich ein Widget von Apple: Home-Bildschirm '+(apple?'bleibt heil':'steigt auch aus'));await lege('Fluselo');da1=await zuSehen();
+    // Der Simulator auf Intel-Macs stürzt beim Ablegen in Apples Wellen-Animation ab (SBHRippleSimulation), auch bei Apples eigenen Widgets. Nur dann zählt es nicht als Fehler von Fluselo.
+    if(!da1&&!apple)throw Object.assign(new Error('Der Simulator stürzt beim Ablegen jedes Widgets ab, auch bei dem von Apple. Geht nur auf einem echten iPhone.'),{offen:true})}
   foto('widget');assert(da1,'Widget zeigt die Aufgabe nicht');await knopf('Schritt abhaken.*',{app:SB});await warte(4000);foto('widget-abgehakt');assert(!await sieht('Schritt abhaken: Drei Punkte tippen',SB),'Haken im Widget wirkt nicht');
   await finger('vor');await bis(async()=>(await db()).t_bericht.steps[1].d,10e3,'Haken kommt in Fluselo an')});
 await pruef('Abmelden räumt auf',async()=>{await heute();await js(`localStorage['probe.neu']='1'`);js('window.fokusAccount.signOut()').catch(()=>{});await warte(3000);await bis(()=>js(`!!document.querySelector('#gate h1')`,4000),30e3,'Anmeldeseite');assert.deepEqual([await notif(),await angekommen()],[[],[]],'keine Erinnerungen mehr');await tipp('#g-mail');await bis(async()=>(await tastatur()).ok,8e3,'Tastatur');await warte(700);foto('anmelden')});
@@ -156,6 +158,6 @@ await pruef('Kein Absturz',async()=>{const o=homedir()+'/Library/Logs/Diagnostic
   for(const z of th.frames.slice(0,30))console.log('    '+(x.usedImages[z.imageIndex]||{}).name+' '+(z.symbol||z.imageOffset))}
   console.log('  · Absturzberichte: '+alle.map(f=>f.replace(/-20.*/,'')).join(', '));assert.deepEqual(l,[])});
 
-await finger('ende').catch(()=>{});console.log(`\n${gut} gut, ${schlecht.length} nicht: ${schlecht.join(' · ')}`);
+await finger('ende').catch(()=>{});console.log(`\n${gut} gut, ${schlecht.length} nicht: ${schlecht.join(' · ')}${ungeprueft.length?`\n${ungeprueft.length} nicht prüfbar: ${ungeprueft.join(' · ')}`:''}`);
 // Erst beenden, wenn alles im Protokoll steht, sonst fehlen die letzten Zeilen
 process.stdout.write('',()=>process.exit(schlecht.length?1:0));
