@@ -49,14 +49,14 @@ function lage(){
 }
 let L=null,tippOrt='';
 const stelle=(sel,t='')=>js(`(async()=>{const s=${Q(sel)},t=${Q(t)};let e;for(let i=0;i<40&&!e;i++){e=[...document.querySelectorAll(s)].find(e=>e.getClientRects().length&&(!t||(e.innerText||e.value||'').includes(t)));if(!e)await new Promise(r=>setTimeout(r,200))}
-  if(!e)return null;e.scrollIntoView({block:'center',behavior:'instant'});let r=e.getBoundingClientRect();for(let i=0,ruhig=0;i<20&&ruhig<2;i++){await new Promise(r=>setTimeout(r,150));const n=e.getBoundingClientRect();ruhig=n.top===r.top&&n.left===r.left?ruhig+1:0;r=n}const x=r.left+r.width/2,y=r.top+r.height/2,o=document.elementFromPoint(x,y);
+  if(!e)return null;e.scrollIntoView({block:'center',behavior:'instant'});
+  // Das Fenster fährt beim Öffnen 40 Punkte hoch. Malt der Emulator gerade keine Bilder, steht es still und liegt trotzdem noch zu tief: auf das Ende der Bewegung warten.
+  const fahrt=[];for(let v=e;v;v=v.parentElement)fahrt.push(...v.getAnimations().filter(a=>a.playState==='running'&&a.effect.getComputedTiming().endTime<5e3));await Promise.race([Promise.allSettled(fahrt.map(a=>a.finished)),new Promise(r=>setTimeout(r,8e3))]);let r=e.getBoundingClientRect();for(let i=0,ruhig=0;i<20&&ruhig<2;i++){await new Promise(r=>setTimeout(r,150));const n=e.getBoundingClientRect();ruhig=n.top===r.top&&n.left===r.left?ruhig+1:0;r=n}const x=r.left+r.width/2,y=r.top+r.height/2,o=document.elementFromPoint(x,y);
   return {x,y,b:innerWidth,h:innerHeight,frei:!!o&&(e.contains(o)||o.contains(e)||(e.labels&&[...e.labels].some(l=>l.contains(o)))),drauf:o?o.outerHTML.slice(0,120):'nichts'}})()`);
 async function tipp(sel,t,nochmal){
   // Verdeckt? Eine Meldung geht von selbst weg, und manchmal zeichnet Fluselo gerade neu. Bleibt es verdeckt, ist es ein Fehler.
   let p=await stelle(sel,t);if(p&&!p.frei){await warte(4000);p=await stelle(sel,t)}assert(p,`„${sel}${t?' '+t:''}“ gibt es gerade nicht`);assert(p.frei,`„${sel}“ ist verdeckt von ${p.drauf}`);
-  // Kurz nach der Rückkehr aus einer anderen App meldet Android die Webansicht manchmal um die Statusleiste verschoben. Erst tippen, wenn die Lage zweimal gleich ist und zur Höhe der Seite passt.
-  L=lage();for(let i=0;i<8;i++){await warte(250);const v=L;L=lage();if(L.y===v.y&&L.h===v.h&&Math.abs(L.h-p.h*L.b/p.b)<=3)break;p=await stelle(sel,t)||p}
-  const f=(L.b||sizeX)/p.b;tippOrt=`x ${Math.round(p.x)}, y ${Math.round(p.y)}, Seite ${p.b}×${p.h}, Webansicht ${L.x},${L.y} ${L.b}×${L.h}`;await js(`window.__tipp=0;addEventListener('click',e=>{window.__tipp=String((e.target.closest('button,a,label,input')||e.target).outerHTML).slice(0,120)},{capture:true,once:true});0`);sh(`input tap ${Math.round(L.x+p.x*f)} ${Math.round(L.y+p.y*f)}`);
+  L=lage();const f=(L.b||sizeX)/p.b;tippOrt=`x ${Math.round(p.x)}, y ${Math.round(p.y)}, Seite ${p.b}×${p.h}, Webansicht ${L.x},${L.y} ${L.b}×${L.h}`;await js(`window.__tipp=0;addEventListener('click',e=>{window.__tipp=String((e.target.closest('button,a,label,input')||e.target).outerHTML).slice(0,120)},{capture:true,once:true});0`);sh(`input tap ${Math.round(L.x+p.x*f)} ${Math.round(L.y+p.y*f)}`);
   // Der Emulator verschluckt manchmal einen Tipp. Ein Mensch tippt dann noch mal.
   if(!nochmal&&vorn().includes(APP)&&!await bis(()=>js('window.__tipp'),4e3).catch(()=>0)&&vorn().includes(APP)){merke(`Tipp auf „${sel}“ kam nicht an, noch mal`);return tipp(sel,t,true)}
   await warte(700);
