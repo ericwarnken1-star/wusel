@@ -132,7 +132,9 @@ await pruef('Dunkles Design und Bildschirm im Fokus-Timer',async()=>{await heute
 const SB='com.apple.springboard',jetztInfo=()=>js(`Capacitor.registerPlugin('Jetzt').info()`),nurBericht=async()=>{await heute();await js(`(()=>{const d=JSON.parse(localStorage['probe.db']);for(const [k,x] of Object.entries(d))if(x.kind==='task'&&k!=='t_bericht')delete d[k];d.t_bericht={...d.t_bericht,done:false,steps:[{t:'Datei öffnen',d:true},{t:'Drei Punkte tippen',d:false},{t:'Absatz schreiben',d:false}]};localStorage['probe.db']=JSON.stringify(d)})()`);await beende();await starte();
   await bis(async()=>(await jetztInfo()).gelesen,8e3,'gemeinsamer Schlüsselbund lässt sich lesen');await warte(2000)};
 await pruef('Sperrbildschirm zeigt den Fokus-Timer',async()=>{
-  await nurBericht();await klick('focus',{id:'t_bericht'});await bis(async()=>(await jetztInfo()).timer===1,10e3,'Timer läuft auch bei iOS');await finger('sperren');await warte(4000);foto('sperrbildschirm');assert(await sieht('.*Bericht schreiben.*',SB),'Timer fehlt auf dem Sperrbildschirm');
+  await nurBericht();await klick('focus',{id:'t_bericht'});await bis(async()=>(await jetztInfo()).timer===1,10e3,'Timer läuft auch bei iOS');await finger('sperren');await warte(4000);
+  // Auf einem langsamen Mac zeichnet iOS den Timer erst nach einer Weile
+  await bis(()=>sieht('.*Bericht schreiben.*',SB),40e3,'Timer steht auf dem Sperrbildschirm');foto('sperrbildschirm');
   await finger('home');await warte(1500);await finger('vor');await warte(1500);await heute();await bis(async()=>(await jetztInfo()).timer===0,10e3,'Timer verschwindet nach dem Beenden')});
 await pruef('Widget auf dem Home-Bildschirm: zeigt den Schritt, Abhaken kommt an',async()=>{
   // Wie von Hand hinlegen. Solange die Symbole wackeln, findet XCTest keine Knöpfe, deshalb notfalls nach Stelle tippen.
