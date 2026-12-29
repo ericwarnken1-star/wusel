@@ -232,6 +232,11 @@ if(require.main===module)(async()=>{
     code=502;await waehle('hannah');await s.p.waitForTimeout(500);assert.equal(ruf().length,3);assert.equal(await geraet(),2);
     await waehle('airy');await s.p.waitForTimeout(200);await k('bsave');await s.p.waitForTimeout(500);
     assert.equal(ruf().length,3);assert(s.netz.some(q=>q[0]==='DELETE'&&q[1]==='fokus_consents'));assert.deepEqual(s.fehler,[]);await s.c.close()});
+  for(const plat of ['ios','android'])await t(plat+': Erinnerungen & Kalender springt beim Öffnen nicht',async()=>{
+      const s=await seite(br,{plat,acc:OK,items:alles}),{p}=s,k=drueck(p);await p.waitForFunction(()=>!document.querySelector('#gate')&&document.querySelector('#nav'));await p.waitForTimeout(800);
+      const sprung=()=>p.evaluate(async()=>{await document.fonts.ready;const o=()=>[document.querySelector('#kal-box').getBoundingClientRect().top-document.querySelector('#push-box').getBoundingClientRect().top,document.querySelector('#push-box').innerText.slice(0,30)],b=document.createElement('button');b.dataset.act='profile';b.dataset.id='termine';document.body.append(b);b.click();b.remove();const a=o();await new Promise(r=>setTimeout(r,700));return [a,o()]});
+      let [a,b]=await sprung();assert.deepEqual(a,b);assert.match(a[1],/^Fluselo stupst/);await p.click('[data-act=pushon]');await p.waitForSelector('[data-act=pushoff]');await k('close');[a,b]=await sprung();assert.deepEqual(a,b);assert.match(a[1],/^An\./);
+      assert.deepEqual(s.fehler,[]);await s.c.close()});
   await t('Apple Watch: Tag geht hin, Taten kommen mit ihrer Uhrzeit an, auch verspätet und doppelt',async()=>{
     const gestern=new Date(Date.now()-864e5).toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'});
     const T=(id,o)=>({id,kind:'task',mins:15,prio:'mid',plan:'today',day:heute,steps:[],created:1,...o});

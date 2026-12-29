@@ -2291,12 +2291,14 @@ const ERIN={l:[[0,5,10,15],5,'wusel.lead'],n:[[0,1,2],1,'wusel.nochmal'],w:[[0,1
 const erin=k=>{const [ok,std,ls]=ERIN[k];let v=(prof().erin||{})[k];if(v===undefined)try{v=localStorage.getItem(ls)??undefined}catch{}return v!==undefined&&ok.includes(+v)?+v:std};
 const cleanErin=v=>Object.fromEntries(Object.keys(ERIN).filter(k=>v&&ERIN[k][0].includes(v[k])).map(k=>[k,v[k]]));
 const pushLead=()=>erin('l'),pushNag=()=>erin('n');
+let pushZu=false; // beim letzten Nachsehen ließ das Gerät nichts durch
 function pushBoxHtml(st){
   const P=window.fokusPush;if(!P)return '<small style="color:var(--mute)">Erinnerungen gibt es nur mit Konto.</small>';
   const sup=P.support();
   if(sup==='needs-install')return `<p style="font-size:14px;margin:0 0 8px">Auf dem iPhone kommen Erinnerungen nur, wenn Fluselo auf dem Home-Bildschirm liegt. Die Anleitung zeigt dir jeden Schritt.</p><div class="chips"><a class="btn sm" href="installieren.html" style="text-decoration:none">So geht’s</a></div>`;
   if(sup!=='ok')return '<small style="color:var(--mute)">Dieser Browser kann leider keine Erinnerungen anzeigen.</small>';
-  if(st===null){setTimeout(fillPushBox,0);return '<small style="color:var(--mute)">Einen Moment …</small>'}
+  // Gleich zeigen, was wohl gilt, und nachsehen. Käme es erst danach, rutscht alles darunter weg, und man tippt daneben.
+  if(st===null){setTimeout(fillPushBox,0);st=pushAn()?'on':pushZu?'denied':'off'}
   if(st==='denied'){const ende='Komm zurück zu Fluselo, öffne im Profil <b>„Erinnerungen & Kalender“</b> und tippe auf <b>„Erinnerungen einschalten“</b>.';
     return `<p style="font-size:14px;margin:0">Dein Gerät lässt gerade keine Nachrichten von Fluselo durch. Das kannst du ändern:</p>`+(isIosDev
       ?soGehts('denied','So erlaubst du sie',['Öffne die <b>Einstellungen</b> auf deinem iPhone (das graue Zahnrad).','Tippe auf <b>„Mitteilungen“</b>.','Such in der Liste <b>„Fluselo“</b> und tippe darauf.','Schalte <b>„Mitteilungen erlauben“</b> ein.',ende],true)
@@ -2322,7 +2324,7 @@ const pushHilfe=()=>{const nurApp='Nutzt du Fluselo auf diesem Handy doppelt, zu
     :isAndroid
     ?['Halte den Finger auf das <b>Fluselo-Symbol</b> und tippe auf <b>„App-Info“</b> oder das kleine <b>i</b>.','Tippe auf <b>„Benachrichtigungen“</b> und schalte alles ein.',`Geh zurück, such <b>„Akku“</b> und wähle dort die Stufe <b>ohne Einschränkung</b>. Sonst hält das Handy die Nachrichten vielleicht zurück.${NAT?'':' Mach das auch bei der App <b>Chrome</b>.'}`,'Schau, ob <b>„Nicht stören“</b> an ist.','Tippe hier noch mal auf <b>„Test in 1 Minute“</b> und sperr dein Handy.']
     :['Der Browser muss laufen, das Fenster darf aber zu sein.','Schau, ob dein Computer gerade auf <b>„Nicht stören“</b> oder „Fokus“ steht.','Erlaube deinem Browser Mitteilungen in den Einstellungen des Computers.','Klick noch mal auf <b>„Test in 1 Minute“</b>.'],false,amHandy?nurApp:'')};
-async function fillPushBox(){const P=window.fokusPush,b=$('#push-box');if(!b||!P)return;const st=await P.state(),z=st==='on'&&P.zuletzt?await P.zuletzt():0,b2=$('#push-box');if(!b2)return;b2.innerHTML=pushBoxHtml(st);
+async function fillPushBox(){const P=window.fokusPush,b=$('#push-box');if(!b||!P)return;const st=await P.state(),z=st==='on'&&P.zuletzt?await P.zuletzt():0,b2=$('#push-box');pushZu=st==='denied';if(!b2)return;const neu=document.createElement('div');neu.innerHTML=pushBoxHtml(st);if(neu.innerHTML!==b2.innerHTML)b2.innerHTML=neu.innerHTML;
   const d=$('#push-da');if(d&&z){d.hidden=false;d.textContent='Zuletzt angekommen: '+zuletztTxt(z)+'.'}}
 const zuletztTxt=ms=>{const d=new Date(ms),k=dayKey(d),h=dayKey(new Date());return (k===h?'heute':k===tagAb(h,-1)?'gestern':'am '+tagKurz(k))+' um '+pad(d.getHours())+':'+pad(d.getMinutes())}
 const atMs=(k,m)=>{const [y,mo,d]=k.split('-').map(Number);return new Date(y,mo-1,d,0,m).getTime()};
