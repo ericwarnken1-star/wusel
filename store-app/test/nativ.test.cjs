@@ -65,6 +65,9 @@ if(require.main===module)(async()=>{
       await s.p.locator('#nativ-recht button').click();assert.equal(await s.p.locator('#nativ-recht').count(),0);
       await s.p.click('#gate [data-zu=neu]');await s.p.fill('#g-mail','neu@example.org');await s.p.fill('#g-pw','geheim123');await s.p.check('#g-agb');await s.p.check('#g-art9');await s.p.click('#gate [type=submit]');await s.p.waitForTimeout(400);
       assert.deepEqual(s.fehler,[]);await s.c.close()});
+    await t(plat+': Back Office öffnet für Admins die Webseite',async()=>{
+      const s=await seite(br,{plat,acc:{...OK,admin:true}});await s.p.waitForSelector('#admin-btn:visible');await s.p.waitForTimeout(500);await s.p.evaluate(()=>document.getElementById('admin-btn').click());await s.p.waitForTimeout(200);
+      assert.deepEqual((await s.log()).filter(x=>x[0]==='Browser.open').map(x=>x[1].url),['https://fluselo.pages.dev/admin.html']);await s.foto('backoffice');assert.deepEqual(s.fehler,[]);await s.c.close()});
     await t(plat+': ohne Zugang keine Preise und kein Kauf-Knopf, Konto löschbar',async()=>{
       const s=await seite(br,{plat,acc:{ok:false,status:'ended',live:true}});await s.p.waitForSelector('#g-del');const x=await s.p.innerText('#gate');
       assert(!/€|Paket|Buchen|bezahlt/i.test(x),x);await s.p.click('#g-del');await s.p.fill('#g-dw','löschen');await s.p.click('#g-dgo');await s.p.waitForTimeout(500);
