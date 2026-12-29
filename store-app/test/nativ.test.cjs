@@ -117,9 +117,11 @@ if(require.main===module)(async()=>{
         st.length=0;await D.start();if(plat==='android')window.__hoert=false;else los('listeningState',{status:'stopped'});await w(4200);o.stille=st.at(-1);
         // Android behauptet, es hört zu, tut es aber nicht (die 15 Sekunden laufen hier schneller). Redet jemand, läuft es weiter.
         if(plat==='android'){const uhr=window.setTimeout;window.setTimeout=(f,ms,...a)=>uhr(f,ms===15e3?300:ms,...a);
-          st.length=0;await D.start();window.__hoert=true;await w(3500);o.taub=st.at(-1);await D.start();window.__hoert=true;los('listeningState',{status:'started'});await w(900);o.redet=st.at(-1);await D.stop();window.setTimeout=uhr}
+          st.length=0;await D.start();window.__hoert=true;await w(3500);o.taub=st.at(-1);await D.start();window.__hoert=true;los('listeningState',{status:'started'});for(let i=0;i<9;i++){await w(100);los('partialResults',{matches:['Wort '+i]})}o.redet=st.at(-1);
+          // Nach dem Reden Stille, und Android meldet das Ende nicht: aufhören und den Text behalten. Genauso, wenn es nur ein Knacken war.
+          await w(2500);o.danach=[st.at(-1),...txt.splice(0)];await D.start();window.__hoert=true;los('listeningState',{status:'started'});await w(3500);o.knacken=st.at(-1);await D.stop();window.setTimeout=uhr}
         return o},plat);
-      assert.deepEqual(r,{nachStopp:'processing',spaet:['Kommt erst spät'],voll:['Halber Satz fertig'],aus:false,zweimal:true,stille:'idle:leer',...(plat==='android'?{taub:'idle:leer',redet:'listening'}:{})},plat);assert.deepEqual(s.fehler,[]);await s.c.close()}});
+      assert.deepEqual(r,{nachStopp:'processing',spaet:['Kommt erst spät'],voll:['Halber Satz fertig'],aus:false,zweimal:true,stille:'idle:leer',...(plat==='android'?{taub:'idle:leer',redet:'listening',danach:['idle:stopped','Wort 8'],knacken:'idle:leer'}:{})},plat);assert.deepEqual(s.fehler,[]);await s.c.close()}});
   const heute=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'});
   const alles=[{id:'t_1',kind:'task',title:'Bericht schreiben',mins:25,prio:'high',slot:'11:00',plan:'today',day:heute,steps:[],created:1},{id:'t_2',kind:'task',title:'Wäsche',mins:15,prio:'mid',plan:'today',day:heute,steps:[{t:'Korb holen',d:false}],done:true,doneAt:Date.now(),created:2},
     {id:'profile',kind:'profile',name:'Test',lastOpen:heute,goal:100,xp:50,stats:{done:1,focusMin:0,parked:0,cheers:0,early:0},rewards:[],einst:true,teile:{zuhause:true,laden:true},buddy:{on:true,met:true,tourDone:true,name:'Mia',who:'f',vibe:'warm'}}];
