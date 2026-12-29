@@ -9,14 +9,17 @@ const pid=()=>sh('pidof '+APP).trim().split(/\s+/)[0];
 
 /* ---- Fernwartung der Webansicht ---- */
 let ws=null,nr=0;const offen=new Map(),fehler=[];
-async function verbinde(){
+// Nach neuer Schriftgröße baut Android das Fenster neu auf. Trifft die Verbindung noch die alte Seite, schließt sie sich gleich wieder: neu verbinden.
+// Bleibt sie offen und antwortet nicht, hängt die App wirklich, und das bleibt ein Fehler.
+async function verbinde(mal=0){
   if(ws)try{ws.close()}catch{}ws=null;
   const url=await bis(async()=>{const p=pid();if(!p)return;adb('forward','tcp:9333','localabstract:webview_devtools_remote_'+p);
     const l=await(await fetch('http://127.0.0.1:9333/json',{signal:AbortSignal.timeout(4000)})).json();return (l.find(x=>x.type==='page'&&/^https:\/\/localhost/.test(x.url))||{}).webSocketDebuggerUrl},60e3,'Webansicht erreichbar');
   ws=new WebSocket(url);await new Promise((ok,no)=>{ws.onopen=ok;ws.onerror=()=>no(new Error('Fernwartung'))});
   ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.id){const o=offen.get(m.id);offen.delete(m.id);if(o)m.error?o[1](new Error(m.error.message)):o[0](m.result)}
     else if(m.method==='Runtime.exceptionThrown'){const d=m.params.exceptionDetails;fehler.push((d.exception&&d.exception.description||d.text).slice(0,300))}};
-  await cdp('Runtime.enable');
+  const w=ws,zu=new Promise(f=>{w.onclose=()=>f('zu')});
+  if(await Promise.race([cdp('Runtime.enable'),zu])==='zu'){if(mal>=4)throw new Error('Fernwartung schließt sich immer wieder');console.log('  · Fenster wurde gerade neu aufgebaut, verbinde noch mal');await warte(1000);return verbinde(mal+1)}
 }
 const cdp=(method,params={})=>new Promise((ok,no)=>{const id=++nr;offen.set(id,[ok,no]);ws.send(JSON.stringify({id,method,params}));setTimeout(()=>{if(offen.delete(id))no(new Error('Keine Antwort auf '+method))},20e3)});
 /* Keine Antwort: Hängt die App oder nur die Fernwartung? Eine zweite Verbindung klärt es. Nur wenn die antwortet, geht es damit weiter. */
@@ -44,14 +47,16 @@ function lage(){
     const o=st.at(-1)||{x:0,y:0},k={t,x:o.x+ +m[3],y:o.y+ +m[4],b:m[5]-m[3],h:m[6]-m[4]};st.push(k);if(/WebView/.test(m[2]))return k}
   return {x:0,y:0,b:0,h:0};
 }
-let L=null;
+let L=null,tippOrt='';
 const stelle=(sel,t='')=>js(`(async()=>{const s=${Q(sel)},t=${Q(t)};let e;for(let i=0;i<40&&!e;i++){e=[...document.querySelectorAll(s)].find(e=>e.getClientRects().length&&(!t||(e.innerText||e.value||'').includes(t)));if(!e)await new Promise(r=>setTimeout(r,200))}
-  if(!e)return null;e.scrollIntoView({block:'center',behavior:'instant'});let r=e.getBoundingClientRect();for(let i=0,ruhig=0;i<20&&ruhig<2;i++){await new Promise(r=>setTimeout(r,150));const n=e.getBoundingClientRect();ruhig=n.top===r.top&&n.left===r.left?ruhig+1:0;r=n}const x=r.left+r.width/2,y=r.top+r.height/2,o=document.elementFromPoint(x,y);
+  if(!e)return null;e.scrollIntoView({block:'center',behavior:'instant'});
+  // Das Fenster fährt beim Öffnen 40 Punkte hoch. Malt der Emulator gerade keine Bilder, steht es still und liegt trotzdem noch zu tief: auf das Ende der Bewegung warten.
+  const fahrt=[];for(let v=e;v;v=v.parentElement)fahrt.push(...v.getAnimations().filter(a=>a.playState==='running'&&a.effect.getComputedTiming().endTime<5e3));await Promise.race([Promise.allSettled(fahrt.map(a=>a.finished)),new Promise(r=>setTimeout(r,8e3))]);let r=e.getBoundingClientRect();for(let i=0,ruhig=0;i<20&&ruhig<2;i++){await new Promise(r=>setTimeout(r,150));const n=e.getBoundingClientRect();ruhig=n.top===r.top&&n.left===r.left?ruhig+1:0;r=n}const x=r.left+r.width/2,y=r.top+r.height/2,o=document.elementFromPoint(x,y);
   return {x,y,b:innerWidth,h:innerHeight,frei:!!o&&(e.contains(o)||o.contains(e)||(e.labels&&[...e.labels].some(l=>l.contains(o)))),drauf:o?o.outerHTML.slice(0,120):'nichts'}})()`);
 async function tipp(sel,t,nochmal){
   // Verdeckt? Eine Meldung geht von selbst weg, und manchmal zeichnet Fluselo gerade neu. Bleibt es verdeckt, ist es ein Fehler.
   let p=await stelle(sel,t);if(p&&!p.frei){await warte(4000);p=await stelle(sel,t)}assert(p,`„${sel}${t?' '+t:''}“ gibt es gerade nicht`);assert(p.frei,`„${sel}“ ist verdeckt von ${p.drauf}`);
-  L=lage();const f=(L.b||sizeX)/p.b;await js(`window.__tipp=0;addEventListener('click',e=>{window.__tipp=String((e.target.closest('button,a,label,input')||e.target).outerHTML).slice(0,120)},{capture:true,once:true});0`);sh(`input tap ${Math.round(L.x+p.x*f)} ${Math.round(L.y+p.y*f)}`);
+  L=lage();const f=(L.b||sizeX)/p.b;tippOrt=`x ${Math.round(p.x)}, y ${Math.round(p.y)}, Seite ${p.b}×${p.h}, Webansicht ${L.x},${L.y} ${L.b}×${L.h}`;await js(`window.__tipp=0;addEventListener('click',e=>{window.__tipp=String((e.target.closest('button,a,label,input')||e.target).outerHTML).slice(0,120)},{capture:true,once:true});0`);sh(`input tap ${Math.round(L.x+p.x*f)} ${Math.round(L.y+p.y*f)}`);
   // Der Emulator verschluckt manchmal einen Tipp. Ein Mensch tippt dann noch mal.
   if(!nochmal&&vorn().includes(APP)&&!await bis(()=>js('window.__tipp'),4e3).catch(()=>0)&&vorn().includes(APP)){merke(`Tipp auf „${sel}“ kam nicht an, noch mal`);return tipp(sel,t,true)}
   await warte(700);
@@ -74,7 +79,7 @@ let gut=0;const schlecht=[],hinweis=[];
 async function pruef(name,f){
   if(NUR&&!name.includes(NUR))return;const n=fehler.length;
   try{await f();const neu=fehler.slice(n);if(neu.length)throw new Error('JavaScript-Fehler: '+neu.join(' | '));gut++;console.log('✓ '+name)}
-  catch(e){schlecht.push(name);console.log('✗ '+name+'\n    '+String(e&&e.message||e).split('\n').slice(0,6).join('\n    '));merke('Letzter Tipp traf: '+await js('window.__tipp').catch(()=>'?'));foto('FEHLER-'+name.replace(/[^a-zA-Z0-9]+/g,'-').slice(0,40));
+  catch(e){schlecht.push(name);console.log('✗ '+name+'\n    '+String(e&&e.message||e).split('\n').slice(0,6).join('\n    '));merke('Letzter Tipp traf: '+await js('window.__tipp').catch(()=>'?')+' ('+tippOrt+')');foto('FEHLER-'+name.replace(/[^a-zA-Z0-9]+/g,'-').slice(0,40));
     // Aufräumen, damit die nächste Prüfung nicht wegen dieser hier scheitert
     sh('cmd connectivity airplane-mode disable');await js(`localStorage.removeItem('probe.aus');dispatchEvent(new Event('online'))`).catch(()=>{});await warte(1500)}
 }

@@ -93,6 +93,29 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
     await p.locator('[data-act=fclose]').click();await bis(()=>ich().endsWith('false false'),'Timer zu: '+ich());
     await p.locator('[data-act=profile]').first().click();await p.locator('.p-z[data-act=treff]').click();await p.locator('.tr-g').waitFor();await p.evaluate(()=>{document.querySelector('[data-so=treff]').open=true});
     await p.locator('[data-act=traus]').click();assert.notEqual(ich(),'');await p.locator('[data-act=traus]').click();await bis(()=>ich()==='','ausgestiegen');assert.deepEqual(p.fehler,[]);await p.context().close()});
+  const DABEI={...PROF,teile:{welt:true,treff:true}},stand=k=>()=>sql(`select coalesce(bis>now(),false)||' '||(fokus and coalesce(bis>now(),false)) from fokus_treff where uid='${k.uid}'`);
+  const tu=(p,a)=>p.evaluate(a=>{const b=document.createElement('button');b.dataset.act=a;document.body.append(b);b.click();b.remove()},a);
+  await t('Server: Unsichtbar nimmt auch die letzten Grüße mit, für andere',async()=>{
+    const [a,b]=await Promise.all([konto(),konto()]);for(const [k,w] of [[a,0],[b,1]]){await mit(k,w,1,'rio');await k.rpc('da',{p_fokus:false,p_min:3})}
+    await a.rpc('gruss',{p_nr:1});assert.equal((await b.rpc('stand')).j.gruesse.length,1);await mit(a,0,1,'rio',{p_still:true});
+    assert.equal((await b.rpc('stand')).j.gruesse.length,0);assert.equal((await a.rpc('stand')).j.gruesse.length,1)});
+  await t('App: Pause, Neuladen und Abmelden beenden „fokussiert“ auch für die anderen',async()=>{
+    const a=await konto('active',{profile:DABEI,t_a:TASK('Küche aufräumen',3)}),da=stand(a);await mit(a,0,1,'rio');const p=await geraet(a),ist=(x,w)=>bis(()=>da()===x,w+': '+da());
+    await p.evaluate(()=>document.querySelector('[data-act=focus]').click());await ist('true true','Start');
+    await p.locator('.tr-c').click();await p.locator('.tr-g').waitFor();await tu(p,'fpause');await ist('true false','Pause bei offenem Treffpunkt: da, aber nicht fokussiert');
+    await p.locator('#treff [data-act=close]').last().click();await ist('false false','Fenster zu');await tu(p,'fpause');await ist('true true','weiter');
+    await p.reload();await p.locator('#focus.on').waitFor();await p.locator('button.tr-c').waitFor({timeout:6000});await tu(p,'fpause');await ist('false false','Pause nach dem Neuladen');
+    await tu(p,'fpause');await ist('true true','noch mal weiter');await tu(p,'signout');await ist('false false','abgemeldet');assert.deepEqual(p.fehler,[]);await p.context().close()});
+  await t('App: Wackliges Netz: Der Timer meldet sich nach, die letzte Eingabe gewinnt',async()=>{
+    const a=await konto('active',{profile:DABEI,t_a:TASK('Küche aufräumen',3)}),da=stand(a);await mit(a,0,1,'rio');const ist=(x,w)=>bis(()=>da()===x,w+': '+da()),R='**/rpc/fokus_treff_*';
+    let p=await geraet(a);await p.route(R,r=>r.abort());await p.evaluate(()=>document.querySelector('[data-act=focus]').click());await warte(1500);assert.equal(da(),'false false');
+    await p.unroute(R);await p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));await ist('true true','nachgemeldet');
+    // Start kommt langsam an, die Pause schnell: Trotzdem gilt die Pause
+    await tu(p,'fpause');await ist('false false','Pause');let n=0;await p.route(R,async r=>{if(/_da$/.test(r.request().url())&&!n++)await warte(2000);await r.continue()});
+    await tu(p,'fpause');await warte(200);await tu(p,'fpause');await warte(4500);assert.equal(da(),'false false','Reihenfolge');await p.context().close();
+    // Timer an und sofort den Treffpunkt auf, während die erste Antwort noch unterwegs ist
+    p=await geraet(a);n=0;await p.route(R,async r=>{if(!n++)await warte(1500);await r.continue()});
+    await p.evaluate(()=>document.querySelector('[data-act=focus]').click());await warte(100);await tu(p,'treff');await ist('true true','trotz zwei Anfragen');await p.context().close()});
   for(const [art,vp] of [['handy',{width:393,height:852}],['computer',{width:1280,height:800}]])await t('Globus '+art+': andere stehen an ihrer Stadt und im Raum',async()=>{
     const l=await Promise.all([konto('active',{profile:{...PROF,teile:{welt:true,treff:true}}}),...Array.from({length:7},()=>konto())]);await mit(l[0],3,0,'tokio');
     for(const [i,o] of [[1,'tokio'],[2,'tokio'],[3,'tokio'],[4,'paris'],[5,'rio'],[6,'berlin'],[7,'berlin']]){await mit(l[i],i,[0,1,5,11,9,2,4,10][i],o);await l[i].rpc('da',{p_fokus:i%2===1,p_min:30})}

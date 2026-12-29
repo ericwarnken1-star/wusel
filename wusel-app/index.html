@@ -2816,6 +2816,7 @@ function focRestore(){
   clearInterval(tick);tick=setInterval(onTick,250);
   if(r.running){wakeOn();onTick()}
   if(G.focus&&!G.focus.ended)drawFocus();else if(r.ended)drawFocus();
+  TR.fokus();
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&G.focus&&G.focus.running){wakeOn();onTick()}});
 const focAsk=()=>{const P=window.fokusPush;try{return !!P&&G.mode==='db'&&P.support()==='ok'&&!pushAn()&&(window.Notification||{}).permission!=='denied'}catch{return false}};
@@ -5707,7 +5708,7 @@ document.addEventListener('click',e=>{
     case 'pushon':case 'pushoff':case 'pushlead':case 'pushnag':case 'pushwieder':case 'pushtest':pushAct(a,id);break;
     case 'kiwahl':kiWahlSheet();break;
     case 'kiwahlgo':window.fokusAccount.kiSetzen(!window.fokusAccount.kiWahl.an).catch(()=>toast('Das hat gerade nicht geklappt. Versuch es gleich noch mal.'));break;
-    case 'signout':if(window.fokusAccount)window.fokusAccount.signOut();break;
+    case 'signout':if(window.fokusAccount)TR.weg().then(()=>window.fokusAccount.signOut());break;
     case 'cancelsheet':cancelSheet();break;
     case 'cancelgo':cancelGo();break;
     case 'delsheet':delSheet();break;

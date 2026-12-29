@@ -28,6 +28,8 @@ const FRAGEN=[
   a:'Das stellst du für jedes Gerät einzeln ein.',s:[PROFIL,'Öffne „Name & Aussehen“.','Unter „Ansicht auf diesem Gerät“ findest du Schriftgröße, gedämpfte Farben und „Ganz ruhig“.']},
  {id:'ton',f:'Töne ausschalten',t:'fehler',r:/\bton\b|töne|laut|geräusch|sound|rauschen/,
   a:'Das geht im Profil.',s:[PROFIL,'Öffne „Name & Aussehen“.','Stell „Töne“ auf „Aus“. Das Rauschen beim Fokus findest du unter „Fokus & Antrieb“.']},
+ {id:'treff',f:'Der Treffpunkt auf dem Globus',t:'anderes',r:/treffpunkt|spitzname|rangliste|wochenziel|unsichtbar|(andere|fremde).{0,30}(sehen|treffen|nutzer|sichtbar)/,
+  a:'Dort trefft ihr euch als Tier mit Spitznamen, mit fertigen Grüßen statt Chat. Er ist aus, bis du mitmachst. Deinen Namen und deine Aufgaben sieht dort niemand.',s:[PROFIL,'Öffne „Helfer & Extras“ und schalte unter „Was Fluselo zeigt“ den „Treffpunkt“ ein.','Pause gefällig? Im Treffpunkt ganz unten unter „Stadt, Name und Sichtbarkeit“ machst du dich unsichtbar oder steigst aus. Aussteigen löscht alles davon.']},
  {id:'viel',f:'Mir zeigt Fluselo zu viel',t:'idee',r:/zu viel|unübersichtlich|überforder|ausblenden|helfer (weg|aus)|punkte (weg|aus)|serie|globus/,
   a:'Du kannst fast alles ausschalten, und nichts geht dabei verloren.',s:[PROFIL,'Unter „Name & Aussehen“ stellst du den Startbildschirm auf „Schlicht“.','Unter „Helfer & Extras“ schaltest du Helfer und Extras aus.','Unter „Fokus & Antrieb“ wählst du, ob du Punkte sehen möchtest.']},
  {id:'app',f:'Fluselo aufs Handy holen',t:'fehler',r:/install|app ?store|play ?store|home-?bildschirm|startbildschirm|widget|aufs? (das |mein )?(handy|iphone)|herunterlad|download|update|neue version/,

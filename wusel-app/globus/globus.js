@@ -540,7 +540,7 @@ function gastNeu(){
   const ort=mode+(mode==='space'?'':C.id+(mode==='room'?Z.door+!!Z.foto+Z.hoch:''));if(ort===gast.ort&&gast.szene===Z.scene)return;gast.ort=ort;gast.szene=Z.scene;
   const d=gastDaten(),da=d&&mode!=='space'&&d.ort===C.id&&!(mode==='room'&&Z.bad)?d.hier.slice(0,mode==='room'?4:6):[],sig=ort+(d?JSON.stringify([mode==='space'?d.orte:da,d.ort]):'')+(mode==='room'&&Z.scene?Z.scene.uuid:'');
   if(sig===gast.sig)return;gast.sig=sig;gastWeg();knopf(d);dirty=true;
-  S.labels.forEach(l=>{const o=d&&d.orte[l.e.dataset.c],n=o?o.n:0;let e=l.e.querySelector('.gl-n');if(!n){if(e)e.remove();l.w=0;return}if(!e){e=document.createElement('i');e.className='gl-n';l.e.append(e)}e.textContent=n+(o.f?' · '+(o.f===n?'im Fokus':o.f+' im Fokus'):' da');l.w=0});
+  S.labels.forEach(l=>{const o=d&&d.orte[l.e.dataset.c],n=o?o.n:0;let e=l.e.querySelector('.gl-n');if(!n){if(e)e.remove();l.w=0;return}if(!e){e=document.createElement('i');e.className='gl-n';l.e.append(e)}e.textContent=!o.f?n+' da':o.f===n?n+' im Fokus':`${n} da, ${o.f} im Fokus`;l.w=0});
   if(!d)return;
   const neu=(t,f,i)=>{const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tierBild(t,f),transparent:true,depthWrite:false,depthTest:mode==='city'}));sp.center.set(.5,.02);sp.renderOrder=6;const g={sp,o:sp,t:i*1.7};gast.l.push(g);return g};
   if(mode==='space')for(const k in d.orte){const c=CITY[k];if(!c)continue;
@@ -560,7 +560,8 @@ function gastSchritt(dt){
     if(g.stadt){const s=clamp((S.d-1)*.066,.04,.15);g.sp.scale.set(s*.667,s*(1+hop*.05),1);g.sp.visible=S.foc==='earth'&&S.d<7&&!quiz&&front(g.stadt.ll,.3);g.sp.center.y=g.y??=g.sp.center.y;if(hop)g.sp.center.y=g.y-hop*.1}
     else{const s=g.h||clamp(cam.position.distanceTo(g.p)*.055,.7,4.6);g.sp.scale.set(s*.667,s,1);g.sp.position.y=hop*s*.1;g.sch.scale.setScalar(s);g.kopf.copy(g.p).setY(s*1.02+g.sp.position.y)}});
 }
-function knopf(d){const b=root.querySelector('.gl-tr'),n=d?Object.values(d.orte).reduce((a,o)=>a+o.n,0):0,l=d?Object.values(d.orte).flatMap(o=>o.wer||[]).slice(0,3).map(x=>x[1]):[];b.innerHTML=`<span>${(l.length?l:[1,8]).map(t=>A.tierRund(t)).join('')}</span>${d&&n?n+' da':'Treffpunkt'}`;b.setAttribute('aria-label',d&&n?`Treffpunkt, ${n} gerade da`:'Treffpunkt')}
+function knopf(d){let n=d?Object.values(d.orte).reduce((a,o)=>a+o.n,0):0;if(n===1&&d.da)n=0; // nur man selbst
+  const b=root.querySelector('.gl-tr'),l=d?Object.values(d.orte).flatMap(o=>o.wer||[]).slice(0,3).map(x=>x[1]):[];b.innerHTML=`<span>${(l.length?l:[1,8]).map(t=>A.tierRund(t)).join('')}</span>${d&&n?n+' da':'Treffpunkt'}`;b.setAttribute('aria-label',d&&n?`Treffpunkt, ${n} gerade da`:'Treffpunkt')}
 export function gaeste(){if(on){gast.ort='';gastNeu()}}
 
 /* ---------- Minispiele auf dem Globus ---------- */
