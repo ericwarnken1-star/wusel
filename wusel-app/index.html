@@ -1183,11 +1183,12 @@ const JE_LS='fluselo.widget',jeWahl=()=>{try{return JSON.parse(localStorage.getI
 let jeT=0,jeSig='',jeKette=Promise.resolve();
 function jetztStand(){
   const W=jeWahl(),geheim=W.titel==='off',um=(m,k=0)=>{const d=nowD();d.setDate(d.getDate()+k);d.setHours(SH(),m-SH()*60,0,0);return d.getTime()};
-  const auf=t=>({id:t.id,titel:geheim?'':t.title,min:t.mins,um:t.slot||'',schritte:geheim?[]:(t.steps||[]).slice(0,40).map(s=>({t:s.t,d:!!s.d}))});
+  const auf=t=>({id:t.id,titel:geheim?'':t.title,min:t.mins,um:t.slot||'',schritte:geheim?[]:(t.steps||[]).slice(0,60).map(s=>({t:s.t,d:!!s.d}))}),ab=t=>um(losMin(t)-15);
   const tt=todayTasks(),offen=tt.filter(t=>!t.done),n=pickNext(),f=G.focus,ft=f&&f.id&&G.items.get(f.id),fs=ft&&(ft.steps||[]).find(s=>!s.d);
-  return {v:1,bis:um(SH()*60,1),offen:offen.length,fertig:tt.length-offen.length,geheim,sperr:W.timer!=='off',aufgabe:n?auf(n):null,
+  return {v:1,bis:um(SH()*60,1),offen:offen.length,fertig:tt.length-offen.length,geheim,sperr:W.timer!=='off',// ab: vorher ist es noch nicht dran, dann steht „Als Nächstes“ statt „Jetzt dran“ da
+    aufgabe:n?{...auf(n),...(nochZeit(n)?{ab:ab(n)}:{})}:null,
     // Termine rücken von selbst nach vorn, auch wenn Fluselo zu ist: eine Viertelstunde vor dem Losgehen
-    termine:offen.filter(nochZeit).sort((a,b)=>losMin(a)-losMin(b)).slice(0,8).map(t=>({ab:um(losMin(t)-15),bis:um(tagMin(t)+t.mins),aufgabe:auf(t)})),
+    termine:offen.filter(nochZeit).sort((a,b)=>losMin(a)-losMin(b)).slice(0,8).map(t=>({ab:ab(t),bis:um(tagMin(t)+t.mins),aufgabe:auf(t)})),
     timer:f&&!f.ended?{titel:geheim||!ft?'':ft.title,schritt:geheim||f.phase==='break'?'':f.gef?f.st:fs?fs.t:'',phase:f.phase,laeuft:!!f.running,bis:f.running?Math.round(f.endAt/1000)*1000:0,rest:f.running?0:Math.ceil(f.left)}:null};
 }
 function jetztBald(ms=300){if(NAT&&NAT.jetzt&&!jeT)jeT=setTimeout(jetztLos,ms)}
@@ -1202,6 +1203,7 @@ function jetztLos(){
   }).catch(()=>{});
 }
 function jetztTat(a){
+  if(a.art==='neu'){if(!G.focus&&!$('#layer').firstChild&&Date.now()-a.at<5*6e4)captureSheet();return}
   const t=G.items.get(a.id);if(!t||t.kind!=='task'||t.done)return;
   if(a.art==='schritt'){
     const l=t.steps||[],i=l[a.nr]&&l[a.nr].t===a.t?a.nr:l.findIndex(s=>s.t===a.t&&!s.d);
@@ -1212,9 +1214,10 @@ function jetztTat(a){
 window.fluseloJetzt=jetztLos;
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(jeT)jetztLos()}else jetztLos()});
 /* Im Profil: Widget holen und wählen, was andere auf dem Handy sehen können */
+function jetztKnopf(){if(NAT&&NAT.jetzt&&!NAT.ios&&$('#je-w'))NAT.jetzt.info().then(i=>{const b=$('#je-w');if(b)b.innerHTML=i.da?mut('Liegt auf deinem Startbildschirm.'):i.anheften?'<div class="chips"><button class="btn sm pri" data-act="widget">Widget hinzufügen</button></div>':''}).catch(()=>{})}
+addEventListener('focus',jetztKnopf); // Das Fenster vom Handy ist zu, vielleicht liegt das Widget jetzt da
 function jetztHtml(){
-  const W=jeWahl(),N=NAT.jetzt;
-  if(!NAT.ios)N.info().then(i=>{const b=$('#je-w');if(b)b.innerHTML=i.da?mut('Liegt auf deinem Startbildschirm.'):i.anheften?'<div class="chips"><button class="btn sm pri" data-act="widget">Widget hinzufügen</button></div>':''}).catch(()=>{});
+  const W=jeWahl();setTimeout(jetztKnopf); // erst zeichnen, dann füllen
   const wo=NAT.ios?['Halte den Finger auf eine freie Stelle auf deinem <b>Home-Bildschirm</b>, bis alles wackelt.','Tippe oben links auf <b>„Bearbeiten“</b> und dann auf <b>„Widget hinzufügen“</b>.','Such nach <b>„Fluselo“</b> und tippe darauf.','Wisch zur Größe, die dir gefällt, und tippe auf <b>„Widget hinzufügen“</b>.','Für den Sperrbildschirm: Halte den Finger auf den <b>Sperrbildschirm</b>, tippe auf <b>„Anpassen“</b> und dann auf das Feld unter der Uhr.']
     :['Halte den Finger auf eine freie Stelle auf deinem <b>Startbildschirm</b>.','Tippe auf <b>„Widgets“</b>.','Such nach <b>„Fluselo“</b>.','Halte das Widget gedrückt und zieh es auf den Startbildschirm.'];
   return `<span class="lbl">Widget auf dem Startbildschirm</span>${mut('Zeigt, was jetzt dran ist, ohne dass du Fluselo öffnest. Schritte kannst du dort gleich abhaken.')}<div id="je-w" style="margin-top:8px"></div>${soGehts('widget','So kommt es auf deinen Bildschirm',wo)}<div style="height:12px"></div>
