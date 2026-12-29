@@ -107,6 +107,7 @@ a[href^="tel:"]:not(.btn),.c-note a{display:inline-block;line-height:20px;paddin
 .chip[aria-pressed="true"]{border-color:var(--ink);background:var(--surface)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .empty{padding:26px 18px;text-align:center;color:var(--mute)}
+.e-bild{display:block;width:104px;height:104px;margin:0 auto 10px}.now .e-bild{float:right;width:92px;height:92px;margin:26px -6px 0 12px}
 .empty b{display:block;color:var(--ink);font-family:var(--f-display);font-size:18px;margin-bottom:6px}
 .banner{background:color-mix(in srgb,var(--sun) 16%,var(--surface));border-radius:var(--r-s);padding:10px 14px;font-size:13px}
 .skel{height:84px;border-radius:var(--r);background:linear-gradient(90deg,var(--surface) 0 40%,var(--surface2) 50%,var(--surface) 60% 100%);background-size:240% 100%;animation:sk 1.4s linear infinite}
@@ -1331,7 +1332,7 @@ function todayView(){
       <div class="row" style="flex-wrap:wrap"><button class="btn pri big" data-act="focus" data-id="${nx.id}">${ico('play')}${!warte?'Los geht’s':istTermin(nx)?'Vorbereiten':'Schon anfangen'}</button>
       ${open.length>1?`<button class="btn" data-act="skip">Etwas anderes</button>`:''}</div><div class="now-l"><button data-act="stuck" data-id="${nx.id}">Hängt es?</button>${fristOffen(nx)?`<button data-act="frweiter" data-id="${nx.id}">Für heute reicht’s</button>`:warte&&istTermin(nx)?'':`<button data-act="nowweg" data-id="${nx.id}">Heute nicht</button>`}${prof().calm?'':`<button data-act="why" aria-expanded="${!!G.why}">Warum jetzt?</button>`}</div>${G.why&&!prof().calm?`<p class="why">${esc(whyNow(nx))}</p>`:''}</section>`;
   }else if(tt.length){
-    hero=`<section class="card now voll c2"><span class="eyebrow">Heute</span><h2>Alles für heute erledigt.</h2><p style="color:var(--mute)">${done===1?'Du hast eine Sache':`Du hast ${done} Dinge`} geschafft. ${play()==='off'?'Der Rest des Tages gehört dir.':'Gönn dir was Schönes.'}</p>
+    hero=`<section class="card now voll c2">${bild('tassen')}<span class="eyebrow">Heute</span><h2>Alles für heute erledigt.</h2><p style="color:var(--mute)">${done===1?'Du hast eine Sache':`Du hast ${done} Dinge`} geschafft. ${play()==='off'?'Der Rest des Tages gehört dir.':'Gönn dir was Schönes.'}</p>
       <div class="row" style="flex-wrap:wrap;margin-top:14px">${abends?'<button class="btn ink" data-act="evening">Tag abschließen</button>':''}${play()==='off'?'':`<button class="btn ${abends?'':'ink'}" data-act="tab" data-id="rewards">${abends?'Belohnungen':'Zu den Belohnungen'}</button>`}</div></section>`;
   }else{
     hero=ersteKarte();
@@ -1394,12 +1395,14 @@ function suchHtml(l){
 const spLeer=()=>{G.spQ='';const q=$('#sp-q');if(q)q.value=''};
 // Nur die Liste neu zeichnen: Ein ausgetauschtes Feld bringt Handy-Tastaturen durcheinander
 document.addEventListener('input',e=>{if(e.target.id!=='sp-q')return;G.spQ=e.target.value;const l=$('#sp-l'),n=$('#sp-n');if(l)l.innerHTML=aufgabenListe();if(n)n.textContent=G.spQ.trim()?suchen(G.spQ).length+' gefunden':''});
+// Kleine Bilder für leere Ansichten. Sie sind nur Schmuck, deshalb ohne Bildtext
+const bild=n=>`<img class="e-bild" src="bild/${n}.webp" alt="" width="104" height="104" decoding="async">`;
 function aufgabenListe(){
   if(G.spQ.trim())return suchHtml(suchen(G.spQ));
   const all=tasksAll().sort((a,b)=>(b.created||0)-(a.created||0)),done=G.filter==='done';
   const l=done?all.filter(t=>t.done).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0)):all.filter(t=>t.plan==='later'&&!t.done).sort((a,b)=>!!b.einkauf-!!a.einkauf);
   if(l.length)return done?l.slice(0,40).map(t=>taskCard(t)).join(''):spaeterHtml(l);
-  return `<div class="card empty"><b>${!all.length?'Noch keine Aufgaben.':done?'Noch nichts abgehakt.':'Hier liegt nichts.'}</b>${!all.length?'Schreib auf, was dir im Kopf rumschwirrt. Eine Sache reicht.':done?'Was du abhakst, sammelt sich hier.':'Was heute nicht dran ist, kannst du hier ablegen.'}${all.length&&done?'':`<div class="row" style="justify-content:center;margin-top:14px"><button class="btn pri" data-act="capture">${ico('plus','s')}Aufgabe festhalten</button></div>`}</div>`;
+  return `<div class="card empty">${bild(!all.length?'notiz':done?'pflanze':'ablage')}<b>${!all.length?'Noch keine Aufgaben.':done?'Noch nichts abgehakt.':'Hier liegt nichts.'}</b>${!all.length?'Schreib auf, was dir im Kopf rumschwirrt. Eine Sache reicht.':done?'Was du abhakst, sammelt sich hier.':'Was heute nicht dran ist, kannst du hier ablegen.'}${all.length&&done?'':`<div class="row" style="justify-content:center;margin-top:14px"><button class="btn pri" data-act="capture">${ico('plus','s')}Aufgabe festhalten</button></div>`}</div>`;
 }
 function tasksView(){
   const all=tasksAll();
@@ -1430,7 +1433,7 @@ function rewardsView(){
     <div class="h-sec"><h2>Das kannst du dir holen</h2></div>
     ${rws.length?rws.map(r=>`<div class="rw"><div class="grow"><b>${esc(r.name)}</b><div class="price" style="color:var(--mute)">${r.cost} Punkte${bal()>=r.cost?'':` · noch ${r.cost-bal()} bis dahin`}</div>${bal()>=r.cost?'':`<div class="bar c3" style="--p:${Math.max(0,Math.round(bal()/r.cost*100))}"><i></i></div>`}</div>
       ${bal()>=r.cost?`<button class="btn sm soft" data-act="redeem" data-id="${r.id}">Einlösen</button>`:''}
-      <button class="btn sm ghost" data-act="rmreward" data-id="${r.id}" aria-label="${esc(r.name)} entfernen">${ico('x','s')}</button></div>`).join(''):'<div class="card empty"><b>Noch nichts auf der Karte.</b>Schreib auf, worauf du dich freust.</div>'}
+      <button class="btn sm ghost" data-act="rmreward" data-id="${r.id}" aria-label="${esc(r.name)} entfernen">${ico('x','s')}</button></div>`).join(''):`<div class="card empty">${bild('geschenk')}<b>Noch nichts auf der Karte.</b>Schreib auf, worauf du dich freust.</div>`}
     <button class="btn" data-act="addreward">${ico('plus','s')}Eigene Belohnung hinzufügen</button>
     ${buddyShopCard()}
     <button class="rw rw-st" data-act="showrw" aria-expanded="${mehr}"><span class="grow"><b>Stufe ${l} · ${esc(lvName(l))}${play()==='off'?'':` · ${tageTxt(s)}`}</b><br><small style="color:var(--mute)">${mehr?'Zuklappen':'Woche und Abzeichen ansehen'}</small></span>${ico('chev')}</button>
@@ -1452,7 +1455,7 @@ function partnerView(){
   const pid=G.demo?'demo':p.partnerId,nm=shOther();
   let main='';
   if(!can&&!G.demo){
-    main=`<div class="card empty"><b>Gerade keine Verbindung.</b>Sobald du angemeldet und online bist, seht ihr hier euren Fortschritt.<div class="row" style="justify-content:center;margin-top:14px"><button class="btn" data-act="demo">Demo mit Sarah ansehen</button></div></div>`;
+    main=`<div class="card empty">${bild('tassen')}<b>Gerade keine Verbindung.</b>Sobald du angemeldet und online bist, seht ihr hier euren Fortschritt.<div class="row" style="justify-content:center;margin-top:14px"><button class="btn" data-act="demo">Demo mit Sarah ansehen</button></div></div>`;
   }else if(!partner){
     main=inviteCard();
   }else{

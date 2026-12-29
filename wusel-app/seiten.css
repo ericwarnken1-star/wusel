@@ -1,0 +1,10 @@
+/* Gemeinsames Aussehen der Nebenseiten (Preise, Aufs Handy, Rechtstexte, 404), passend zur App und zu vorteile.html */
+:root{--bg:light-dark(#EEF0F5,#0D0F17);--card:light-dark(#fff,#171A26);--line:light-dark(#CFCFDC,#343A52);--ink:light-dark(#12141F,#F2F3F9);--mute:light-dark(#5B6074,#9CA1B8);--acc:#D4331B;--blue:light-dark(#3552FF,#6B80FF)}
+body{font-family:'Hanken Grotesk',system-ui,sans-serif;-webkit-text-size-adjust:100%}
+h1,h2,.marke,.price{font-family:'Bricolage Grotesque','Hanken Grotesk',system-ui,sans-serif;letter-spacing:-.02em;text-wrap:balance}
+:is(a,button,summary):focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:6px}
+main>nav{align-items:center;margin-bottom:24px;color:var(--mute)}main>nav a{text-decoration:none}main>nav a:hover{text-decoration:underline}main>nav a[aria-current]{color:var(--ink);font-weight:700}
+nav .marke{display:flex;align-items:center;gap:10px;flex:1 0 100%;color:var(--ink);font-weight:800;font-size:20px}nav .marke:hover{text-decoration:none!important}nav .marke i{width:24px;height:24px;border-radius:50%;background:conic-gradient(light-dark(#F0432B,#FF6045) 0 62%,var(--card) 0);box-shadow:inset 0 0 0 2px var(--line)}
+.box{background:var(--card);border:0;border-radius:16px}
+:is(.cta,.inst,.tag,.sw button,.price small){font-family:'Hanken Grotesk',system-ui,sans-serif}
+@media (min-width:860px){main>nav .marke{flex:1 0 auto}}

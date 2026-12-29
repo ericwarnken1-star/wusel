@@ -28,8 +28,8 @@ const UID='11111111-1111-4111-8111-111111111111',b=o=>Buffer.from(JSON.stringify
 const JWT=b({alg:'HS256',typ:'JWT'})+'.'+b({sub:UID,exp:Math.floor(Date.now()/1000)+3600,role:'authenticated'})+'.x',USER={id:UID,email:'test@example.org',aud:'authenticated',role:'authenticated'};
 // Kurze Stille als Ton-Antwort
 const WAV=(()=>{const n=800,w=Buffer.alloc(44+n);w.write('RIFF',0);w.writeUInt32LE(36+n,4);w.write('WAVEfmt ',8);w.writeUInt32LE(16,16);w.writeUInt16LE(1,20);w.writeUInt16LE(1,22);w.writeUInt32LE(8000,24);w.writeUInt32LE(8000,28);w.writeUInt16LE(1,32);w.writeUInt16LE(8,34);w.write('data',36);w.writeUInt32LE(n,40);w.fill(128,44);return w})();
-async function seite(br,{plat,acc,login=true,ja=false,items=[],neu='v1.0.0',gross=false,ua,stimme=()=>200,ki=()=>'Fang mit einem kleinen Schritt an.'}){
-  const c=await br.newContext({viewport:gross?{width:402,height:874}:{width:393,height:852},deviceScaleFactor:gross?3:FOTO?2:1,isMobile:true,hasTouch:true,locale:'de-DE',timezoneId:'Europe/Berlin',...(ua?{userAgent:ua}:{})}),p=await c.newPage(),netz=[],fehler=[];
+async function seite(br,{plat,acc,login=true,ja=false,items=[],neu='v1.0.0',gross=false,ua,stimme=()=>200,ki=()=>'Fang mit einem kleinen Schritt an.',tz='Europe/Berlin'}){
+  const c=await br.newContext({viewport:gross?{width:402,height:874}:{width:393,height:852},deviceScaleFactor:gross?3:FOTO?2:1,isMobile:true,hasTouch:true,locale:'de-DE',timezoneId:tz,...(ua?{userAgent:ua}:{})}),p=await c.newPage(),netz=[],fehler=[];
   p.on('pageerror',e=>fehler.push(e.message));
   await c.route(/supabase\.co/,async r=>{const q=r.request(),u=new URL(q.url()),k=u.pathname.split('/').pop();const h={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'};
     if(q.method()==='OPTIONS')return r.fulfill({status:200,headers:h});if(/realtime/.test(u.pathname))return r.abort();
