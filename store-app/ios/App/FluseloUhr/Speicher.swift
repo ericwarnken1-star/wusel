@@ -61,6 +61,7 @@ final class Speicher: NSObject, ObservableObject {
         sichern()
         endeStellen()
         #if DEBUG
+        Probe.merke(json)
         Probe.tippe(self)
         #endif
     }
@@ -202,6 +203,12 @@ extension Speicher: WCSessionDelegate {
     nonisolated func session(_ session: WCSession, didReceiveApplicationContext ctx: [String: Any]) {
         guard let json = ctx["stand"] as? String else { return }
         let at = ctx["at"] as? Double
+        Task { @MainActor in self.neuerStand(json, at) }
+    }
+    // Der schnelle Weg, solange die App offen ist
+    nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+        guard let json = message["stand"] as? String else { return }
+        let at = message["at"] as? Double
         Task { @MainActor in self.neuerStand(json, at) }
     }
     nonisolated func sessionReachabilityDidChange(_ session: WCSession) {

@@ -31,6 +31,8 @@ final class UhrBruecke: NSObject, WCSessionDelegate {
         guard s.activationState == .activated, s.isPaired, s.isWatchAppInstalled, let json = ablage.string(forKey: STAND) else { return }
         let paket: [String: Any] = ["stand": json, "at": ablage.double(forKey: AT)]
         do { try s.updateApplicationContext(paket) } catch { NSLog("Uhr: Stand ging nicht raus: %@", error.localizedDescription) }
+        // Ist Fluselo an der Uhr gerade offen, kommt eine Pause vom iPhone so gleich an. Der Weg oben lässt sich manchmal eine halbe Minute Zeit.
+        if s.isReachable { s.sendMessage(paket, replyHandler: nil, errorHandler: { _ in }) }
         // Fluselo auf dem Zifferblatt: weckt die Uhr sofort. Davon gibt es rund 50 am Tag, deshalb nur, wenn dort etwas anderes stehen muss.
         guard s.isComplicationEnabled, s.remainingComplicationUserInfoTransfers > 0, let k = blick(json), k != ablage.string(forKey: BLICK) else { return }
         ablage.set(k, forKey: BLICK)

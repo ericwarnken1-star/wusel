@@ -29,6 +29,11 @@ struct FluseloUhrApp: App {
             sp.tu(.start, a.id, t: a.t, s: a.sekunden)
         }
     }
+    /// Zum Nachsehen von außen: Was ist an der Uhr angekommen?
+    static func merke(_ json: String) {
+        guard tippen else { return }
+        try? json.write(to: URL.documentsDirectory.appending(path: "stand.json"), atomically: true, encoding: .utf8)
+    }
     static var name: String? { ProcessInfo.processInfo.environment["PROBE"] }
     static var stand: Stand? {
         guard let name else { return nil }
