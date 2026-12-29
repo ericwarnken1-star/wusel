@@ -25,7 +25,7 @@ import org.json.JSONObject;
 
 /**
  * Was gerade dran ist, für das Widget und den Timer auf dem Sperrbildschirm. Den Stand schreibt index.html (jetztStand), er bleibt auf dem Gerät.
- * Aufbau: {bis, offen, fertig, geheim, sperr, aufgabe:{id,titel,min,um,schritte:[{t,d}]}|null, termine:[{ab,bis,aufgabe}], timer:{titel,phase,laeuft,bis,rest}|null}
+ * Aufbau: {bis, offen, fertig, geheim, sperr, aufgabe:{id,titel,min,um,schritte:[{t,d}],ab?}|null, termine:[{ab,bis,aufgabe}], timer:{titel,phase,laeuft,bis,rest}|null}
  */
 final class Jetzt {
 
@@ -132,7 +132,9 @@ final class Jetzt {
         long jetzt = System.currentTimeMillis();
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_jetzt);
         int hoch = groesse == null ? 0 : groesse.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT);
-        boolean niedrig = hoch > 0 && hoch < 110;
+        // Was nicht hineinpasst, bleibt weg, sonst schneidet Android oben und unten etwas ab. Große Schrift braucht mehr Platz.
+        float platz = hoch <= 0 ? 999 : hoch / Math.max(1f, c.getResources().getConfiguration().fontScale);
+        boolean niedrig = platz < 130, winzig = platz < 88;
 
         String oben = "Fluselo", titel, schritt = "";
         String knopf = "", tat = "", id = "";
@@ -155,12 +157,14 @@ final class Jetzt {
             } else if (a == null) {
                 titel = s.optInt("fertig") > 0 ? "Alles geschafft für heute." : "Was steht an?";
                 knopf = s.optInt("fertig") > 0 ? "" : "Festhalten";
+                tat = "neu";
             } else {
                 String um = a.optString("um");
-                oben = um.isEmpty() ? "Jetzt dran" : "Jetzt dran · " + um + " Uhr";
+                boolean spaeter = jetzt < a.optLong("ab");
+                oben = (spaeter ? "Als Nächstes" : "Jetzt dran") + (um.isEmpty() ? "" : " · " + um + " Uhr");
                 titel = a.optString("titel");
                 id = a.optString("id");
-                knopf = "Los geht’s";
+                knopf = spaeter ? "Schon anfangen" : "Los geht’s";
                 tat = "fokus";
                 JSONArray l = a.optJSONArray("schritte");
                 for (int i = 0; l != null && i < l.length() && nr < 0; i++) {
@@ -180,7 +184,9 @@ final class Jetzt {
 
         v.setTextViewText(R.id.oben, oben);
         v.setTextViewText(R.id.titel, titel);
-        v.setViewVisibility(R.id.oben, niedrig ? View.GONE : View.VISIBLE);
+        v.setViewVisibility(R.id.oben, platz < 150 ? View.GONE : View.VISIBLE);
+        // Bei nur einer Zeile zählt der Schritt, den man abhaken kann
+        v.setViewVisibility(R.id.titel, winzig && nr >= 0 ? View.GONE : View.VISIBLE);
         v.setInt(R.id.titel, "setMaxLines", niedrig || !schritt.isEmpty() ? 1 : 3);
         v.setTextViewText(R.id.schritt, schritt);
         v.setViewVisibility(R.id.zeile, schritt.isEmpty() ? View.GONE : View.VISIBLE);
