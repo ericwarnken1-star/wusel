@@ -2819,7 +2819,7 @@ function onTick(){
 }
 function focusPay(){
   const f=G.focus;if(!f)return;const r=f.saved?focRead():null,weg=f.saved&&(!r||r.sid!==f.sid);
-  const m=weg?0:Math.min(60,Math.floor(f.focused/60));f.focused=0;f.sid=uid8();if(weg||m>0)delete f.nmAlt;
+  const m=weg?0:Math.min(60,Math.floor((f.focused+.01)/60));f.focused=0;f.sid=uid8();if(weg||m>0)delete f.nmAlt;
   if(m>0){mutProf(p=>{p.stats.focusMin+=m});mutDay(d=>{d.focus=(d.focus||0)+m});award(m);G.bEv={k:'focus',at:Date.now()};if(f.id&&G.items.get(f.id))edit(f.id,o=>{o.spent=(o.spent||0)+m})}
 }
 function closeFocus(){
