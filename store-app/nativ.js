@@ -174,8 +174,18 @@ const jetzt={
 };
 Promise.resolve(Jetzt.addListener('tat',()=>{if(window.fluseloJetzt)window.fluseloJetzt()})).catch(()=>{});
 
+/* ---- Apple Watch: Stand hinschicken, Taten vom Handgelenk abholen (UhrBruecke.swift). Was die Taten bedeuten, weiß uhrTat in index.html. ---- */
+const Uhr=ios?P('Uhr'):null;
+if(Uhr)Uhr.addListener('tat',()=>{if(window.fluseloUhr)window.fluseloUhr()});
+const uhr=Uhr&&{
+  stand:async s=>{if(!jetztZu)await Uhr.stand({json:JSON.stringify(s)}).catch(()=>{})},
+  leeren:()=>Uhr.stand({json:'{"ab":true}',leeren:true}).catch(()=>{}),
+  holen:()=>Uhr.holen().then(r=>(r.taten||[]).map(x=>{try{return JSON.parse(x)}catch{return null}}).filter(x=>x&&x.id),()=>[]),
+  weg:ids=>Uhr.weg({ids}).catch(()=>{})
+};
+
 window.FLUSELO_NATIV={
-  ios,web:WEB,push,wach,termine,jetzt,dict:dict(),tts:tts(),
+  ios,web:WEB,push,wach,termine,jetzt,uhr,dict:dict(),tts:tts(),
   // ev: {title,start,mins,rule,alarm} wie in index.html. Das Handy zeigt sein eigenes Kalender-Fenster.
   async kalender(ev){
     const TAG={MO:1,TU:2,WE:3,TH:4,FR:5,SA:6,SU:7},by=/BYDAY=([A-Z,]+)/.exec(ev.rule||''),bm=/BYMONTHDAY=([\d,]+)/.exec(ev.rule||'');
@@ -183,7 +193,7 @@ window.FLUSELO_NATIV={
     const r=await Cal.createEventWithPrompt({title:ev.title,startDate:ev.start,endDate:ev.start+ev.mins*6e4,...(ev.alarm!=null?{alerts:[-ev.alarm]}:{}),...(recurrence?{recurrence}:{})});
     return ios?!!(r&&r.id):true},
   // beim Abmelden: keine Aufgabentitel mehr auf dem Sperrbildschirm, auch nicht in Meldungen, die schon dastehen
-  abmelden(){termine.aus();jetztZu=true;Jetzt.weg().catch(()=>{});seq(()=>Notif.removeAllDeliveredNotifications());return push.disable().catch(()=>{})},
+  abmelden(){termine.aus();jetztZu=true;if(uhr)uhr.leeren();Jetzt.weg().catch(()=>{});seq(()=>Notif.removeAllDeliveredNotifications());return push.disable().catch(()=>{})},
   // Android kommt nicht aus einem Store, deshalb schaut die App selbst nach einer neuen Version
   async neueVersion(){
     if(ios)return null;

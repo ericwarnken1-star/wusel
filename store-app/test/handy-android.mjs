@@ -51,7 +51,7 @@ const stelle=(sel,t='')=>js(`(async()=>{const s=${Q(sel)},t=${Q(t)};let e;for(le
 async function tipp(sel,t,nochmal){
   // Verdeckt? Eine Meldung geht von selbst weg, und manchmal zeichnet Fluselo gerade neu. Bleibt es verdeckt, ist es ein Fehler.
   let p=await stelle(sel,t);if(p&&!p.frei){await warte(4000);p=await stelle(sel,t)}assert(p,`„${sel}${t?' '+t:''}“ gibt es gerade nicht`);assert(p.frei,`„${sel}“ ist verdeckt von ${p.drauf}`);
-  L=lage();const f=(L.b||sizeX)/p.b;await js(`window.__tipp=0;addEventListener('click',()=>{window.__tipp=1},{capture:true,once:true});0`);sh(`input tap ${Math.round(L.x+p.x*f)} ${Math.round(L.y+p.y*f)}`);
+  L=lage();const f=(L.b||sizeX)/p.b;await js(`window.__tipp=0;addEventListener('click',e=>{window.__tipp=String((e.target.closest('button,a,label,input')||e.target).outerHTML).slice(0,120)},{capture:true,once:true});0`);sh(`input tap ${Math.round(L.x+p.x*f)} ${Math.round(L.y+p.y*f)}`);
   // Der Emulator verschluckt manchmal einen Tipp. Ein Mensch tippt dann noch mal.
   if(!nochmal&&vorn().includes(APP)&&!await bis(()=>js('window.__tipp'),4e3).catch(()=>0)&&vorn().includes(APP)){merke(`Tipp auf „${sel}“ kam nicht an, noch mal`);return tipp(sel,t,true)}
   await warte(700);
@@ -72,7 +72,7 @@ let gut=0;const schlecht=[],hinweis=[];
 async function pruef(name,f){
   if(NUR&&!name.includes(NUR))return;const n=fehler.length;
   try{await f();const neu=fehler.slice(n);if(neu.length)throw new Error('JavaScript-Fehler: '+neu.join(' | '));gut++;console.log('✓ '+name)}
-  catch(e){schlecht.push(name);console.log('✗ '+name+'\n    '+String(e&&e.message||e).split('\n').slice(0,6).join('\n    '));foto('FEHLER-'+name.replace(/[^a-zA-Z0-9]+/g,'-').slice(0,40));
+  catch(e){schlecht.push(name);console.log('✗ '+name+'\n    '+String(e&&e.message||e).split('\n').slice(0,6).join('\n    '));merke('Letzter Tipp traf: '+await js('window.__tipp').catch(()=>'?'));foto('FEHLER-'+name.replace(/[^a-zA-Z0-9]+/g,'-').slice(0,40));
     // Aufräumen, damit die nächste Prüfung nicht wegen dieser hier scheitert
     sh('cmd connectivity airplane-mode disable');await js(`localStorage.removeItem('probe.aus');dispatchEvent(new Event('online'))`).catch(()=>{});await warte(1500)}
 }
@@ -218,7 +218,7 @@ await pruef('Abmelden räumt auf, Rückweg über Anmelden',async()=>{
   await tipp('#g-mail');await bis(tastatur,6e3);await warte(700);foto('anmelden');await zurueck();await zurueck();assert(!vorn().includes(APP),'Zurück auf der Anmeldeseite verlässt die App')});
 
 const log=sh('logcat -d');writeFileSync('fotos/protokoll.txt',log);
-await pruef('Kein Absturz',async()=>{const a=log.split('\n').filter(l=>/ANR in de\.fluselo|AndroidRuntime: Process: (de\.fluselo|com\.google\.android\.webview)|FATAL EXCEPTION/.test(l));assert.deepEqual(a.filter(l=>!/uiautomator/i.test(l)),[])});
+await pruef('Kein Absturz',async()=>{const a=log.split('\n').filter(l=>/ANR in de\.fluselo|AndroidRuntime: Process: (de\.fluselo|com\.google\.android\.webview)|FATAL EXCEPTION/.test(l));assert.deepEqual(a.filter(l=>!/uiautomat/i.test(l)),[])});
 console.log(`\n${gut} gut, ${schlecht.length} nicht: ${schlecht.join(' · ')}`);
 // Kleine Fassungen ins Protokoll, damit man sie auch ohne Download sieht
 for(const f of fotos){const r=spawnSync('convert',[f,'-resize','430x','-quality','42','jpg:-'],{maxBuffer:1e8});if(r.stdout&&r.stdout.length)console.log('FOTO '+f.slice(6,-4)+'\n'+r.stdout.toString('base64').replace(/.{200}/g,'$&\n')+'\nFOTO-ENDE')}

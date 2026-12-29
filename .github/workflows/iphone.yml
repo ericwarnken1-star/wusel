@@ -38,7 +38,7 @@ jobs:
           xcodebuild -version
           # Das Laden der Pakete von GitHub bricht manchmal ab
           for i in 1 2 3; do xcodebuild -resolvePackageDependencies -project ios/App/App.xcodeproj -scheme App -derivedDataPath bau | tail -1 && break; sleep 10; done
-          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath bau CODE_SIGN_IDENTITY=- build | tail -60
       - name: Im Simulator starten
         run: |
@@ -98,7 +98,9 @@ jobs:
         run: |
           set -e; TEAM=$(echo $TEAM); A="$RUNNER_TEMP/Fluselo.xcarchive/Products/Applications/App.app"
           find "$A/Frameworks" -maxdepth 1 -name '*.framework' -exec codesign -f -s - {} \; 2>/dev/null || true
-          for z in "FluseloWidget:$A/PlugIns/FluseloWidget.appex" "App:$A"; do
+          # Von innen nach außen, sonst passt die Signatur der Hülle nicht mehr
+          U="$A/Watch/FluseloUhr.app"
+          for z in "FluseloWidget:$A/PlugIns/FluseloWidget.appex" "FluseloUhrWidget:$U/PlugIns/FluseloUhrWidget.appex" "FluseloUhr:$U" "App:$A"; do
             n=${z%%:*}; sed "s/\$(AppIdentifierPrefix)/$TEAM./" "ios/App/$n/$n.entitlements" > "$RUNNER_TEMP/$n.entitlements"
             codesign -f -s - --entitlements "$RUNNER_TEMP/$n.entitlements" "${z#*:}"
           done
