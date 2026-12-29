@@ -5,6 +5,7 @@ import Foundation
 struct Stand: Codable, Equatable {
     var ab: Bool?            // abgemeldet
     var tag: String?         // JJJJ-MM-TT, an dem der Stand gilt
+    var bis: Double?         // Ende dieses Tages, er kann auch erst nachts um vier enden
     var push: Bool?          // das iPhone meldet das Timer-Ende selbst
     var geheim: Bool?        // keine Titel, wo andere sie sehen können
     var ok: [String]?        // Taten, die das iPhone schon eingetragen hat
@@ -18,6 +19,8 @@ struct Aufgabe: Codable, Equatable, Identifiable {
     var t: String            // Titel
     var m: Int               // Minuten für den Timer
     var s: String?           // Uhrzeit
+    var ab: Double?          // Termin: vorher ist er noch nicht dran,
+    var zu: Double?          // danach ist er vorbei
     var c: Int               // Farbe
     var h: String?           // Starthilfe, wenn es keine Schritte gibt
     var kauf: Bool?          // Einkaufsliste
@@ -57,6 +60,24 @@ struct Tat: Codable, Equatable, Identifiable {
     var i: Int?
     var t: String?
     var s: Double?           // Länge des Timers in Sekunden
+}
+
+extension Stand {
+    static var heute: String {
+        let k = Calendar.current.dateComponents([.year, .month, .day], from: Date())
+        return String(format: "%04d-%02d-%02d", k.year ?? 0, k.month ?? 0, k.day ?? 0)
+    }
+    /// Der Tag ist um, und das iPhone hat noch keinen neuen geschickt
+    func vorbei(_ j: Double) -> Bool { bis.map { $0 <= j } ?? tag.map { $0 < Self.heute } ?? false }
+
+    /// Ein Termin rückt nach vorn, wenn es Zeit wird, auch wenn Fluselo am iPhone zu ist (wie beim Widget dort)
+    func dran(_ j: Double) -> Stand {
+        guard var alle = auf, let n = alle.firstIndex(where: { $0.ab ?? .infinity <= j && j < $0.zu ?? 0 }), n > 0 else { return self }
+        var x = self
+        alle.insert(alle.remove(at: n), at: 0)
+        x.auf = alle
+        return x
+    }
 }
 
 func jetztMs() -> Double { (Date().timeIntervalSince1970 * 1000).rounded() }
@@ -118,5 +139,17 @@ extension Stand {
         // Ein Timer, der lange vorbei ist, hält den Tag nicht auf. Das iPhone macht es genauso (FOC_ALT).
         if let l = x.timer, l.an, jetztMs() - l.ende > 2 * 3_600_000 { x.timer = nil }
         return x
+    }
+}
+
+/// Fürs Zifferblatt. Steht hier und nicht in Kurz.swift, weil die Anzeige dort nur Kurz kennt.
+extension Kurz {
+    /// s: der Stand mit allen Taten von der Uhr, aber noch in der Reihenfolge vom iPhone
+    init(_ s: Stand, _ j: Double) {
+        let alle = s.auf ?? [], geheim = s.geheim == true
+        // Verrät nichts, auch nicht im Schlüsselbund
+        let sachen = geheim ? [] : alle.map { Sache(titel: $0.t, schritt: $0.sch.first?.t ?? "", um: $0.s ?? "", ab: $0.ab, zu: $0.zu) }
+        self.init(jetzt: sachen.first, termine: sachen.filter { $0.ab != nil && $0.zu ?? 0 > j }.sorted { $0.ab ?? 0 < $1.ab ?? 0 }, offen: alle.count, geheim: geheim, bis: s.bis,
+                  timer: s.timer.flatMap { $0.an && $0.ende > j ? Timer(titel: $0.pause == true ? "Kurze Pause" : geheim ? "Fokus" : $0.t, ende: $0.ende, ganz: $0.ganz, pause: $0.pause == true) : nil })
     }
 }

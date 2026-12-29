@@ -4,7 +4,7 @@ name: Uhr-Check
 on:
   push:
     branches: [main, 'claude/**']
-    paths: ['store-app/ios/App/FluseloUhr/**', 'store-app/ios/App/FluseloUhrWidget/**', 'store-app/ios/App/App/UhrBruecke.swift', 'store-app/ios/App/App.xcodeproj/**', 'store-app/test/uhr.mjs', '.github/workflows/uhr.yml']
+    paths: ['store-app/ios/App/FluseloUhr/**', 'store-app/ios/App/FluseloUhrWidget/**', 'store-app/ios/App/App/UhrBruecke.swift', 'store-app/ios/App/App.xcodeproj/**', 'store-app/test/uhr.mjs', 'store-app/test/uhr-rechnung/**', '.github/workflows/uhr.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -12,6 +12,15 @@ concurrency:
   group: uhr-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  # Was die Uhr selbst ausrechnet. Geht in Sekunden und ohne Mac.
+  rechnung:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults: { run: { working-directory: store-app } }
+    steps:
+      - uses: actions/checkout@v4
+      - run: swiftc ios/App/FluseloUhr/Daten.swift ios/App/FluseloUhr/Kurz.swift test/uhr-rechnung/main.swift -o /tmp/uhr && /tmp/uhr
+
   uhr:
     runs-on: macos-26-intel
     timeout-minutes: 110

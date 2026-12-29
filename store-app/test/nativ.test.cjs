@@ -117,9 +117,11 @@ if(require.main===module)(async()=>{
         st.length=0;await D.start();if(plat==='android')window.__hoert=false;else los('listeningState',{status:'stopped'});await w(4200);o.stille=st.at(-1);
         // Android behauptet, es hört zu, tut es aber nicht (die 15 Sekunden laufen hier schneller). Redet jemand, läuft es weiter.
         if(plat==='android'){const uhr=window.setTimeout;window.setTimeout=(f,ms,...a)=>uhr(f,ms===15e3?300:ms,...a);
-          st.length=0;await D.start();window.__hoert=true;await w(3500);o.taub=st.at(-1);await D.start();window.__hoert=true;los('listeningState',{status:'started'});await w(900);o.redet=st.at(-1);await D.stop();window.setTimeout=uhr}
+          st.length=0;await D.start();window.__hoert=true;await w(3500);o.taub=st.at(-1);await D.start();window.__hoert=true;los('listeningState',{status:'started'});for(let i=0;i<9;i++){await w(100);los('partialResults',{matches:['Wort '+i]})}o.redet=st.at(-1);
+          // Nach dem Reden Stille, und Android meldet das Ende nicht: aufhören und den Text behalten. Genauso, wenn es nur ein Knacken war.
+          await w(2500);o.danach=[st.at(-1),...txt.splice(0)];await D.start();window.__hoert=true;los('listeningState',{status:'started'});await w(3500);o.knacken=st.at(-1);await D.stop();window.setTimeout=uhr}
         return o},plat);
-      assert.deepEqual(r,{nachStopp:'processing',spaet:['Kommt erst spät'],voll:['Halber Satz fertig'],aus:false,zweimal:true,stille:'idle:leer',...(plat==='android'?{taub:'idle:leer',redet:'listening'}:{})},plat);assert.deepEqual(s.fehler,[]);await s.c.close()}});
+      assert.deepEqual(r,{nachStopp:'processing',spaet:['Kommt erst spät'],voll:['Halber Satz fertig'],aus:false,zweimal:true,stille:'idle:leer',...(plat==='android'?{taub:'idle:leer',redet:'listening',danach:['idle:stopped','Wort 8'],knacken:'idle:leer'}:{})},plat);assert.deepEqual(s.fehler,[]);await s.c.close()}});
   const heute=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'});
   const alles=[{id:'t_1',kind:'task',title:'Bericht schreiben',mins:25,prio:'high',slot:'11:00',plan:'today',day:heute,steps:[],created:1},{id:'t_2',kind:'task',title:'Wäsche',mins:15,prio:'mid',plan:'today',day:heute,steps:[{t:'Korb holen',d:false}],done:true,doneAt:Date.now(),created:2},
     {id:'profile',kind:'profile',name:'Test',lastOpen:heute,goal:100,xp:50,stats:{done:1,focusMin:0,parked:0,cheers:0,early:0},rewards:[],einst:true,teile:{zuhause:true,laden:true},buddy:{on:true,met:true,tourDone:true,name:'Mia',who:'f',vibe:'warm'}}];
@@ -232,6 +234,11 @@ if(require.main===module)(async()=>{
     code=502;await waehle('hannah');await s.p.waitForTimeout(500);assert.equal(ruf().length,3);assert.equal(await geraet(),2);
     await waehle('airy');await s.p.waitForTimeout(200);await k('bsave');await s.p.waitForTimeout(500);
     assert.equal(ruf().length,3);assert(s.netz.some(q=>q[0]==='DELETE'&&q[1]==='fokus_consents'));assert.deepEqual(s.fehler,[]);await s.c.close()});
+  for(const plat of ['ios','android'])await t(plat+': Erinnerungen & Kalender springt beim Öffnen nicht',async()=>{
+      const s=await seite(br,{plat,acc:OK,items:alles}),{p}=s,k=drueck(p);await p.waitForFunction(()=>!document.querySelector('#gate')&&document.querySelector('#nav'));await p.waitForTimeout(800);
+      const sprung=()=>p.evaluate(async()=>{await document.fonts.ready;const o=()=>[document.querySelector('#kal-box').getBoundingClientRect().top-document.querySelector('#push-box').getBoundingClientRect().top,document.querySelector('#push-box').innerText.slice(0,30)],b=document.createElement('button');b.dataset.act='profile';b.dataset.id='termine';document.body.append(b);b.click();b.remove();const a=o();await new Promise(r=>setTimeout(r,700));return [a,o()]});
+      let [a,b]=await sprung();assert.deepEqual(a,b);assert.match(a[1],/^Fluselo stupst/);await p.click('[data-act=pushon]');await p.waitForSelector('[data-act=pushoff]');await k('close');[a,b]=await sprung();assert.deepEqual(a,b);assert.match(a[1],/^An\./);
+      assert.deepEqual(s.fehler,[]);await s.c.close()});
   await t('Apple Watch: Tag geht hin, Taten kommen mit ihrer Uhrzeit an, auch verspätet und doppelt',async()=>{
     const gestern=new Date(Date.now()-864e5).toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'});
     const T=(id,o)=>({id,kind:'task',mins:15,prio:'mid',plan:'today',day:heute,steps:[],created:1,...o});
@@ -273,6 +280,29 @@ if(require.main===module)(async()=>{
     await tat({id:'g4',art:'schritt',at:Date.now(),auf:'t_m',i:2,t:'Frühstück'});await p.waitForTimeout(600);d=await prof();x=await stand();assert(d.t_m.done);assert.equal(x.timer,null);assert(!x.auf.some(a=>a.id==='t_m'));
     // Ohne Führung und ohne Timer genauso
     await tat({id:'g5',art:'schritt',at:Date.now(),auf:'t_z',i:0,t:'Suchen'},{id:'g6',art:'schritt',at:Date.now(),auf:'t_z',i:1,t:'Abheften'});d=await prof();x=await stand();assert(d.t_z.done);assert.deepEqual([x.fertig,x.auf],[2,[]]);
+    assert.deepEqual(s.fehler,[]);await s.c.close()});
+  await t('Apple Watch: Termine wissen, wann sie dran sind, „Nur ein Hinweis“ und der letzte Haken gehen gleich raus',async()=>{
+    const T=(id,o)=>({id,kind:'task',mins:15,prio:'mid',plan:'today',day:heute,steps:[],created:1,...o});
+    const items=[T('t_a',{title:'Zettel',prio:'high',steps:[{t:'Suchen',d:false},{t:'Abheften',d:false}]}),T('t_z',{title:'Zahnarzt',slot:'15:30',mins:30,weg:20}),T('t_e',{title:'Müll',steps:[{t:'Tüte holen',d:false}]}),alles[2]];
+    const s=await seite(br,{plat:'ios',acc:OK,items}),p=s.p;await p.waitForFunction(()=>!document.querySelector('#gate')&&document.querySelector('#nav'));await p.waitForTimeout(1500);
+    await p.clock.setFixedTime(await p.evaluate(d=>new Date(d+'T09:00:00').getTime(),heute));const tab=i=>p.evaluate(i=>document.querySelector('#nav').querySelectorAll('button')[i].click(),i);await tab(1);await p.waitForTimeout(600);
+    const alleS=async()=>(await s.log()).filter(x=>x[0]==='Uhr.stand').map(x=>JSON.parse(x[1].json)),stand=async()=>(await alleS()).at(-1);
+    const tat=async(...l)=>{await p.evaluate(l=>{window.__uhr.push(...l);window.__hoerer['Uhr.tat'].forEach(f=>f({}))},l);await p.waitForTimeout(900)};
+    const um=h=>p.evaluate(([d,h])=>new Date(d+'T'+h).getTime(),[heute,h]);
+    // Zwanzig Minuten Weg, eine Viertelstunde vorher rückt er nach vorn
+    let x=await stand(),z=x.auf.find(a=>a.id==='t_z');assert.deepEqual([z.ab,z.zu],[await um('14:55:00'),await um('16:00:00')]);assert.equal(x.auf[0].id,'t_a');assert.equal(x.auf[0].ab,undefined);
+    assert.equal(x.bis,await um('00:00:00')+864e5);assert.equal(x.geheim,false);
+    // Am iPhone läuft etwas Neueres als der Start, der erst jetzt von der Uhr ankommt
+    const J=await p.evaluate(()=>Date.now());await tat({id:'n1',art:'start',at:J,auf:'t_a',s:1500});await tat({id:'n2',art:'start',at:J-6e4,auf:'t_z',s:600});x=await stand();assert.equal(x.timer.auf,'t_a');assert.deepEqual(x.ok,['n1','n2']);
+    await tat({id:'n3',art:'stopp',at:J+1e3,auf:'t_a'});assert.equal((await stand()).timer,null);
+    // Kommt etwas an, während Fluselo noch das Vorige einträgt, bleibt es nicht liegen
+    await p.evaluate(J=>{const n=(id,i,t)=>{window.__uhr.push({id,art:'schritt',at:J,auf:'t_a',i,t});window.__hoerer['Uhr.tat'].forEach(f=>f({}))};n('n4',0,'Suchen');n('n5',1,'Abheften')},J);await p.waitForTimeout(900);
+    x=await stand();assert.deepEqual(x.ok.slice(-2),['n4','n5']);assert.equal(x.fertig,1);assert.equal(await p.evaluate(()=>window.__uhr.length),0);
+    // Der einzige Schritt schließt die Aufgabe nicht ab, also läuft auch der Timer weiter
+    await tat({id:'n6',art:'start',at:J,auf:'t_e',s:900},{id:'n7',art:'schritt',at:J,auf:'t_e',i:0,t:'Tüte holen'});x=await stand();assert.deepEqual([x.timer.auf,x.timer.an,x.auf.find(a=>a.id==='t_e').sch],['t_e',true,[]]);await tat({id:'n8',art:'fertig',at:J,auf:'t_e'});
+    // Umgestellt und das iPhone sofort weggesteckt
+    const k=drueck(p);await k('profile',{id:'termine'});await p.waitForSelector('[data-k=je-titel][data-v=off]',{state:'attached'});await p.waitForTimeout(600);
+    await p.evaluate(()=>{document.querySelector('[data-k=je-titel][data-v=off]').click();Object.defineProperty(document,'hidden',{get:()=>true,configurable:true});document.dispatchEvent(new Event('visibilitychange'))});assert.equal((await stand()).geheim,true);
     assert.deepEqual(s.fehler,[]);await s.c.close()});
   await t('Neue Android-Version wird einmal angeboten',async()=>{
     const s=await seite(br,{plat:'android',acc:MIT_KI,ja:true,items:[{id:'profile',kind:'profile',name:'Test',goal:3}],neu:'v9.0.1'});await s.p.getByText('Fluselo 9.0.1 ist da').waitFor();await s.foto('neu');

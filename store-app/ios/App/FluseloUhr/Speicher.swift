@@ -18,7 +18,7 @@ final class Speicher: NSObject, ObservableObject {
     private var endeUhr: Task<Void, Never>?
     private var probe = false
 
-    var sicht: Stand? { stand?.mit(offen) }
+    var sicht: Stand? { stand?.mit(offen).dran(jetztMs()) }
 
     override init() {
         super.init()
@@ -45,8 +45,11 @@ final class Speicher: NSObject, ObservableObject {
 
     // MARK: Vom iPhone
 
-    private func neuerStand(_ json: String) {
+    private func neuerStand(_ json: String, _ at: Double?) {
+        // Der Stand kommt auf zwei Wegen. Ein älterer, der unterwegs überholt wurde, zählt nicht mehr.
+        if let at, at < ablage.double(forKey: "standAt") { return }
         guard let s = try? JSONDecoder().decode(Stand.self, from: Data(json.utf8)) else { return }
+        if let at { ablage.set(at, forKey: "standAt") }
         stand = s
         if s.ab == true {
             offen = []; raus = []; rueck = nil; rueckUhr?.cancel()
@@ -58,6 +61,7 @@ final class Speicher: NSObject, ObservableObject {
         sichern()
         endeStellen()
         #if DEBUG
+        Probe.merke(json)
         Probe.tippe(self)
         #endif
     }
@@ -124,12 +128,19 @@ final class Speicher: NSObject, ObservableObject {
 
     // MARK: Zifferblatt
 
+    /// Beim Öffnen: Inzwischen kann ein Termin dran oder der Tag vorbei sein
+    func auffrischen() {
+        objectWillChange.send()
+        endeStellen()
+    }
+
     private var kurz: Kurz?
     private func zifferblatt() {
-        guard let s = sicht, s.ab != true else { return Kurz.sichern(nil) }
-        let a = s.auf?.first, l = s.timer.flatMap { $0.an && $0.endet > Date() ? $0 : nil }, geheim = s.geheim == true
-        let k = Kurz(titel: geheim ? "" : l?.t ?? a?.t ?? "", schritt: geheim ? "" : a?.sch.first?.t ?? "", um: a?.s ?? "", offen: s.auf?.count ?? 0, geheim: geheim,
-                     tag: s.tag ?? "", ende: l?.ende, ganz: l?.ganz)
+        guard let s = stand?.mit(offen), s.ab != true else {
+            kurz = nil
+            return Kurz.sichern(nil)
+        }
+        let k = Kurz(s, jetztMs())
         guard k != kurz else { return }
         kurz = k
         Kurz.sichern(k)
@@ -183,15 +194,22 @@ final class Speicher: NSObject, ObservableObject {
 
 extension Speicher: WCSessionDelegate {
     nonisolated func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {
-        let json = session.receivedApplicationContext["stand"] as? String
+        let json = session.receivedApplicationContext["stand"] as? String, at = session.receivedApplicationContext["at"] as? Double
         Task { @MainActor in
-            if let json { self.neuerStand(json) }
+            if let json { self.neuerStand(json, at) }
             if self.rueck == nil { self.abschicken() }
         }
     }
     nonisolated func session(_ session: WCSession, didReceiveApplicationContext ctx: [String: Any]) {
         guard let json = ctx["stand"] as? String else { return }
-        Task { @MainActor in self.neuerStand(json) }
+        let at = ctx["at"] as? Double
+        Task { @MainActor in self.neuerStand(json, at) }
+    }
+    // Der schnelle Weg, solange die App offen ist
+    nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+        guard let json = message["stand"] as? String else { return }
+        let at = message["at"] as? Double
+        Task { @MainActor in self.neuerStand(json, at) }
     }
     nonisolated func sessionReachabilityDidChange(_ session: WCSession) {
         guard session.isReachable else { return }
@@ -200,6 +218,7 @@ extension Speicher: WCSessionDelegate {
     // Dieser Weg kommt auch an, wenn die App zu ist, aber nur mit Fluselo auf dem Zifferblatt
     nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
         guard let json = userInfo["stand"] as? String else { return }
-        Task { @MainActor in self.neuerStand(json) }
+        let at = userInfo["at"] as? Double
+        Task { @MainActor in self.neuerStand(json, at) }
     }
 }

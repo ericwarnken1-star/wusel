@@ -1181,8 +1181,10 @@ function pickNext(){
    Schickt dem Handy nach jeder Änderung, was dran ist, und holt ab, was im Widget angetippt wurde. Aufbau: siehe Jetzt.java und JetztStand.swift. */
 const JE_LS='fluselo.widget',jeWahl=()=>{try{return JSON.parse(localStorage.getItem(JE_LS)||'{}')}catch{return {}}}; // je Gerät: titel:'off', timer:'off'
 let jeT=0,jeSig='',jeKette=Promise.resolve();
+// Minute des Tages als Zeitpunkt. SH()*60 von morgen (k=1) ist das Ende von heute.
+const jeUm=(m,k=0)=>{const d=nowD();d.setDate(d.getDate()+k);d.setHours(SH(),m-SH()*60,0,0);return d.getTime()};
 function jetztStand(){
-  const W=jeWahl(),geheim=W.titel==='off',um=(m,k=0)=>{const d=nowD();d.setDate(d.getDate()+k);d.setHours(SH(),m-SH()*60,0,0);return d.getTime()};
+  const W=jeWahl(),geheim=W.titel==='off',um=jeUm;
   const auf=t=>({id:t.id,titel:geheim?'':t.title,min:t.mins,um:t.slot||'',schritte:geheim?[]:(t.steps||[]).slice(0,60).map(s=>({t:s.t,d:!!s.d}))}),ab=t=>um(losMin(t)-15);
   const tt=todayTasks(),offen=tt.filter(t=>!t.done),n=pickNext(),f=G.focus,ft=f&&f.id&&G.items.get(f.id),fs=ft&&(ft.steps||[]).find(s=>!s.d);
   return {v:1,bis:um(SH()*60,1),offen:offen.length,fertig:tt.length-offen.length,geheim,sperr:W.timer!=='off',// ab: vorher ist es noch nicht dran, dann steht „Als Nächstes“ statt „Jetzt dran“ da
@@ -1908,7 +1910,7 @@ const chipRow=(grp,vals,cur,suffix='')=>`<div class="chips" data-grp="${grp}">${
 function pick3(el){
   const k=el.dataset.k,v=el.dataset.v;G.form[k]=isNaN(v)||v===''?v:+v;
   el.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===el)));
-  if(/^je-/.test(k)){const W=jeWahl();W[k.slice(3)]=v;try{localStorage.setItem(JE_LS,JSON.stringify(W))}catch{}jetztBald(0);return}
+  if(/^je-/.test(k)){const W=jeWahl();W[k.slice(3)]=v;try{localStorage.setItem(JE_LS,JSON.stringify(W))}catch{}jetztBald(0);uhrSync();return}
   if(G.form.prof)profSet(k,v);
   if(k==='verlauf'){verlaufSheet();const b=$(`#layer [data-k=verlauf][data-v="${v}"]`);if(b)b.focus({preventScroll:true})}
   if(k==='plan'){const z=$('#e-tag');if(z)z.hidden=v!=='tag'}
@@ -2289,12 +2291,14 @@ const ERIN={l:[[0,5,10,15],5,'wusel.lead'],n:[[0,1,2],1,'wusel.nochmal'],w:[[0,1
 const erin=k=>{const [ok,std,ls]=ERIN[k];let v=(prof().erin||{})[k];if(v===undefined)try{v=localStorage.getItem(ls)??undefined}catch{}return v!==undefined&&ok.includes(+v)?+v:std};
 const cleanErin=v=>Object.fromEntries(Object.keys(ERIN).filter(k=>v&&ERIN[k][0].includes(v[k])).map(k=>[k,v[k]]));
 const pushLead=()=>erin('l'),pushNag=()=>erin('n');
+let pushZu=false; // beim letzten Nachsehen ließ das Gerät nichts durch
 function pushBoxHtml(st){
   const P=window.fokusPush;if(!P)return '<small style="color:var(--mute)">Erinnerungen gibt es nur mit Konto.</small>';
   const sup=P.support();
   if(sup==='needs-install')return `<p style="font-size:14px;margin:0 0 8px">Auf dem iPhone kommen Erinnerungen nur, wenn Fluselo auf dem Home-Bildschirm liegt. Die Anleitung zeigt dir jeden Schritt.</p><div class="chips"><a class="btn sm" href="installieren.html" style="text-decoration:none">So geht’s</a></div>`;
   if(sup!=='ok')return '<small style="color:var(--mute)">Dieser Browser kann leider keine Erinnerungen anzeigen.</small>';
-  if(st===null){setTimeout(fillPushBox,0);return '<small style="color:var(--mute)">Einen Moment …</small>'}
+  // Gleich zeigen, was wohl gilt, und nachsehen. Käme es erst danach, rutscht alles darunter weg, und man tippt daneben.
+  if(st===null){setTimeout(fillPushBox,0);st=pushAn()?'on':pushZu?'denied':'off'}
   if(st==='denied'){const ende='Komm zurück zu Fluselo, öffne im Profil <b>„Erinnerungen & Kalender“</b> und tippe auf <b>„Erinnerungen einschalten“</b>.';
     return `<p style="font-size:14px;margin:0">Dein Gerät lässt gerade keine Nachrichten von Fluselo durch. Das kannst du ändern:</p>`+(isIosDev
       ?soGehts('denied','So erlaubst du sie',['Öffne die <b>Einstellungen</b> auf deinem iPhone (das graue Zahnrad).','Tippe auf <b>„Mitteilungen“</b>.','Such in der Liste <b>„Fluselo“</b> und tippe darauf.','Schalte <b>„Mitteilungen erlauben“</b> ein.',ende],true)
@@ -2320,7 +2324,7 @@ const pushHilfe=()=>{const nurApp='Nutzt du Fluselo auf diesem Handy doppelt, zu
     :isAndroid
     ?['Halte den Finger auf das <b>Fluselo-Symbol</b> und tippe auf <b>„App-Info“</b> oder das kleine <b>i</b>.','Tippe auf <b>„Benachrichtigungen“</b> und schalte alles ein.',`Geh zurück, such <b>„Akku“</b> und wähle dort die Stufe <b>ohne Einschränkung</b>. Sonst hält das Handy die Nachrichten vielleicht zurück.${NAT?'':' Mach das auch bei der App <b>Chrome</b>.'}`,'Schau, ob <b>„Nicht stören“</b> an ist.','Tippe hier noch mal auf <b>„Test in 1 Minute“</b> und sperr dein Handy.']
     :['Der Browser muss laufen, das Fenster darf aber zu sein.','Schau, ob dein Computer gerade auf <b>„Nicht stören“</b> oder „Fokus“ steht.','Erlaube deinem Browser Mitteilungen in den Einstellungen des Computers.','Klick noch mal auf <b>„Test in 1 Minute“</b>.'],false,amHandy?nurApp:'')};
-async function fillPushBox(){const P=window.fokusPush,b=$('#push-box');if(!b||!P)return;const st=await P.state(),z=st==='on'&&P.zuletzt?await P.zuletzt():0,b2=$('#push-box');if(!b2)return;b2.innerHTML=pushBoxHtml(st);
+async function fillPushBox(){const P=window.fokusPush,b=$('#push-box');if(!b||!P)return;const st=await P.state(),z=st==='on'&&P.zuletzt?await P.zuletzt():0,b2=$('#push-box');pushZu=st==='denied';if(!b2)return;const neu=document.createElement('div');neu.innerHTML=pushBoxHtml(st);if(neu.innerHTML!==b2.innerHTML)b2.innerHTML=neu.innerHTML;
   const d=$('#push-da');if(d&&z){d.hidden=false;d.textContent='Zuletzt angekommen: '+zuletztTxt(z)+'.'}}
 const zuletztTxt=ms=>{const d=new Date(ms),k=dayKey(d),h=dayKey(new Date());return (k===h?'heute':k===tagAb(h,-1)?'gestern':'am '+tagKurz(k))+' um '+pad(d.getHours())+':'+pad(d.getMinutes())}
 const atMs=(k,m)=>{const [y,mo,d]=k.split('-').map(Number);return new Date(y,mo-1,d,0,m).getTime()};
@@ -2870,19 +2874,23 @@ function drawFocus(){
 /* ---------- Apple Watch (nur in der iPhone-App) ----------
    Hin: der Tag in klein, sobald sich etwas daran ändert. Zurück: Taten mit Uhrzeit, auch wenn sie erst Stunden später ankommen.
    Die Uhr zeigt eine Tat sofort an und wartet, bis ihre Nummer unter ok auftaucht. Aufbau und Gegenstück: ios/App/FluseloUhr/Daten.swift */
-let uhrT=0,uhrSig='',uhrBusy=false;
+let uhrT=0,uhrSig='',uhrBusy=false,uhrNoch=false;
 const UHR_OK='fluselo.uhr.ok',uhrOk=()=>{try{return JSON.parse(localStorage.getItem(UHR_OK)||'[]')}catch{return []}};
 function uhrStand(){
   const nx=pickNext(),tt=todayTasks(),z=t=>toMin(t.slot)!=null?tagMin(t):1e4,rest=tt.filter(t=>!t.done&&(!nx||t.id!==nx.id)).sort((a,b)=>z(a)-z(b)),f=G.focus;
-  return {tag:dayKey(new Date()),push:pushAn(),geheim:jeWahl().titel==='off',ok:uhrOk(),fertig:tt.filter(t=>t.done).length,
+  return {tag:dayKey(new Date()),bis:jeUm(SH()*60,1),push:pushAn(),geheim:jeWahl().titel==='off',ok:uhrOk(),fertig:tt.filter(t=>t.done).length,
     auf:(nx?[nx,...rest]:rest).slice(0,12).map(t=>{const st=t.steps||[],v=vorlage(t.title),gef=gefuehrt(t),zm=gef?stepMins(t):[],zu=st.map((s,i)=>({i,t:s.t,d:s.d})).filter(s=>!s.d);
-      return {id:t.id,t:t.title,m:fMins(t.id),s:toMin(t.slot)!=null?t.slot:'',c:(t.color||0)%5,h:v.passt?v.start:'Fang einfach mit zwei Minuten an.',kauf:!!t.einkauf,gef,sch:zu.slice(0,60).map(({i,t})=>({i,t,...(gef?{m:zm[i]}:{})})),schon:st.length-zu.length}}),
+      return {id:t.id,t:t.title,m:fMins(t.id),s:toMin(t.slot)!=null?t.slot:'',...(nochZeit(t)?{ab:jeUm(losMin(t)-15),zu:jeUm(tagMin(t)+t.mins)}:{}),c:(t.color||0)%5,h:v.passt?v.start:'Fang einfach mit zwei Minuten an.',kauf:!!t.einkauf,gef,sch:zu.slice(0,60).map(({i,t})=>({i,t,...(gef?{m:zm[i]}:{})})),schon:st.length-zu.length}}),
     timer:f?{auf:f.id||'',t:((f.id&&G.items.get(f.id))||{}).title||'Freier Fokus',c:(((f.id&&G.items.get(f.id))||{}).color||0)%5,pause:f.phase==='break',an:!!(f.running||f.ended||f.gende),gef:!!f.gef,st:f.st||'',ende:Math.round(f.gende?Math.min(f.endAt,f.last):f.endAt),rest:f.running||f.ended||f.gende?0:Math.round(f.left),ganz:f.total}:null}}
-function uhrSync(){if(!NAT||!NAT.uhr)return;clearTimeout(uhrT);uhrT=setTimeout(()=>{
-  if(!G.ready||G.vorab||uhrBusy||!G.items.has('profile'))return;
-  const s=uhrStand(),sig=JSON.stringify(s);if(sig!==uhrSig){uhrSig=sig;NAT.uhr.stand(s)}},300)}
+function uhrSync(ms=300){if(!NAT||!NAT.uhr)return;clearTimeout(uhrT);uhrT=setTimeout(uhrRaus,ms)}
+function uhrRaus(){
+  clearTimeout(uhrT);uhrT=0;if(!G.ready||G.vorab||uhrBusy||!G.items.has('profile'))return;
+  const s=uhrStand(),sig=JSON.stringify(s);if(sig!==uhrSig){uhrSig=sig;NAT.uhr.stand(s)}}
+// Abgehakt und das iPhone gleich weggesteckt: Das soll trotzdem noch zur Uhr
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&uhrT)uhrRaus()});
 async function uhrLos(){
-  if(!NAT||!NAT.uhr||uhrBusy||!G.ready||!(G.mode==='local'||G.definitive)||!G.items.has('profile')||G.rollKey!==dayKey())return;
+  if(uhrBusy){uhrNoch=true;return}
+  if(!NAT||!NAT.uhr||!G.ready||!(G.mode==='local'||G.definitive)||!G.items.has('profile')||G.rollKey!==dayKey())return;
   uhrBusy=true;const ton=G.sound;
   try{
     const l=(await NAT.uhr.holen()).sort((a,b)=>a.at-b.at);if(!l.length)return;
@@ -2890,7 +2898,7 @@ async function uhrLos(){
     for(const a of l)if(!ok.includes(a.id)){ok.push(a.id);try{localStorage.setItem(UHR_OK,JSON.stringify(ok.slice(-100)))}catch{}try{uhrTat(a)}catch(e){console.warn('Uhr',e)}}
     const f=G.focus;if(f){if(f.running)onTick();if(f.ended&&Date.now()-f.endAt>FOC_ALT)closeFocus();else drawFocus()}
     await NAT.uhr.weg(l.map(a=>a.id));render();
-  }finally{G.sound=ton;uhrBusy=false;uhrSync()}
+  }finally{G.sound=ton;uhrBusy=false;uhrSync();if(uhrNoch){uhrNoch=false;uhrLos()}}
 }
 window.fluseloUhr=checkDay;
 /* Den Timer auf den Moment stellen, in dem an der Uhr getippt wurde. Lief er hier inzwischen weiter, zählt das nicht mit. */
@@ -2902,7 +2910,8 @@ function uhrHalt(f,at){
 // In einer geführten Routine beginnt mit dem Haken gleich die Zeit für den nächsten Schritt
 function uhrSchritt(t,i,f,at){
   const gef=f&&f.gef&&t.steps[i].t===f.st;
-  if(f&&(gef||t.steps.every((s,j)=>s.d||j===i)))uhrHalt(f,at);
+  // Ein einzelner Schritt schließt die Aufgabe nicht ab (siehe toggleStep), dann läuft auch der Timer weiter
+  if(f&&(gef||t.steps.length>1&&t.steps.every((s,j)=>s.d||j===i)))uhrHalt(f,at);
   if(!gef)return toggleStep(t.id,i);
   const sek=Math.round(f.focused-f.sek0);if(sek>=15)edit(t.id,o=>{const s=o.steps[i];s.z=[...(s.z||[]),Math.min(7200,sek)].slice(-5)});
   toggleStep(t.id,i);f.gvor=i;
@@ -2915,7 +2924,8 @@ function uhrTat(a){
   if(a.art==='schritt'){const s=t&&t.steps||[],da=x=>x&&x.t===a.t&&!x.d,i=da(s[a.i])?a.i:s.findIndex(da);if(gilt&&i>=0)uhrSchritt(t,i,f,at)}
   else if(a.art==='fertig'){if(f){uhrHalt(f,at);closeFocus()}if(gilt)toggleTask(t.id)}
   else if(a.art==='start'){
-    if(a.auf&&!t)return;if(G.focus)closeFocus();
+    // Kommt der Start erst jetzt an und hier läuft längst etwas Neueres, bleibt das stehen
+    const j=G.focus;if(a.auf&&!t||j&&j.running&&j.endAt-j.total*1000>at)return;if(j)closeFocus();
     const s=Math.min(7200,Math.max(60,+a.s||900));openFocus(a.auf||null,gefuehrt(t)?{}:{mins:s/60});Object.assign(G.focus,{total:s,left:s,endAt:at+s*1000,last:at,focused:0});
   }
   else if(!f)return;

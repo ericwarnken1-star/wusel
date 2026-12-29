@@ -37,9 +37,11 @@ try{
   await bis('Haken von der Uhr',async()=>(await db()).t_bericht.steps[1].d,300e3);console.log('✓ Der Tag kommt an der Uhr an, der abgehakte Schritt kommt zurück');
   await bis('Timer von der Uhr',()=>js(`!!document.querySelector('#focus.on .f-run')`),180e3);console.log('✓ An der Uhr gestarteter Timer läuft auch am iPhone');
   await warte(4000);foto(uhr,'paar-uhr');foto(iph,'paar-iphone');
-  await js(`document.querySelector('#focus [data-act=fpause]').click()`);await warte(8000);foto(uhr,'paar-uhr-angehalten');
-  // Auch, wenn die iPhone-App zwischendurch zu war
-  await js(`document.querySelector('#focus [data-act=fclose]').click()`);await warte(6000);foto(uhr,'paar-uhr-danach');
+  // Zurück zur Uhr: Pause und Ende vom iPhone müssen dort ankommen. Den Stand schreibt Probe.merke in eine Datei.
+  const ordner=sim(['get_app_container',uhr,WID,'data']).trim(),drueben=async()=>JSON.parse(readFileSync(ordner+'/Documents/stand.json','utf8'));
+  const dort=async(was,f)=>{const t=Date.now();await bis(was,async()=>f(await drueben()),90e3);console.log(`✓ ${was} nach ${Math.round((Date.now()-t)/1000)} s`)};
+  await js(`document.querySelector('#focus [data-act=fpause]').click()`);await dort('Pause vom iPhone kommt an der Uhr an',s=>s.timer&&!s.timer.an);await warte(4000);foto(uhr,'paar-uhr-angehalten');
+  await js(`document.querySelector('#focus [data-act=fclose]').click()`);await dort('Ende vom iPhone kommt an der Uhr an',s=>!s.timer);await warte(4000);foto(uhr,'paar-uhr-danach');
 }catch(e){last();foto(uhr,'fehler-uhr');foto(iph,'fehler-iphone');console.log(await js(`JSON.stringify([localStorage['fluselo.uhr.ok'],PROBE_FEHLER])`).catch(String));
   for(const id of [uhr,iph])console.log(spawnSync('xcrun',['simctl','spawn',id,'log','show','--last','5m','--style','compact','--predicate','process CONTAINS "Fluselo" OR process == "App" OR process == "wcd"'],{encoding:'utf8',maxBuffer:1e8}).stdout.split('\n').filter(l=>/WC|Uhr|error|watch/i.test(l)).slice(-40).join('\n').slice(0,9000));fehler=e}
 
