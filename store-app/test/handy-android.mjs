@@ -55,6 +55,8 @@ async function tipp(sel,t,nochmal){
   // Der Emulator verschluckt manchmal einen Tipp. Ein Mensch tippt dann noch mal.
   if(!nochmal&&vorn().includes(APP)&&!await bis(()=>js('window.__tipp'),4e3).catch(()=>0)&&vorn().includes(APP)){merke(`Tipp auf „${sel}“ kam nicht an, noch mal`);return tipp(sel,t,true)}
   await warte(700);
+  // Das Plus-Fenster holt die Tastatur von selbst und rutscht dabei hoch. Auf dem Emulator kommt sie manchmal erst nach Sekunden, ein Tipp dazwischen träfe daneben.
+  if(sel==='[data-act=capture]')await bis(tastatur,4e3).catch(()=>0);
 }
 const knoten=()=>{sh('uiautomator dump /sdcard/u.xml');const x=sh('cat /sdcard/u.xml');return [...x.matchAll(/<node [^>]*>/g)].map(m=>{const a=Object.fromEntries([...m[0].matchAll(/([\w-]+)="([^"]*)"/g)].map(y=>[y[1],y[2].replace(/&amp;/g,'&').replace(/&quot;/g,'"')])),z=(a.bounds||'').match(/\d+/g)||[];return {t:a.text||a['content-desc']||'',id:a['resource-id']||'',p:a.package,x:(+z[0]+ +z[2])/2,y:(+z[1]+ +z[3])/2}})};
 const systemTipp=async(re,ms=12e3)=>{const k=await bis(()=>knoten().find(k=>re.test(k.t)||re.test(k.id)),ms,'Systemfenster mit '+re);sh(`input tap ${Math.round(k.x)} ${Math.round(k.y)}`);await warte(1000);return k};
