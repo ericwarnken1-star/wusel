@@ -58,7 +58,7 @@ const CSS=`
 .tr-w{position:absolute;left:50%;top:556px;width:0;height:0;transform:rotate(calc(var(--g)*1deg))}
 .tr-w>span{position:absolute;left:-29px;bottom:356px;width:58px;height:87px;transform-origin:50% 100%;animation:tr-hop 3.4s ease-in-out infinite;animation-delay:calc(var(--g)*-.19s)}.tr-w svg{width:100%;height:100%;display:block;overflow:visible;filter:drop-shadow(0 5px 5px rgba(8,20,40,.35))}
 .tr-w.du>span::before{content:"";position:absolute;left:4px;right:4px;bottom:-7px;height:14px;border-radius:50%;background:radial-gradient(closest-side,#fff3b0,rgba(255,211,77,.55) 60%,transparent)}
-.tr-w b{position:absolute;left:50%;bottom:calc(100% + 5px);transform:translateX(calc(-50% - var(--g)*2.2px)) rotate(calc(var(--g)*-1deg));background:#fff;color:#14162a;font-size:12.5px;line-height:1.25;font-weight:700;padding:6px 10px;border-radius:13px;width:max-content;max-width:142px;text-align:center;box-shadow:0 4px 12px rgba(5,8,20,.35);animation:tr-auf .35s cubic-bezier(.2,1.5,.4,1)}.tr-w:has(b){z-index:2}
+.tr-w b{position:absolute;left:50%;bottom:calc(100% + 5px);transform:translateX(calc(-50% + var(--s,0)*1px)) rotate(calc(var(--g)*-1deg));background:#fff;color:#14162a;font-size:12.5px;line-height:1.25;font-weight:700;padding:6px 10px;border-radius:13px;width:max-content;max-width:150px;text-align:center;box-shadow:0 4px 12px rgba(5,8,20,.35);animation:tr-auf .35s cubic-bezier(.2,1.5,.4,1)}.tr-w:has(b){z-index:2}
 @keyframes tr-hop{0%,86%,100%{transform:none}90%{transform:scale(1.05,.94)}94%{transform:translateY(-6px) scale(.97,1.04)}}
 @keyframes tr-auf{from{opacity:0;scale:.6}}
 .tr-du{display:flex;align-items:center;gap:12px}.tr-du svg,.tr-l svg{flex:none;border-radius:50%}.tr-du svg{width:56px;height:56px}.tr-du b{display:block;font-family:var(--f-display);font-size:18px;line-height:1.2}.tr-du small{color:var(--mute);font-size:13px}
@@ -72,6 +72,7 @@ const CSS=`
 .tr-c{display:flex;align-items:center;gap:9px;max-width:100%;min-height:44px;padding:5px 15px 5px 7px;border-radius:999px;background:var(--surface);font-weight:600;font-size:14px;text-align:left;line-height:1.25}.tr-c span.v{display:flex;flex:none}.tr-c svg{width:32px;height:32px;margin-left:-11px;border-radius:50%;box-shadow:0 0 0 2px var(--surface)}.tr-c svg:first-child{margin-left:0}
 .tr-lad{height:120px}
 @media (max-width:380px){.tr-g{grid-template-columns:1fr}}
+@media (max-width:369px){.tr-h{height:290px}.tr-erde{top:220px}.tr-w{top:584px}}
 @media (min-width:700px){.tr-h{height:276px}.tr-erde{top:206px}.tr-w{top:566px}}
 @media (prefers-reduced-motion:reduce){.tr-w>span,.tr-w b{animation:none}}html.v-still .tr-w>span,html.v-still .tr-w b{animation:none}`;
 
@@ -79,37 +80,53 @@ const CSS=`
 const ZIELE=[25,50,100,250,500,1000,2500,5000,10000,25000,50000,100000,250000,500000,1000000];
 const PULS=45e3,DA_MIN=2;
 window.wuselTreff=A=>{ // A: G, $, esc, ico, sheet, close, toast, an, setze, tag, schritte, still, neu, focus, rpc
-  const {G,$,esc,ico}=A,TR={};let S=null,fehl=false,uhr=0,wahl=null,sperre=0,tagSig='',tagT=0,gesehen=0,sig='',lauf=0,frisch=0;
+  const {G,$,esc,ico}=A,TR={};let S=null,fehl=false,uhr=0,wahl=null,sperre=0,tagSig='',tagT=0,gesehen=0,sig='',stufe=0,kette=Promise.resolve();
   const an=()=>A.an()&&!!A.rpc(),dabei=()=>!!(S&&S.ich),offen=()=>!!$('#treff'),sichtbar=()=>document.visibilityState==='visible';
   const css=()=>{if(!$('#tr-css')){const s=document.createElement('style');s.id='tr-css';s.textContent=CSS;document.head.append(s)}};
-  // Nur die jüngste Antwort zählt, sonst springt die Ansicht zurück
-  async function ruf(f,a){const n=++lauf;const r=await A.rpc()(f,a||{});if(r&&typeof r==='object'&&'ich' in r&&n===lauf){S=r;fehl=false;frisch=Date.now();neu()}return r}
+  // Eins nach dem anderen: Sonst überholt eine schnelle Pause den langsamen Start, und andere sehen „fokussiert“, obwohl der Timer steht.
+  // stufe: Wer inzwischen ausgestiegen ist, bekommt keine alte Antwort mehr angezeigt.
+  function ruf(f,a){const st=stufe,p=kette.then(async()=>{let u;const r=await Promise.race([A.rpc()(f,a||{}),new Promise((_,x)=>{u=setTimeout(()=>x(Error('zeit')),1e4)})]).finally(()=>clearTimeout(u));
+    if(r&&typeof r==='object'&&'ich' in r&&st===stufe){S=r;fehl=false;neu()}return r});kette=p.catch(()=>{});return p}
   const da=(fokus,min)=>ruf('fokus_treff_da',{p_fokus:fokus,p_min:min});
   function neu(){zeig();chip();A.globus()}
   const timer=()=>{const f=A.focus();return f&&f.running&&f.phase==='work'?Math.max(1,Math.ceil((f.bis-Date.now())/6e4)):0};
 
   /* Alle 45 Sekunden nachsehen, aber nur, wenn man gerade etwas davon sieht */
   const braucht=()=>an()&&sichtbar()&&(offen()||(!!S&&!dabei()?false:!!timer()||G.globe));
+  const selbst=()=>(S.hier||[]).find(x=>x.du);
   async function puls(){clearTimeout(uhr);if(!braucht())return;
-    try{if(offen()&&dabei()&&!timer()&&!S.ich.still)await da(false,DA_MIN);else await ruf('fokus_treff_stand')}catch{if(!S&&offen()){fehl=true;zeig()}}
+    // Läuft der Timer, ohne dass es angekommen ist (kein Netz, neu geladen, sehr lange Zeit), holt der Puls das nach
+    try{const m=timer(),i=dabei()&&!S.ich.still;if(i&&m&&!(selbst()||{}).f)await da(true,m+1);else if(i&&!m&&offen())await da(false,DA_MIN);else await ruf('fokus_treff_stand')}catch{if(!S&&offen()){fehl=true;zeig()}}
     clearTimeout(uhr);if(braucht())uhr=setTimeout(puls,PULS)}
-  document.addEventListener('visibilitychange',()=>{if(sichtbar()&&braucht())puls()});
+  document.addEventListener('visibilitychange',()=>{if(!sichtbar())return;TR.fokus();if(braucht())puls()});
 
   /* Der Timer meldet sich hier bei Start, Pause, Ende und Schließen */
-  let fZuletzt='';
-  TR.fokus=async()=>{if(!an())return;const m=timer(),k=m?'an'+Math.round((Date.now()/6e4+m)/2):'';if(k===fZuletzt)return;const war=fZuletzt;fZuletzt=k;
-    try{if(!S)await ruf('fokus_treff_stand');if(!dabei()||S.ich.still)return;if(m)await da(true,m+1);else if(war)await da(true,offen()?DA_MIN:0);puls()}catch{fZuletzt=war}};
+  let fZuletzt='',meldet=false;
+  TR.fokus=async()=>{
+    if(meldet)return;meldet=true;let neues=false;
+    // Ändert sich unterwegs noch etwas, gilt am Ende der letzte Stand
+    try{for(;;){if(!an())break;const m=timer(),k=m?'an'+Math.round((Date.now()/6e4+m)/2):'';if(k===fZuletzt)break;neues=true;
+      if(!S)await ruf('fokus_treff_stand');if(dabei()&&!S.ich.still)await frei(m);fZuletzt=k}}catch{}finally{meldet=false}
+    if(neues)puls()};
+  // m Minuten Timer, sonst nur noch da, solange der Treffpunkt offen ist
+  const frei=async m=>{await da(true,m?m+1:0);if(!m&&offen())await da(false,DA_MIN)};
+  /* Vor dem Abmelden: Läuft hier noch ein Timer, sehen einen die anderen sonst bis zu seinem Ende */
+  TR.weg=()=>an()&&dabei()&&(timer()||offen())?Promise.race([da(true,0).catch(()=>{}),new Promise(f=>setTimeout(f,1500))]):Promise.resolve();
   /* Geschaffte Schritte von heute, nur mit Wochenziel */
   TR.tag=()=>{if(!an())return;clearTimeout(tagT);tagT=setTimeout(async()=>{try{
     if(!S)await ruf('fokus_treff_stand');if(!dabei()||!S.ich.liga)return;const n=Math.min(40,A.schritte()),k=A.tag()+n;if(k===tagSig)return;
-    await A.rpc()('fokus_treff_tag',{p_tag:A.tag(),p_n:n});tagSig=k;if(offen())ruf('fokus_treff_stand').catch(()=>{})}catch{}},4000)};
+    await ruf('fokus_treff_tag',{p_tag:A.tag(),p_n:n});tagSig=k;if(offen())ruf('fokus_treff_stand').catch(()=>{})}catch{}},4000)};
   /* Schalter unter „Was Fluselo zeigt“: aus heißt sofort unsichtbar, die Mitgliedschaft bleibt */
-  TR.teil=v=>{if(v)return;clearTimeout(uhr);fZuletzt='';if(A.rpc())A.rpc()('fokus_treff_da',{p_fokus:true,p_min:0}).catch(()=>{});S=null;neu()};
+  TR.teil=v=>{if(v)return;clearTimeout(uhr);fZuletzt='';stufe++;if(A.rpc())da(true,0).catch(()=>{});stufe++;S=null;neu()};
 
   /* ---------- Bilder ---------- */
-  const w=(t,g,o={})=>`<div class="tr-w${o.du?' du':''}" style="--g:${g}"><span>${o.b?`<b>${esc(o.b)}</b>`:''}${ganz(t,o.f)}</span></div>`;
-  const buehne=(titel,unter,leute)=>{const n=Math.min(6,leute.length),l=leute.slice(0,n),i=l.findIndex(x=>x.du);if(i>=0){const [d]=l.splice(i,1);l.splice(n>>1,0,d)}
-    return `<div class="tr-h"><div class="tr-kopf"><h2>${titel}</h2><p>${unter}</p></div><button class="tr-x" data-act="close" aria-label="Schließen">${ico('x','s')}</button><div class="tr-erde"></div>${l.map((x,j)=>w(x.t,(j-(n-1)/2)*(n>5?9.6:10.6),x)).join('')}</div>`};
+  const w=(t,g,o={})=>`<div class="tr-w${o.du?' du':''}" style="--g:${g};--s:${o.s||0}"><span>${o.b?`<b>${esc(o.b)}</b>`:''}${ganz(t,o.f)}</span></div>`;
+  const buehne=(titel,unter,leute)=>{const eng=innerWidth<370,n=Math.min(eng?5:6,leute.length),l=leute.slice(0,n),i=l.findIndex(x=>x.du);if(i>=0){const [d]=l.splice(i,1);l.splice(n>>1,0,d)}
+    const g=j=>(j-(n-1)/2)*(eng?8.4:n>5?9.6:10.6),rand=Math.min(innerWidth,520)/2-82;
+    // Zu nah nebeneinander verdecken sich zwei Sprechblasen, dann bleibt die neuere. Alle Grüße stehen auch in der Liste darunter.
+    const da=[];l.map((x,j)=>[x,j]).filter(([x])=>x.b).sort(([a],[b])=>(a.vor|0)-(b.vor|0)).forEach(([x,j])=>{if(da.some(k=>Math.abs(k-j)<(eng?4:3))){x.b='';return}
+      da.push(j);const kopf=458*Math.sin(g(j)*Math.PI/180);x.s=Math.round(Math.max(-rand,Math.min(rand,kopf))-kopf)});
+    return `<div class="tr-h"><div class="tr-kopf"><h2>${titel}</h2><p>${unter}</p></div><button class="tr-x" data-act="close" aria-label="Schließen">${ico('x','s')}</button><div class="tr-erde"></div>${l.map((x,j)=>w(x.t,g(j),x)).join('')}</div>`};
   const wer=h=>{const f=h.filter(x=>x.f).length,r=h.length-f,a=h.filter(x=>!x.du).length;
     if(!a)return 'Gerade ist es ruhig hier. Du hältst den Platz warm.';
     return [f?`${f} ${f===1?'fokussiert':'fokussieren'} gerade`:'',r?`${r} ${r===1?'schaut':'schauen'} vorbei`:''].filter(Boolean).join(', ')+'.'};
@@ -136,8 +153,8 @@ window.wuselTreff=A=>{ // A: G, $, esc, ico, sheet, close, toast, an, setze, tag
      ${o.length?`<ol class="tr-s" aria-label="Städte diese Woche">${o.map(([k,n],i)=>`<li class="${k===S.ich.ort?'du':''}"><em>${i+1}</em><span>${ORT[k]}</span><i style="--b:${Math.round(n/o[0][1]*100)}"></i><span class="mono">${nf(n)}</span></li>`).join('')}</ol>`:''}
      <small style="color:var(--mute);display:block;margin-top:12px">Von dir: ${nf(+z.dein||0)}. Das siehst nur du. Eine ruhige Woche ist völlig okay.</small>`}
   function raum(){
-    const i=S.ich,h=S.hier||[],g=S.gruesse||[],neust={};g.filter(x=>x.vor<120).forEach(x=>{const k=x.w+'_'+x.t;neust[k]=neust[k]||x.nr});
-    const leute=(h.some(x=>x.du)?h:[{w:i.w,t:i.t,du:true},...h]).map(x=>{const nr=neust[x.w+'_'+x.t];return {...x,b:nr===undefined?'':GRUSS[nr]}}),zu=Date.now()<sperre,seg=(k,l,c)=>`<div class="seg">${l.map(([v,n])=>`<button data-act="trset" data-k="${k}" data-v="${v}" aria-pressed="${c===!!+v}">${n}</button>`).join('')}</div>`,mehr=S.orte&&Object.values(S.orte).reduce((a,o)=>a+o.n,0)-h.length;
+    const i=S.ich,h=S.hier||[],g=S.gruesse||[],neust={};g.filter(x=>x.vor<120).forEach(x=>{const k=x.w+'_'+x.t;neust[k]=neust[k]||x});
+    const leute=(h.some(x=>x.du)?h:[{w:i.w,t:i.t,du:true},...h]).map(x=>{const g=neust[x.w+'_'+x.t];return {...x,vor:g?g.vor:0,b:g?GRUSS[g.nr]:''}}),zu=Date.now()<sperre,seg=(k,l,c)=>`<div class="seg">${l.map(([v,n])=>`<button data-act="trset" data-k="${k}" data-v="${v}" aria-pressed="${c===!!+v}">${n}</button>`).join('')}</div>`,mehr=Object.entries(S.orte||{}).reduce((a,[k,o])=>a+(k===i.ort?0:o.n),0);
     return `${buehne(`Treffpunkt ${ORT[i.ort]}`,i.still?'Du bist gerade unsichtbar und schaust nur zu.':wer(h),leute)}
      ${h.length>1?`<ul class="tr-l" aria-label="Wer da ist">${h.map(x=>`<li class="${x.du?'du':''}">${rundBild(x.t,x.f)}${x.du?'Du':name(x.w,x.t)}</li>`).join('')}</ul>`:`<div class="tr-du">${rundBild(i.t)}<div class="grow"><b>${name(i.w,i.t)}</b><small>${mehr>0?`In anderen Städten ${mehr===1?'ist gerade jemand':'sind gerade '+mehr}. Wechseln kannst du unten.`:'Das bist du. Starte einen Timer, dann sehen andere, dass jemand dranbleibt.'}</small></div></div>`}
      <h3 class="tr-t">Gruß an alle hier</h3>${i.still?'<p style="color:var(--mute);font-size:14px">Grüßen geht, sobald du wieder sichtbar bist.</p>':`<div class="tr-g">${GRUSS.map((x,n)=>`<button data-act="trgruss" data-id="${n}" style="--k:var(--${['red','sun','blue','mint','lilac','sun'][n]})"${zu?' disabled':''}>${x}</button>`).join('')}</div>`}
@@ -156,9 +173,9 @@ window.wuselTreff=A=>{ // A: G, $, esc, ico, sheet, close, toast, an, setze, tag
     b.innerHTML=h;const t=b.querySelector('h2');if(t){t.id='sheet-h';const s=b.closest('.sheet');s.setAttribute('aria-labelledby','sheet-h');if(k){const n=b.querySelector(k);(n&&!n.disabled?n:s).focus({preventScroll:true})}}}
   TR.auf=()=>{if(!A.rpc()){A.toast('Dafür brauchst du ein Konto und Internet.');return}
     css();sig='';fehl=false;A.sheet('<div id="treff"></div>');zeig(true);
-    ruf('fokus_treff_stand').then(()=>{if(dabei()&&!A.an())A.setze(true);puls()}).catch(()=>{if(!S||!dabei()){fehl=true;zeig()}})};
+    ruf('fokus_treff_stand').then(()=>{if(dabei()&&!A.an())A.setze(true);puls()}).catch(()=>{if(!S||!dabei()){fehl=true;zeig()}clearTimeout(uhr);uhr=setTimeout(puls,PULS)})};
   // Fenster zu: Wer nur geschaut hat, ist damit wieder weg
-  new MutationObserver(()=>{if(!offen()&&TR.war){TR.war=false;if(dabei()&&!timer()&&!S.ich.still&&A.rpc())A.rpc()('fokus_treff_da',{p_fokus:false,p_min:0}).catch(()=>{});if(!braucht())clearTimeout(uhr)}else if(offen())TR.war=true}).observe($('#layer'),{childList:true,subtree:true});
+  new MutationObserver(()=>{if(!offen()&&TR.war){TR.war=false;if(dabei()&&!timer()&&!S.ich.still&&A.rpc())da(false,0).catch(()=>{});if(!braucht())clearTimeout(uhr)}else if(offen())TR.war=true}).observe($('#layer'),{childList:true,subtree:true});
 
   const setze=async o=>{const i={...S.ich,...o};await ruf('fokus_treff_an',{p_wie:i.w,p_tier:i.t,p_ort:i.ort,p_liga:!!i.liga,p_still:!!i.still});
     if('still' in o){const m=timer();await da(!!i.still||!!m,i.still?0:m?m+1:DA_MIN)}if(o.liga){tagSig='';TR.tag()}};
@@ -174,12 +191,12 @@ window.wuselTreff=A=>{ // A: G, $, esc, ico, sheet, close, toast, an, setze, tag
       else if(a==='trname')await setze(wuerfel());
       else if(a==='trort')await setze({ort:d.v});
       else if(a==='trset')await setze({[d.k]:d.v==='1'});
-      else if(a==='trgruss'){const r=await A.rpc()('fokus_treff_gruss',{p_nr:+d.id});
+      else if(a==='trgruss'){const r=await ruf('fokus_treff_gruss',{p_nr:+d.id});
         if(r==='langsam'){A.toast('Dein letzter Gruß ist gerade erst raus. Gleich geht es wieder.')}
         else if(r==='nicht_da'){const m=timer();await da(!!m,m?m+1:DA_MIN);A.toast('Tipp noch mal, jetzt bist du da.')}
-        else{sperre=Date.now()+15e3;setTimeout(()=>zeig(true),15100);await ruf('fokus_treff_stand')}}
+        else{sperre=Date.now()+15e3;setTimeout(()=>zeig(true),15100);await ruf('fokus_treff_stand').catch(()=>zeig(true))}}
       else if(a==='traus'){if(!d.ok){d.ok='1';e.textContent='Wirklich aussteigen? Noch mal tippen';return}
-        await A.rpc()('fokus_treff_aus',{});S=null;tagSig='';fZuletzt='';lauf++;A.setze(false);A.close();neu();A.toast('Du bist raus, und alles davon ist gelöscht.')}
+        await ruf('fokus_treff_aus');stufe++;S=null;tagSig='';fZuletzt='';A.setze(false);A.close();neu();A.toast('Du bist raus, und alles davon ist gelöscht.')}
     }catch{e.disabled=false;A.toast('Das hat gerade nicht geklappt. Versuch es gleich noch mal.')}finally{laeuft=false}};
 
   /* Zeile im Fokus-Timer: wer mitmacht. Ein neuer Gruß steht dort kurz, ganz ohne Ton. */
@@ -190,7 +207,7 @@ window.wuselTreff=A=>{ // A: G, $, esc, ico, sheet, close, toast, an, setze, tag
   function chip(){const c=$('#tr-c');if(!c)return;if(c.tagName==='BUTTON'&&dabei())c.innerHTML=chipIn();else c.outerHTML=TR.chip()}
 
   /* Für den Globus: wer wo ist. null heißt, man macht nicht mit. */
-  TR.stand=()=>an()&&dabei()?{ort:S.ich.ort,orte:S.orte||{},hier:(S.hier||[]).filter(x=>!x.du).map(x=>({...x,name:name(x.w,x.t)}))}:null;
+  TR.stand=()=>an()&&dabei()?{ort:S.ich.ort,da:!!selbst(),orte:S.orte||{},hier:(S.hier||[]).filter(x=>!x.du).map(x=>({...x,name:name(x.w,x.t)}))}:null;
   TR.globus=()=>{if(an())puls()};
   TR.ganz=ganz;TR.rund=rundBild;TR.name=name;TR.ORT=ORT;
   return TR};

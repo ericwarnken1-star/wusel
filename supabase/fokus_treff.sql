@@ -53,7 +53,7 @@ begin
     'gruesse', coalesce((select jsonb_agg(jsonb_build_object('id',g.id,'w',g.wie,'t',g.tier,'nr',g.nr,'vor',g.vor,'du',g.du) order by g.id desc) from (
       select g.id, t.wie, t.tier, g.nr, floor(extract(epoch from now()-g.at))::int vor, g.uid=me du
       from public.fokus_treff_gruesse g join public.fokus_treff t on t.uid=g.uid
-      where g.ort=r.ort and g.at > now() - interval '15 minutes' order by g.id desc limit 5) g),'[]'),
+      where g.ort=r.ort and g.at > now() - interval '15 minutes' and (not t.still or t.uid=me) order by g.id desc limit 5) g),'[]'),
     -- Rangliste nur als Summe je Stadt, nie je Person. Sehen kann sie, wer selbst mitzählt.
     'woche', case when r.liga then jsonb_build_object(
       'dein', (select coalesce(sum(n),0) from public.fokus_treff_tage where uid=me and tag>=mo),
