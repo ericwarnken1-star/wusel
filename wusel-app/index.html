@@ -2,7 +2,7 @@
 <meta http-equiv="Content-Security-Policy" content="script-src-attr 'none'; object-src 'none'; base-uri 'self'"><meta name="theme-color" content="#EEF0F5" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#0D0F17" media="(prefers-color-scheme:dark)"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Fluselo">
 <style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
-<script src="teile.js"></script><script src="helfer.js"></script><script src="gemalt.js"></script><script src="krise.js"></script><script src="reden.js"></script><script src="treff.js"></script><script src="config.js"></script><script src="supabase.js"></script><script src="shim.js"></script></head><body>
+<script src="teile.js"></script><script src="helfer.js"></script><script src="gemalt.js"></script><script src="krise.js"></script><script src="reden.js"></script><script src="treff.js"></script><script src="support.js"></script><script src="config.js"></script><script src="supabase.js"></script><script src="shim.js"></script></head><body>
 <title>Fluselo</title>
 <meta name="claude:search" content="Fluselo ist eine Alltags-App für Erwachsene mit ADHS. Man kippt Gedanken in eine Aufgabenliste, zerlegt sie in Mini-Schritte, plant den Tag in Zeitblöcken, startet einen Time-Timer-Fokus mit schrumpfender Scheibe, sammelt Punkte und löst eigene Belohnungen ein. Claude sortiert Gedanken zu Aufgaben, plant den Tag, zerlegt Hürden in Mini-Schritte, coacht im Chat und schreibt einen Wochenrückblick. Ein Partner-Modus zeigt den Fortschritt eines zweiten Menschen und erlaubt gemeinsames Fokussieren. Ähnlich wie ein To-do-Planer, Pomodoro-Timer und Habit-Tracker in einem.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -107,6 +107,7 @@ a[href^="tel:"]:not(.btn),.c-note a{display:inline-block;line-height:20px;paddin
 .chip[aria-pressed="true"]{border-color:var(--ink);background:var(--surface)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .empty{padding:26px 18px;text-align:center;color:var(--mute)}
+.e-bild{display:block;width:104px;height:104px;margin:0 auto 10px}.now .e-bild{float:right;width:92px;height:92px;margin:26px -6px 0 12px}
 .empty b{display:block;color:var(--ink);font-family:var(--f-display);font-size:18px;margin-bottom:6px}
 .banner{background:color-mix(in srgb,var(--sun) 16%,var(--surface));border-radius:var(--r-s);padding:10px 14px;font-size:13px}
 .skel{height:84px;border-radius:var(--r);background:linear-gradient(90deg,var(--surface) 0 40%,var(--surface2) 50%,var(--surface) 60% 100%);background-size:240% 100%;animation:sk 1.4s linear infinite}
@@ -367,6 +368,7 @@ button.b-av{padding:0}
 .h-auf{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:2px 0 14px}.h-auf p{margin:0}.h-auf .row{flex-wrap:wrap;align-self:stretch}.h-auf .row .inp{flex:1 1 120px;width:auto;min-width:0}.h-tipp{background:var(--surface2);border-radius:12px;padding:10px 12px}
 .krise{display:flex;flex-direction:column;gap:8px;margin-top:4px}.krise .btn{text-decoration:none;text-align:center;padding-top:6px;padding-bottom:6px}.krise .btn small{font-weight:500}.chat:has(.krise){max-height:calc(60vh/var(--z,1))}
 .red-w{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.red-w .btn{flex:1 1 auto}.red-s{display:block;margin-top:8px;padding:9px 12px;border-radius:12px;background:var(--surface2)}.red-s small{margin:0 0 2px}.red-s b{display:block;font-size:16px;line-height:1.35}
+.sup-e{color:var(--mute);margin:0 0 12px}.sup-a{background:var(--surface2);border-radius:14px;padding:12px 14px}.sup-a p{margin:4px 0}.sup-a ol{margin:6px 0 0;padding-left:20px;display:grid;gap:4px}#sup-c{display:grid;gap:10px}#sup-c:not(:empty){margin-bottom:12px}#sup-c .msg{justify-self:start}#sup-c .msg.me{justify-self:end}.sup-w{flex-wrap:wrap;gap:8px}.sup-w .btn{flex:1 1 auto}.sup-g{margin-top:12px;align-items:flex-start;cursor:pointer}.sup-g input{width:22px;height:22px;flex:none}.sup-g small,.sup-d small,.sup-v .msg>small{display:block;color:inherit;opacity:.75;font-size:12px}.sup-v{display:flex;flex-direction:column;gap:10px}.sup-d{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:8px}.sup-d li{display:flex;align-items:center;gap:10px}.sup-d .grow{min-width:0;overflow:hidden;text-overflow:ellipsis;overflow-wrap:anywhere}.sup-d img,.sup-d video{width:52px;height:52px;object-fit:cover;border-radius:10px;flex:none;background:var(--surface2)}#sup-d .f-hint{text-align:left;margin:6px 0 0}.sup-up{cursor:pointer;position:relative}.sup-up:focus-within{outline:3px solid var(--blue);outline-offset:2px}.sup-b{display:grid;gap:8px;margin-top:8px}.sup-b img,.sup-b video{max-width:100%;max-height:320px;border-radius:10px;display:block}
 .dat{margin:0;padding:0 0 12px 18px;display:grid;gap:6px}.lnk{background:none;border:0;padding:4px 0;color:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .c-note{color:var(--mute);font-size:13px;line-height:1.45;margin-top:12px}.c-note a{color:inherit;white-space:nowrap}
 .sw{width:42px;height:42px;border-radius:50%;border:2px solid var(--line);flex:none;position:relative}
@@ -374,7 +376,9 @@ button.b-av{padding:0}
 .b-prev{display:flex;gap:14px;align-items:flex-start;margin:4px 0 6px}
 .b-prev .b-av{--s:84px}
 .b-adult{background:var(--surface2);border-radius:var(--r-s);padding:12px 14px;margin-top:10px;display:flex;flex-direction:column;gap:10px}
-@media (max-width:520px){#admin-btn{display:none}}
+/* Schmal: Neben „Back Office“ (sehen nur Admins) zeigt der Globus nur sein Zeichen */
+@media (max-width:520px){#admin-btn{white-space:nowrap}#admin-btn:not([hidden])~#gl-btn span{display:none}}
+@media (max-width:359px){.top:has(#admin-btn:not([hidden])) .brand{font-size:0}}
 .b-fab{flex:none;width:44px;height:44px;margin:3px;border-radius:50%;padding:0;background:var(--surface);box-shadow:0 0 0 3px var(--surface),0 2px 10px rgba(18,20,31,.22);overflow:hidden;transition:transform .12s}
 .b-fab .b-av{--s:44px;box-shadow:none}
 .b-fab:active{transform:scale(.94)}
@@ -479,7 +483,8 @@ body.play-off .wk{display:none}
 .gm-raum{height:min(48vh,420px);touch-action:pan-y;cursor:pointer}
 .gm-welt{position:absolute;left:0;top:0}
 .gm-zi{position:absolute;inset:0}.gm-zi .room-svg{width:100%;height:100%}
-.gm-fig{position:absolute}.gm-ding,.gm-decke{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}.gm-decke{width:100%;height:100%}.gm-decke[hidden]{display:none}.gm-ding svg{width:100%;height:100%}
+.gm-fig{position:absolute}.gm-decke{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.gm-rueck{transform:translateX(-10px);animation:gmrueck .5s ease-out}@keyframes gmrueck{from{transform:none}}.gm-atem{transform-box:fill-box;transform-origin:50% 100%;animation:gmatem 5.7s ease-in-out infinite}@keyframes gmatem{50%{transform:scaleY(1.035)}}.v-still .gm-rueck,.v-still .gm-atem{animation:none}@media (prefers-reduced-motion:reduce){.gm-rueck,.gm-atem{animation:none}}
 .gm-sag{margin-top:14px;font-size:14px;padding:9px 12px;min-height:42px}.gm-sag::before{left:calc(50% - 7px);top:-5px}
 .gm-zoom{position:absolute;right:10px;top:10px;background:var(--surface)}
 .gm-zz{font:800 14px var(--f-display);fill:#5b6b9a;animation:gmzz 2.4s ease-in-out infinite}
@@ -592,7 +597,7 @@ html.gl .gl-bar b{font-family:var(--f-display);font-size:18px}
   </nav>
   <main class="main">
     <div class="top">
-      <claude-header><span class="brand"><i></i>Fluselo</span><span class="row" style="gap:8px"><a class="btn sm" id="admin-btn" href="admin.html" hidden>Adminbereich</a><button class="btn sm" id="gl-btn" data-act="globus" hidden><svg class="ico s"><use href="#i-globe"/></svg>Globus</button><button class="b-fab" id="bfab" data-act="buddy" hidden></button></span></claude-header>
+      <claude-header><span class="brand"><i></i>Fluselo</span><span class="row" style="gap:8px"><a class="btn sm" id="admin-btn" href="admin.html" hidden>Back Office</a><button class="btn sm" id="gl-btn" data-act="globus" aria-label="Globus" hidden><svg class="ico s"><use href="#i-globe"/></svg><span>Globus</span></button><button class="b-fab" id="bfab" data-act="buddy" hidden></button></span></claude-header>
     </div>
     <div class="gl-bar" id="gl-bar"><b></b><button class="btn sm" data-act="glback">Zurück zum Globus</button></div>
     <div id="net"></div>
@@ -1179,6 +1184,56 @@ function pickNext(){
   return c[G.skip%c.length];
 }
 
+/* ---------- Widget und Timer auf dem Sperrbildschirm (nur Handy-App) ----------
+   Schickt dem Handy nach jeder Änderung, was dran ist, und holt ab, was im Widget angetippt wurde. Aufbau: siehe Jetzt.java und JetztStand.swift. */
+const JE_LS='fluselo.widget',jeWahl=()=>{try{return JSON.parse(localStorage.getItem(JE_LS)||'{}')}catch{return {}}}; // je Gerät: titel:'off', timer:'off'
+let jeT=0,jeSig='',jeKette=Promise.resolve();
+// Minute des Tages als Zeitpunkt. SH()*60 von morgen (k=1) ist das Ende von heute.
+const jeUm=(m,k=0)=>{const d=nowD();d.setDate(d.getDate()+k);d.setHours(SH(),m-SH()*60,0,0);return d.getTime()};
+function jetztStand(){
+  const W=jeWahl(),geheim=W.titel==='off',um=jeUm;
+  const auf=t=>({id:t.id,titel:geheim?'':t.title,min:t.mins,um:t.slot||'',schritte:geheim?[]:(t.steps||[]).slice(0,60).map(s=>({t:s.t,d:!!s.d}))}),ab=t=>um(losMin(t)-15);
+  const tt=todayTasks(),offen=tt.filter(t=>!t.done),n=pickNext(),f=G.focus,ft=f&&f.id&&G.items.get(f.id),fs=ft&&(ft.steps||[]).find(s=>!s.d);
+  return {v:1,bis:um(SH()*60,1),offen:offen.length,fertig:tt.length-offen.length,geheim,sperr:W.timer!=='off',// ab: vorher ist es noch nicht dran, dann steht „Als Nächstes“ statt „Jetzt dran“ da
+    aufgabe:n?{...auf(n),...(nochZeit(n)?{ab:ab(n)}:{})}:null,
+    // Termine rücken von selbst nach vorn, auch wenn Fluselo zu ist: eine Viertelstunde vor dem Losgehen
+    termine:offen.filter(nochZeit).sort((a,b)=>losMin(a)-losMin(b)).slice(0,8).map(t=>({ab:ab(t),bis:um(tagMin(t)+t.mins),aufgabe:auf(t)})),
+    timer:f&&!f.ended?{titel:geheim||!ft?'':ft.title,schritt:geheim||f.phase==='break'?'':f.gef?f.st:fs?fs.t:'',phase:f.phase,laeuft:!!f.running,bis:f.running?Math.round(f.endAt/1000)*1000:0,rest:f.running?0:Math.ceil(f.left)}:null};
+}
+function jetztBald(ms=300){if(NAT&&NAT.jetzt&&!jeT)jeT=setTimeout(jetztLos,ms)}
+function jetztLos(){
+  clearTimeout(jeT);jeT=0;if(!NAT||!NAT.jetzt)return;
+  jeKette=jeKette.then(async()=>{
+    if(!G.ready||G.vorab||G.onb||!G.items.has('profile'))return;
+    // Erst abholen, sonst überschreibt der alte Stand einen gerade abgehakten Schritt
+    const l=await NAT.jetzt.taten();if(l.length){jeSig='';l.forEach(jetztTat)}
+    const o=jetztStand(),sig=JSON.stringify(o);if(sig===jeSig)return;
+    await NAT.jetzt.setze(o);jeSig=sig;
+  }).catch(()=>{});
+}
+function jetztTat(a){
+  if(a.art==='neu'){if(!G.focus&&!$('#layer').firstChild&&Date.now()-a.at<5*6e4)captureSheet();return}
+  const t=G.items.get(a.id);if(!t||t.kind!=='task'||t.done)return;
+  if(a.art==='schritt'){
+    const l=t.steps||[],i=l[a.nr]&&l[a.nr].t===a.t?a.nr:l.findIndex(s=>s.t===a.t&&!s.d);
+    // Eine Routine fängt jeden Tag neu an, der Haken von gestern gehört nicht zu heute
+    if(i>=0&&!l[i].d&&!(t.repeat&&a.at<dayStartMs())){toggleStep(a.id,i);if(G.focus)drawFocus()}
+  }else if(a.art==='fokus'&&!G.focus&&Date.now()-a.at<5*6e4){if($('#layer').firstChild)closeSheet();openFocus(a.id)}
+}
+window.fluseloJetzt=jetztLos;
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(jeT)jetztLos()}else jetztLos()});
+/* Im Profil: Widget holen und wählen, was andere auf dem Handy sehen können */
+function jetztKnopf(){if(NAT&&NAT.jetzt&&!NAT.ios&&$('#je-w'))NAT.jetzt.info().then(i=>{const b=$('#je-w');if(b)b.innerHTML=i.da?mut('Liegt auf deinem Startbildschirm.'):i.anheften?'<div class="chips"><button class="btn sm pri" data-act="widget">Widget hinzufügen</button></div>':''}).catch(()=>{})}
+addEventListener('focus',jetztKnopf); // Das Fenster vom Handy ist zu, vielleicht liegt das Widget jetzt da
+function jetztHtml(){
+  const W=jeWahl();setTimeout(jetztKnopf); // erst zeichnen, dann füllen
+  const wo=NAT.ios?['Halte den Finger auf eine freie Stelle auf deinem <b>Home-Bildschirm</b>, bis alles wackelt.','Tippe oben links auf <b>„Bearbeiten“</b> und dann auf <b>„Widget hinzufügen“</b>.','Such nach <b>„Fluselo“</b> und tippe darauf.','Wisch zur Größe, die dir gefällt, und tippe auf <b>„Widget hinzufügen“</b>.','Für den Sperrbildschirm: Halte den Finger auf den <b>Sperrbildschirm</b>, tippe auf <b>„Anpassen“</b> und dann auf das Feld unter der Uhr.']
+    :['Halte den Finger auf eine freie Stelle auf deinem <b>Startbildschirm</b>.','Tippe auf <b>„Widgets“</b>.','Such nach <b>„Fluselo“</b>.','Halte das Widget gedrückt und zieh es auf den Startbildschirm.'];
+  return `<span class="lbl">Widget auf dem Startbildschirm</span>${mut('Zeigt, was jetzt dran ist, ohne dass du Fluselo öffnest. Schritte kannst du dort gleich abhaken.')}<div id="je-w" style="margin-top:8px"></div>${soGehts('widget','So kommt es auf deinen Bildschirm',wo)}<div style="height:12px"></div>
+   ${seg3('je-titel',[['','Aufgabe zeigen'],['off','Nur ein Hinweis']],W.titel||'')}${mut('„Nur ein Hinweis“ verrät niemandem, was du vorhast, auch nicht auf dem Sperrbildschirm.')}
+   <span class="lbl">Fokus-Timer auf dem Sperrbildschirm</span>${seg3('je-timer',[['','Zeigen'],['off','Nicht zeigen']],W.timer||'')}${NAT.ios?'':mut('Dafür muss Fluselo dir Nachrichten schicken dürfen.')}`;
+}
+
 function taskCard(t,tl){
   const open=G.open.has(t.id),steps=t.steps||[],sd=steps.filter(s=>s.d).length,m=toMin(t.slot);
   const slot=m!=null?`${t.slot}–${hm(m+t.mins)}`:'';
@@ -1283,7 +1338,7 @@ function todayView(){
       <div class="row" style="flex-wrap:wrap"><button class="btn pri big" data-act="focus" data-id="${nx.id}">${ico('play')}${!warte?'Los geht’s':istTermin(nx)?'Vorbereiten':'Schon anfangen'}</button>
       ${open.length>1?`<button class="btn" data-act="skip">Etwas anderes</button>`:''}</div><div class="now-l"><button data-act="stuck" data-id="${nx.id}">Hängt es?</button>${fristOffen(nx)?`<button data-act="frweiter" data-id="${nx.id}">Für heute reicht’s</button>`:warte&&istTermin(nx)?'':`<button data-act="nowweg" data-id="${nx.id}">Heute nicht</button>`}${prof().calm?'':`<button data-act="why" aria-expanded="${!!G.why}">Warum jetzt?</button>`}</div>${G.why&&!prof().calm?`<p class="why">${esc(whyNow(nx))}</p>`:''}</section>`;
   }else if(tt.length){
-    hero=`<section class="card now voll c2"><span class="eyebrow">Heute</span><h2>Alles für heute erledigt.</h2><p style="color:var(--mute)">${done===1?'Du hast eine Sache':`Du hast ${done} Dinge`} geschafft. ${play()==='off'?'Der Rest des Tages gehört dir.':'Gönn dir was Schönes.'}</p>
+    hero=`<section class="card now voll c2">${bild('tassen')}<span class="eyebrow">Heute</span><h2>Alles für heute erledigt.</h2><p style="color:var(--mute)">${done===1?'Du hast eine Sache':`Du hast ${done} Dinge`} geschafft. ${play()==='off'?'Der Rest des Tages gehört dir.':'Gönn dir was Schönes.'}</p>
       <div class="row" style="flex-wrap:wrap;margin-top:14px">${abends?'<button class="btn ink" data-act="evening">Tag abschließen</button>':''}${play()==='off'?'':`<button class="btn ${abends?'':'ink'}" data-act="tab" data-id="rewards">${abends?'Belohnungen':'Zu den Belohnungen'}</button>`}</div></section>`;
   }else{
     hero=ersteKarte();
@@ -1346,12 +1401,14 @@ function suchHtml(l){
 const spLeer=()=>{G.spQ='';const q=$('#sp-q');if(q)q.value=''};
 // Nur die Liste neu zeichnen: Ein ausgetauschtes Feld bringt Handy-Tastaturen durcheinander
 document.addEventListener('input',e=>{if(e.target.id!=='sp-q')return;G.spQ=e.target.value;const l=$('#sp-l'),n=$('#sp-n');if(l)l.innerHTML=aufgabenListe();if(n)n.textContent=G.spQ.trim()?suchen(G.spQ).length+' gefunden':''});
+// Kleine Bilder für leere Ansichten. Sie sind nur Schmuck, deshalb ohne Bildtext
+const bild=n=>`<img class="e-bild" src="bild/${n}.webp" alt="" width="104" height="104" decoding="async">`;
 function aufgabenListe(){
   if(G.spQ.trim())return suchHtml(suchen(G.spQ));
   const all=tasksAll().sort((a,b)=>(b.created||0)-(a.created||0)),done=G.filter==='done';
   const l=done?all.filter(t=>t.done).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0)):all.filter(t=>t.plan==='later'&&!t.done).sort((a,b)=>!!b.einkauf-!!a.einkauf);
   if(l.length)return done?l.slice(0,40).map(t=>taskCard(t)).join(''):spaeterHtml(l);
-  return `<div class="card empty"><b>${!all.length?'Noch keine Aufgaben.':done?'Noch nichts abgehakt.':'Hier liegt nichts.'}</b>${!all.length?'Schreib auf, was dir im Kopf rumschwirrt. Eine Sache reicht.':done?'Was du abhakst, sammelt sich hier.':'Was heute nicht dran ist, kannst du hier ablegen.'}${all.length&&done?'':`<div class="row" style="justify-content:center;margin-top:14px"><button class="btn pri" data-act="capture">${ico('plus','s')}Aufgabe festhalten</button></div>`}</div>`;
+  return `<div class="card empty">${bild(!all.length?'notiz':done?'pflanze':'ablage')}<b>${!all.length?'Noch keine Aufgaben.':done?'Noch nichts abgehakt.':'Hier liegt nichts.'}</b>${!all.length?'Schreib auf, was dir im Kopf rumschwirrt. Eine Sache reicht.':done?'Was du abhakst, sammelt sich hier.':'Was heute nicht dran ist, kannst du hier ablegen.'}${all.length&&done?'':`<div class="row" style="justify-content:center;margin-top:14px"><button class="btn pri" data-act="capture">${ico('plus','s')}Aufgabe festhalten</button></div>`}</div>`;
 }
 function tasksView(){
   const all=tasksAll();
@@ -1382,7 +1439,7 @@ function rewardsView(){
     <div class="h-sec"><h2>Das kannst du dir holen</h2></div>
     ${rws.length?rws.map(r=>`<div class="rw"><div class="grow"><b>${esc(r.name)}</b><div class="price" style="color:var(--mute)">${r.cost} Punkte${bal()>=r.cost?'':` · noch ${r.cost-bal()} bis dahin`}</div>${bal()>=r.cost?'':`<div class="bar c3" style="--p:${Math.max(0,Math.round(bal()/r.cost*100))}"><i></i></div>`}</div>
       ${bal()>=r.cost?`<button class="btn sm soft" data-act="redeem" data-id="${r.id}">Einlösen</button>`:''}
-      <button class="btn sm ghost" data-act="rmreward" data-id="${r.id}" aria-label="${esc(r.name)} entfernen">${ico('x','s')}</button></div>`).join(''):'<div class="card empty"><b>Noch nichts auf der Karte.</b>Schreib auf, worauf du dich freust.</div>'}
+      <button class="btn sm ghost" data-act="rmreward" data-id="${r.id}" aria-label="${esc(r.name)} entfernen">${ico('x','s')}</button></div>`).join(''):`<div class="card empty">${bild('geschenk')}<b>Noch nichts auf der Karte.</b>Schreib auf, worauf du dich freust.</div>`}
     <button class="btn" data-act="addreward">${ico('plus','s')}Eigene Belohnung hinzufügen</button>
     ${buddyShopCard()}
     <button class="rw rw-st" data-act="showrw" aria-expanded="${mehr}"><span class="grow"><b>Stufe ${l} · ${esc(lvName(l))}${play()==='off'?'':` · ${tageTxt(s)}`}</b><br><small style="color:var(--mute)">${mehr?'Zuklappen':'Woche und Abzeichen ansehen'}</small></span>${ico('chev')}</button>
@@ -1404,7 +1461,7 @@ function partnerView(){
   const pid=G.demo?'demo':p.partnerId,nm=shOther();
   let main='';
   if(!can&&!G.demo){
-    main=`<div class="card empty"><b>Gerade keine Verbindung.</b>Sobald du angemeldet und online bist, seht ihr hier euren Fortschritt.<div class="row" style="justify-content:center;margin-top:14px"><button class="btn" data-act="demo">Demo mit Sarah ansehen</button></div></div>`;
+    main=`<div class="card empty">${bild('tassen')}<b>Gerade keine Verbindung.</b>Sobald du angemeldet und online bist, seht ihr hier euren Fortschritt.<div class="row" style="justify-content:center;margin-top:14px"><button class="btn" data-act="demo">Demo mit Sarah ansehen</button></div></div>`;
   }else if(!partner){
     main=inviteCard();
   }else{
@@ -1807,7 +1864,7 @@ ${v.slice(0,1000)}
 
 /* ---------- Zeichnen ---------- */
 let rq=0;
-function render(){if(rq)return;rq=requestAnimationFrame(()=>{rq=0;draw()})}
+function render(){if(rq)return;rq=requestAnimationFrame(()=>{rq=0;draw();jetztBald()})}
 /* Der Partner-Tab erscheint erst, wenn es dort etwas zu sehen gibt. Einladen geht übers Profil. */
 const partnerDa=()=>{const p=prof();return G.tab==='partner'||p.social==='an'||p.social!=='off'&&!!(p.partnerId||G.demo||G.inv||G.sh.paired||G.sh.list.length)};
 function draw(){
@@ -1816,6 +1873,7 @@ function draw(){
   const unread=grussNeu();
   const np=$('#nav-partner'),old=np.querySelector('.dot');if(old)old.remove();np.style.display=partnerDa()?'':'none';
   if(unread&&G.tab!=='partner')np.insertAdjacentHTML('beforeend',`<span class="dot">${unread}</span>`);
+  uhrSync();
   if(!G.ready){v.innerHTML='<p class="sr">Fluselo lädt</p><div class="skel"></div><div class="skel"></div><div class="skel"></div>';return}
   applyStyle();buddyFab();TE.pruefe();if(!document.hidden&&!G.vorab)kalHol();
   const sy=scrollY,ae=document.activeElement,kp=ae&&ae.id&&ae.tagName==='INPUT'&&v.contains(ae)?{id:ae.id,v:ae.value,a:ae.selectionStart,b:ae.selectionEnd}:null;
@@ -1861,6 +1919,7 @@ const chipRow=(grp,vals,cur,suffix='')=>`<div class="chips" data-grp="${grp}">${
 function pick3(el){
   const k=el.dataset.k,v=el.dataset.v;G.form[k]=isNaN(v)||v===''?v:+v;
   el.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===el)));
+  if(/^je-/.test(k)){const W=jeWahl();W[k.slice(3)]=v;try{localStorage.setItem(JE_LS,JSON.stringify(W))}catch{}jetztBald(0);uhrSync();return}
   if(G.form.prof)profSet(k,v);
   if(k==='verlauf'){verlaufSheet();const b=$(`#layer [data-k=verlauf][data-v="${v}"]`);if(b)b.focus({preventScroll:true})}
   if(k==='plan'){const z=$('#e-tag');if(z)z.hidden=v!=='tag'}
@@ -2200,7 +2259,7 @@ const PROF_S={
    <span class="lbl">Mein Tag beginnt um</span>${seg3('dayStart',[['0','Mitternacht'],['3','3 Uhr'],['5','5 Uhr']],p.dayStart||0)}${mut('Nachteule? Dann zählt die Nacht noch zum alten Tag.')}`,
   termine:()=>`<span class="lbl">Erinnerungen</span><div id="push-box">${pushBoxHtml(null)}</div><span class="lbl">Deine Termine in Fluselo</span><div id="kal-box">${kalBoxHtml()}</div><span class="lbl">Aufgaben in deinem Kalender</span><div id="cal-box">${calBoxHtml()}</div>
    <span class="lbl">Alte Aufgaben aus „Später“</span>${seg3('spaeter',[['','Ab und zu zeigen'],['off','Nie']],prof().spaeter||'')}${mut('Höchstens alle drei Tage eine einzelne auf „Heute“, ohne Nachricht aufs Handy.')}
-   <span class="lbl">Nächster Termin auf „Heute“</span>${seg3('termin',[['','Zeigen'],['off','Nicht zeigen']],prof().termin||'')}${mut('Eine Zeile mit der Zeit, die dir bis dahin bleibt.')}`,
+   <span class="lbl">Nächster Termin auf „Heute“</span>${seg3('termin',[['','Zeigen'],['off','Nicht zeigen']],prof().termin||'')}${mut('Eine Zeile mit der Zeit, die dir bis dahin bleibt.')}${NAT&&NAT.jetzt?jetztHtml():''}`,
   konto:()=>`<span class="lbl">Daten</span><button class="tz p-z" data-act="daten"><span class="grow"><b>Was mit deinen Daten passiert</b><small>Kurz erklärt: wo sie liegen und wer sie sieht</small></span>${ico('chev','s')}</button><div class="chips" style="margin-top:12px"><button class="btn sm" data-act="exp">Sichern</button><button class="btn sm" data-act="imp">Wiederherstellen</button></div>${accountBlock()}
    ${dfTok()?`<span class="lbl">DigiFit</span>${dfBlock()}`:`<details class="so" data-so="dfzu"${soAuf.dfzu?' open':''} style="margin-top:18px"><summary>Mit DigiFit verbinden</summary>${dfBlock()}</details>`}
    <span class="lbl">Hintergrund</span><div class="chips"><button class="btn sm" data-act="know">Was die Forschung sagt</button></div>`};
@@ -2211,7 +2270,7 @@ function profileSheet(sec){
   G.swap=!!$('#layer .sheet');
   sheet(x?`<div class="row p-kopf"><button class="btn sm" data-act="profile" aria-label="Zurück zum Profil">${ico('chev','s')}Profil</button></div><h2>${x[1]}</h2>${PROF_S[sec](p)}
    <div class="row" style="margin-top:22px"><button class="btn grow" data-act="close">Fertig</button></div>`
-  :`<h2>Profil</h2><div>${T.map(([k,n,t])=>`<button class="tz p-z" data-act="profile" data-id="${k}"><span class="grow"><b>${n}</b><small>${t}</small></span>${ico('chev','s')}</button>`).join('')}<button class="tz p-z" data-act="tab" data-id="partner"><span class="grow"><b>Partner</b><small>${p.partnerId?'Euer Fortschritt und gemeinsame Aufgaben':'Einladen und zu zweit dranbleiben'}</small></span>${ico('chev','s')}</button>${TE.an('treff')?`<button class="tz p-z" data-act="treff"><span class="grow"><b>Treffpunkt</b><small>Andere auf dem Globus treffen, Grüße und Wochenziel</small></span>${ico('chev','s')}</button>`:''}<button class="tz p-z" data-act="verlauf"><span class="grow"><b>Akku und Stimmung</b><small>Deine letzten Tage auf einen Blick</small></span>${ico('chev','s')}</button><button class="tz p-z" data-act="hilfe"><span class="grow"><b>Hilfe finden</b><small>Offizielle Suchen für Therapie und Diagnostik</small></span>${ico('chev','s')}</button></div>
+  :`<h2>Profil</h2><div>${T.map(([k,n,t])=>`<button class="tz p-z" data-act="profile" data-id="${k}"><span class="grow"><b>${n}</b><small>${t}</small></span>${ico('chev','s')}</button>`).join('')}<button class="tz p-z" data-act="tab" data-id="partner"><span class="grow"><b>Partner</b><small>${p.partnerId?'Euer Fortschritt und gemeinsame Aufgaben':'Einladen und zu zweit dranbleiben'}</small></span>${ico('chev','s')}</button>${TE.an('treff')?`<button class="tz p-z" data-act="treff"><span class="grow"><b>Treffpunkt</b><small>Andere auf dem Globus treffen, Grüße und Wochenziel</small></span>${ico('chev','s')}</button>`:''}<button class="tz p-z" data-act="verlauf"><span class="grow"><b>Akku und Stimmung</b><small>Deine letzten Tage auf einen Blick</small></span>${ico('chev','s')}</button><button class="tz p-z" data-act="hilfe"><span class="grow"><b>Hilfe finden</b><small>Offizielle Suchen für Therapie und Diagnostik</small></span>${ico('chev','s')}</button>${window.fokusSupport?`<button class="tz p-z" data-act="support"><span class="grow"><b>Fragen und Support</b><small>Wenn in Fluselo etwas nicht klappt</small></span>${ico('chev','s')}</button>`:''}</div>
    <div class="chips" style="margin-top:14px"><button class="btn sm" data-act="ein">Startfragen noch mal durchgehen</button></div>
    <p style="color:var(--mute);font-size:13px;margin-top:14px">Fluselo ersetzt keine Behandlung. ${helpline()}</p>
    <div class="row" style="margin-top:18px"><button class="btn grow" data-act="close">Schließen</button></div>`);
@@ -2241,12 +2300,14 @@ const ERIN={l:[[0,5,10,15],5,'wusel.lead'],n:[[0,1,2],1,'wusel.nochmal'],w:[[0,1
 const erin=k=>{const [ok,std,ls]=ERIN[k];let v=(prof().erin||{})[k];if(v===undefined)try{v=localStorage.getItem(ls)??undefined}catch{}return v!==undefined&&ok.includes(+v)?+v:std};
 const cleanErin=v=>Object.fromEntries(Object.keys(ERIN).filter(k=>v&&ERIN[k][0].includes(v[k])).map(k=>[k,v[k]]));
 const pushLead=()=>erin('l'),pushNag=()=>erin('n');
+let pushZu=false; // beim letzten Nachsehen ließ das Gerät nichts durch
 function pushBoxHtml(st){
   const P=window.fokusPush;if(!P)return '<small style="color:var(--mute)">Erinnerungen gibt es nur mit Konto.</small>';
   const sup=P.support();
   if(sup==='needs-install')return `<p style="font-size:14px;margin:0 0 8px">Auf dem iPhone kommen Erinnerungen nur, wenn Fluselo auf dem Home-Bildschirm liegt. Die Anleitung zeigt dir jeden Schritt.</p><div class="chips"><a class="btn sm" href="installieren.html" style="text-decoration:none">So geht’s</a></div>`;
   if(sup!=='ok')return '<small style="color:var(--mute)">Dieser Browser kann leider keine Erinnerungen anzeigen.</small>';
-  if(st===null){setTimeout(fillPushBox,0);return '<small style="color:var(--mute)">Einen Moment …</small>'}
+  // Gleich zeigen, was wohl gilt, und nachsehen. Käme es erst danach, rutscht alles darunter weg, und man tippt daneben.
+  if(st===null){setTimeout(fillPushBox,0);st=pushAn()?'on':pushZu?'denied':'off'}
   if(st==='denied'){const ende='Komm zurück zu Fluselo, öffne im Profil <b>„Erinnerungen & Kalender“</b> und tippe auf <b>„Erinnerungen einschalten“</b>.';
     return `<p style="font-size:14px;margin:0">Dein Gerät lässt gerade keine Nachrichten von Fluselo durch. Das kannst du ändern:</p>`+(isIosDev
       ?soGehts('denied','So erlaubst du sie',['Öffne die <b>Einstellungen</b> auf deinem iPhone (das graue Zahnrad).','Tippe auf <b>„Mitteilungen“</b>.','Such in der Liste <b>„Fluselo“</b> und tippe darauf.','Schalte <b>„Mitteilungen erlauben“</b> ein.',ende],true)
@@ -2272,7 +2333,7 @@ const pushHilfe=()=>{const nurApp='Nutzt du Fluselo auf diesem Handy doppelt, zu
     :isAndroid
     ?['Halte den Finger auf das <b>Fluselo-Symbol</b> und tippe auf <b>„App-Info“</b> oder das kleine <b>i</b>.','Tippe auf <b>„Benachrichtigungen“</b> und schalte alles ein.',`Geh zurück, such <b>„Akku“</b> und wähle dort die Stufe <b>ohne Einschränkung</b>. Sonst hält das Handy die Nachrichten vielleicht zurück.${NAT?'':' Mach das auch bei der App <b>Chrome</b>.'}`,'Schau, ob <b>„Nicht stören“</b> an ist.','Tippe hier noch mal auf <b>„Test in 1 Minute“</b> und sperr dein Handy.']
     :['Der Browser muss laufen, das Fenster darf aber zu sein.','Schau, ob dein Computer gerade auf <b>„Nicht stören“</b> oder „Fokus“ steht.','Erlaube deinem Browser Mitteilungen in den Einstellungen des Computers.','Klick noch mal auf <b>„Test in 1 Minute“</b>.'],false,amHandy?nurApp:'')};
-async function fillPushBox(){const P=window.fokusPush,b=$('#push-box');if(!b||!P)return;const st=await P.state(),z=st==='on'&&P.zuletzt?await P.zuletzt():0,b2=$('#push-box');if(!b2)return;b2.innerHTML=pushBoxHtml(st);
+async function fillPushBox(){const P=window.fokusPush,b=$('#push-box');if(!b||!P)return;const st=await P.state(),z=st==='on'&&P.zuletzt?await P.zuletzt():0,b2=$('#push-box');pushZu=st==='denied';if(!b2)return;const neu=document.createElement('div');neu.innerHTML=pushBoxHtml(st);if(neu.innerHTML!==b2.innerHTML)b2.innerHTML=neu.innerHTML;
   const d=$('#push-da');if(d&&z){d.hidden=false;d.textContent='Zuletzt angekommen: '+zuletztTxt(z)+'.'}}
 const zuletztTxt=ms=>{const d=new Date(ms),k=dayKey(d),h=dayKey(new Date());return (k===h?'heute':k===tagAb(h,-1)?'gestern':'am '+tagKurz(k))+' um '+pad(d.getHours())+':'+pad(d.getMinutes())}
 const atMs=(k,m)=>{const [y,mo,d]=k.split('-').map(Number);return new Date(y,mo-1,d,0,m).getTime()};
@@ -2677,7 +2738,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){if(pushT)p
 addEventListener('pagehide',()=>{if(pushT)pushLos()});addEventListener('online',()=>pushSync());
 async function pushAct(a,id){const P=window.fokusPush;if(!P)return;
   try{
-    if(a==='pushon'){await P.enable();localStorage.setItem(PUSH_LS,'1');pushSync(true);toast('Erinnerungen sind an.');render();if(G.focus)drawFocus()}
+    if(a==='pushon'){await P.enable();jeSig='';jetztBald();localStorage.setItem(PUSH_LS,'1');pushSync(true);toast('Erinnerungen sind an.');render();if(G.focus)drawFocus()}
     else if(a==='pushoff'){await P.disable();localStorage.removeItem(PUSH_LS);pushSync(true);toast('Erinnerungen sind aus.')}
     else if(a==='pushlead')mutProf(p=>{p.erin={...p.erin,l:+id}})
     else if(a==='pushwieder')mutProf(p=>{p.erin={...p.erin,w:id==='0'?0:1}})
@@ -2720,10 +2781,10 @@ function paintDial(){
 const FMIN=[10,15,25,45,60];
 // Steht bald ein Termin an, läuft der Timer nur so lange, wie es bis dahin passt
 const fPasst=(id,m)=>{const z=id&&G.items.get(id)&&naechsterTermin(id);return z&&z.in<m&&[45,25,15,10].find(x=>x<=z.in)||m};
+const fMins=id=>{const t=id?G.items.get(id):null,base=FMIN.find(m=>m>=Math.min(60,t?t.mins:25))||25,sp=prof().span|0;return fPasst(id,sp?Math.min(sp,base):base)};
 function openFocus(id,opts={}){
   const t=id?G.items.get(id):null;if(id&&!t)return;
-  const base=FMIN.find(m=>m>=Math.min(60,t?t.mins:25))||25,sp=prof().span|0;
-  const mins=opts.mins||(opts.join?Math.max(1,Math.ceil((opts.join-Date.now())/60000)):fPasst(id,sp?Math.min(sp,base):base));
+  const mins=opts.mins||(opts.join?Math.max(1,Math.ceil((opts.join-Date.now())/60000)):fMins(id));
   G.fMehr=false;G.focus={id,phase:opts.phase||'work',join:!!opts.join,total:mins*60,left:mins*60,running:false,ended:false,focused:0,last:0,endAt:0,tip:Math.floor(Math.random()*MOVES.length)};
   if(!opts.mins&&!opts.join&&!opts.phase&&gefuehrt(t)&&t.steps.some(s=>!s.d)){G.focus.gef=true;gSchritt(-1)}
   G.focVor=merkFokus();
@@ -2738,7 +2799,7 @@ const focRead=()=>{try{return JSON.parse(localStorage.getItem(focKey())||'null')
 function focSave(){
   const f=G.focus;
   try{if(f){f.sid=f.sid||uid8();localStorage.setItem(focKey(),JSON.stringify({...f,at:Date.now()}));f.saved=true}else localStorage.removeItem(focKey())}catch{}
-  pushSync(true);
+  pushSync(true);jetztBald();
 }
 // Der Bildschirm bleibt an, solange der Timer läuft. In der Pause und nach dem Ende darf er wieder ausgehen.
 function wakeOn(){if(NAT)return NAT.wach(true);if(wake&&!wake.released)return;try{navigator.wakeLock?.request('screen').then(w=>{if(G.focus&&G.focus.running)wake=w;else w.release()}).catch(()=>{})}catch{}}
@@ -2777,7 +2838,7 @@ function onTick(){
 }
 function focusPay(){
   const f=G.focus;if(!f)return;const r=f.saved?focRead():null,weg=f.saved&&(!r||r.sid!==f.sid);
-  const m=weg?0:Math.min(60,Math.floor(f.focused/60));f.focused=0;f.sid=uid8();if(weg||m>0)delete f.nmAlt;
+  const m=weg?0:Math.min(60,Math.floor((f.focused+.01)/60));f.focused=0;f.sid=uid8();if(weg||m>0)delete f.nmAlt;
   if(m>0){mutProf(p=>{p.stats.focusMin+=m});mutDay(d=>{d.focus=(d.focus||0)+m});award(m);G.bEv={k:'focus',at:Date.now()};if(f.id&&G.items.get(f.id))edit(f.id,o=>{o.spent=(o.spent||0)+m})}
 }
 function closeFocus(){
@@ -2789,7 +2850,7 @@ function closeFocus(){
 }
 function fFertig(){const id=G.focus.id;closeFocus();const t=id&&G.items.get(id);if(t&&!t.done)toggleTask(id,{clientX:innerWidth/2,clientY:innerHeight/2})}
 function drawFocus(){
-  const f=G.focus,el=$('#focus');if(!f)return;focSave();
+  const f=G.focus,el=$('#focus');if(!f)return;focSave();uhrSync();
   const t=f.id?G.items.get(f.id):null,ns=t&&(t.steps||[]).findIndex(s=>!s.d),brk=f.phase==='break';
   el.className='focus on '+(brk?'c2':'c'+((t?.color||0)%5));
   const title=brk?'Kurze Pause':t?esc(t.title):'Freier Fokus';
@@ -2819,6 +2880,68 @@ function drawFocus(){
   paintDial();noiseSync();
 }
 
+/* ---------- Apple Watch (nur in der iPhone-App) ----------
+   Hin: der Tag in klein, sobald sich etwas daran ändert. Zurück: Taten mit Uhrzeit, auch wenn sie erst Stunden später ankommen.
+   Die Uhr zeigt eine Tat sofort an und wartet, bis ihre Nummer unter ok auftaucht. Aufbau und Gegenstück: ios/App/FluseloUhr/Daten.swift */
+let uhrT=0,uhrSig='',uhrBusy=false,uhrNoch=false;
+const UHR_OK='fluselo.uhr.ok',uhrOk=()=>{try{return JSON.parse(localStorage.getItem(UHR_OK)||'[]')}catch{return []}};
+function uhrStand(){
+  const nx=pickNext(),tt=todayTasks(),z=t=>toMin(t.slot)!=null?tagMin(t):1e4,rest=tt.filter(t=>!t.done&&(!nx||t.id!==nx.id)).sort((a,b)=>z(a)-z(b)),f=G.focus;
+  return {tag:dayKey(new Date()),bis:jeUm(SH()*60,1),push:pushAn(),geheim:jeWahl().titel==='off',ok:uhrOk(),fertig:tt.filter(t=>t.done).length,
+    auf:(nx?[nx,...rest]:rest).slice(0,12).map(t=>{const st=t.steps||[],v=vorlage(t.title),gef=gefuehrt(t),zm=gef?stepMins(t):[],zu=st.map((s,i)=>({i,t:s.t,d:s.d})).filter(s=>!s.d);
+      return {id:t.id,t:t.title,m:fMins(t.id),s:toMin(t.slot)!=null?t.slot:'',...(nochZeit(t)?{ab:jeUm(losMin(t)-15),zu:jeUm(tagMin(t)+t.mins)}:{}),c:(t.color||0)%5,h:v.passt?v.start:'Fang einfach mit zwei Minuten an.',kauf:!!t.einkauf,gef,sch:zu.slice(0,60).map(({i,t})=>({i,t,...(gef?{m:zm[i]}:{})})),schon:st.length-zu.length}}),
+    timer:f?{auf:f.id||'',t:((f.id&&G.items.get(f.id))||{}).title||'Freier Fokus',c:(((f.id&&G.items.get(f.id))||{}).color||0)%5,pause:f.phase==='break',an:!!(f.running||f.ended||f.gende),gef:!!f.gef,st:f.st||'',ende:Math.round(f.gende?Math.min(f.endAt,f.last):f.endAt),rest:f.running||f.ended||f.gende?0:Math.round(f.left),ganz:f.total}:null}}
+function uhrSync(ms=300){if(!NAT||!NAT.uhr)return;clearTimeout(uhrT);uhrT=setTimeout(uhrRaus,ms)}
+function uhrRaus(){
+  clearTimeout(uhrT);uhrT=0;if(!G.ready||G.vorab||uhrBusy||!G.items.has('profile'))return;
+  const s=uhrStand(),sig=JSON.stringify(s);if(sig!==uhrSig){uhrSig=sig;NAT.uhr.stand(s)}}
+// Abgehakt und das iPhone gleich weggesteckt: Das soll trotzdem noch zur Uhr
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&uhrT)uhrRaus()});
+async function uhrLos(){
+  if(uhrBusy){uhrNoch=true;return}
+  if(!NAT||!NAT.uhr||!G.ready||!(G.mode==='local'||G.definitive)||!G.items.has('profile')||G.rollKey!==dayKey())return;
+  uhrBusy=true;const ton=G.sound;
+  try{
+    const l=(await NAT.uhr.holen()).sort((a,b)=>a.at-b.at);if(!l.length)return;
+    const ok=uhrOk();G.sound=false; // Was am Handgelenk schon getan ist, muss am iPhone nicht nachklingeln
+    for(const a of l)if(!ok.includes(a.id)){ok.push(a.id);try{localStorage.setItem(UHR_OK,JSON.stringify(ok.slice(-100)))}catch{}try{uhrTat(a)}catch(e){console.warn('Uhr',e)}}
+    const f=G.focus;if(f){if(f.running)onTick();if(f.ended&&Date.now()-f.endAt>FOC_ALT)closeFocus();else drawFocus()}
+    await NAT.uhr.weg(l.map(a=>a.id));render();
+  }finally{G.sound=ton;uhrBusy=false;uhrSync();if(uhrNoch){uhrNoch=false;uhrLos()}}
+}
+window.fluseloUhr=checkDay;
+/* Den Timer auf den Moment stellen, in dem an der Uhr getippt wurde. Lief er hier inzwischen weiter, zählt das nicht mit. */
+function uhrHalt(f,at){
+  const bis=Math.min(at,f.endAt);if(!f.running&&!(f.ended&&at<f.endAt))return;
+  if(f.phase==='work')f.focused=Math.max(0,f.focused+(bis-Math.min(f.last,f.endAt))/1000);
+  f.last=bis;f.left=Math.max(0,(f.endAt-at)/1000);f.running=false;f.ended=false;wakeOff();
+}
+// In einer geführten Routine beginnt mit dem Haken gleich die Zeit für den nächsten Schritt
+function uhrSchritt(t,i,f,at){
+  const gef=f&&f.gef&&t.steps[i].t===f.st;
+  // Ein einzelner Schritt schließt die Aufgabe nicht ab (siehe toggleStep), dann läuft auch der Timer weiter
+  if(f&&(gef||t.steps.length>1&&t.steps.every((s,j)=>s.d||j===i)))uhrHalt(f,at);
+  if(!gef)return toggleStep(t.id,i);
+  const sek=Math.round(f.focused-f.sek0);if(sek>=15)edit(t.id,o=>{const s=o.steps[i];s.z=[...(s.z||[]),Math.min(7200,sek)].slice(-5)});
+  toggleStep(t.id,i);f.gvor=i;
+  if(gSchritt(i)){startFocus();Object.assign(f,{endAt:at+f.total*1000,last:at})}else gWeiter(i);
+}
+function uhrTat(a){
+  const at=Math.min(+a.at||Date.now(),Date.now()),t=G.items.get(a.auf),f=G.focus&&(G.focus.id||'')===(a.auf||'')?G.focus:null;
+  // Eine Routine von gestern steht heute wieder frisch da und bleibt so
+  const gilt=t&&!t.done&&(!t.repeat||dayKey(new Date(at-SH()*36e5))===dayKey());
+  if(a.art==='schritt'){const s=t&&t.steps||[],da=x=>x&&x.t===a.t&&!x.d,i=da(s[a.i])?a.i:s.findIndex(da);if(gilt&&i>=0)uhrSchritt(t,i,f,at)}
+  else if(a.art==='fertig'){if(f){uhrHalt(f,at);closeFocus()}if(gilt)toggleTask(t.id)}
+  else if(a.art==='start'){
+    // Kommt der Start erst jetzt an und hier läuft längst etwas Neueres, bleibt das stehen
+    const j=G.focus;if(a.auf&&!t||j&&j.running&&j.endAt-j.total*1000>at)return;if(j)closeFocus();
+    const s=Math.min(7200,Math.max(60,+a.s||900));openFocus(a.auf||null,gefuehrt(t)?{}:{mins:s/60});Object.assign(G.focus,{total:s,left:s,endAt:at+s*1000,last:at,focused:0});
+  }
+  else if(!f)return;
+  else if(a.art==='pause')uhrHalt(f,at);
+  else if(a.art==='weiter'){if(!f.running&&!f.ended){f.running=true;f.endAt=at+f.left*1000;f.last=at;clearInterval(tick);tick=setInterval(onTick,250);wakeOn()}}
+  else if(a.art==='stopp'){uhrHalt(f,at);closeFocus()}
+}
 /* ---------- Geführte Routine: ein Schritt nach dem anderen, jeder mit eigener Zeit ----------
    Am Schritt: m = Minuten (fehlt es, teilen sich die übrigen Schritte die Dauer der Aufgabe), z = die letzten fünf Male in Sekunden.
    An der Aufgabe: fuehr = selbst gewählt. Ohne Wahl werden Routinen geführt und alles, wo jemand einem Schritt eine Zeit gegeben hat.
@@ -3309,6 +3432,7 @@ function checkDay(){
   if(G.rollKey!==k){G.rollKey=k;rollover(k)}
   altPlan(k);
   if(!erLos())morningCheck(k);
+  uhrLos();
 }
 function carryList(){
   const s=dayStartMs(),w={high:3,mid:2,low:1},f=t=>vorne(t)?1:0;
@@ -4210,8 +4334,8 @@ const RD={
  himmelbett:`<path d="M10 60V176M124 60V176" stroke="#7A4A26" stroke-width="5"/><path d="M8 60H126" stroke="#7A4A26" stroke-width="6"/><path d="M12 62Q30 100 18 132M122 62Q104 100 116 132" fill="none" stroke="#F6D9E0" stroke-width="7" opacity=".9"/><rect x="8" y="150" width="120" height="24" rx="3" fill="#9A6A3E"/><rect x="16" y="140" width="110" height="14" rx="5" fill="#FFF7F9"/><rect x="48" y="137" width="78" height="18" rx="5" fill="#E86FA6"/><ellipse cx="32" cy="138" rx="12" ry="6" fill="#fff"/>`,
  tisch:`<rect x="250" y="118" width="100" height="7" rx="2" fill="#B98A5A"/><rect x="256" y="125" width="5" height="52" fill="#9A6A3E"/><rect x="339" y="125" width="5" height="52" fill="#9A6A3E"/>`,
  schreibtisch:`<rect x="248" y="117" width="104" height="8" rx="2" fill="#F4F4F6"/><rect x="254" y="125" width="5" height="52" fill="#C8C8D2"/><rect x="318" y="125" width="30" height="52" rx="2" fill="#E6E6EE"/><path d="M322 142H344M322 160H344" stroke="#B0B0BC" stroke-width="2"/>`,
- stuhl:`<rect x="276" y="128" width="6" height="30" rx="2" fill="#4A6A8A"/><rect x="276" y="152" width="34" height="6" rx="2" fill="#4A6A8A"/><path d="M280 158V180M306 158V180" stroke="#4A6A8A" stroke-width="4"/>`,
- gstuhl:`<rect x="272" y="104" width="22" height="54" rx="8" fill="#1E1E2A"/><rect x="276" y="112" width="14" height="30" rx="5" fill="#E84A4A"/><rect x="272" y="150" width="40" height="9" rx="3" fill="#1E1E2A"/><path d="M292 159V176M280 180H304" stroke="#1E1E2A" stroke-width="4" stroke-linecap="round"/>`,
+ stuhl:`<path d="M241 146V180M268 146V180" stroke="#3f5b78" stroke-width="4" stroke-linecap="round"/><path d="M236 100Q239 98 242 100L243 144H237Z" fill="#4A6A8A"/><rect x="236" y="142" width="37" height="6" rx="2.500" fill="#4A6A8A"/><path d="M241 165H268" stroke="#3f5b78" stroke-width="2.500"/>`,
+ gstuhl:`<path d="M254 150V174M241 180L254 172L268 180" fill="none" stroke="#1E1E2A" stroke-width="4" stroke-linecap="round"/><circle cx="241" cy="181" r="2.500" fill="#1E1E2A"/><circle cx="268" cy="181" r="2.500" fill="#1E1E2A"/><path d="M231 90Q236 84 241 89L246 144H236Q231 116 231 90Z" fill="#1E1E2A"/><path d="M236 98Q239 95 240 99L242 134H238Z" fill="#E84A4A"/><rect x="235" y="142" width="38" height="9" rx="4" fill="#1E1E2A"/><path d="M240 146.500H270" stroke="#E84A4A" stroke-width="2"/>`,
  teppich:`<ellipse cx="185" cy="196" rx="78" ry="15" fill="#E86F6F" opacity=".85"/><ellipse cx="185" cy="196" rx="60" ry="10" fill="none" stroke="#fff" stroke-width="2" opacity=".6"/>`,
  rundteppich:`<ellipse cx="185" cy="196" rx="72" ry="16" fill="#8B66F5"/><ellipse cx="185" cy="196" rx="52" ry="11" fill="#B9A3FA"/><ellipse cx="185" cy="196" rx="30" ry="6" fill="#8B66F5"/>`,
  regal:`<rect x="148" y="40" width="84" height="5" rx="2" fill="#9A6A3E"/><rect x="148" y="70" width="84" height="5" rx="2" fill="#9A6A3E"/>`+[[152,'#E84A4A',22],[160,'#2F6FE8',26],[168,'#F5B935',20],[176,'#2BB673',24],[205,'#8B66F5',18],[212,'#E86FA6',24]].map(b=>`<rect x="${b[0]}" y="${40-b[2]}" width="7" height="${b[2]}" rx="1" fill="${b[1]}"/>`).join(''),
@@ -4239,7 +4363,7 @@ const RD={
  uhr:'',
  ball:`<circle cx="292" cy="202" r="8" fill="#F4F4F6"/><path d="M285 198Q292 204 299 198M286 207Q292 201 298 207" fill="none" stroke="#E84A4A" stroke-width="1.6"/>`
 };
-const RBOX={wall:[0,0,150,150],bed:[0,56,132,124],desk:[244,100,112,82],chair:[266,100,50,84],rug:[100,176,170,40],shelf:[144,12,92,66],poster:[100,16,44,56],plant:[114,104,46,80],light:[220,60,36,120],string:[0,0,360,40],pc:[248,72,104,50],lava:[330,88,26,34],console:[96,180,64,20],speaker:[210,44,26,30],teddy:[92,112,24,32],fidget:[296,104,18,18],lego:[156,50,30,24],skate:[222,194,64,18],guitar:[204,92,36,86],pet:[50,118,48,32],ball:[280,190,24,22],seat:[12,166,64,50],hang:[320,0,40,84],clock:[236,14,40,40]};
+const RBOX={wall:[0,0,150,150],bed:[0,56,132,124],desk:[244,100,112,82],chair:[226,82,52,104],rug:[100,176,170,40],shelf:[144,12,92,66],poster:[100,16,44,56],plant:[114,104,46,80],light:[220,60,36,120],string:[0,0,360,40],pc:[248,72,104,50],lava:[330,88,26,34],console:[96,180,64,20],speaker:[210,44,26,30],teddy:[92,112,24,32],fidget:[296,104,18,18],lego:[156,50,30,24],skate:[222,194,64,18],guitar:[204,92,36,86],pet:[50,118,48,32],ball:[280,190,24,22],seat:[12,166,64,50],hang:[320,0,40,84],clock:[236,14,40,40]};
 function clockSvg(){const d=new Date(),h=d.getHours()%12+d.getMinutes()/60,m=d.getMinutes(),a=(v,l)=>[256+Math.sin(v*Math.PI/180)*l,34-Math.cos(v*Math.PI/180)*l];const [hx,hy]=a(h*30,8),[mx,my]=a(m*6,12);return `<circle cx="256" cy="34" r="16" fill="#fff" stroke="#1E1E2A" stroke-width="2.5"/>${[0,90,180,270].map(v=>{const [x,y]=a(v,13);return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.2" fill="#1E1E2A"/>`}).join('')}<path d="M256 34L${hx.toFixed(1)} ${hy.toFixed(1)}" stroke="#1E1E2A" stroke-width="2.4" stroke-linecap="round"/><path d="M256 34L${mx.toFixed(1)} ${my.toFixed(1)}" stroke="#E84A4A" stroke-width="1.6" stroke-linecap="round"/>`}
 const RORD=['wall','clock','hang','string','poster','shelf','lego','bed','pet','teddy','light','guitar','plant','desk','chair','pc','lava','speaker','fidget','rug','console','skate','ball','seat'];
 function sky(){const h=hour();return h>=7&&h<18?['#9FD3F5','']:h>=18&&h<21?['#F6A86B','']:['#1E2A4A',`<circle cx="76" cy="38" r="7" fill="#F1E2B5"/><circle cx="40" cy="34" r="1.2" fill="#fff"/><circle cx="54" cy="58" r="1" fill="#fff"/>`]}
@@ -4786,6 +4910,8 @@ document.addEventListener('pointerdown',e=>{
 });
 const gripHtml=t=>t.done?'':`<button class="grip" data-tid="${t.id}" aria-label="${esc(t.title)} verschieben. Pfeiltaste hoch oder runter." title="Ziehen zum Verschieben"><svg viewBox="0 0 10 16" aria-hidden="true"><circle cx="3" cy="3" r="1.4"/><circle cx="7" cy="3" r="1.4"/><circle cx="3" cy="8" r="1.4"/><circle cx="7" cy="8" r="1.4"/><circle cx="3" cy="13" r="1.4"/><circle cx="7" cy="13" r="1.4"/></svg></button>`;
 
+// Die Verwaltung steckt nicht in der Handy-App, dort öffnet sich die Webseite. Wer hinein darf, prüft der Server.
+const ADMIN_URL=(NAT?NAT.web:'')+'admin.html';
 /* ---------- Konto, Zugang, Kündigung (nur in der eigenständigen Version) ---------- */
 const accLine=()=>{const A=window.fokusAccount&&window.fokusAccount.access;if(!A)return '';
   if(A.admin)return 'Admin-Zugang';if(!A.live&&!A.ki)return NAT?'':'Fluselo ist für dich kostenlos.';const until=A.valid_until?new Date(A.valid_until).toLocaleDateString('de-DE'):'';
@@ -4793,7 +4919,7 @@ const accLine=()=>{const A=window.fokusAccount&&window.fokusAccount.access;if(!A
 function accountBlock(){
   const F=window.fokusAccount;if(!F||!F.signedIn)return '';
   return `<span class="lbl">Mein Zugang</span>${accLine()?`<p style="font-size:14px;margin:0 0 8px">${accLine()}</p>`:''}
-   <div class="chips">${NAT?'':'<a class="btn sm" href="installieren.html" style="text-decoration:none">Aufs Handy holen</a>'}${F.isAdmin&&!NAT?'<a class="btn sm" href="admin.html">Adminbereich</a>':''}${F.kiWahl?`<button class="btn sm" data-act="kiwahl">KI ${F.kiWahl.an?'ausschalten':'einschalten'}</button>`:''}${!(F.access||{}).abo&&(NAT||!(F.access||{}).live)?'':'<button class="btn sm" data-act="cancelsheet">Verträge hier kündigen</button>'}<button class="btn sm ghost" data-act="signout">Abmelden</button><button class="btn sm ghost" data-act="delsheet">Konto löschen</button></div>
+   <div class="chips">${NAT?'':'<a class="btn sm" href="installieren.html" style="text-decoration:none">Aufs Handy holen</a>'}${F.isAdmin?`<a class="btn sm" href="${ADMIN_URL}" style="text-decoration:none">Back Office</a>`:''}${F.kiWahl?`<button class="btn sm" data-act="kiwahl">KI ${F.kiWahl.an?'ausschalten':'einschalten'}</button>`:''}${!(F.access||{}).abo&&(NAT||!(F.access||{}).live)?'':'<button class="btn sm" data-act="cancelsheet">Verträge hier kündigen</button>'}<button class="btn sm ghost" data-act="signout">Abmelden</button><button class="btn sm ghost" data-act="delsheet">Konto löschen</button></div>
    <p class="c-note"><a href="impressum.html" target="_blank">Impressum</a> · <a href="datenschutz.html" target="_blank">Datenschutz</a> · <a href="agb.html" target="_blank">AGB</a></p>`;
 }
 /* Was mit den Daten passiert, in einfachen Worten. Muss zu den G.sample-Aufrufen in dieser Datei und zu supabase/functions/fokus-ai passen:
@@ -4812,6 +4938,7 @@ function datenSheet(){
      ...(kiFrei()?[]:['<b>Tag abschließen:</b> dein Name und was du heute geschafft hast. Das passiert von selbst, wenn du den Abschluss öffnest.']),
      '<b>Wochenrückblick:</b> nur Zahlen, keine Titel.',
      '<b>Schwieriges gut sagen:</b> der Text, den du dort schreibst.',
+     '<b>Fragen und Support:</b> deine Frage und die Antworten darauf. Tickets, Bilder und Videos gehen nicht an die KI.',
      '<b>Nur wenn du es einschaltest:</b> Schlaf, Puls, Schritte und Training aus DigiFit und wie du tickst.'])}
      <p>Anthropic löscht die Texte nach eigenen Angaben in der Regel nach 30 Tagen und trainiert damit normalerweise keine KI. Bei Verdacht auf Missbrauch bewahrt Anthropic sie länger auf.</p>`,true)
    +so('nicht','Das geht nicht an die KI',`${l(['deine E-Mail-Adresse und dein Passwort','Notizen an Aufgaben und dein Satz am Abend','deine Stimmung und dein Akku von früheren Tagen','Termine aus deinem eigenen Kalender','Name und Fortschritt deines Partners','alles, was du unter „Hilfe finden“ einträgst','das Kamerabild, wenn dein Helfer deine Mimik nachmacht'])}<p>Schreibst du so etwas selbst in den Chat, geht es natürlich mit. Klingt ein Satz nach einer Krise, antwortet zuerst dein Gerät. Redest du danach mit der KI weiter, liest sie ihn mit.</p>`):''}
@@ -4821,6 +4948,7 @@ function datenSheet(){
    ${so('treff','Der Treffpunkt auf dem Globus','<p>Nur wenn du mitmachst. Andere, die auch mitmachen, sehen dann dein Tier, deinen Spitznamen, die ausgesuchte Stadt, deine fertigen Grüße und ob dein Timer läuft. Deinen Namen, deine Aufgaben, deinen Akku und deinen echten Ort sehen sie nie.</p><p>Beim Wochenziel zählen deine geschafften Schritte nur zur Summe deiner Stadt. Steigst du aus, wird alles davon gelöscht.</p>')}
    ${so('kal','Dein eigener Kalender','<p>Nur wenn du ihn verbindest. Auf dem Handy liest Fluselo die Termine direkt vom Gerät, sie bleiben dort. Beim Kalender-Link liegt der Link auf unserem Server. Der holt damit deine Termine und gibt sie an dein Gerät weiter, ohne sie zu speichern.</p><p>Dein Partner sieht sie nie. Machst du aus einem Termin eine Aufgabe, gilt für sie dasselbe wie für jede andere Aufgabe. Trennst du den Kalender im Profil, löschen wir den Link.</p>')}
    ${so('stimme','Einsprechen und Vorlesen',`<p>Beim Einsprechen macht dein Gerät oder Browser aus deiner Stimme Text. Dabei kann die Aufnahme an den Hersteller gehen, zum Beispiel Apple oder Google.${ki?' Wählst du eine natürliche Stimme, geht der vorgelesene Text an ElevenLabs in den USA und kann dort gespeichert werden. Danach fragen wir dich vorher.':''}</p>`)}
+   ${window.fokusSupport?so('support','Wenn du dem Support schreibst','<p>Dann liest ein Mensch deinen Text und sieht deine E-Mail-Adresse, die Bilder und Videos, die du anhängst, und dein Gerät, wenn du das Häkchen lässt. Deine Aufgaben und dein Akku sind nicht dabei. Du kannst jedes Ticket selbst löschen, Beantwortete löschen wir nach 90 Tagen.</p>'):''}
    <p class="c-note">Alles im Detail: <a href="datenschutz.html" target="_blank">Datenschutzerklärung</a></p>
    <div class="row" style="margin-top:16px"><button class="btn grow" data-act="close">Schließen</button></div>`);
 }
@@ -5168,6 +5296,11 @@ function miniSchritte(){
 }
 REDEN.init({esc,tag:dayKey,set:()=>bSet(),fill:s=>bFill(s),blase:(m,mehr)=>bmsg(m,buddyOn()?bud():null,mehr),schritte:miniSchritte,weiter:()=>{G.skip++;render()},
   karte:st=>kriseKarte(st),text:st=>KR.TEXT[st],ernst:()=>sanftAn()});
+/* Fragen und Support (support.js). Die KI bekommt dabei nur die Frage, nichts aus dem Profil. */
+const SUP=window.fluseloSupport;
+SUP.init({esc,ico,toast,sheet,swap:h=>{G.swap=!!$('#layer .sheet');sheet(h);G.swap=false},zu:()=>closeSheet(),schon:()=>!!$('#layer .sheet [data-act=support]'),
+  ki:()=>!!G.sample&&navigator.onLine!==false&&!kiLeer(),kiWahl:()=>!!(window.fokusAccount||{}).kiWahl,app:()=>!!NAT,frag:t=>G.sample(t,{modelTier:'quick',cache:false,signal:newCtl().signal}),
+  stufe:t=>KR.stufe(t),ernst:s=>KR.ernst(s),text:s=>KR.TEXT[s],karte:s=>kriseKarte(s),kriseSheet:s=>kriseSheet(s),krise:()=>krise(),klein:f=>shrinkImg(f),hinweis:t=>toastUndo(t,()=>SUP.oeffne(),'Ansehen')});
 function openHilfe(k){
   const b=buddyOn()?bud():null;
   sheet(`${b?hubHead('chat'):'<h2>Was ist gerade los?</h2>'}<div id="red-h">${REDEN.neu(typeof k==='string'?k:'')}</div>
@@ -5563,6 +5696,7 @@ document.addEventListener('click',e=>{
     case 'morgenauf':morgenSheet();break;
     case 'kalweg':kalRuf({was:'weg',id},()=>toast('Getrennt. In deinem Kalender ändert sich nichts.'));break;
     case 'kalhandy':kalHandyAct(id);break;
+    case 'widget':NAT.jetzt.anheften().then(ok=>{if(!ok)toast('Das klappt hier nicht von allein. Unten steht, wie es geht.')}).catch(()=>{});break;
     case 'oftja':oftJa(id);break;
     case 'oftnein':edit(id,o=>{o.oft=true});render();toast('Alles klar. Ich frage dazu nicht noch mal.');break;
     case 'kalwahl':NAT.termine.waehle(id).then(()=>{kalWahlHol();return kalLauf}).then(()=>kalHol(true)).catch(()=>{});break;
@@ -5580,6 +5714,7 @@ document.addEventListener('click',e=>{
     case 'delgo':delGo();break;
     case 'bxmake':bxMake();break;
     case 'neuno':try{localStorage.setItem(NEU_LS,neuV)}catch{}render();break;
+    case 'support':case 'supfrage':case 'supneu':case 'supticket':case 'supweg':case 'supok':case 'supdatweg':SUP.tipp(a,el);break;
     case 'aimeld':meldSheet();break;
     case 'aimeldgo':meldGo(id);break;
     case 'bxno':bxNo(+el.dataset.i);break;
@@ -5631,6 +5766,7 @@ document.addEventListener('submit',e=>{
   }else if(fm.dataset.form==='hlog'){
     const v=fm.n.value.trim();if(!v){toast('Schreib erst den Namen rein.');fm.n.focus();return}
     hilfeAuf=uid8();hilfeMerk(d=>d.log.unshift({id:hilfeAuf,name:v,tel:fm.t.value.trim(),k:dayKey(),st:'offen',info:''}));fm.reset();hilfeNeu(`[data-act="hzeile"][data-id="${hilfeAuf}"]`);
+  }else if(['support','supneu','supantwort'].includes(fm.dataset.form)){SUP.form(fm.dataset.form,fm)
   }else if(fm.dataset.form==='coach'){coachSend(fm.m.value)}
   else if(fm.dataset.form==='cheerx'){const v=fm.c.value.replace(/[<>]/g,'').trim().slice(0,80);if(!v)return;sendCheer(fm.dataset.id,v);fm.c.value=''}
   else if(fm.dataset.form==='shnew'){const v=fm.t.value.trim();if(!v||fm.dataset.b)return;fm.dataset.b='1';fm.t.value='';
@@ -5664,7 +5800,7 @@ function maybeOnboard(){
   if(G.mode==='db'&&G.definitive){const l=altItems();if(l.length){G.onb=true;moveSheet(l);return}}
   if(G.mode==='local'||G.definitive){G.onb=true;einstieg(true)}
 }
-function markReady(){setTimeout(pushCheck,3000);if(!G.ready)neuSuchen();const ab=document.getElementById('admin-btn');if(ab)ab.hidden=!(window.fokusAccount&&window.fokusAccount.isAdmin)||!!NAT;const erst=!G.ready;G.ready=true;gemaltNeu();render();if(erst)focRestore();glBtn();if(erst&&glAn()&&viewGet().globe==='start'&&G.items.has('profile'))setTimeout(()=>{if(!$('#layer').firstChild&&!G.focus)glOpen()},300);maybeOnboard();syncShared();setTimeout(checkDay,50);setTimeout(maybeMeet,900);helferStart();dfLoad();setTimeout(dfMaybeConsent,1200)}
+function markReady(){setTimeout(pushCheck,3000);if(!G.ready)setTimeout(SUP.start,4000);if(!G.ready)neuSuchen();const ab=document.getElementById('admin-btn');if(ab){ab.href=ADMIN_URL;ab.hidden=!(window.fokusAccount&&window.fokusAccount.isAdmin)}const erst=!G.ready;G.ready=true;gemaltNeu();render();if(erst)focRestore();glBtn();if(erst&&glAn()&&viewGet().globe==='start'&&G.items.has('profile'))setTimeout(()=>{if(!$('#layer').firstChild&&!G.focus)glOpen()},300);maybeOnboard();syncShared();setTimeout(checkDay,50);setTimeout(maybeMeet,900);helferStart();dfLoad();setTimeout(dfMaybeConsent,1200)}
 async function boot(){
   srvCheck();draw();netSync();
   const c=window.claude;

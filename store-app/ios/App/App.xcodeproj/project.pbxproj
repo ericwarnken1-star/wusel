@@ -18,7 +18,83 @@
 		9575E845302683A8004C1ED7 /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E844302683A6004C1ED7 /* App.swift */; };
 		9575E847302683C1004C1ED7 /* CapacitorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E846302683BC004C1ED7 /* CapacitorView.swift */; };
 		9575E849302683D7004C1ED7 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E848302683D5004C1ED7 /* SceneDelegate.swift */; };
+		F1005E300000000000000011 /* JetztStand.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1005E300000000000000001 /* JetztStand.swift */; };
+		F1005E300000000000000012 /* JetztStand.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1005E300000000000000001 /* JetztStand.swift */; };
+		F1005E300000000000000013 /* JetztPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1005E300000000000000002 /* JetztPlugin.swift */; };
+		F1005E300000000000000014 /* FluseloWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1005E300000000000000003 /* FluseloWidget.swift */; };
+		F1005E300000000000000015 /* FluseloWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F1005E300000000000000007 /* FluseloWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		F1005E20000000000000000E /* UhrBruecke.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1005E200000000000000007 /* UhrBruecke.swift */; };
+		F1005E200000000000000011 /* FluseloUhrWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1005E200000000000000008 /* FluseloUhrWidget.swift */; };
+		F1005E200000000000000012 /* Kurz.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1005E200000000000000005 /* Kurz.swift */; };
+		F1005E200000000000000019 /* FluseloUhrWidget.appex in Embed Watch Widget */ = {isa = PBXBuildFile; fileRef = F1005E20000000000000000F /* FluseloUhrWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		F1005E20000000000000001D /* FluseloUhrApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1005E200000000000000001 /* FluseloUhrApp.swift */; };
+		F1005E20000000000000001E /* Ansichten.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1005E200000000000000002 /* Ansichten.swift */; };
+		F1005E20000000000000001F /* Daten.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1005E200000000000000003 /* Daten.swift */; };
+		F1005E200000000000000020 /* Speicher.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1005E200000000000000004 /* Speicher.swift */; };
+		F1005E200000000000000021 /* Kurz.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1005E200000000000000005 /* Kurz.swift */; };
+		F1005E200000000000000023 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F1005E20000000000000000B /* Assets.xcassets */; };
+		F1005E20000000000000002A /* FluseloUhr.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = F1005E20000000000000001B /* FluseloUhr.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		F1005E300000000000000020 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F1005E300000000000000030;
+			remoteInfo = FluseloWidget;
+		};
+		F1005E200000000000000017 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F1005E200000000000000013;
+			remoteInfo = FluseloUhrWidget;
+		};
+		F1005E200000000000000028 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F1005E200000000000000024;
+			remoteInfo = FluseloUhr;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		F1005E300000000000000021 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				F1005E300000000000000015 /* FluseloWidget.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F1005E20000000000000001A /* Embed Watch Widget */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				F1005E200000000000000019 /* FluseloUhrWidget.appex in Embed Watch Widget */,
+			);
+			name = "Embed Watch Widget";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F1005E20000000000000002B /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				F1005E20000000000000002A /* FluseloUhr.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		2FAD9762203C412B000D30F8 /* config.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = config.xml; sourceTree = "<group>"; };
@@ -33,6 +109,26 @@
 		9575E844302683A6004C1ED7 /* App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };
 		9575E846302683BC004C1ED7 /* CapacitorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CapacitorView.swift; sourceTree = "<group>"; };
 		9575E848302683D5004C1ED7 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
+		F1005E300000000000000001 /* JetztStand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JetztStand.swift; sourceTree = "<group>"; };
+		F1005E300000000000000002 /* JetztPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JetztPlugin.swift; sourceTree = "<group>"; };
+		F1005E300000000000000003 /* FluseloWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FluseloWidget.swift; sourceTree = "<group>"; };
+		F1005E300000000000000004 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		F1005E300000000000000005 /* FluseloWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = FluseloWidget.entitlements; sourceTree = "<group>"; };
+		F1005E300000000000000006 /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
+		F1005E300000000000000007 /* FluseloWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = FluseloWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		F1005E200000000000000001 /* FluseloUhrApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FluseloUhrApp.swift; sourceTree = "<group>"; };
+		F1005E200000000000000002 /* Ansichten.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Ansichten.swift; sourceTree = "<group>"; };
+		F1005E200000000000000003 /* Daten.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daten.swift; sourceTree = "<group>"; };
+		F1005E200000000000000004 /* Speicher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Speicher.swift; sourceTree = "<group>"; };
+		F1005E200000000000000005 /* Kurz.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Kurz.swift; sourceTree = "<group>"; };
+		F1005E200000000000000006 /* FluseloUhr.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = FluseloUhr.entitlements; sourceTree = "<group>"; };
+		F1005E200000000000000007 /* UhrBruecke.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UhrBruecke.swift; sourceTree = "<group>"; };
+		F1005E200000000000000008 /* FluseloUhrWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FluseloUhrWidget.swift; sourceTree = "<group>"; };
+		F1005E200000000000000009 /* FluseloUhrWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = FluseloUhrWidget.entitlements; sourceTree = "<group>"; };
+		F1005E20000000000000000A /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		F1005E20000000000000000B /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		F1005E20000000000000000F /* FluseloUhrWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = FluseloUhrWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		F1005E20000000000000001B /* FluseloUhr.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FluseloUhr.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -44,6 +140,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		F1005E300000000000000022 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -51,6 +154,10 @@
 			isa = PBXGroup;
 			children = (
 				504EC3061FED79650016851F /* App */,
+				F1005E20000000000000000D /* FluseloUhrWidget */,
+				F1005E20000000000000000C /* FluseloUhr */,
+				F1005E300000000000000024 /* Gemeinsam */,
+				F1005E300000000000000025 /* FluseloWidget */,
 				504EC3051FED79650016851F /* Products */,
 			);
 			sourceTree = "<group>";
@@ -59,6 +166,9 @@
 			isa = PBXGroup;
 			children = (
 				504EC3041FED79650016851F /* App.app */,
+				F1005E20000000000000001B /* FluseloUhr.app */,
+				F1005E20000000000000000F /* FluseloUhrWidget.appex */,
+				F1005E300000000000000007 /* FluseloWidget.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -67,6 +177,9 @@
 			isa = PBXGroup;
 			children = (
 				9575E846302683BC004C1ED7 /* CapacitorView.swift */,
+				F1005E200000000000000007 /* UhrBruecke.swift */,
+				F1005E300000000000000002 /* JetztPlugin.swift */,
+				F1005E300000000000000006 /* App.entitlements */,
 				9575E844302683A6004C1ED7 /* App.swift */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
@@ -81,6 +194,48 @@
 			path = App;
 			sourceTree = "<group>";
 		};
+		F1005E300000000000000024 /* Gemeinsam */ = {
+			isa = PBXGroup;
+			children = (
+				F1005E300000000000000001 /* JetztStand.swift */,
+			);
+			path = Gemeinsam;
+			sourceTree = "<group>";
+		};
+		F1005E300000000000000025 /* FluseloWidget */ = {
+			isa = PBXGroup;
+			children = (
+				F1005E300000000000000003 /* FluseloWidget.swift */,
+				F1005E300000000000000004 /* Info.plist */,
+				F1005E300000000000000005 /* FluseloWidget.entitlements */,
+			);
+			path = FluseloWidget;
+			sourceTree = "<group>";
+		};
+		F1005E20000000000000000C /* FluseloUhr */ = {
+			isa = PBXGroup;
+			children = (
+				F1005E200000000000000001 /* FluseloUhrApp.swift */,
+				F1005E200000000000000002 /* Ansichten.swift */,
+				F1005E200000000000000003 /* Daten.swift */,
+				F1005E200000000000000004 /* Speicher.swift */,
+				F1005E200000000000000005 /* Kurz.swift */,
+				F1005E20000000000000000B /* Assets.xcassets */,
+				F1005E200000000000000006 /* FluseloUhr.entitlements */,
+			);
+			path = FluseloUhr;
+			sourceTree = "<group>";
+		};
+		F1005E20000000000000000D /* FluseloUhrWidget */ = {
+			isa = PBXGroup;
+			children = (
+				F1005E200000000000000008 /* FluseloUhrWidget.swift */,
+				F1005E20000000000000000A /* Info.plist */,
+				F1005E200000000000000009 /* FluseloUhrWidget.entitlements */,
+			);
+			path = FluseloUhrWidget;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -91,10 +246,14 @@
 				504EC3001FED79650016851F /* Sources */,
 				504EC3011FED79650016851F /* Frameworks */,
 				504EC3021FED79650016851F /* Resources */,
+				F1005E300000000000000021 /* Embed Foundation Extensions */,
+				F1005E20000000000000002B /* Embed Watch Content */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				F1005E300000000000000026 /* PBXTargetDependency */,
+				F1005E200000000000000029 /* PBXTargetDependency */,
 			);
 			name = App;
 			packageProductDependencies = (
@@ -102,6 +261,55 @@
 			);
 			productName = App;
 			productReference = 504EC3041FED79650016851F /* App.app */;
+			productType = "com.apple.product-type.application";
+		};
+		F1005E300000000000000030 /* FluseloWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F1005E300000000000000031 /* Build configuration list for PBXNativeTarget "FluseloWidget" */;
+			buildPhases = (
+				F1005E300000000000000023 /* Sources */,
+				F1005E300000000000000022 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = FluseloWidget;
+			productName = FluseloWidget;
+			productReference = F1005E300000000000000007 /* FluseloWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		F1005E200000000000000013 /* FluseloUhrWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F1005E200000000000000014 /* Build configuration list for PBXNativeTarget "FluseloUhrWidget" */;
+			buildPhases = (
+				F1005E200000000000000010 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = FluseloUhrWidget;
+			productName = FluseloUhrWidget;
+			productReference = F1005E20000000000000000F /* FluseloUhrWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		F1005E200000000000000024 /* FluseloUhr */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F1005E200000000000000025 /* Build configuration list for PBXNativeTarget "FluseloUhr" */;
+			buildPhases = (
+				F1005E20000000000000001C /* Sources */,
+				F1005E200000000000000022 /* Resources */,
+				F1005E20000000000000001A /* Embed Watch Widget */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				F1005E200000000000000018 /* PBXTargetDependency */,
+			);
+			name = FluseloUhr;
+			productName = FluseloUhr;
+			productReference = F1005E20000000000000001B /* FluseloUhr.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -137,6 +345,9 @@
 			projectRoot = "";
 			targets = (
 				504EC3031FED79650016851F /* App */,
+				F1005E200000000000000024 /* FluseloUhr */,
+				F1005E200000000000000013 /* FluseloUhrWidget */,
+				F1005E300000000000000030 /* FluseloWidget */,
 			);
 		};
 /* End PBXProject section */
@@ -155,6 +366,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		F1005E200000000000000022 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F1005E200000000000000023 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -163,13 +382,64 @@
 			buildActionMask = 2147483647;
 			files = (
 				9575E845302683A8004C1ED7 /* App.swift in Sources */,
+				F1005E300000000000000011 /* JetztStand.swift in Sources */,
+				F1005E300000000000000013 /* JetztPlugin.swift in Sources */,
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				9575E847302683C1004C1ED7 /* CapacitorView.swift in Sources */,
+				F1005E20000000000000000E /* UhrBruecke.swift in Sources */,
 				9575E849302683D7004C1ED7 /* SceneDelegate.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		F1005E300000000000000023 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F1005E300000000000000012 /* JetztStand.swift in Sources */,
+				F1005E300000000000000014 /* FluseloWidget.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F1005E200000000000000010 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F1005E200000000000000011 /* FluseloUhrWidget.swift in Sources */,
+				F1005E200000000000000012 /* Kurz.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F1005E20000000000000001C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F1005E20000000000000001D /* FluseloUhrApp.swift in Sources */,
+				F1005E20000000000000001E /* Ansichten.swift in Sources */,
+				F1005E20000000000000001F /* Daten.swift in Sources */,
+				F1005E200000000000000020 /* Speicher.swift in Sources */,
+				F1005E200000000000000021 /* Kurz.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		F1005E300000000000000026 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F1005E300000000000000030 /* FluseloWidget */;
+			targetProxy = F1005E300000000000000020 /* PBXContainerItemProxy */;
+		};
+		F1005E200000000000000018 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F1005E200000000000000013 /* FluseloUhrWidget */;
+			targetProxy = F1005E200000000000000017 /* PBXContainerItemProxy */;
+		};
+		F1005E200000000000000029 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F1005E200000000000000024 /* FluseloUhr */;
+			targetProxy = F1005E200000000000000028 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin PBXVariantGroup section */
 		504EC3101FED79650016851F /* LaunchScreen.storyboard */ = {
@@ -295,6 +565,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				INFOPLIST_FILE = App/Info.plist;
@@ -317,6 +588,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				INFOPLIST_FILE = App/Info.plist;
@@ -331,6 +603,158 @@
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		F1005E300000000000000032 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = FluseloWidget/FluseloWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = FluseloWidget/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = de.fluselo.app.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		F1005E300000000000000033 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = FluseloWidget/FluseloWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = FluseloWidget/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = de.fluselo.app.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		F1005E200000000000000015 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = FluseloUhrWidget/FluseloUhrWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = FluseloUhrWidget/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = de.fluselo.app.watchkitapp.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Debug;
+		};
+		F1005E200000000000000016 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = FluseloUhrWidget/FluseloUhrWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = FluseloUhrWidget/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = de.fluselo.app.watchkitapp.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Release;
+		};
+		F1005E200000000000000026 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = FluseloUhr/FluseloUhr.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Fluselo;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = de.fluselo.app;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = de.fluselo.app.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Debug;
+		};
+		F1005E200000000000000027 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = FluseloUhr/FluseloUhr.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Fluselo;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = de.fluselo.app;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = de.fluselo.app.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
 			};
 			name = Release;
 		};
@@ -351,6 +775,33 @@
 			buildConfigurations = (
 				504EC3171FED79650016851F /* Debug */,
 				504EC3181FED79650016851F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F1005E300000000000000031 /* Build configuration list for PBXNativeTarget "FluseloWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F1005E300000000000000032 /* Debug */,
+				F1005E300000000000000033 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F1005E200000000000000014 /* Build configuration list for PBXNativeTarget "FluseloUhrWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F1005E200000000000000015 /* Debug */,
+				F1005E200000000000000016 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F1005E200000000000000025 /* Build configuration list for PBXNativeTarget "FluseloUhr" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F1005E200000000000000026 /* Debug */,
+				F1005E200000000000000027 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

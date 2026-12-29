@@ -108,7 +108,7 @@ async function knipsen(){
     await lade();
     while(offen.size){
       const [k,j]=offen.entries().next().value;
-      if(!foto||foto.wer!==j.wer){if(foto)foto.api.weg();foto=null;const cv=document.createElement('canvas'),api=await window.wuselPuppe(cv,j.wer,j.L);if(!api)throw 0;foto={wer:j.wer,cv,api}}else await foto.api.look(j.L);
+      if(!foto||foto.wer!==j.wer){if(foto)foto.api.weg();foto=null;const cv=document.createElement('canvas'),api=await window.wuselPuppe(cv,j.wer,j.L,true);if(!api)throw 0;foto={wer:j.wer,cv,api}}else await foto.api.look(j.L);
       const a=foto.api,kopf=j.art==='k',w=kopf?560:480,h=kopf?960:824;a.calm(true);a.size(w,h,(kopf?.62:.5),0);a.wach();for(let i=0;i<3;i++)a.step(.02);a.draw();
       let url;
       if(kopf){const c=document.createElement('canvas'),q=330*a.mass*(a.M.kinn-a.M.scheitel)/230;c.width=c.height=192;c.getContext('2d').drawImage(foto.cv,a.kopfOrt[0]-q/2,a.kopfOrt[1]-q*.5,q,q,0,0,192,192);url=c.toDataURL('image/webp',.86)}
@@ -138,20 +138,24 @@ async function buehne(host,b,o){
     if(nr!==ruf||!host.isConnected){api.weg();return null}
     B={wer,cv,api,sig:'',neu:0};finger(cv);
   }
-  const S=B;clearTimeout(S.zeit);S.host=host;S.o=o||{};S.b=b;host.replaceChildren(S.cv);S.cv.style.pointerEvents=S.o.still?'none':'';
+  const S=B;clearTimeout(S.zeit);stufe=Math.max(0,stufe-1);schnitt=16;S.host=host;S.o=o||{};S.b=b;host.replaceChildren(S.cv);S.cv.style.pointerEvents=S.o.still?'none':'';
   S.api.haltung('');S.api.gang(null);S.api.act('');S.api.nah(false);S.api.mimik(null);S.api.calm(ruhig());S.idee=4+Math.random()*4;
   S.sig=JSON.stringify(L);await S.api.look(L);if(nr!==ruf)return null;
-  mass();if(!S.an){S.an=true;S.last=0;requestAnimationFrame(lauf)}
+  mass();if(!S.an){S.an=true;S.last=S.tick=0;requestAnimationFrame(lauf)}
   return S.api;
 }
-function mass(){const S=B;if(!S||!S.host)return;const w=S.host.clientWidth,h=S.host.clientHeight,d=Math.min(2,devicePixelRatio||1),k=[w,h,d,S.o.hoehe,S.o.fuss].join();if(!w||!h||k===S.mk)return;S.mk=k;S.d=d;const base=Math.min((S.o.hoehe||h*.86)*d/1500,(h-(S.o.fuss||0)-8)*d/(S.api.hoehe()+40));S.api.size(Math.round(w*d),Math.round(h*d),base,(S.o.fuss||0)*d-40*base)}
+/* Kommt das Gerät nicht hinterher, zeichnet die Figur seltener und gröber, damit die App selbst immer flüssig antwortet: [Pause in ms, Schärfe] */
+const BREMSE=[[30,1],[60,.75],[120,.5],[260,.5]];let stufe=0,schnitt=16;
+function mass(){const S=B;if(!S||!S.host)return;const w=S.host.clientWidth,h=S.host.clientHeight,d=Math.min(2,devicePixelRatio||1)*BREMSE[stufe][1],k=[w,h,d,S.o.hoehe,S.o.fuss].join();if(!w||!h||k===S.mk)return;S.mk=k;S.d=d;const base=Math.min((S.o.hoehe||h*.86)*d/1500,(h-(S.o.fuss||0)-8)*d/(S.api.hoehe()+40));S.api.size(Math.round(w*d),Math.round(h*d),base,(S.o.fuss||0)*d-40*base)}
 function lauf(t){
   const S=B;if(!S)return;
   if(!S.cv.isConnected){S.an=false;S.mk='';clearTimeout(S.zeit);S.zeit=setTimeout(()=>{if(B===S&&!S.an){S.api.weg();B=null}},2e4);return}
-  requestAnimationFrame(lauf);if(document.hidden||S.last&&t-S.last<30)return;
-  const dt=Math.min(.06,(t-(S.last||t))/1000);S.last=t;mass();
+  requestAnimationFrame(lauf);if(document.hidden){S.tick=0;return}
+  if(S.tick)schnitt+=(Math.min(120,t-S.tick)-schnitt)*.1;S.tick=t;if(schnitt>45&&stufe<3){stufe++;schnitt=16}
+  if(S.last&&t-S.last<BREMSE[stufe][0])return;
+  const dt=Math.min(stufe?.4:.06,(t-(S.last||t))/1000);S.last=t;mass();
   if(!S.o.still){S.idee-=dt;if(S.idee<0&&!S.api.acting&&!S.api.haltungIst&&!ruhig()){S.idee=einfall(S)}}
-  S.api.step(dt);S.api.draw();if(S.o.takt)S.o.takt(S.api,dt);
+  let r=dt;do{S.api.step(Math.min(.05,r));r-=.05}while(r>.001);S.api.draw();if(S.o.takt)S.o.takt(S.api,dt);
 }
 /* Kleine Einfälle zwischendurch, je nach Wesen */
 function einfall(S){const z=(S.b.zug||{}),r=Math.random(),e=(z.ruhe||0)/2,f=(z.brav||0)/2;
@@ -278,48 +282,69 @@ function fertig(f,alt){
   f.wAb=epoche(f)||'x';delete f.anprobe;return weg.length;
 }
 /* ---------- Zuhause: sie wohnt wirklich darin und benutzt, was du gekauft hast ---------- */
-/* Je Platz im Zimmer: Haltung oder Bewegung, Ort (x, Boden y im 360×220-Zimmer), Ding in der Hand, Sätze */
+/* Je Platz im Zimmer: Haltung (h) oder Bewegung (a), Standort (x, Boden y im 360×220-Zimmer), Sätze.
+   auf: worauf sie sich setzt, das Erste, was da ist, gewinnt. weg: verschwindet aus dem Zimmer, solange sie es in der Hand hat. r: Blickrichtung */
 const TUN={
- bed:{n:'Schlafen',h:'schlafen',x:70,s:['Nur fünf Minuten. Wirklich.','Pause ist auch was wert.','Gute Nacht. Oder guten Mittag.']},
- seat:{n:'Im Sitzsack chillen',h:'sitzen',x:44,y:206,tief:26,s:['Setz dich dazu. Metaphorisch.','Hier steh ich nie wieder auf.']},
- chair:{n:'Hinsetzen',h:'sitzen',x:294,y:192,s:['Kurz sitzen. Tut gut.','So, Beine ausruhen.']},
- pc:{n:'Am Rechner tippen',h:'tippen',x:294,y:194,d:'tast',s:['Ich tippe. Sehr wichtig. Glaub ich.','Nur noch ein Tab. Versprochen.']},
- shelf:{n:'Lesen',h:'lesen',x:190,y:196,d:'buch',s:['Ein Kapitel. Vielleicht zwei.','Eine Seite zählt auch als Lesen.']},
- lego:{n:'Bauen',h:'zocken',x:190,y:198,d:'lego',s:['Das wird ein Turm. Oder ein Boot.','Stein auf Stein, kein Plan nötig.']},
- console:{n:'Zocken',h:'zocken',x:130,y:200,d:'pad',s:['Ein Level noch!','Oh, fast. Nächster Versuch.']},
- guitar:{n:'Gitarre spielen',h:'gitarre',x:214,y:192,d:'gitarre',weg:1,s:['Drei Akkorde reichen für fast alles.','Das Lied heißt: Erstmal anfangen.']},
- speaker:{n:'Tanzen',a:'tanzen',x:200,y:194,s:['Mein Lied!','Tanzpause. Du auch?']},
- rug:{n:'Dehnen',h:'dehnen',x:185,y:200,s:['Mach mit: Arme hoch und einmal strecken.','Schultern kreisen. Ahh.']},
- plant:{n:'Gießen',h:'giessen',x:172,y:190,d:'kanne',s:['Ein Schluck für dich, Pflanze. Und für uns auch.','Wachsen geht langsam. Und trotzdem.']},
- pet:{n:'Mit der Katze kuscheln',h:'halten',x:110,y:194,d:'katze',weg:1,s:['Sie schnurrt! Hörst du das?','Wer ist hier flauschig? Du, genau.']},
- teddy:{n:'Teddy knuddeln',h:'halten',x:112,y:194,d:'teddy',weg:1,s:['Der kann echt gut zuhören.','Einmal drücken. Besser.']},
- fidget:{n:'Mit dem Würfel spielen',h:'zocken',x:270,y:198,d:'fidget',weg:1,s:['Klick. Klick. Klick.','Hände beschäftigt, Kopf frei.']},
- ball:{n:'Ball spielen',h:'ball',x:250,y:202,d:'ball',weg:1,s:['Zwei, drei, vier … hoppla.','Neuer Rekord: fünf!']},
- skate:{n:'Skaten',h:'skaten',x:225,y:200,d:'skate',weg:1,s:['Drinnen skaten. Pssst.','Keine Sorge, ich pass auf die Lampe auf.']},
- desk:{n:'',x:300,y:196}
+ bed:{n:'Schlafen',h:'schlafen',s:['Nur fünf Minuten. Wirklich.','Pause ist auch was wert.','Gute Nacht. Oder guten Mittag.']},
+ seat:{n:'Im Sitzsack chillen',h:'sitzen',auf:['sack'],s:['Setz dich dazu. Metaphorisch.','Hier steh ich nie wieder auf.']},
+ chair:{n:'Hinsetzen',h:'sitzen',auf:['stuhl'],s:['Kurz sitzen. Tut gut.','So, Beine ausruhen.']},
+ pc:{n:'Am Rechner tippen',h:'tippen',auf:['stuhl','hocker'],weg:'pc',s:['Ich tippe. Sehr wichtig. Glaub ich.','Nur noch ein Tab. Versprochen.']},
+ shelf:{n:'Lesen',h:'lesen',auf:['sack','stuhl'],s:['Ein Kapitel. Vielleicht zwei.','Eine Seite zählt auch als Lesen.']},
+ lego:{n:'Bauen',h:'bauen',weg:'lego',s:['Das wird ein Turm. Oder ein Boot.','Stein auf Stein, kein Plan nötig.']},
+ console:{n:'Zocken',h:'zocken',auf:['sack'],s:['Ein Level noch!','Oh, fast. Nächster Versuch.']},
+ guitar:{n:'Gitarre spielen',h:'gitarre',auf:['stuhl'],weg:'guitar',s:['Drei Akkorde reichen für fast alles.','Das Lied heißt: Erstmal anfangen.']},
+ speaker:{n:'Tanzen',a:'tanzen',x:200,y:196,s:['Mein Lied!','Tanzpause. Du auch?']},
+ rug:{n:'Dehnen',h:'dehnen',x:185,y:199,s:['Mach mit! Ganz ohne Eile.']},
+ plant:{n:'Gießen',h:'giessen',x:186,y:188,r:-1,s:['Ein Schluck für dich, Pflanze. Und für uns auch.','Wachsen geht langsam. Und trotzdem.']},
+ pet:{n:'Mit der Katze kuscheln',h:'halten',ding:'katze',x:150,y:196,weg:'pet',s:['Sie schnurrt! Hörst du das?','Wer ist hier flauschig? Du, genau.']},
+ teddy:{n:'Teddy knuddeln',h:'halten',ding:'teddy',x:150,y:196,weg:'teddy',s:['Der kann echt gut zuhören.','Einmal drücken. Besser.']},
+ fidget:{n:'Mit dem Würfel spielen',h:'fidget',x:225,y:200,weg:'fidget',s:['Klick. Klick. Klick.','Hände beschäftigt, Kopf frei.']},
+ ball:{n:'Ball spielen',h:'ball',x:235,y:202,weg:'ball',s:['Zwei, drei, vier … hoppla.','Neuer Rekord: fünf!']},
+ skate:{n:'Skaten',h:'skaten',x:190,y:206,weg:'skate',s:['Drinnen skaten. Pssst.','Keine Sorge, ich pass auf die Lampe auf.']},
+ desk:{n:''}
 };
+/* Ansagen zu den fünf Übungen in puppe.js (dehnen) */
+const DEHN=['Arme hoch und ganz lang machen.','Eine Hand an die Hüfte, zur Seite neigen. Dann andersrum.','Schultern langsam kreisen.','Breit hinstellen, ein Knie beugen. Dann das andere.','Arm vor die Brust ziehen. Dann wechseln.'];
+/* Wo sie sitzt: Standort und Sitzhöhe im Zimmer */
+const SITZ={sack:{x:46,y:205,h:15},stuhl:{x:245,y:183,h:41},hocker:{x:245,y:183,h:41},boden:{x:150,y:203,h:.6}};
+const svg=(vb,i)=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" width="${vb.split(' ')[2]*8}" height="${vb.split(' ')[3]*8}">${i}</svg>`;
+const stein=(c,d)=>['0 0 34 21',`<path d="M4 3h7v3h5V3h7v3h5V3" fill="${c}"/><path d="M5 1.500h6V6H5zM14 1.500h6V6h-6zM23 1.500h6V6h-6z" fill="${c}" stroke="${d}" stroke-width=".8"/><rect x="1" y="5" width="32" height="15" rx="1.500" fill="${c}" stroke="${d}" stroke-width="1"/><path d="M3 7.500h28" stroke="#fff" stroke-opacity=".45" stroke-width="1.500"/>`];
+/* Dinge für die Hand: [Ausschnitt, Bild] */
 const DING={
- buch:['0 0 40 26',40,'<path d="M20 5C14 1 6 1 2 3v19c4-2 12-2 18 2 6-4 14-4 18-2V3c-4-2-12-2-18 2z" fill="#c9573f"/><path d="M20 6C14 2.5 8 2.5 4 4v16c4-1.5 11-1 16 2 5-3 12-3.500 16-2V4c-4-1.5-10-1.5-16 2z" fill="#fff8ea"/><path d="M20 6v16M7 8c4-1 7 0 10 1M7 12c4-1 7 0 10 1M23 9c3-1 6-2 10-1M23 13c3-1 6-2 10-1" stroke="#b9a98c" fill="none"/>'],
- pad:['0 0 40 24',34,'<path d="M9 4h22c6 0 9 14 6 18-2 2-5 0-8-5H11c-3 5-6 7-8 5C0 18 3 4 9 4z" fill="#2b2b3c"/><path d="M9 11h6M12 8v6" stroke="#fff" stroke-width="2"/><circle cx="27" cy="9" r="1.8" fill="#e84a4a"/><circle cx="31" cy="12" r="1.8" fill="#3fa7d6"/>'],
- tast:['0 0 60 16',54,'<rect x="1" y="2" width="58" height="12" rx="3" fill="#e9e9f0" stroke="#b5b5c4"/><path d="M5 6h50M5 10h50" stroke="#a9a9ba" stroke-width="2" stroke-dasharray="3 1.5"/>'],
- kanne:['0 0 44 34',30,'<path d="M12 10h20v20q0 3-3 3H15q-3 0-3-3z" fill="#3fa7d6"/><path d="M12 16L2 8M32 14q10 0 8 8t-8 6" fill="none" stroke="#2f86b0" stroke-width="3"/><path d="M12 10h20" stroke="#2f86b0" stroke-width="3"/>'],
- lego:['0 0 30 24',24,'<rect x="2" y="12" width="26" height="11" rx="1.5" fill="#e84a4a"/><rect x="7" y="3" width="16" height="10" rx="1.5" fill="#f5b935"/><path d="M10 3V1M15 3V1M20 3V1" stroke="#f5b935" stroke-width="3"/>']};
-/* Dinge, die schon im Zimmer gezeichnet sind, kommen von dort */
-const AUS={gitarre:['gitarre','208 92 30 84',30],katze:['katze','54 124 42 26',44],teddy:['teddy','92 112 24 34',26],fidget:['fidget','298 106 14 14',14],ball:['ball','283 193 18 18',17],skate:['skate','224 198 60 15',62]};
+ buch:['0 0 40 26','<path d="M20 5C14 1 6 1 2 3v19c4-2 12-2 18 2 6-4 14-4 18-2V3c-4-2-12-2-18 2z" fill="#c9573f" stroke="#7d2f22" stroke-width=".8"/><path d="M3.500 4.500C9 3 15 3.500 19.500 6.500v15C15 18.500 8 18.500 3.500 20zM36.500 4.500C31 3 25 3.500 20.500 6.500v15c4.500-3 11.500-3 16-1.500z" fill="#b34835"/><path d="M20 5.500V23" stroke="#7d2f22"/><path d="M26 9.500l6-1M26 12.500l6-1" stroke="#f5d9a8" stroke-width="1.300"/>'],
+ pad:['0 0 40 24','<path d="M9 4h22c6 0 9 14 6 18-2 2-5 0-8-5H11c-3 5-6 7-8 5C0 18 3 4 9 4z" fill="#2b2b3c" stroke="#15151f"/><path d="M9 11h6M12 8v6" stroke="#fff" stroke-width="2"/><circle cx="27" cy="9" r="1.800" fill="#e84a4a"/><circle cx="31" cy="12" r="1.800" fill="#3fa7d6"/>'],
+ gitarre:['0 0 128 44','<path d="M54 19.500h52v5H54z" fill="#6b4022" stroke="#3d2412" stroke-width=".8"/><path d="M106 17.500l17-1.500q3 0 3 3v6q0 3-3 3l-17-1.500z" fill="#7a4a26" stroke="#3d2412" stroke-width=".8"/><path d="M110 15v-3M116 15v-3M122 15v-3M110 29v3M116 29v3M122 29v3" stroke="#c9c9d2" stroke-width="2"/><path d="M4 22C4 8 14 3 25 5c7 1.300 9 5 14 5 6 0 8-3 13-1 7 3 8 7 8 13s-1 10-8 13c-5 2-7-1-13-1-5 0-7 3.700-14 5C14 41 4 36 4 22z" fill="#e3a04f" stroke="#8a5a25" stroke-width="1.200"/><path d="M8 22C8 12 15 8 24 9" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="2" stroke-linecap="round"/><circle cx="43" cy="22" r="6.500" fill="#4a2a12" stroke="#c07f36" stroke-width="1.500"/><rect x="19" y="16" width="4" height="12" rx="1" fill="#5a3416"/><path d="M21 19.500h100M21 21.200h100M21 22.800h100M21 24.500h100" stroke="#f3ead8" stroke-width=".45"/>'],
+ kanne:['0 0 46 36','<path d="M14 13Q4 13 5 22t10 6" fill="none" stroke="#2f86b0" stroke-width="3"/><path d="M32 23L43 9M40 7l5 4" fill="none" stroke="#2f86b0" stroke-width="3.200" stroke-linecap="round"/><path d="M13 11h20l1 20q0 3-3 3H15q-3 0-3-3z" fill="#3fa7d6" stroke="#2f86b0"/><path d="M12 11q11-9 22 0" fill="none" stroke="#2f86b0" stroke-width="3"/><path d="M17 15v14" stroke="#fff" stroke-opacity=".45" stroke-width="2.500" stroke-linecap="round"/>'],
+ tropfen:['0 0 10 14','<path d="M5 1Q9 7 9 9.500A4 4 0 0 1 1 9.500Q1 7 5 1z" fill="#5bb8e6"/>'],
+ fidget:['0 0 20 20','<rect x="1" y="1" width="18" height="18" rx="4" fill="#f5b935" stroke="#a87a14"/><circle cx="6.500" cy="6.500" r="2.200" fill="#1b1b28"/><circle cx="13.500" cy="13.500" r="2.200" fill="#1b1b28"/><path d="M11 6.500h5" stroke="#1b1b28" stroke-width="2.500" stroke-linecap="round"/>'],
+ ball:['0 0 20 20','<circle cx="10" cy="10" r="9" fill="#f4f4f6" stroke="#b9b9c6"/><path d="M2.500 6Q10 13 17.500 6M4 16.500Q10 9.500 16 16.500" fill="none" stroke="#e84a4a" stroke-width="1.600"/>'],
+ skate:['0 0 64 14','<path d="M3 1.500Q5 5.500 10 5.500h44q5 0 7-4" fill="none" stroke="#e84a4a" stroke-width="3" stroke-linecap="round"/><path d="M14 7h8M42 7h8" stroke="#8b8f9c" stroke-width="2.500"/><circle cx="18" cy="10" r="3.600" fill="#1e1e2a"/><circle cx="46" cy="10" r="3.600" fill="#1e1e2a"/><circle cx="18" cy="10" r="1.300" fill="#f5b935"/><circle cx="46" cy="10" r="1.300" fill="#f5b935"/>'],
+ steinr:stein('#e84a4a','#9c2626'),steing:stein('#f5b935','#a87a14'),steinb:stein('#2f6fe8','#1b4299')};
+/* Katze und Teddy sehen in der Hand aus wie im Zimmer */
+const AUS={katze:['katze','54 124 42 26'],teddy:['teddy','92 112 24 34']};
+function dinge(api){Object.entries(DING).forEach(([n,q])=>gibDing(api,n,q[0],q[1]));Object.entries(AUS).forEach(([n,q])=>gibDing(api,n,q[1],H.moebel(q[0])))}
+const gibDing=(api,n,vb,i)=>{const v=vb.split(' ');api.ding(n,'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg(vb,i)),+v[2],+v[3])};
+/* Möbel in Benutzung. hinten liegt hinter der Figur, vorn davor */
+const HOCKER='<ellipse cx="254" cy="143" rx="17" ry="4" fill="#B98A5A"/><path d="M242 146L238 180M266 146L270 180M254 147V180" stroke="#9A6A3E" stroke-width="4" stroke-linecap="round"/>';
+const SACK=['<path d="M8 206Q2 170 20 158Q36 150 44 168Q52 186 74 190Q82 198 78 207Q72 213 42 213Q12 213 8 206Z" fill="#7a57e0" stroke="#2a1f2e" stroke-opacity=".4"/><path d="M15 176Q20 164 30 163" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/>','<path d="M10 200Q22 194 38 197Q58 201 77 197Q81 203 77 208Q70 214 42 214Q14 214 9 207Q8 203 10 200Z" fill="#8B66F5" stroke="#2a1f2e" stroke-opacity=".3"/><path d="M20 203Q32 199 44 202" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="2.500" stroke-linecap="round"/>'];
+const PCSEIT={laptop:'<path d="M268 116.500h25l1.500 1.500h-28z" fill="#b0b0bc"/><path d="M293 117L300 95" stroke="#1e1e2a" stroke-width="2.600" stroke-linecap="round"/><path d="M291.500 115L298 96L286 101Z" fill="#8fd3f5" opacity=".28"/>',
+ gamingpc:'<path d="M296 78V111" stroke="#1e1e2a" stroke-width="4" stroke-linecap="round"/><path d="M299 97h5v18h-7M290 117.500h20" stroke="#1e1e2a" stroke-width="3" fill="none"/><path d="M293 80V109L278 104V86Z" fill="#8b66f5" opacity=".25"/><rect x="266" y="114.500" width="21" height="3" rx="1" fill="#33334a"/><rect x="322" y="82" width="22" height="36" rx="2" fill="#1e1e2a"/><rect x="325" y="86" width="3" height="28" fill="#e86fa6"/><circle cx="336" cy="94" r="4" fill="none" stroke="#3fa7d6" stroke-width="1.500"/>'};
+PCSEIT.setup=PCSEIT.gamingpc.replace(/<rect x="322".*$/,'')+'<rect x="312" y="80" width="36" height="28" rx="2" fill="#1e1e2a"/><rect x="315" y="83" width="30" height="22" fill="#3fa7d6"/><rect x="327" y="108" width="6" height="10" fill="#1e1e2a"/>';
 let R=null;
-const uebrig=(b,tun)=>{const r={...H.zimmer(b)};if(tun&&TUN[tun].weg)delete r[tun];return r};
+const platz=(b,s)=>{const T=TUN[s],z=H.zimmer(b);return !T||T.x||s==='bed'?'':(T.auf||[]).find(p=>p==='sack'?z.seat:p==='stuhl'?z.chair:true)||'boden'};
+const uebrig=(b,tun)=>{const r={...H.zimmer(b)},p=platz(b,tun);if(tun&&TUN[tun].weg)delete r[TUN[tun].weg];if(p==='stuhl')delete r.chair;if(p==='sack')delete r.seat;return r};
 const kann=b=>{const r=H.zimmer(b);return Object.keys(TUN).filter(s=>TUN[s].n&&r[s])};
 function raumHtml(b,satz){
-  return `<div class="room gm-raum" id="gm-raum"><div class="gm-welt"><div class="gm-zi">${H.raumSvg({...b,room:uebrig(b)})}</div><div class="gm-fig"></div><svg class="gm-ding" aria-hidden="true"></svg><svg class="gm-decke" viewBox="0 0 360 220" aria-hidden="true" hidden></svg></div>
+  return `<div class="room gm-raum" id="gm-raum"><div class="gm-welt"><div class="gm-zi">${H.raumSvg({...b,room:uebrig(b)})}</div><svg class="gm-decke gm-hinten" viewBox="0 0 360 220" aria-hidden="true"></svg><div class="gm-fig"></div><svg class="gm-decke gm-vorn" viewBox="0 0 360 220" aria-hidden="true"></svg></div>
     <button type="button" class="btn sm gm-zoom" data-gm-act="zoom" aria-pressed="false">Ganzes Zimmer</button></div><div class="bub gm-sag" id="gm-sag" aria-live="polite">${H.esc(satz)}</div>
    <span class="lbl">Was soll ${H.esc(b.name)} machen?</span><div class="chips" id="gm-tun">${kann(b).map(s=>`<button type="button" class="chip" data-gm-act="tun" data-v="${s}" aria-pressed="false">${TUN[s].n}</button>`).join('')}<button type="button" class="chip" data-gm-act="tun" data-v="" aria-pressed="false">Such dir was aus</button></div>
    <p class="gm-klein">Du kannst ${H.esc(b.name)} und die Sachen im Zimmer auch direkt antippen.</p>`;
 }
 async function raumAn(b){
   const host=$('#gm-raum');if(!host)return;const w=$('.gm-welt',host),f=$('.gm-fig',host);
-  R={b,host,w,f,x:200,y:196,tun:'',ganz:false,ziel:null,pan:null};stellen();
-  const api=await buehne(f,b,{sag:sagen,takt:(a,dt)=>takt(a,dt),leer:e=>raumTipp(e),tipp:()=>{if(R.tun==='bed'){tun('');sagen('Wach! Na gut, ich bin wach.');return false}}});
-  if(!R||R.host!==host||!api)return;R.api=api;stellen();api.act('winken');R.ruhe=14;
+  R={b,host,w,f,x:200,y:196,tun:'',ganz:false,ziel:null,pan:null,liegt:false,v:0,nr:0};stellen();
+  const api=await buehne(f,b,{sag:sagen,takt:(a,dt)=>takt(a,dt),leer:e=>raumTipp(e),tipp:()=>{if(R.liegt){tun('');sagen('Wach! Na gut, ich bin wach.');return false}}});
+  if(!R||R.host!==host||!api)return;R.api=api;dinge(api);stellen();api.act('winken');R.ruhe=14;
   w.onclick=e=>{if(e.target.closest('.gm-cv'))return;raumTipp(e)};
 }
 function sagen(t){const e=$('#gm-sag');if(e&&t)e.textContent=t}
@@ -327,46 +352,56 @@ function sagen(t){const e=$('#gm-sag');if(e&&t)e.textContent=t}
 function stellen(){
   if(!R||!R.host.isConnected)return;const HR=R.host.clientHeight,WR=R.host.clientWidth,k=R.ganz?Math.min(HR/220,WR/360):Math.max(HR/220,WR/360);R.k=k;
   R.w.style.width=360*k+'px';R.w.style.height=220*k+'px';R.w.style.top=(HR-220*k)*(R.ganz?.5:.9)+'px';
-  const bett=R.tun==='bed'&&!R.ziel,q=bett?120:210,f=R.f.style;f.width=f.height=q*k+'px';
-  if(bett){f.left=(76-q/2)*k+'px';f.top=((H.zimmer(R.b).bed==='matratze'?159:141)-q/2)*k+'px';f.transform='rotate(-90deg)'}
-  f.clipPath='';
-  if(!bett){const tief=!R.ziel&&TUN[R.tun]&&TUN[R.tun].tief||0;if(tief)f.clipPath=`inset(0 0 ${(tief+14)*k}px 0)`;f.transform='';f.left=(R.x-q/2)*k+'px';f.top=(R.y-q+6+tief)*k+'px'}
-  if(B&&B.host===R.f){B.o.hoehe=(bett?100:150+(R.y-190)*.9)*k;B.o.fuss=(bett?10:6)*k;B.mk=''}
+  const bett=R.liegt,q=210,f=R.f.style,cy=H.zimmer(R.b).bed==='matratze'?150:130;f.width=f.height=q*k+'px';
+  if(bett){f.left=(21+R.lang-q+6)*k+'px';f.top=(cy-q/2)*k+'px';f.transform='rotate(-90deg)'}
+  else{f.transform='';f.left=(R.x-q/2)*k+'px';f.top=(R.y-q+6)*k+'px'}
+  if(B&&B.host===R.f){B.o.hoehe=(bett?144:150+(R.y-190)*.9)*k;B.o.fuss=6*k;B.mk=''}
+  schatten();
   const p=Math.max(WR-360*k,Math.min(0,WR/2-(bett?70:R.x)*k));R.pan=R.ganz?(WR-360*k)/2:p;R.w.style.transform=`translateX(${R.pan}px)`;
 }
+/* Weicher Schatten am Boden, damit sie wirklich im Zimmer steht */
+function schatten(){const e=$('.gm-schatten',R.host);if(!e)return;const p=R.tun&&!R.ziel?platz(R.b,R.tun):'';e.setAttribute('cx',R.x+(p?20:0));e.setAttribute('cy',R.y+1);e.setAttribute('rx',p?34:R.tun==='skate'?32:19);e.style.display=R.liegt?'none':''}
+const hinten=(x='')=>{$('.gm-hinten',R.host).innerHTML='<ellipse class="gm-schatten" ry="4" fill="#000" opacity=".17"/>'+x;schatten()},vorn=(x='')=>{$('.gm-vorn',R.host).innerHTML=x};
+/* Zimmer-Einheiten je Figur-Einheit. Damit treffen Sitzhöhe und Hände die Möbel bei jedem Körperbau */
+const mal1=()=>{mass();return R.api.mass?B.api.P&&(B.o.hoehe/R.k/1500)*((aussehen(R.b).koerper||{}).groesse||1):.1};
+const punkt=(x,y)=>{const u=mal1();return [463+(x-R.x)/u,R.api.grund-(R.y-y)/u]};
 function takt(a,dt){
   if(!R||!R.host.isConnected){R=null;return}
-  if(R.ziel){const dx=R.ziel.x-R.x,v=52*dt;if(Math.abs(dx)<=v||ruhig()){R.x=R.ziel.x;R.y=R.ziel.y;const d=R.ziel.dann;R.ziel=null;a.gang(null);if(d)d()}else{R.x+=Math.sign(dx)*v;R.y+=(R.ziel.y-R.y)*Math.min(1,v/Math.abs(dx))}stellen()}
+  if(R.ziel){ // langsam los, langsam aus. Das Tempo geht an die Figur, damit die Füße dazu passen
+    const dx=R.ziel.x-R.x,w=Math.abs(dx),max=64;R.v=Math.min(max,R.v+dt*190,14+w*4.500);const v=R.v*dt;
+    if(w<=v||ruhig()){R.x=R.ziel.x;R.y=R.ziel.y;R.v=0;const d=R.ziel.dann;R.ziel=null;a.gang(null);if(d)d()}else{R.x+=Math.sign(dx)*v;R.y+=(R.ziel.y-R.y)*Math.min(1,v/w);a.gang(Math.sign(dx),R.v/mal1()/1500)}stellen()}
   else if(R.tun&&TUN[R.tun].a&&!a.acting)a.act(TUN[R.tun].a);
+  else if(R.tun==='skate'&&!ruhig()){R.st=(R.st||0)+dt;const t=R.st*.95,v=Math.cos(t),z=(t/Math.PI+.5)%1;R.x=TUN.skate.x+66*Math.sin(t);a.richtung(v);a.haltung('skaten',{schub:z>.12&&z<.42?Math.sin((z-.12)/.3*Math.PI):0});stellen()}
+  else if(R.tun==='rug'){const p=a.phase();if(p>=0&&p!==R.ph){R.ph=p;sagen(DEHN[p])}}
   else if(!R.tun){R.ruhe-=dt;if(R.ruhe<0&&!a.acting&&!ruhig()){R.ruhe=16+Math.random()*12;const l=kann(R.b);if(l.length&&Math.random()<.5)tun(l[Math.floor(Math.random()*l.length)]);else geh(90+Math.random()*190,190+Math.random()*12)}}
-  ding(a);
 }
-function geh(x,y,dann){if(!R||!R.api)return;R.api.haltung('');if(!TUN[R.tun]||!TUN[R.tun].a)R.api.act('');R.ziel={x,y,dann};R.api.gang(Math.sign(x-R.x)||.01)}
+function geh(x,y,dann){if(!R||!R.api)return;R.api.haltung('');R.api.act('');R.ziel={x,y,dann};R.v=0;R.api.gang(Math.sign(x-R.x)||.01,.1)}
+/* Kurz ausblenden, umbauen, wieder einblenden (Hinlegen und Aufstehen) */
+function blende(f){const e=R.f,n=++R.nr;if(ruhig()){f();return}e.style.transition='opacity .22s';e.style.opacity=0;setTimeout(()=>{if(R&&R.f===e){if(n===R.nr)f();e.style.opacity=1}},230)}
+const zimmerNeu=s=>{$('.gm-zi',R.host).innerHTML=H.raumSvg({...R.b,room:uebrig(R.b,s)})};
 function tun(s){
-  if(!R||!R.api)return;const a=R.api,b=R.b,war=R.tun;R.tun='';a.haltung('');a.act('');
-  if(war&&TUN[war].weg||s&&TUN[s].weg)$('.gm-zi',R.host).innerHTML=H.raumSvg({...b,room:uebrig(b,s)});
-  $('.gm-ding',R.host).innerHTML='';$('.gm-decke',R.host).setAttribute('hidden','');R.dn='';
-  if(war==='bed'){R.x=130;R.y=196}
+  if(!R||!R.api)return;const a=R.api,b=R.b,lag=R.liegt;R.tun='';R.nr++;R.f.style.opacity=1;a.haltung('');a.act('');R.ph=-1;R.st=0;
+  zimmerNeu('');vorn();hinten();
+  if(lag){R.liegt=false;R.x=118;R.y=186;blende(()=>{})}
   document.querySelectorAll('#gm-tun [data-v]').forEach(x=>x.setAttribute('aria-pressed',String(!!s&&x.dataset.v===s)));
   stellen();if(!s){R.ruhe=12;return}
-  const T=TUN[s];R.ruhe=30;
-  geh(s==='bed'?128:T.x,s==='bed'?194:T.y,()=>{
-    R.tun=s;if(T.h)a.haltung(T.h);if(T.a)a.act(T.a);R.dn=T.d||'';if(R.dn)$('.gm-ding',R.host).innerHTML=dingSvg(R.dn);
-    if(s==='bed'){const m=H.zimmer(b).bed==='matratze',y=m?146:128,c=H.zimmer(b).bed==='himmelbett'?'#E86FA6':'#5B8DEF',d=$('.gm-decke',R.host);d.removeAttribute('hidden');d.innerHTML=`<path d="M62 ${y+1}Q94 ${y-3} 127 ${y+1}Q130 ${y+14} 127 ${y+27}Q94 ${y+30} 62 ${y+27}Q58 ${y+14} 62 ${y+1}Z" fill="${c}" stroke="#2a1f2e" stroke-opacity=".25"/><path d="M62 ${y+1}Q58 ${y+14} 62 ${y+27}L71 ${y+27}Q67 ${y+14} 71 ${y}Z" fill="#fff" opacity=".85"/><text x="34" y="${y-12}" class="gm-zz">z</text><text x="42" y="${y-20}" class="gm-zz" style="animation-delay:.8s">Z</text>`}
-    if(T.tief){const d=$('.gm-decke',R.host);d.removeAttribute('hidden');d.innerHTML=H.moebel('sitzsack')}
+  const T=TUN[s],p=platz(b,s),O=p?SITZ[p]:s==='bed'?{x:104,y:186}:T;R.ruhe=30;
+  geh(O.x,O.y,()=>{
+    R.tun=s;R.x=O.x;R.y=O.y;zimmerNeu(s);const z=H.zimmer(b),o={ding:T.ding};
+    if(p){o.platz=p==='hocker'?'stuhl':p;o.hoch=O.h/mal1()}
+    if(s==='pc')[o.tx,o.ty]=punkt(276,114);
+    const mb=p==='stuhl'?`<g class="gm-rueck">${H.moebel(z.chair)}</g>`:p==='hocker'?`<g class="gm-rueck">${HOCKER}</g>`:p==='sack'?SACK[0]:'';hinten((s==='pc'?PCSEIT[z.pc]||PCSEIT.laptop:'')+mb);if(p==='sack')vorn(SACK[1]);
+    a.richtung(T.r||1);if(s==='bed')schlafen(z);else if(T.h)a.haltung(T.h,o);if(T.a)a.act(T.a);
     stellen();sagen(T.s[Math.floor(Math.random()*T.s.length)]);if(s!=='bed')a.talk(1.4)});
 }
-function dingSvg(d){if(DING[d])return `<svg viewBox="${DING[d][0]}" overflow="visible">${DING[d][2]}</svg>`;const q=AUS[d];return `<svg viewBox="${q[1]}">${H.moebel(q[0])}</svg>`}
-function ding(a){
-  const e=$('.gm-ding',R.host);if(!R.dn||R.ziel){e.style.display='none';return}
-  const q=DING[R.dn]||AUS[R.dn],vb=(DING[R.dn]?q[0]:q[1]).split(' ').map(Number),br=(DING[R.dn]?q[1]:q[2])*R.k,ho=br*vb[3]/vb[2],d=B.d,L=R.f.offsetLeft,T=R.f.offsetTop,h=a.haende,t=performance.now()/1000;
-  let x=(h[0][0]+h[1][0])/2/d,y=(h[0][1]+h[1][1])/2/d,w=0;
-  if(R.dn==='kanne'){x=h[1][0]/d+br*.1;y=h[1][1]/d+ho*.15;w=-18}
-  else if(R.dn==='gitarre'){x=(h[0][0]*.55+h[1][0]*.45)/d;w=62}
-  else if(R.dn==='ball'){const k=Math.max(0,Math.sin(t*4.4));x=a.kopfOrt[0]/d+16*R.k;y=(a.unten/d)-9*R.k-k*42*R.k;w=t*160%360}
-  else if(R.dn==='skate'){x=a.kopfOrt[0]/d;y=a.unten/d+4*R.k}
-  else if(R.dn==='katze'||R.dn==='teddy')y-=ho*.18;
-  e.style.cssText=`display:block;width:${br}px;height:${ho}px;transform:translate(${L+x-br/2}px,${T+y-ho/2}px) rotate(${w}deg)`;
+/* Erst auf die Bettkante setzen, dann hinlegen */
+function schlafen(z){
+  const m=z.bed==='matratze',a=R.api,n=R.nr;a.haltung('sitzen',{platz:m?'boden':'stuhl',hoch:(m?25:44)/mal1()});
+  setTimeout(()=>{if(!R||R.api!==a||R.nr!==n||R.tun!=='bed')return;blende(()=>{
+    if(R.tun!=='bed')return;R.liegt=true;R.lang=a.hoehe()*144/1500;a.haltung('schlafen',{kurz:Math.max(200,(R.lang-88)/144*1500/((aussehen(R.b).koerper||{}).groesse||1))});const y=m?150:130,c=z.bed==='himmelbett'?'#E86FA6':'#5B8DEF';
+    hinten(`<path d="M15 ${y+4}Q14 ${y-9} 32 ${y-10}Q52 ${y-10} 52 ${y+2}Q53 ${y+12} 33 ${y+12}Q16 ${y+13} 15 ${y+4}Z" fill="#fff" stroke="#2a1f2e" stroke-opacity=".18"/>`);
+    vorn(`<g class="gm-atem"><path d="M66 ${y-13}Q82 ${y-19} 98 ${y-16}Q116 ${y-15} 127 ${y-5}Q131 ${y+8} 128 ${y+25}Q96 ${y+29} 63 ${y+25}Q58 ${y+6} 66 ${y-13}Z" fill="${c}" stroke="#2a1f2e" stroke-opacity=".3"/><path d="M66 ${y-13}Q58 ${y+6} 63 ${y+25}L73 ${y+26}Q67 ${y+6} 75 ${y-16}Z" fill="#fff" opacity=".9"/><path d="M84 ${y-8}Q90 ${y+6} 86 ${y+20}M104 ${y-6}Q112 ${y+4} 108 ${y+18}" fill="none" stroke="#1b2a55" stroke-opacity=".22" stroke-width="2" stroke-linecap="round"/></g><text x="40" y="${y-26}" class="gm-zz">z</text><text x="48" y="${y-34}" class="gm-zz" style="animation-delay:.8s">Z</text>`);
+    stellen()})},ruhig()?0:1500);
 }
 function raumTipp(e){
   if(!R||!R.api)return;const r=R.w.getBoundingClientRect(),x=(e.clientX-r.left)/R.k,y=(e.clientY-r.top)/R.k,z=H.zimmer(R.b),l=kann(R.b).filter(s=>{const q=H.kasten[s];return z[s]&&q&&x>=q[0]-4&&x<=q[0]+q[2]+4&&y>=q[1]-4&&y<=q[1]+q[3]+4}).sort((a,b)=>H.kasten[a][2]*H.kasten[a][3]-H.kasten[b][2]*H.kasten[b][3]);
@@ -426,7 +461,7 @@ window.wuselGemalt={
   FIG,LAGE,START,HAAR,MUSTER,SLOTS,MACKEN,WECHSEL,
   init(h){H=h},ok:()=>!kaputt,lade,cleanMal,cleanZug,cleanMacken,leer,aussehen,auto,tragen,festhalten,epoche,
   bild:img,schl,karte:(b,it)=>{const t=LAGE[it.slot]&&LAGE[it.slot][it.id];return t&&t[fig(b)]?bildchen(fig(b),t[fig(b)]):''},gibt:(b,it)=>!!(LAGE[it.slot]&&LAGE[it.slot][it.id]&&LAGE[it.slot][it.id][fig(b)]),
-  buehne,umziehen,fass,ruhig,wesenTxt,wesenHtml,spruch,editorHtml,editorAn,fertig,get stage(){return B},tab:t=>{if(E)E.tab=t;else E={tab:t}},
-  raumHtml,raumAn,kameraHtml,kameraAus
+  buehne,umziehen,fass,ruhig,wesenTxt,wesenHtml,spruch,editorHtml,editorAn,fertig,get stage(){return B},get bremse(){return stufe},tab:t=>{if(E)E.tab=t;else E={tab:t}},
+  raumHtml,raumAn,dinge,kameraHtml,kameraAus
 };
 })();

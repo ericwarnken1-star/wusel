@@ -12,6 +12,7 @@ struct CapacitorApp: App {
                 // die das Keyboard-Plugin einstellt, und die Tastatur verdeckt Knöpfe wie „Festhalten“.
                 .ignoresSafeArea(.container)
                 .onOpenURL { url in
+                    if JetztPlugin.oeffne(url) { return }
                     SceneDelegateProxy.shared.handle(openURL: url)
                 }
                 .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in

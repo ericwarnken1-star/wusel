@@ -9,6 +9,9 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        // Android hatte Fluselo im Hintergrund beendet und bringt jetzt den Aufruf von damals wieder mit. Ein alter Tipp im Widget soll keinen Timer starten.
+        if (savedInstanceState != null && getIntent() != null) getIntent().removeExtra(Jetzt.EXTRA_TAT);
+        registerPlugin(JetztPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         hintergrund();

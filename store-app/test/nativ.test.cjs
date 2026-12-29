@@ -4,7 +4,7 @@ const W=path.join(__dirname,'../www'),FOTO=process.argv[2];
 const MIME={html:'text/html',js:'text/javascript',mjs:'text/javascript',css:'text/css',json:'application/json',png:'image/png',webp:'image/webp',woff2:'font/woff2',wasm:'application/wasm'};
 const srv=http.createServer((q,r)=>{const f=path.join(W,decodeURIComponent(q.url.split('?')[0].replace(/\/$/,'/index.html')));
   fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':MIME[f.split('.').pop()]||'application/octet-stream'});r.end(d)})});
-const PL={LocalNotifications:['checkPermissions','requestPermissions','createChannel','schedule','getPending','cancel','registerActionTypes','listChannels','getDeliveredNotifications','removeDeliveredNotifications','removeAllDeliveredNotifications'],Share:['share'],Filesystem:['writeFile'],Browser:['open'],App:['getInfo','minimizeApp'],CapacitorCalendar:['createEventWithPrompt','checkPermission','requestFullCalendarAccess','requestReadOnlyCalendarAccess','listCalendars','listEventsInRange'],SpeechRecognition:['requestPermissions','available','start','stop','isListening'],TextToSpeech:['speak','stop','getSupportedVoices'],Haptics:['notification'],KeepAwake:['keepAwake','allowSleep']};
+const PL={LocalNotifications:['checkPermissions','requestPermissions','createChannel','schedule','getPending','cancel','registerActionTypes','listChannels','getDeliveredNotifications','removeDeliveredNotifications','removeAllDeliveredNotifications'],Share:['share'],Filesystem:['writeFile'],Browser:['open'],App:['getInfo','minimizeApp'],CapacitorCalendar:['createEventWithPrompt','checkPermission','requestFullCalendarAccess','requestReadOnlyCalendarAccess','listCalendars','listEventsInRange'],SpeechRecognition:['requestPermissions','available','start','stop','isListening'],TextToSpeech:['speak','stop','getSupportedVoices'],Haptics:['notification'],KeepAwake:['keepAwake','allowSleep'],Jetzt:['setze','taten','weg','info','anheften'],Uhr:['stand','holen','weg']};
 function bruecke({PL,plat}){
   const log=window.__log=[],pend=new Map(),hoerer=window.__hoerer={};let ok='prompt';const kam=n=>!!n&&Date.parse(n.schedule.at)<=Date.now();
   if(plat==='ios')window.webkit={messageHandlers:{bridge:{postMessage(){}}}};else window.androidBridge={};
@@ -12,8 +12,10 @@ function bruecke({PL,plat}){
     schedule:(p,o)=>{o.notifications.forEach(n=>pend.set(n.id,n));return {}},getPending:()=>({notifications:[...pend.values()]}),cancel:(p,o)=>{o.notifications.forEach(n=>{if(!kam(pend.get(n.id)))pend.delete(n.id)});return {}},removeAllDeliveredNotifications:()=>{for(const [k,n] of pend)if(kam(n))pend.delete(k)}, // wie das Plugin: cancel lässt schon Angezeigtes stehen
     
     listChannels:()=>({channels:[{id:'erinnerungen',importance:window.__laut??4}]}),getDeliveredNotifications:()=>({notifications:[...pend.values()].filter(n=>Date.parse(n.schedule.at)<=Date.now()).map(n=>({id:n.id}))}),removeDeliveredNotifications:(p,o)=>{o.notifications.forEach(n=>pend.delete(n.id));return {}},
+    taten:()=>({json:JSON.stringify((window.__taten||[]).splice(0))}),info:()=>({da:!!window.__widget,anheften:true}),anheften:()=>({ok:window.__widget=true}),
     createEventWithPrompt:()=>({id:'1'}),checkPermission:()=>({result:window.__kalDarf||'prompt'}),requestFullCalendarAccess:()=>({result:window.__kalDarf=window.__kalNein?'denied':'granted'}),requestReadOnlyCalendarAccess:()=>({result:window.__kalDarf=window.__kalNein?'denied':'granted'}),
     listCalendars:()=>({calendars:[{id:'1',title:'Privat',visible:true},{id:'2',title:'Fluselo',visible:true},{id:'3',title:'Arbeit',visible:true}]}),listEventsInRange:(p,o)=>({result:(window.__termine||[]).filter(e=>o.calendarIds.includes(e.calendarId))}),available:()=>({available:true}),getSupportedVoices:()=>({voices:[{lang:'en-US',name:'Samantha'},{lang:'de-DE',name:'Eddy (Deutsch (Deutschland))'},{lang:'de-DE',name:'Anna'}]}),getInfo:()=>({version:'1.0.0'}),writeFile:(p,o)=>({uri:'file:///'+o.path})};
+  window.__uhr=[];Object.assign(antwort,{holen:()=>({taten:window.__uhr.map(x=>JSON.stringify(x))}),weg:(p,o)=>{if(p==='Uhr')window.__uhr=window.__uhr.filter(x=>!o.ids.includes(x.id))}});
   window.__pend=pend;
   window.Capacitor={PluginHeaders:Object.entries(PL).map(([name,m])=>({name,methods:m.map(n=>({name:n,rtype:'promise'})).concat([{name:'addListener',rtype:'callback'},{name:'removeListener'}])})),
     nativePromise:async(p,m,o)=>{o=o&&JSON.parse(JSON.stringify(o));log.push([p+'.'+m,o]);
@@ -26,8 +28,8 @@ const UID='11111111-1111-4111-8111-111111111111',b=o=>Buffer.from(JSON.stringify
 const JWT=b({alg:'HS256',typ:'JWT'})+'.'+b({sub:UID,exp:Math.floor(Date.now()/1000)+3600,role:'authenticated'})+'.x',USER={id:UID,email:'test@example.org',aud:'authenticated',role:'authenticated'};
 // Kurze Stille als Ton-Antwort
 const WAV=(()=>{const n=800,w=Buffer.alloc(44+n);w.write('RIFF',0);w.writeUInt32LE(36+n,4);w.write('WAVEfmt ',8);w.writeUInt32LE(16,16);w.writeUInt16LE(1,20);w.writeUInt16LE(1,22);w.writeUInt32LE(8000,24);w.writeUInt32LE(8000,28);w.writeUInt16LE(1,32);w.writeUInt16LE(8,34);w.write('data',36);w.writeUInt32LE(n,40);w.fill(128,44);return w})();
-async function seite(br,{plat,acc,login=true,ja=false,items=[],neu='v1.0.0',gross=false,ua,stimme=()=>200,ki=()=>'Fang mit einem kleinen Schritt an.'}){
-  const c=await br.newContext({viewport:gross?{width:402,height:874}:{width:393,height:852},deviceScaleFactor:gross?3:FOTO?2:1,isMobile:true,hasTouch:true,locale:'de-DE',timezoneId:'Europe/Berlin',...(ua?{userAgent:ua}:{})}),p=await c.newPage(),netz=[],fehler=[];
+async function seite(br,{plat,acc,login=true,ja=false,items=[],neu='v1.0.0',gross=false,ua,stimme=()=>200,ki=()=>'Fang mit einem kleinen Schritt an.',tz='Europe/Berlin'}){
+  const c=await br.newContext({viewport:gross?{width:402,height:874}:{width:393,height:852},deviceScaleFactor:gross?3:FOTO?2:1,isMobile:true,hasTouch:true,locale:'de-DE',timezoneId:tz,...(ua?{userAgent:ua}:{})}),p=await c.newPage(),netz=[],fehler=[];
   p.on('pageerror',e=>fehler.push(e.message));
   await c.route(/supabase\.co/,async r=>{const q=r.request(),u=new URL(q.url()),k=u.pathname.split('/').pop();const h={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'};
     if(q.method()==='OPTIONS')return r.fulfill({status:200,headers:h});if(/realtime/.test(u.pathname))return r.abort();
@@ -63,6 +65,9 @@ if(require.main===module)(async()=>{
       await s.p.locator('#nativ-recht button').click();assert.equal(await s.p.locator('#nativ-recht').count(),0);
       await s.p.click('#gate [data-zu=neu]');await s.p.fill('#g-mail','neu@example.org');await s.p.fill('#g-pw','geheim123');await s.p.check('#g-agb');await s.p.check('#g-art9');await s.p.click('#gate [type=submit]');await s.p.waitForTimeout(400);
       assert.deepEqual(s.fehler,[]);await s.c.close()});
+    await t(plat+': Back Office öffnet für Admins die Webseite',async()=>{
+      const s=await seite(br,{plat,acc:{...OK,admin:true}});await s.p.waitForSelector('#admin-btn:visible');await s.p.waitForTimeout(500);await s.p.evaluate(()=>document.getElementById('admin-btn').click());await s.p.waitForTimeout(200);
+      assert.deepEqual((await s.log()).filter(x=>x[0]==='Browser.open').map(x=>x[1].url),['https://fluselo.pages.dev/admin.html']);await s.foto('backoffice');assert.deepEqual(s.fehler,[]);await s.c.close()});
     await t(plat+': ohne Zugang keine Preise und kein Kauf-Knopf, Konto löschbar',async()=>{
       const s=await seite(br,{plat,acc:{ok:false,status:'ended',live:true}});await s.p.waitForSelector('#g-del');const x=await s.p.innerText('#gate');
       assert(!/€|Paket|Buchen|bezahlt/i.test(x),x);await s.p.click('#g-del');await s.p.fill('#g-dw','löschen');await s.p.click('#g-dgo');await s.p.waitForTimeout(500);
@@ -112,9 +117,11 @@ if(require.main===module)(async()=>{
         st.length=0;await D.start();if(plat==='android')window.__hoert=false;else los('listeningState',{status:'stopped'});await w(4200);o.stille=st.at(-1);
         // Android behauptet, es hört zu, tut es aber nicht (die 15 Sekunden laufen hier schneller). Redet jemand, läuft es weiter.
         if(plat==='android'){const uhr=window.setTimeout;window.setTimeout=(f,ms,...a)=>uhr(f,ms===15e3?300:ms,...a);
-          st.length=0;await D.start();window.__hoert=true;await w(3500);o.taub=st.at(-1);await D.start();window.__hoert=true;los('listeningState',{status:'started'});await w(900);o.redet=st.at(-1);await D.stop();window.setTimeout=uhr}
+          st.length=0;await D.start();window.__hoert=true;await w(3500);o.taub=st.at(-1);await D.start();window.__hoert=true;los('listeningState',{status:'started'});for(let i=0;i<9;i++){await w(100);los('partialResults',{matches:['Wort '+i]})}o.redet=st.at(-1);
+          // Nach dem Reden Stille, und Android meldet das Ende nicht: aufhören und den Text behalten. Genauso, wenn es nur ein Knacken war.
+          await w(2500);o.danach=[st.at(-1),...txt.splice(0)];await D.start();window.__hoert=true;los('listeningState',{status:'started'});await w(3500);o.knacken=st.at(-1);await D.stop();window.setTimeout=uhr}
         return o},plat);
-      assert.deepEqual(r,{nachStopp:'processing',spaet:['Kommt erst spät'],voll:['Halber Satz fertig'],aus:false,zweimal:true,stille:'idle:leer',...(plat==='android'?{taub:'idle:leer',redet:'listening'}:{})},plat);assert.deepEqual(s.fehler,[]);await s.c.close()}});
+      assert.deepEqual(r,{nachStopp:'processing',spaet:['Kommt erst spät'],voll:['Halber Satz fertig'],aus:false,zweimal:true,stille:'idle:leer',...(plat==='android'?{taub:'idle:leer',redet:'listening',danach:['idle:stopped','Wort 8'],knacken:'idle:leer'}:{})},plat);assert.deepEqual(s.fehler,[]);await s.c.close()}});
   const heute=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'});
   const alles=[{id:'t_1',kind:'task',title:'Bericht schreiben',mins:25,prio:'high',slot:'11:00',plan:'today',day:heute,steps:[],created:1},{id:'t_2',kind:'task',title:'Wäsche',mins:15,prio:'mid',plan:'today',day:heute,steps:[{t:'Korb holen',d:false}],done:true,doneAt:Date.now(),created:2},
     {id:'profile',kind:'profile',name:'Test',lastOpen:heute,goal:100,xp:50,stats:{done:1,focusMin:0,parked:0,cheers:0,early:0},rewards:[],einst:true,teile:{zuhause:true,laden:true},buddy:{on:true,met:true,tourDone:true,name:'Mia',who:'f',vibe:'warm'}}];
@@ -127,6 +134,33 @@ if(require.main===module)(async()=>{
     // Eben erst gestartet war meist ein Versehen und geht zu (Zeile davor). Danach läuft der Timer weiter.
     await k('focus',{id:'t_1'});await s.p.evaluate(()=>{const jetzt=Date.now;Date.now=()=>jetzt()+6e4});await s.p.waitForTimeout(500);await zur();assert.equal(await hat('#focus.on'),1);assert.equal(await raus(),1);await k('fclose');
     await zur();assert.equal(await raus(),2);assert.deepEqual(s.fehler,[]);await s.c.close()});
+  for(const plat of ['android','ios'])await t('Widget und Timer auf dem Sperrbildschirm: '+plat,async()=>{
+    const s=await seite(br,{plat,acc:OK,items:[{...alles[0],slot:undefined,steps:[{t:'Datei öffnen',d:false},{t:'Drei Punkte tippen',d:false},{t:'Abschicken',d:false}]},...alles.slice(1)]}),{p}=s,k=drueck(p);await p.waitForFunction(()=>!document.querySelector('#gate')&&document.querySelector('#nav'));
+    const stand=()=>p.evaluate(()=>{const l=window.__log.filter(x=>x[0]==='Jetzt.setze');return l.length?JSON.parse(l.at(-1)[1].json):null}),bis=async(f,was)=>{for(let i=0;i<40;i++){const o=await stand();if(o&&f(o))return o;await p.waitForTimeout(100)}assert.fail(was+': '+JSON.stringify(await stand()))};
+    const tat=a=>p.evaluate(a=>{window.__taten=[{at:Date.now(),...a}];window.__hoerer['Jetzt.tat'].forEach(f=>f({}))},a),schritte=async()=>(await stand()).aufgabe.schritte.map(x=>x.d);
+    let o=await bis(o=>o.aufgabe,'Aufgabe kommt an');assert.deepEqual([o.aufgabe.id,o.aufgabe.titel,o.aufgabe.schritte.length,o.timer,o.geheim,o.sperr,o.fertig],['t_1','Bericht schreiben',3,null,false,true,1]);assert(o.bis>Date.now()&&o.bis<=Date.now()+25*36e5);
+    const n=()=>p.evaluate(()=>window.__log.filter(x=>x[0]==='Jetzt.setze').length),n0=await n();await k('tab',{id:'tasks'});await k('tab',{id:'today'});await p.waitForTimeout(700);assert.equal(await n(),n0,'Gleiches nicht noch mal schicken');
+    // Im Widget abgehakt: derselbe Tipp zählt nur einmal, ein verrutschter Schritt wird am Text erkannt
+    await tat({art:'schritt',id:'t_1',nr:0,t:'Datei öffnen'});await bis(o=>o.aufgabe.schritte[0].d,'Haken');assert.deepEqual(await schritte(),[true,false,false]);
+    await tat({art:'schritt',id:'t_1',nr:0,t:'Datei öffnen'});await p.waitForTimeout(700);assert.deepEqual(await schritte(),[true,false,false]);await tat({art:'schritt',id:'gibtsnicht',nr:0,t:'x'});await p.waitForTimeout(200);
+    await tat({art:'schritt',id:'t_1',nr:0,t:'Drei Punkte tippen'});await bis(o=>o.aufgabe.schritte[1].d,'am Text erkannt');await k('step',{id:'t_1',i:'1'});await bis(o=>!o.aufgabe.schritte[1].d,'Haken wieder weg');
+    // „Los geht’s“ öffnet den Timer, ein alter Tipp nicht mehr
+    await tat({art:'fokus',id:'t_1',nr:-1,t:'',at:Date.now()-36e5});await p.waitForTimeout(300);assert.equal(await p.locator('#focus.on').count(),0);await tat({art:'fokus',id:'t_1',nr:-1,t:''});await p.waitForSelector('#focus.on');
+    o=await bis(o=>o.timer&&o.timer.laeuft,'Timer läuft');assert.deepEqual([o.timer.titel,o.timer.schritt,o.timer.phase],['Bericht schreiben','Drei Punkte tippen','work']);assert(Math.abs(o.timer.bis-Date.now()-25*6e4)<15e3);
+    await k('fpause');o=await bis(o=>o.timer&&!o.timer.laeuft,'Pause');assert(o.timer.rest>0);await k('fpause');await bis(o=>o.timer.laeuft,'weiter');await k('fclose');await bis(o=>!o.timer,'Timer weg');
+    // Einstellungen: ohne Titel geht auch kein Titel ans Widget
+    await k('profile',{id:'termine'});if(plat==='android'){await p.click('[data-act=widget]');assert.equal(await p.evaluate(()=>window.__log.filter(x=>x[0]==='Jetzt.anheften').length),1);await p.evaluate(()=>dispatchEvent(new Event('focus')));await p.waitForFunction(()=>/Liegt auf deinem Startbildschirm/.test(document.querySelector('#je-w').innerText))}else assert.equal(await p.locator('[data-act=widget]').count(),0);
+    await p.locator('[data-k=je-titel]').first().scrollIntoViewIfNeeded();await s.foto('widget-einstellung');await p.click('[data-k=je-titel][data-v=off]');o=await bis(o=>o.geheim,'geheim');assert.doesNotMatch(JSON.stringify(o),/Bericht|Datei/);
+    await p.click('[data-k=je-timer][data-v=off]');await bis(o=>!o.sperr,'Timer aus');assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage['fluselo.widget'])),{titel:'off',timer:'off'});await k('close');
+    // Nach dem Abmelden ist das Widget leer und bleibt es
+    await p.evaluate(async()=>{await FLUSELO_NATIV.abmelden();window.__log.push(['weg'])});await k('tab',{id:'tasks'});await p.waitForTimeout(700);const l=(await s.log()).map(x=>x[0]);assert(l.includes('Jetzt.weg'));assert(!l.slice(l.lastIndexOf('weg')).includes('Jetzt.setze'));
+    assert.deepEqual(s.fehler,[]);await s.c.close()});
+  await t('Widget: Termin von nachmittags heißt erst „Als Nächstes“, „Festhalten“ öffnet das Fenster, lange Listen sind ganz da',async()=>{
+    const s=await seite(br,{plat:'android',acc:OK,items:[{...alles[0],slot:'15:00',steps:Array.from({length:50},(_,i)=>({t:'Sache '+i,d:i<45}))},...alles.slice(1).filter(x=>x.kind!=='task'&&!String(x.id).startsWith('t_'))]}),{p}=s,k=drueck(p);await p.waitForFunction(()=>!document.querySelector('#gate')&&document.querySelector('#nav'));
+    const um=(h,m=0)=>p.evaluate(([h,m])=>new Date(new Date().setHours(h,m,0,0)).getTime(),[h,m]),stand=()=>p.evaluate(()=>JSON.parse(window.__log.filter(x=>x[0]==='Jetzt.setze').at(-1)[1].json)),neu=async()=>{await k('tab',{id:'tasks'});await k('tab',{id:'today'});await p.waitForTimeout(700)};
+    await p.clock.setFixedTime(await um(9));await neu();let o=await stand();assert.equal(o.aufgabe.ab,await um(14,45));assert.equal(o.termine[0].ab,o.aufgabe.ab);assert.equal(o.aufgabe.schritte.filter(x=>!x.d).length,5);
+    await p.clock.setFixedTime(await um(14,50));await neu();o=await stand();assert.equal(o.aufgabe.ab,undefined);assert.deepEqual(o.termine,[]);
+    await p.evaluate(()=>{window.__taten=[{art:'neu',id:'',nr:-1,t:'',at:Date.now()}];window.__hoerer['Jetzt.tat'].forEach(f=>f({}))});await p.waitForSelector('#cap-t');assert.deepEqual(s.fehler,[]);await s.c.close()});
   for(const plat of ['android','ios'])await t('Bildschirm bleibt nur an, solange der Fokus-Timer läuft: '+plat,async()=>{
     const s=await seite(br,{plat,acc:OK,items:alles}),{p}=s;await p.waitForFunction(()=>!document.querySelector('#gate')&&document.querySelector('#nav'));await p.waitForTimeout(800);
     const k=(a,o={})=>p.evaluate(([a,o])=>{const b=document.createElement('button');b.dataset.act=a;Object.assign(b.dataset,o);document.body.append(b);b.click();b.remove()},[a,o]),an=()=>p.evaluate(()=>(window.__log.filter(x=>x[0].startsWith('KeepAwake.')).pop()||[])[0]==='KeepAwake.keepAwake');
@@ -200,6 +234,76 @@ if(require.main===module)(async()=>{
     code=502;await waehle('hannah');await s.p.waitForTimeout(500);assert.equal(ruf().length,3);assert.equal(await geraet(),2);
     await waehle('airy');await s.p.waitForTimeout(200);await k('bsave');await s.p.waitForTimeout(500);
     assert.equal(ruf().length,3);assert(s.netz.some(q=>q[0]==='DELETE'&&q[1]==='fokus_consents'));assert.deepEqual(s.fehler,[]);await s.c.close()});
+  for(const plat of ['ios','android'])await t(plat+': Erinnerungen & Kalender springt beim Öffnen nicht',async()=>{
+      const s=await seite(br,{plat,acc:OK,items:alles}),{p}=s,k=drueck(p);await p.waitForFunction(()=>!document.querySelector('#gate')&&document.querySelector('#nav'));await p.waitForTimeout(800);
+      const sprung=()=>p.evaluate(async()=>{await document.fonts.ready;const o=()=>[document.querySelector('#kal-box').getBoundingClientRect().top-document.querySelector('#push-box').getBoundingClientRect().top,document.querySelector('#push-box').innerText.slice(0,30)],b=document.createElement('button');b.dataset.act='profile';b.dataset.id='termine';document.body.append(b);b.click();b.remove();const a=o();await new Promise(r=>setTimeout(r,700));return [a,o()]});
+      let [a,b]=await sprung();assert.deepEqual(a,b);assert.match(a[1],/^Fluselo stupst/);await p.click('[data-act=pushon]');await p.waitForSelector('[data-act=pushoff]');await k('close');[a,b]=await sprung();assert.deepEqual(a,b);assert.match(a[1],/^An\./);
+      assert.deepEqual(s.fehler,[]);await s.c.close()});
+  await t('Apple Watch: Tag geht hin, Taten kommen mit ihrer Uhrzeit an, auch verspätet und doppelt',async()=>{
+    const gestern=new Date(Date.now()-864e5).toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'});
+    const T=(id,o)=>({id,kind:'task',mins:15,prio:'mid',plan:'today',day:heute,steps:[],created:1,...o});
+    const items=[T('t_b',{title:'Bericht',mins:25,prio:'high',steps:[{t:'Öffnen',d:true},{t:'Tippen',d:false},{t:'Lesen',d:false}]}),T('t_k',{title:'Einkaufen',einkauf:true,steps:[{t:'Milch',d:false},{t:'Brot',d:false}]}),
+      T('t_r',{title:'Tabletten',repeat:'daily',lastReset:heute}),T('t_w',{title:'Wäsche',done:true,doneAt:Date.now()}),alles[2]];
+    const s=await seite(br,{plat:'ios',acc:OK,items}),p=s.p;await p.waitForFunction(()=>!document.querySelector('#gate')&&document.querySelector('#nav'));await p.waitForTimeout(1500);
+    const stand=async()=>JSON.parse((await s.log()).filter(x=>x[0]==='Uhr.stand').at(-1)[1].json);
+    const tat=async(...l)=>{await p.evaluate(l=>{window.__uhr.push(...l);window.__hoerer['Uhr.tat'].forEach(f=>f({}))},l);await p.waitForTimeout(900)};
+    const prof=()=>{const d=Object.fromEntries(items.map(i=>[i.id,i]));for(const q of s.netz)if(q[0]==='POST'&&q[1]==='fokus_items')for(const z of [].concat(JSON.parse(q[2])))d[z.id]=z.data;return d};
+    let x=await stand();assert.equal(x.tag,heute);assert.equal(x.fertig,1);assert.equal(x.timer,null);assert.deepEqual(x.auf.map(a=>a.id).sort(),['t_b','t_k','t_r']);
+    assert.deepEqual([x.auf[0].id,x.auf[0].m,x.auf[0].schon,x.auf[0].sch],['t_b',25,1,[{i:1,t:'Tippen'},{i:2,t:'Lesen'}]]);assert.equal(x.auf.find(a=>a.id==='t_k').kauf,true);
+    // Schritt doppelt geschickt: zählt einmal. Unbekannte Aufgabe und Routine von gestern: nichts passiert.
+    const J=Date.now(),a={id:'u1',art:'schritt',at:J-5e3,auf:'t_b',i:1,t:'Tippen'};
+    await tat(a,a,{id:'u2',art:'fertig',at:J,auf:'t_weg'},{id:'u3',art:'fertig',at:J-864e5,auf:'t_r'});await tat(a);
+    let d=await prof();assert.deepEqual(d.t_b.steps.map(q=>q.d),[true,true,false]);assert.equal(d.profile.xp,53);assert(!d.t_r.done);
+    x=await stand();assert.deepEqual(x.ok,['u3','u1','u2']);assert.deepEqual(x.auf.find(q=>q.id==='t_b').sch,[{i:2,t:'Lesen'}]);assert.equal(await p.evaluate(()=>window.__uhr.length),0);
+    // Timer lief schon 10 Minuten, als das iPhone davon erfährt
+    await tat({id:'u4',art:'start',at:J-6e5,auf:'t_b',s:1500});x=await stand();assert.deepEqual([x.timer.auf,x.timer.an,x.timer.ende,x.timer.ganz],['t_b',true,J-6e5+15e5,1500]);assert.equal(await p.locator('#focus.on').count(),1);await s.foto('uhr-timer');
+    // Vor vier Minuten angehalten: sechs Minuten zählen, 19 bleiben
+    await tat({id:'u5',art:'pause',at:J-24e4,auf:'t_b'});x=await stand();assert.deepEqual([x.timer.an,x.timer.rest],[false,1140]);
+    await tat({id:'u6',art:'weiter',at:J-12e4,auf:'t_b'});x=await stand();assert.equal(x.timer.ende,J-12e4+114e4);
+    await tat({id:'u7',art:'fertig',at:J-6e4,auf:'t_b'});d=await prof();x=await stand();assert(d.t_b.done);assert.equal(d.profile.stats.focusMin,7);assert.equal(d.t_b.spent,7);assert.equal(x.timer,null);assert.equal(await p.locator('#focus.on').count(),0);
+    // Ganzer Fokus ohne iPhone, vor Stunden: wird gutgeschrieben und geht nicht mehr auf
+    await tat({id:'u8',art:'start',at:J-4*36e5,auf:'t_k',s:600});d=await prof();assert.equal(d.profile.stats.focusMin,17);assert.equal(await p.locator('#focus.on').count(),0);
+    await p.evaluate(()=>FLUSELO_NATIV.abmelden());assert.deepEqual((await s.log()).filter(q=>q[0]==='Uhr.stand').at(-1)[1],{json:'{"ab":true}',leeren:true});
+    assert.deepEqual(s.fehler,[]);await s.c.close()});
+  await t('Apple Watch: geführte Routine läuft mit jedem Haken weiter, der letzte Schritt schließt ab',async()=>{
+    const T=(id,o)=>({id,kind:'task',mins:15,prio:'mid',plan:'today',day:heute,steps:[],created:1,...o});
+    const items=[T('t_m',{title:'Morgen',prio:'high',steps:[{t:'Duschen',d:false,m:10},{t:'Anziehen',d:false,m:4},{t:'Frühstück',d:false,m:8}]}),T('t_z',{title:'Zettel',steps:[{t:'Suchen',d:false},{t:'Abheften',d:false}]}),alles[2]];
+    const s=await seite(br,{plat:'ios',acc:OK,items}),p=s.p;await p.waitForFunction(()=>!document.querySelector('#gate')&&document.querySelector('#nav'));await p.waitForTimeout(1500);
+    const stand=async()=>JSON.parse((await s.log()).filter(x=>x[0]==='Uhr.stand').at(-1)[1].json);
+    const tat=async(...l)=>{await p.evaluate(l=>{window.__uhr.push(...l);window.__hoerer['Uhr.tat'].forEach(f=>f({}))},l);await p.waitForTimeout(900)};
+    const prof=()=>{const d=Object.fromEntries(items.map(i=>[i.id,i]));for(const q of s.netz)if(q[0]==='POST'&&q[1]==='fokus_items')for(const z of [].concat(JSON.parse(q[2])))d[z.id]=z.data;return d};
+    let x=await stand(),m=x.auf.find(a=>a.id==='t_m');assert.equal(m.gef,true);assert.deepEqual(m.sch.map(q=>q.m),[10,4,8]);assert.equal(x.auf.find(a=>a.id==='t_z').gef,false);
+    // Zwei Schritte ohne iPhone: Der dritte läuft seit dem zweiten Haken
+    const J=Date.now();await tat({id:'g1',art:'start',at:J-12e4,auf:'t_m',s:600},{id:'g2',art:'schritt',at:J-9e4,auf:'t_m',i:0,t:'Duschen'},{id:'g3',art:'schritt',at:J-3e4,auf:'t_m',i:1,t:'Anziehen'});
+    x=await stand();assert.deepEqual([x.timer.gef,x.timer.st,x.timer.an,x.timer.ganz,x.timer.ende],[true,'Frühstück',true,480,J-3e4+48e4]);await s.foto('uhr-routine');
+    let d=await prof();assert.deepEqual(d.t_m.steps.map(q=>[q.d,q.z&&q.z[0]]),[[true,30],[true,60],[false,undefined]]);
+    await tat({id:'g4',art:'schritt',at:Date.now(),auf:'t_m',i:2,t:'Frühstück'});await p.waitForTimeout(600);d=await prof();x=await stand();assert(d.t_m.done);assert.equal(x.timer,null);assert(!x.auf.some(a=>a.id==='t_m'));
+    // Ohne Führung und ohne Timer genauso
+    await tat({id:'g5',art:'schritt',at:Date.now(),auf:'t_z',i:0,t:'Suchen'},{id:'g6',art:'schritt',at:Date.now(),auf:'t_z',i:1,t:'Abheften'});d=await prof();x=await stand();assert(d.t_z.done);assert.deepEqual([x.fertig,x.auf],[2,[]]);
+    assert.deepEqual(s.fehler,[]);await s.c.close()});
+  await t('Apple Watch: Termine wissen, wann sie dran sind, „Nur ein Hinweis“ und der letzte Haken gehen gleich raus',async()=>{
+    const T=(id,o)=>({id,kind:'task',mins:15,prio:'mid',plan:'today',day:heute,steps:[],created:1,...o});
+    const items=[T('t_a',{title:'Zettel',prio:'high',steps:[{t:'Suchen',d:false},{t:'Abheften',d:false}]}),T('t_z',{title:'Zahnarzt',slot:'15:30',mins:30,weg:20}),T('t_e',{title:'Müll',steps:[{t:'Tüte holen',d:false}]}),alles[2]];
+    const s=await seite(br,{plat:'ios',acc:OK,items}),p=s.p;await p.waitForFunction(()=>!document.querySelector('#gate')&&document.querySelector('#nav'));await p.waitForTimeout(1500);
+    await p.clock.setFixedTime(await p.evaluate(d=>new Date(d+'T09:00:00').getTime(),heute));const tab=i=>p.evaluate(i=>document.querySelector('#nav').querySelectorAll('button')[i].click(),i);await tab(1);await p.waitForTimeout(600);
+    const alleS=async()=>(await s.log()).filter(x=>x[0]==='Uhr.stand').map(x=>JSON.parse(x[1].json)),stand=async()=>(await alleS()).at(-1);
+    const tat=async(...l)=>{await p.evaluate(l=>{window.__uhr.push(...l);window.__hoerer['Uhr.tat'].forEach(f=>f({}))},l);await p.waitForTimeout(900)};
+    const um=h=>p.evaluate(([d,h])=>new Date(d+'T'+h).getTime(),[heute,h]);
+    // Zwanzig Minuten Weg, eine Viertelstunde vorher rückt er nach vorn
+    let x=await stand(),z=x.auf.find(a=>a.id==='t_z');assert.deepEqual([z.ab,z.zu],[await um('14:55:00'),await um('16:00:00')]);assert.equal(x.auf[0].id,'t_a');assert.equal(x.auf[0].ab,undefined);
+    assert.equal(x.bis,await um('00:00:00')+864e5);assert.equal(x.geheim,false);
+    // Am iPhone läuft etwas Neueres als der Start, der erst jetzt von der Uhr ankommt
+    const J=await p.evaluate(()=>Date.now());await tat({id:'n1',art:'start',at:J,auf:'t_a',s:1500});await tat({id:'n2',art:'start',at:J-6e4,auf:'t_z',s:600});x=await stand();assert.equal(x.timer.auf,'t_a');assert.deepEqual(x.ok,['n1','n2']);
+    await tat({id:'n3',art:'stopp',at:J+1e3,auf:'t_a'});assert.equal((await stand()).timer,null);
+    // Kommt etwas an, während Fluselo noch das Vorige einträgt, bleibt es nicht liegen
+    await p.evaluate(J=>{const n=(id,i,t)=>{window.__uhr.push({id,art:'schritt',at:J,auf:'t_a',i,t});window.__hoerer['Uhr.tat'].forEach(f=>f({}))};n('n4',0,'Suchen');n('n5',1,'Abheften')},J);await p.waitForTimeout(900);
+    x=await stand();assert.deepEqual(x.ok.slice(-2),['n4','n5']);assert.equal(x.fertig,1);assert.equal(await p.evaluate(()=>window.__uhr.length),0);
+    // Der einzige Schritt schließt die Aufgabe nicht ab, also läuft auch der Timer weiter
+    await tat({id:'n6',art:'start',at:J,auf:'t_e',s:900},{id:'n7',art:'schritt',at:J,auf:'t_e',i:0,t:'Tüte holen'});x=await stand();assert.deepEqual([x.timer.auf,x.timer.an,x.auf.find(a=>a.id==='t_e').sch],['t_e',true,[]]);await tat({id:'n8',art:'fertig',at:J,auf:'t_e'});
+    // Umgestellt und das iPhone sofort weggesteckt
+    const k=drueck(p);await k('profile',{id:'termine'});await p.waitForSelector('[data-k=je-titel][data-v=off]',{state:'attached'});await p.waitForTimeout(600);
+    await p.evaluate(()=>{document.querySelector('[data-k=je-titel][data-v=off]').click();Object.defineProperty(document,'hidden',{get:()=>true,configurable:true});document.dispatchEvent(new Event('visibilitychange'))});assert.equal((await stand()).geheim,true);
+    assert.deepEqual(s.fehler,[]);await s.c.close()});
   await t('Neue Android-Version wird einmal angeboten',async()=>{
     const s=await seite(br,{plat:'android',acc:MIT_KI,ja:true,items:[{id:'profile',kind:'profile',name:'Test',goal:3}],neu:'v9.0.1'});await s.p.getByText('Fluselo 9.0.1 ist da').waitFor();await s.foto('neu');
     await s.p.click('[data-act=neuno]');await s.p.getByText('Fluselo 9.0.1 ist da').waitFor({state:'detached',timeout:5000});assert.deepEqual(s.fehler,[]);await s.c.close()});

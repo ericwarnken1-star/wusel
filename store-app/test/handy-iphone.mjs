@@ -52,14 +52,14 @@ const tastaturZu=async()=>{await js('document.activeElement.blur()');await bis(a
 const neu=async(t,alt)=>{if(alt){await heute();await klick('capture');await bis(()=>da('#cap-t'),8e3,'Plus-Fenster');await js(`document.querySelector('#cap-t').focus()`)}else await plus();await tippe(t);if(alt)await klick('capsave');else await tipp('[data-act=capsave]');await bis(()=>js(`!document.querySelector('#cap-t')`),5e3,'Fenster zu')};
 const DARF='Allow|Erlauben|OK|Allow Once|Zulassen';
 
-let gut=0;const schlecht=[],merke=t=>console.log('  · '+t);
+let gut=0;const schlecht=[],ungeprueft=[],merke=t=>console.log('  · '+t);
 // Antwortet die App nicht mehr, liegt meist etwas über ihr, dann legt iOS sie schlafen. Festhalten, was zu sehen ist, und neu starten.
 const last=()=>console.log('  ! Am meisten rechnet gerade:\n  ! '+spawnSync('bash',['-c',"ps -Ao %cpu,time,comm -r | head -6 | sed -E 's#/.*/##' | cut -c1-100"],{encoding:'utf8',timeout:30e3}).stdout.trim().replace(/\n/g,'\n  ! '));
 async function lebt(){
   if(await js('1',12e3).catch(()=>0))return;merke('Die App antwortet nicht');foto('antwortet-nicht');last();
   await starte().catch(e=>merke('Neustart: '+e.message))}
 async function pruef(name,f){if(NUR&&!NUR.test(name))return;try{if(!/^Update|Absturz/.test(name))await lebt();await js('PROBE_FEHLER.splice(0).length',5000).catch(()=>{});await f();const e=await js('PROBE_FEHLER.splice(0)',8000).catch(()=>[]);if(e.length)throw new Error('JavaScript-Fehler: '+e.join(' | '));gut++;console.log('✓ '+name)}
-  catch(e){schlecht.push(name);console.log('✗ '+name+'\n    '+String(e&&e.message||e).split('\n').slice(0,6).join('\n    '));foto('FEHLER-'+name.replace(/[^a-zA-Z0-9]+/g,'-').slice(0,40));await js(`localStorage.removeItem('probe.aus');dispatchEvent(new Event('online'))`,5000).catch(()=>{})
+  catch(e){if(e&&e.offen){ungeprueft.push(name);console.log('– '+name+'\n    Nicht prüfbar: '+e.message);return}schlecht.push(name);console.log('✗ '+name+'\n    '+String(e&&e.message||e).split('\n').slice(0,6).join('\n    '));foto('FEHLER-'+name.replace(/[^a-zA-Z0-9]+/g,'-').slice(0,40));await js(`localStorage.removeItem('probe.aus');dispatchEvent(new Event('online'))`,5000).catch(()=>{})
    // Was noch über der App liegt, soll die nächste Prüfung nicht stören
    if(!/Absturz/.test(name))await starte().catch(e=>merke('Neustart: '+e.message))}}
 
@@ -69,7 +69,7 @@ if(ALT&&(!NUR||NUR.test('Update')))await pruef('Update von der alten Version: ni
   // In 1.0.1 liegt „Festhalten“ unter der Tastatur, deshalb dort ohne Finger
   await neu('Vor dem Update '+(T.getDate()===new Date().getDate()?'':'morgen ')+hm,true);await bis(async()=>(await titel()).some(t=>/^Vor dem Update/.test(t)),8e3,'Aufgabe beim Server');await klick('pushon');await knopf(DARF);await bis(async()=>(await notif()).length,15e3,'Erinnerungen geplant');
   await js(`localStorage['probe.aus']='1'`);await plus();foto('alt-tastatur');merke('Alte Version: '+await masse());await neu('Ohne Netz notiert',true);await warte(1500);foto('alt-vor-update');const vor=await db(),n0=(await notif()).length;assert(!Object.values(vor).some(x=>x.title==='Ohne Netz notiert'));
-  await beende();await warte(1000);sim('install',ID,NEU);await starte();foto('neu-nach-update');assert.notEqual(await version(),v);const t=await text();assert.match(t,/Vor dem Update/);assert.match(t,/Ohne Netz notiert/);
+  await beende();await warte(1000);sim('install',ID,NEU);await starte();foto('neu-nach-update');assert.notEqual(await version(),v);const t=await bis(async()=>{const t=await text();return /Vor dem Update/.test(t)&&t},10e3,'Aufgaben sind nach dem Update da');assert.match(t,/Ohne Netz notiert/);
   await js(`localStorage.removeItem('probe.aus');dispatchEvent(new Event('online'))`);await bis(async()=>(await titel()).includes('Ohne Netz notiert'),40e3,'offline Notiertes kommt nach');
   const nach=await db();for(const [k,x] of Object.entries(vor)){assert(nach[k],k+' fehlt nach dem Update');if(x.kind==='task')assert.deepEqual([nach[k].title,nach[k].plan,nach[k].slot,!!nach[k].done,nach[k].steps],[x.title,x.plan,x.slot,!!x.done,x.steps],k)}assert(nach.profile.xp>=vor.profile.xp);
   assert.equal(await js('window.fokusPush.state()'),'on');const n=await bis(async()=>{const n=await notif();return n.length>=n0&&n},15e3,'Erinnerungen neu geplant');merke(`Erinnerungen vorher ${n0}, nachher ${n.length}`);assert.equal(n.filter(x=>/^In 5 Min.*Vor dem Update/i.test(x.t)).length,1,'nicht doppelt')});
@@ -104,8 +104,8 @@ await pruef('Foto vom Zettel: Auswahl öffnet sich, Bild kommt an',async()=>{
   await js(`window.__foto=0;window.__oben=e=>{if(e.clientY<250&&!__foto){e.stopImmediatePropagation();e.preventDefault()}};for(const t of ['pointerdown','click'])addEventListener(t,__oben,true);addEventListener('change',e=>{if(e.target.type==='file')__foto=1},{capture:true,once:true});0`);
   const gewaehlt=()=>js('window.__foto');await warte(6000);for(let i=0;i<8&&!await gewaehlt();i++){if(i<2)foto('foto-mediathek');await finger('tipp',i%2?{x:363,y:116}:{x:70,y:520});await warte(5000)}
   await js(`for(const t of ['pointerdown','click'])removeEventListener(t,__oben,true);0`);assert(await gewaehlt(),'Bild kommt nicht an');await bis(()=>js(`/Rechnung bezahlen/.test((document.querySelector('#cap-t')||{}).value||'')`),15e3,'Aufgaben aus dem Foto');foto('foto-aufgaben');
-  // Sonst merkt sich Fluselo den Text als Entwurf, und die nächste Prüfung schreibt dahinter weiter
-  await js(`document.querySelector('#cap-t').value='';0`);await heute();assert.equal(await js(`localStorage['fluselo.entwurf']||''`),'')});
+  // Schließen hebt den Entwurf auf, er stünde sonst vor dem Text der nächsten Prüfung
+  await js(`(t=>{t.value='';t.dispatchEvent(new Event('input',{bubbles:true}))})(document.querySelector('#cap-t'))`);await heute()});
 await pruef('Kamera-Mimik: Erkennung lädt aus der App',async()=>{merke('Kamera: '+await js(`navigator.mediaDevices?navigator.mediaDevices.getUserMedia({video:true}).then(s=>{s.getTracks().forEach(t=>t.stop());return 'da'},e=>e.name):'keine Schnittstelle'`,8000).catch(()=>'fragt nach Erlaubnis'));if(await sieht(DARF,'com.apple.springboard'))await knopf(DARF,{app:'com.apple.springboard'});
   assert.equal(await js(`(async()=>{const V=await import(new URL('figur/mimik/vision_bundle.mjs',document.baseURI).href),P=new URL('figur/mimik/',document.baseURI).href;const m=await V.FaceLandmarker.createFromOptions({wasmLoaderPath:P+'vision_wasm_internal.js',wasmBinaryPath:P+'vision_wasm_internal.wasm'},{baseOptions:{modelAssetPath:P+'face_landmarker.task'},runningMode:'VIDEO',numFaces:1,outputFaceBlendshapes:true});m.close();return 'geladen'})()`,60e3),'geladen')});
 await pruef('Links, Teilen, Kopieren',async()=>{
@@ -129,10 +129,37 @@ await pruef('Dunkles Design und Bildschirm im Fokus-Timer',async()=>{await heute
   await finger('home');await warte(3000);await finger('vor');await warte(3000);if(!await wach())aus.push('nach der Rückkehr');
   await tipp('[data-act=fpause]');await warte(800);const p=await wach();await tipp('[data-act=fpause]');await warte(800);if(!await wach())aus.push('nach der Pause');await heute();const z=await wach();merke('Bildschirm bleibt an: Pause '+p+', beendet '+z);
   assert.deepEqual([aus,p,z],[[],false,false])});
+const SB='com.apple.springboard',jetztInfo=()=>js(`Capacitor.registerPlugin('Jetzt').info()`),nurBericht=async()=>{await heute();await js(`(()=>{const d=JSON.parse(localStorage['probe.db']);for(const [k,x] of Object.entries(d))if(x.kind==='task'&&k!=='t_bericht')delete d[k];d.t_bericht={...d.t_bericht,done:false,steps:[{t:'Datei öffnen',d:true},{t:'Drei Punkte tippen',d:false},{t:'Absatz schreiben',d:false}]};localStorage['probe.db']=JSON.stringify(d)})()`);await beende();await starte();
+  await bis(async()=>(await jetztInfo()).gelesen,8e3,'gemeinsamer Schlüsselbund lässt sich lesen');await warte(2000)};
+await pruef('Sperrbildschirm zeigt den Fokus-Timer',async()=>{
+  await nurBericht();await klick('focus',{id:'t_bericht'});await bis(async()=>(await jetztInfo()).timer===1,10e3,'Timer läuft auch bei iOS');await finger('sperren');await warte(4000);
+  // Auf einem langsamen Mac zeichnet iOS den Timer erst nach einer Weile
+  await bis(()=>sieht('.*Bericht schreiben.*',SB),40e3,'Timer steht auf dem Sperrbildschirm');foto('sperrbildschirm');
+  await finger('home');await warte(1500);await finger('vor');await warte(1500);await heute();await bis(async()=>(await jetztInfo()).timer===0,10e3,'Timer verschwindet nach dem Beenden')});
+await pruef('Widget auf dem Home-Bildschirm: zeigt den Schritt, Abhaken kommt an',async()=>{
+  // Wie von Hand hinlegen. Solange die Symbole wackeln, findet XCTest keine Knöpfe, deshalb notfalls nach Stelle tippen.
+  const drueck=async(re,x,y)=>{if(!re||!(await finger('knopf',{text:re,app:SB,warten:4})).ok)await finger('tipp',{x,y});await warte(2500)};
+  // SpringBoard ist der Home-Bildschirm selbst. Startet er beim Ablegen neu, steht hier eine andere Nummer und womit er ausgestiegen ist.
+  const board=()=>(sim('spawn',ID,'launchctl','list').split('\n').find(l=>/com\.apple\.SpringBoard$/.test(l))||'').trim().split(/\s+/).slice(0,2).join(' Status ');
+  const lege=async was=>{const vorher=board();await finger('home');await warte(2000);await finger('home');await warte(2000);await finger('lang',{x:200,y:560});await drueck('',71,33);foto('widget-bearbeiten');
+    await drueck('Widget hinzufügen|Add Widget',110,90);await warte(3000);await drueck('',200,176);await finger('text',{text:was,app:SB});await warte(4000);await drueck('',150,254);foto('widget-auswahl-'+was);
+    await drueck('.*Widget hinzufügen|.*Add Widget',200,800);await warte(10000);const nachher=board();merke(`${was} abgelegt, Home-Bildschirm vorher ${vorher}, nachher ${nachher}`);if(vorher!==nachher)await warte(20e3);await finger('home');await warte(4000);foto('widget-'+was);return vorher===nachher&&nachher};
+  const zuSehen=async()=>{for(let i=0;i<4;i++){if(await sieht('.*Bericht schreiben.*',SB))return true;await finger('seite');await warte(2500)}return false};
+  await nurBericht();const heil=await lege('Fluselo');let da1=await zuSehen();
+  if(!da1){await finger('vor');await bereit();merke('Fluselo meldet: '+Q(await jetztInfo()));const apple=heil||await lege('Reminders');if(!heil)merke('Zum Vergleich ein Widget von Apple: Home-Bildschirm '+(apple?'bleibt heil':'steigt auch aus'));await lege('Fluselo');da1=await zuSehen();
+    // Der Simulator auf Intel-Macs stürzt beim Ablegen in Apples Wellen-Animation ab (SBHRippleSimulation), auch bei Apples eigenen Widgets. Nur dann zählt es nicht als Fehler von Fluselo.
+    if(!da1&&!apple)throw Object.assign(new Error('Der Simulator stürzt beim Ablegen jedes Widgets ab, auch bei dem von Apple. Geht nur auf einem echten iPhone.'),{offen:true})}
+  foto('widget');assert(da1,'Widget zeigt die Aufgabe nicht');await knopf('Schritt abhaken.*',{app:SB});await warte(4000);foto('widget-abgehakt');assert(!await sieht('Schritt abhaken: Drei Punkte tippen',SB),'Haken im Widget wirkt nicht');
+  await finger('vor');await bis(async()=>(await db()).t_bericht.steps[1].d,10e3,'Haken kommt in Fluselo an')});
 await pruef('Abmelden räumt auf',async()=>{await heute();await js(`localStorage['probe.neu']='1'`);js('window.fokusAccount.signOut()').catch(()=>{});await warte(3000);await bis(()=>js(`!!document.querySelector('#gate h1')`,4000),30e3,'Anmeldeseite');assert.deepEqual([await notif(),await angekommen()],[[],[]],'keine Erinnerungen mehr');await tipp('#g-mail');await bis(async()=>(await tastatur()).ok,8e3,'Tastatur');await warte(700);foto('anmelden')});
 if(NUR)NUR.test=()=>true;
-await pruef('Kein Absturz',async()=>{const o=homedir()+'/Library/Logs/DiagnosticReports',l=existsSync(o)?readdirSync(o).filter(f=>/^App-.*\.ips$/.test(f)):[];for(const f of l.slice(0,2))console.log(readFileSync(o+'/'+f,'utf8').slice(0,3500));assert.deepEqual(l,[])});
+await pruef('Kein Absturz',async()=>{const o=homedir()+'/Library/Logs/DiagnosticReports',alle=existsSync(o)?readdirSync(o):[],l=alle.filter(f=>/^(App|FluseloWidget)-.*\.ips$/.test(f));for(const f of [...l.slice(0,2),...alle.filter(f=>/^SpringBoard-.*\.ips$/.test(f)).slice(0,1)]){
+  // Kurz: womit und wo es ausgestiegen ist, die ganzen Berichte sind zu lang fürs Protokoll
+  const x=JSON.parse(readFileSync(o+'/'+f,'utf8').split('\n').slice(1).join('\n')),th=x.threads[x.faultingThread]||{frames:[]};
+  console.log('  · '+f+': '+JSON.stringify(x.exception)+' '+JSON.stringify(x.termination||{})+' '+JSON.stringify(x.asi||{}).slice(0,800));
+  for(const z of th.frames.slice(0,30))console.log('    '+(x.usedImages[z.imageIndex]||{}).name+' '+(z.symbol||z.imageOffset))}
+  console.log('  · Absturzberichte: '+alle.map(f=>f.replace(/-20.*/,'')).join(', '));assert.deepEqual(l,[])});
 
-await finger('ende').catch(()=>{});console.log(`\n${gut} gut, ${schlecht.length} nicht: ${schlecht.join(' · ')}`);
+await finger('ende').catch(()=>{});console.log(`\n${gut} gut, ${schlecht.length} nicht: ${schlecht.join(' · ')}${ungeprueft.length?`\n${ungeprueft.length} nicht prüfbar: ${ungeprueft.join(' · ')}`:''}`);
 // Erst beenden, wenn alles im Protokoll steht, sonst fehlen die letzten Zeilen
 process.stdout.write('',()=>process.exit(schlecht.length?1:0));

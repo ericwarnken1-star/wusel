@@ -193,7 +193,7 @@ const css=`#gate{position:fixed;inset:0;z-index:999;overflow-y:auto;overflow-x:h
 #gate .box{width:min(400px,100%);margin:auto;display:grid;gap:14px;flex:none}#gate *{box-sizing:border-box}#gate form{display:grid;gap:14px}#gate label{display:grid;gap:6px;font-weight:600}
 #gate input,#gate button{-webkit-appearance:none;appearance:none;margin:0}#gate input[type=checkbox]{-webkit-appearance:checkbox;appearance:auto;accent-color:var(--red,#f0432b)}#gate h1{margin:0;font-family:var(--f-display,system-ui);font-size:32px;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}#gate h2{margin:6px 0 0;font-size:20px}#gate p{margin:0;color:var(--mute,#5b6074);line-height:1.45}#gate p b{color:var(--ink,#12141f);overflow-wrap:anywhere}
 #gate .marke{display:flex;align-items:center;gap:10px;font-family:var(--f-display,system-ui);font-weight:800;font-size:20px;letter-spacing:-.03em;margin-bottom:6px}#gate .marke i{width:24px;height:24px;border-radius:50%;background:conic-gradient(var(--red,#f0432b) 0 62%,var(--surface,#fff) 0);box-shadow:inset 0 0 0 2px var(--line,#dfe1ea)}
-#gate input[type=email],#gate input[type=password],#gate input[type=text]{width:100%;font:16px var(--f-body,system-ui);min-height:50px;padding:12px 14px;border:2px solid var(--line,#cfcfdc);border-radius:12px;background:var(--surface,#fff);color:inherit}
+#gate input[type=email],#gate input[type=password],#gate input[type=text],#gate textarea{width:100%;font:16px var(--f-body,system-ui);min-height:50px;padding:12px 14px;border:2px solid var(--line,#cfcfdc);border-radius:12px;background:var(--surface,#fff);color:inherit}
 #gate input:focus{border-color:var(--blue,#3552ff);outline:none}#gate :is(button,a,input[type=checkbox]):focus-visible{outline:3px solid var(--blue,#3552ff);outline-offset:2px}
 #gate button,#gate .buy{font:700 16px var(--f-body,system-ui);min-height:50px;padding:12px 16px;border-radius:14px;border:0;background:var(--red-f,#d4331b);color:var(--on,#fff);cursor:pointer;text-align:center;text-decoration:none;display:block}#gate button[disabled]{opacity:.6;cursor:default}
 #gate button.alt{background:var(--surface,#fff);color:inherit;border:2px solid var(--line,#cfcfdc)}#gate button.link{background:none;color:inherit;min-height:44px;padding:8px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
@@ -201,8 +201,10 @@ const css=`#gate{position:fixed;inset:0;z-index:999;overflow-y:auto;overflow-x:h
 #gate label small{font-weight:400;color:var(--mute,#5b6074)}#gate label.ck{display:flex;gap:12px;align-items:flex-start;font-size:14px;font-weight:400;line-height:1.45;color:var(--ink,#12141f)}
 #gate label.ck input{width:22px;height:22px;flex:none;margin-top:0}#gate a{color:inherit}#gate .msg{padding:0;margin:0;max-width:none;background:none;font-size:15px;font-weight:600;line-height:1.4}#gate .msg:empty{display:none}#gate .hin{background:var(--surface,#fff);border-radius:14px;padding:12px 14px;font-size:15px}
 #gate .plan{border:2px solid var(--line,#e2e2ec);border-radius:14px;padding:14px;display:grid;gap:6px;background:var(--surface,#fff)}#gate .plan b{font-size:17px}#gate .price{font:700 20px var(--f-body,system-ui)}
-#gate .bsp{display:grid;gap:10px;padding:16px;border-radius:18px;background:color-mix(in srgb,var(--blue,#3552ff) 14%,var(--surface,#fff))}#gate .bsp b{font:800 20px/1.1 var(--f-display,system-ui);letter-spacing:-.02em}#gate .bsp span{padding:12px 14px;border-radius:12px;background:var(--surface,#fff);font-weight:600;line-height:1.35}#gate .bsp small{display:block;font-weight:400;color:var(--mute,#5b6074)}
+#gate .bsp{display:grid;gap:10px;padding:16px;border-radius:18px;background:color-mix(in srgb,var(--blue,#3552ff) 14%,var(--surface,#fff))}#gate .bsp b{font:800 20px/1.1 var(--f-display,system-ui);letter-spacing:-.02em}#gate .bsp img{display:block;max-width:none;width:calc(100% + 32px);height:auto;aspect-ratio:5/4;object-fit:cover;object-position:50% 0;margin:-16px -16px 0;border-radius:18px 18px 0 0}#gate .bsp span{padding:12px 14px;border-radius:12px;background:var(--surface,#fff);font-weight:600;line-height:1.35}#gate .bsp small{display:block;font-weight:400;color:var(--mute,#5b6074)}
 #gate .reiter{display:flex;gap:8px;margin-bottom:14px}#gate .reiter a{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:10px 16px;border-radius:14px;font-weight:700;text-decoration:none;background:var(--surface,#fff);border:2px solid var(--line,#cfcfdc)}#gate .reiter a+a{flex:1;background:var(--sun,#f5b300);border-color:var(--sun,#f5b300);color:#12141f}#gate .reiter a[aria-current]{border-color:var(--ink,#12141f)}#gate .reiter svg{width:20px;height:20px;flex:none}
+@media (max-width:899px){#gate .bsp img{aspect-ratio:auto;height:clamp(110px,calc(100vh - 640px),270px);height:clamp(110px,calc(100svh - 640px),270px)}}@media (max-width:899px) and (max-height:749px){#gate .bsp img{display:none}}
+@media (min-width:900px){#gate .box.start{position:relative;width:min(1080px,100%);padding-right:calc(54% + 28px);min-height:min(620px,56vw);align-content:center}#gate .start .bsp{position:absolute;right:0;top:50%;transform:translateY(-50%);width:54%;padding:24px;border-radius:28px}#gate .start .bsp img{width:calc(100% + 48px);margin:-24px -24px 4px;border-radius:28px 28px 0 0}#gate .start .bsp b{font-size:24px}#gate .start .bsp span{font-size:18px}#gate .start h1{font-size:42px}#gate .start>p{font-size:18px}#gate .start .legal{justify-content:flex-start}}
 #gate .legal{font-size:13px;color:var(--mute,#5b6074);display:flex;gap:0 14px;flex-wrap:wrap;justify-content:center;margin-top:6px}#gate .legal a{padding:12px 0}`;
 const recht='<a href="impressum.html" target="_blank">Impressum</a><a href="datenschutz.html" target="_blank">Datenschutz</a><a href="agb.html" target="_blank">AGB</a>';
 const legalKurz='<div class="legal">'+recht+'</div>';
@@ -245,7 +247,7 @@ function loginUi(){return new Promise(async resolve=>{
   const meldung='<div class="msg" role="status" id="g-msg"></div>';
   const S={
     start:()=>`${marke}${reiter}<h1>Sag, was ansteht. Fluselo macht den ersten Schritt daraus.</h1><p>Für Erwachsene mit ADHS, denen andere Planer nicht geholfen haben.</p>
-      <div class="bsp"><b>Steuererklärung</b><span><small>Erster Schritt</small>Den Steuer-Ordner nur auf den Tisch legen</span></div>
+      <div class="bsp"><img src="bild/start.webp" alt="" width="1200" height="960"><b>Steuererklärung</b><span><small>Erster Schritt</small>Den Steuer-Ordner nur auf den Tisch legen</span></div>
       ${eingeladen()?'<p class="hin"><b>Du bist eingeladen.</b> Leg ein Konto an oder melde dich an, dann könnt ihr euch verbinden.</p>':''}
       <button type="button" data-zu="neu">Konto anlegen</button><button type="button" class="alt" data-zu="an">Ich habe schon ein Konto</button>${legal}`,
     an:()=>`${marke}${reiter}<h1>Anmelden</h1><form>${feldMail}${feldPw()}${meldung}<button type="submit">Anmelden</button></form>
@@ -272,7 +274,7 @@ function loginUi(){return new Promise(async resolve=>{
   // Knopf sperren, solange etwas läuft, damit ein zweiter Tipp nichts doppelt auslöst
   const los=async(b,fn)=>{if(b.disabled)return;b.disabled=true;msg('Einen Moment …');try{await fn()}catch(e){msg(authFehler(e))}finally{b.disabled=false}};
   async function zeig(k,t){
-    g=await shell(S[k]());g.scrollTop=0;
+    g=await shell(S[k]());g.firstChild.classList.toggle('start',k==='start');g.scrollTop=0;
     if($('#g-mail'))$('#g-mail').value=mail;if($('#g-pw'))$('#g-pw').value=pw;if(t)msg(t);
     g.querySelectorAll('[data-zu]').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();merk();zeig(b.dataset.zu)}));
     const f=$('form');if(f)f.addEventListener('submit',e=>{e.preventDefault();merk();los(f.querySelector('[type=submit]'),tun[k])});
@@ -304,15 +306,15 @@ async function paywallUi(acc){
   const contact=set&&set.value?String(set.value):'';
   const {data:{user}}=await sb.auth.getUser();
   if(acc&&acc.status==='pending'){const g=await shell(`<h1>Fast geschafft</h1><p>Dein Konto ist angelegt und wartet auf Freischaltung. Schau einfach später wieder rein, dann geht es los.</p>
-    <form id="g-einl"><label>Hat dich jemand eingeladen? Dann geht es sofort los.<input id="g-code" type="text" maxlength="12" placeholder="Code, zum Beispiel ABCD-EFGH" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><div class="msg" role="status" id="g-msg"></div><button type="submit">Mit Code starten</button></form>${contact?'<p><small>Fragen? '+esc(contact)+'</small></p>':''}<button class="alt" id="g-re">Neu prüfen</button><button class="alt" id="g-out">Abmelden</button><button class="link" id="g-del">Konto löschen</button>${legal}`);
-    g.querySelector('#g-re').addEventListener('click',()=>location.reload());g.querySelector('#g-out').addEventListener('click',()=>window.fokusAccount.signOut());g.querySelector('#g-del').addEventListener('click',delUi);
+    <form id="g-einl"><label>Hat dich jemand eingeladen? Dann geht es sofort los.<input id="g-code" type="text" maxlength="12" placeholder="Code, zum Beispiel ABCD-EFGH" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><div class="msg" role="status" id="g-msg"></div><button type="submit">Mit Code starten</button></form>${contact?'<p><small>Fragen? '+esc(contact)+'</small></p>':''}<button class="alt" id="g-re">Neu prüfen</button><button class="alt" id="g-sup">Support schreiben</button><button class="alt" id="g-out">Abmelden</button><button class="link" id="g-del">Konto löschen</button>${legal}`);
+    g.querySelector('#g-re').addEventListener('click',()=>location.reload());g.querySelector('#g-sup').addEventListener('click',supportUi);g.querySelector('#g-out').addEventListener('click',()=>window.fokusAccount.signOut());g.querySelector('#g-del').addEventListener('click',delUi);
     g.querySelector('#g-einl').addEventListener('submit',async e=>{e.preventDefault();const c=g.querySelector('#g-code').value.trim(),b=e.target.querySelector('button');if(!c||b.disabled)return;b.disabled=true;
       const x=await mitCode(c);if(x==='ok'){location.reload();return}b.disabled=false;
       g.querySelector('#g-msg').textContent={invalid:'Der Code passt nicht oder gilt nicht mehr. Lass dir einfach einen neuen schicken.',slow_down:'Das waren viele Versuche. Probier es in einer Stunde noch mal.',voll:'Über diese Person sind gerade schon viele dazugekommen. Dein Konto wird von Hand freigeschaltet.'}[x]||'Das hat gerade nicht geklappt. Versuch es gleich noch mal.'});return}
   // Solange nichts verkauft wird, und in der Handy-App immer (Store-Regeln): keine Preise und keine Kauf-Links.
   // „Pausiert“ hebt nur die Verwaltung wieder auf. Dann auch nichts zum Kaufen zeigen, eine Zahlung würde nichts öffnen.
-  if(NAT||!(acc&&acc.live)||acc.status==='paused'){const g=await shell(`<h1>Dein Zugang</h1><p>Für dieses Konto ist Fluselo gerade nicht freigeschaltet. Deine Daten bleiben gespeichert.</p>${contact?'<p><small>Fragen? '+esc(contact)+'</small></p>':''}<button class="alt" id="g-re">Neu prüfen</button><button class="alt" id="g-out">Abmelden</button><button class="link" id="g-del">Konto löschen</button>${legal}`);
-    g.querySelector('#g-re').addEventListener('click',()=>location.reload());g.querySelector('#g-out').addEventListener('click',()=>window.fokusAccount.signOut());g.querySelector('#g-del').addEventListener('click',delUi);return}
+  if(NAT||!(acc&&acc.live)||acc.status==='paused'){const g=await shell(`<h1>Dein Zugang</h1><p>Für dieses Konto ist Fluselo gerade nicht freigeschaltet. Deine Daten bleiben gespeichert.</p>${contact?'<p><small>Fragen? '+esc(contact)+'</small></p>':''}<button class="alt" id="g-re">Neu prüfen</button><button class="alt" id="g-sup">Support schreiben</button><button class="alt" id="g-out">Abmelden</button><button class="link" id="g-del">Konto löschen</button>${legal}`);
+    g.querySelector('#g-re').addEventListener('click',()=>location.reload());g.querySelector('#g-sup').addEventListener('click',supportUi);g.querySelector('#g-out').addEventListener('click',()=>window.fokusAccount.signOut());g.querySelector('#g-del').addEventListener('click',delUi);return}
   const g=await shell(`<h1>Dein Zugang</h1><p>${acc.status==='trial'?'Deine Probezeit ist vorbei.':'Du hast gerade keinen aktiven Zugang.'} Wähl ein Paket, um weiterzumachen. Deine Daten bleiben gespeichert.</p>
    ${(plans||[]).filter(p=>p.price_cents>0).map(p=>`<div class="plan"><b>${esc(p.name)}</b><span class="price">${money(p.price_cents)} <small style="font-size:14px;font-weight:500">${BILL[p.billing]||''}</small></span><p>${esc(p.description)}</p>
      ${/^https:\/\//.test(p.checkout_url)?`<a class="buy" href="${esc(p.checkout_url)}${p.checkout_url.includes('?')?'&':'?'}prefilled_email=${encodeURIComponent(user&&user.email||'')}&client_reference_id=${encodeURIComponent(uid+'__'+p.id)}" target="_blank" rel="noopener">Buchen</a>`:'<p><small>Buchung bald möglich.</small></p>'}</div>`).join('')}
@@ -322,6 +324,17 @@ async function paywallUi(acc){
   g.querySelector('#g-re').addEventListener('click',()=>location.reload());
   g.querySelector('#g-out').addEventListener('click',()=>window.fokusAccount.signOut());
 }
+/* Support für alle, die (noch) nicht in die App dürfen: Tickets lesen und schreiben, ohne Anhänge */
+async function supportUi(){
+  const g=await shell(`<h1>Support</h1><p>Schreib kurz, was los ist. Das liest ein Mensch. Bitte keine Passwörter.</p><div id="g-sl"></div><form id="g-sf"><label>Deine Nachricht<textarea id="g-st" maxlength="3000" rows="5"></textarea></label><div class="msg" id="g-msg" role="status"></div><button type="submit">Abschicken</button></form><button class="alt" id="g-sz">Zurück</button>${legalKurz}`),
+    q=s=>g.querySelector(s),m=t=>{q('#g-msg').textContent=t};
+  const zeig=async()=>{const l=await window.fokusSupport.liste();q('#g-sl').innerHTML=l.map(t=>`<div class="plan"><b>Ticket ${+t.id}</b>${(t.texte||[]).map(x=>`<p style="white-space:pre-wrap;overflow-wrap:anywhere"><b>${x.team?'Support':'Du'}:</b> ${esc(x.text)}</p>`).join('')}</div>`).join('');l.filter(t=>t.neu).forEach(t=>window.fokusSupport.gelesen(t.id).catch(()=>{}));return l};
+  let L=zeig().catch(()=>[]);
+  q('#g-sz').addEventListener('click',()=>location.reload());
+  q('#g-sf').addEventListener('submit',async e=>{e.preventDefault();const b=e.target.querySelector('button'),t=q('#g-st').value.trim();if(!t||b.disabled)return;b.disabled=true;m('Einen Moment …');
+    // Läuft schon ein Gespräch, geht es dort weiter
+    try{const l=(await L).filter(x=>x.status!=='erledigt')[0];l?await window.fokusSupport.antwort(+l.id,t):await window.fokusSupport.neu('konto',t,'');q('#g-st').value='';m('Ist angekommen. Die Antwort steht dann hier, und du bekommst einen Hinweis per E-Mail.');L=zeig().catch(()=>[])}
+    catch(x){m(/zu viele/.test(x&&x.message||'')?'Für heute sind das genug Nachrichten. Morgen geht es weiter.':'Das hat gerade nicht geklappt. Versuch es gleich noch mal.')}b.disabled=false})}
 /* Konto löschen, auch für alle, die (noch) keinen Zugang haben */
 async function delUi(){const g=await shell(`<h1>Konto löschen</h1><p>Dein Konto wird sofort und endgültig gelöscht, mit allen Inhalten. Es gilt auch für DigiFit: Hast du dort Daten, sind sie danach ebenfalls weg.</p><label>Zum Bestätigen LÖSCHEN eintippen<input id="g-dw" type="text" autocomplete="off"></label><button id="g-dgo">Endgültig löschen</button><button class="alt" id="g-dno">Zurück</button><div class="msg" id="g-msg" role="status"></div>`);
   const m=t=>g.querySelector('#g-msg').textContent=t;g.querySelector('#g-dno').addEventListener('click',()=>location.reload());
@@ -442,7 +455,7 @@ window.fokusAccount={
   get kiLeer(){return kiLeer&&kiLeer.tag===new Date().toDateString()?kiLeer.grund:''},
   async kiSetzen(an){await kiSetzen(an);location.reload()},
   get isAdmin(){return !!(ACC&&ACC.admin)},
-  async signOut(){await abmelden();try{await caches.delete('wusel-ics')}catch{}try{['fokus.acc',KI_M,STIMME_M,'fokus.v1','fokus.v1.vor','fokus.v1.m','fokus.v1.mu','fokus.v1.sh',EINL_M,'wusel.push','wusel.pushask','wusel.calok','wusel.digifit.sum','fluselo.hilfe','fluselo.termine','fluselo.sanft','fluselo.entwurf'].forEach(k=>localStorage.removeItem(k))}catch{}location.reload()},
+  async signOut(){await abmelden();try{await caches.delete('wusel-ics')}catch{}try{['fokus.acc',KI_M,STIMME_M,'fokus.v1','fokus.v1.vor','fokus.v1.m','fokus.v1.mu','fokus.v1.sh',EINL_M,'wusel.push','wusel.pushask','wusel.calok','wusel.digifit.sum','fluselo.hilfe','fluselo.termine','fluselo.sanft','fluselo.entwurf','fluselo.ticket'].forEach(k=>localStorage.removeItem(k))}catch{}location.reload()},
   async cancel(){const {data:{session}}=await sb.auth.getSession();const r=await fetch(CFG.url+'/functions/v1/fokus-cancel',{method:'POST',headers:{'Content-Type':'application/json',apikey:CFG.key,Authorization:'Bearer '+(session&&session.access_token)},body:'{}'});const o=await r.json().catch(()=>({}));if(!r.ok)throw o;return o},
   async email(){const {data:{user}}=await sb.auth.getUser();return user&&user.email||''},
   async deleteMe(){return this.weg('fokus_delete_me',()=>sb.auth.updateUser({data:{consent:null}}))}, // die Zustimmung ist damit widerrufen
@@ -452,6 +465,17 @@ window.fokusAccount={
 };
 // KI-Antwort melden (supabase/fokus_meldungen.sql)
 window.fokusMelden=async(grund,text)=>{const {error}=await sb.from('fokus_reports').insert({uid,grund,text:String(text).slice(0,4000)});if(error)throw error};
+/* ---- Support-Tickets (supabase/fokus_support.sql) ---- */
+const ANH=()=>sb.storage.from('fokus-support'),ENDE={'image/png':'png','image/webp':'webp','video/mp4':'mp4','video/quicktime':'mov','video/webm':'webm'};
+window.fokusSupport={
+  liste:async()=>await rpc('fokus_tickets_mein')||[],
+  neu:(thema,text,geraet,dateien)=>rpc('fokus_ticket_neu',{p_thema:thema,p_text:text,p_geraet:geraet||'',p_dateien:dateien||[]}),
+  antwort:(id,text,dateien)=>rpc('fokus_ticket_antwort',{p_id:id,p_text:text,p_dateien:dateien||[]}),
+  gelesen:id=>rpc('fokus_ticket_gelesen',{p_id:id}),
+  async weg(t){const p=(t.texte||[]).flatMap(x=>x.dateien||[]);await rpc('fokus_ticket_weg',{p_id:+t.id});if(p.length)try{await ANH().remove(p)}catch{}}, // sonst räumt der Server nachts auf
+  async datei(blob){const p=uid+'/'+Date.now().toString(36)+Math.random().toString(36).slice(2,10)+'.'+(ENDE[blob.type]||'jpg');const {error}=await ANH().upload(p,blob,{contentType:blob.type});if(error)throw error;return p},
+  async links(p){const {data,error}=await ANH().createSignedUrls(p,3600);if(error)throw error;return Object.fromEntries((data||[]).filter(x=>x.signedUrl).map(x=>[x.path,x.signedUrl]))}
+};
 /* ---- Gemeinsame Aufgaben (supabase/fokus_gemeinsam.sql) ---- */
 const rpc=async(n,a)=>{const {data,error}=await sb.rpc(n,a);if(error)throw error;return data};
 window.fokusShared={

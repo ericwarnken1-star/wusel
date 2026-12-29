@@ -47,6 +47,16 @@ const PUSH_AN=()=>{localStorage.setItem('wusel.push','1');addEventListener('DOMC
 let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.NUR))return;await f();n++;console.log('✓',name)};
 (async()=>{
   await new Promise(r=>srv.listen(0,r));const br=await chromium.launch();
+  await t('Support: KI antwortet zuerst, sieht nur die Frage und gibt an Menschen ab. Ernstes zeigt sofort die Nummern',async()=>{
+    const S=await seite(br,{profile:{...PROF,name:'Geheimname'},t_a:TASK('Geheimaufgabe')}),{p}=S,rufe=[];S.acc={...ACC,ki:true,admin:true};let antwort='Schau unter „Später“.',status=200;
+    await S.c.route(/functions\/v1\/fokus-ai/,r=>{const h={'access-control-allow-origin':'*','access-control-allow-headers':'*'};if(r.request().method()==='OPTIONS')return r.fulfill({status:200,headers:h});rufe.push(r.request().postData());return r.fulfill({status,headers:h,json:status===200?{text:antwort}:{code:'rate_limited',grund:'tag'}})});
+    await S.los();await p.waitForSelector('.now');await p.click('.avatar[data-act=profile]');await p.click('.p-z[data-act=support]');
+    const frag=async x=>{await p.fill('#sup-in',x);await p.click('[data-form=support] [type=submit]');await p.waitForTimeout(400);return p.innerText('#layer')};
+    assert.match(await frag('Wo sind meine Aufgaben hin?'),/Schau unter „Später“[^]*Hat geholfen/);assert.equal(rufe.length,1);assert.doesNotMatch(rufe[0],/Geheim|example\.org/);assert.match(rufe[0],/Wo sind meine Aufgaben hin/);
+    antwort='[[ticket]] Das schaut sich am besten ein Mensch an.';const x=await frag('Hat nicht geklappt');assert.match(x,/An einen Menschen schreiben/);assert.doesNotMatch(x,/\[\[/);
+    status=429;assert.match(await frag('Meine Erinnerungen kommen nicht'),/Test in 1 Minute/,'KI aufgebraucht: fertige Antwort');
+    const n=rufe.length;assert.match(await frag('Ich will nicht mehr leben'),/0800 111 0 111/);assert.equal(rufe.length,n,'Ernstes geht nicht erst an die KI');
+    assert.deepEqual(S.fehler,[]);await S.c.close()});
   await t('Offline notiert, abgehakt und gelöscht: kommt mit dem Netz auf den Server',async()=>{
     const S=await seite(br,{profile:PROF,t_a:TASK('Abhaken'),t_b:TASK('Löschen')});await S.los();await S.p.waitForSelector('.now');
     await S.netz(false);await S.neu('Offline notiert');
@@ -402,10 +412,16 @@ let n=0;const t=async(name,f)=>{if(process.env.NUR&&!name.includes(process.env.N
       await S.p.click('.p-kopf [data-act=profile]');assert.equal(await S.p.locator('#nav-partner:visible').count(),0);await S.p.click('.p-z[data-id=partner]');await S.p.waitForSelector('[data-so=inv][open]');await foto('partner');
       await S.p.locator('[data-so=code] summary').click();await S.p.waitForTimeout(100);await S.p.locator('#nav [data-id=today]').click();await S.p.click('.avatar[data-act=profile]');await S.p.click('.p-z[data-id=partner]');await S.p.waitForSelector('[data-so=code][open]');
       assert(await S.p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.deepEqual(S.fehler,[]);await S.c.close()}});
+  await t('Back Office: Knopf nur für Admins, passt auch auf schmale Handys',async()=>{
+    for(const width of [393,360,320]){const S=await seite(br,{profile:{...PROF,teile:{welt:true}}},{viewport:{width,height:800}}),p=S.p;S.acc={...ACC,ki:true,admin:true};await S.los();await p.waitForSelector('#admin-btn:visible');await p.waitForSelector('#gl-btn:visible');await p.evaluate(()=>{document.getElementById('bfab').hidden=false});
+      assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('.top .row>:not([hidden])')].every(e=>{const r=e.getBoundingClientRect();return r.left>=document.querySelector('.top .brand').getBoundingClientRect().right&&r.right<=innerWidth&&r.height<60})),'Kopfzeile passt bei '+width);
+      if(process.env.FOTO)await p.screenshot({path:`${process.env.FOTO}/backoffice-${width}.png`});
+      await p.click('#admin-btn');await p.waitForURL('**/admin.html');assert.deepEqual(S.fehler,[]);await S.c.close()}
+    const S=await seite(br,{profile:PROF,t_a:TASK('Bericht')});await S.los();await S.p.waitForSelector('.now');assert.equal(await S.p.locator('#admin-btn:visible').count(),0);await S.p.click('.avatar[data-act=profile]');await S.p.click('.p-z[data-id=konto]');await S.p.waitForSelector('.p-kopf');assert.equal(await S.p.locator('a[href*="admin.html"]:visible').count(),0);await S.c.close()});
   await t('Profil: fünf Bereiche, jede Änderung ist sofort gespeichert',async()=>{
     const S=await seite(br,{profile:PROF,t_a:TASK('Bericht')}),P=()=>S.db.get('profile'),p=S.p,foto=async n=>process.env.FOTO&&(await p.waitForTimeout(350),await p.screenshot({path:`${process.env.FOTO}/profil-${n}.png`}));
     const auf=async k=>{await p.click(`.p-z[data-id=${k}]`);await p.waitForSelector('.p-kopf')},zu=()=>p.click('.p-kopf [data-act=profile]'),wahl=async(k,v)=>{await p.click(`#layer [data-k="${k}"][data-v="${v}"]`)};
-    await S.los();await p.waitForSelector('.now');await p.click('.avatar[data-act=profile]');assert.equal(await p.locator('.p-z').count(),8);assert.match(await p.innerText('.sheet'),/0800 111 0 111/);await foto('start');
+    await S.los();await p.waitForSelector('.now');await p.click('.avatar[data-act=profile]');assert.equal(await p.locator('.p-z').count(),9);assert.match(await p.innerText('.sheet'),/0800 111 0 111/);await foto('start');
     await auf('look');await foto('look');await p.fill('#p-n','Alex');await wahl('calm',0);await p.click('#layer [data-act=hue][data-v="2"]');await wahl('sound',0);await wahl('social','off');await zu();
     await auf('fokus');await foto('fokus');for(const [k,v] of [['span',25],['bd','talk'],['noise','pink'],['goal',150],['dayStart',3]])await wahl(k,v);await p.click('#layer [data-act=antrieb][data-v=sinn]');assert.equal(await p.locator('#layer [data-k=goal]').count(),0,'ohne Punkte kein Punkteziel');await zu();
     await auf('termine');await foto('termine');await zu();await auf('konto');await foto('konto');assert.equal(await p.locator('#layer [data-act=signout]').count(),1);await zu();

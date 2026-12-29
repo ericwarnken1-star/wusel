@@ -4,7 +4,7 @@
 (function(){
 const Cap=window.Capacitor;if(!Cap||!Cap.isNativePlatform())return;
 const P=n=>Cap.registerPlugin(n);
-const Notif=P('LocalNotifications'),Share=P('Share'),Files=P('Filesystem'),Web=P('Browser'),App=P('App'),Cal=P('CapacitorCalendar'),Sr=P('SpeechRecognition'),Tts=P('TextToSpeech'),Hap=P('Haptics'),Wach=P('KeepAwake');
+const Notif=P('LocalNotifications'),Share=P('Share'),Files=P('Filesystem'),Web=P('Browser'),App=P('App'),Cal=P('CapacitorCalendar'),Sr=P('SpeechRecognition'),Tts=P('TextToSpeech'),Hap=P('Haptics'),Wach=P('KeepAwake'),Jetzt=P('Jetzt');
 const ios=Cap.getPlatform()==='ios',WEB='https://fluselo.pages.dev/';
 
 /* ---- Erinnerungen: liegen nur auf dem Gerät, kein Push-Server ---- */
@@ -66,16 +66,17 @@ function dict(){
   const ende=reason=>{if(state==='idle')return;state='idle';clearTimeout(ab);clearTimeout(nach);clearTimeout(stumm);clearInterval(wacht);const t=text.trim();text='';if(t)emit('final',{text:t});emit('state',{state:'idle',reason:t||reason!=='stopped'?reason:'leer'});fertig.splice(0).forEach(f=>f())};
   // Nach dem Stopp kommt der fertige Text oft erst ein, zwei Sekunden später
   const schluss=()=>{if(state!=='listening')return;state='processing';clearTimeout(ab);clearTimeout(stumm);clearInterval(wacht);emit('state',{state});nach=setTimeout(()=>ende('stopped'),text?1200:2500)};
-  Sr.addListener('partialResults',d=>{const t=d&&d.matches&&d.matches[0];if(state==='idle'||!t)return;clearTimeout(stumm);text=t;emit('partial',{text:t});if(state==='processing'){clearTimeout(nach);nach=setTimeout(()=>ende('stopped'),300)}});
-  Sr.addListener('listeningState',d=>{if(d.status==='started')clearTimeout(stumm);if(d.status==='stopped')schluss()});
+  // Android hört nach ein paar Sekunden Stille selbst auf, aber nicht immer: Tippt man kurz nach dem Stoppen wieder oder hat es nur ein Knacken gehört,
+  // hört es manchmal gar nicht mehr auf. Kommt 15 Sekunden nichts Neues, hier aufhören, statt fast eine Minute „Ich höre zu“ zu zeigen.
+  const still=()=>{clearTimeout(stumm);if(!ios&&state==='listening')stumm=setTimeout(()=>{if(state==='listening'){Sr.stop().catch(()=>{});schluss()}},15e3)};
+  Sr.addListener('partialResults',d=>{const t=d&&d.matches&&d.matches[0];if(state==='idle'||!t)return;text=t;still();emit('partial',{text:t});if(state==='processing'){clearTimeout(nach);nach=setTimeout(()=>ende('stopped'),300)}});
+  Sr.addListener('listeningState',d=>{if(d.status==='started')still();if(d.status==='stopped')schluss()});
   return {
     async start(){
       const p=await Sr.requestPermissions();if(p.speechRecognition!=='granted')throw {code:'not_granted'};
       if(!(await Sr.available()).available)throw {code:'error'};
       text='';state='listening';emit('state',{state});ab=setTimeout(()=>this.stop(),55e3);
-      // Android hört nach ein paar Sekunden Stille selbst auf. Tippt man kurz nach dem Stoppen wieder, kommt manchmal gar nichts mehr,
-      // obwohl es angeblich noch zuhört. Dann hier aufhören, statt fast eine Minute „Ich höre zu“ zu zeigen.
-      if(!ios)stumm=setTimeout(()=>this.stop(),15e3);
+      still();
       // Hört Android nichts oder klappt etwas nicht, sagt es das nicht. Deshalb immer wieder nachsehen, ob es noch zuhört.
       Sr.start({language:'de-DE',partialResults:true,popup:false,maxResults:1}).then(()=>{if(!ios&&state==='listening')wacht=setInterval(()=>Sr.isListening().then(r=>{if(!r.listening)schluss()}).catch(()=>{}),700)},()=>ende('error'))},
     // Nicht auf Sr.stop warten: Auf Android antwortet es nie. Zweimal tippen hört sofort auf.
@@ -163,8 +164,29 @@ const termine={
       return e.isAllDay?{...o,tag:(ios?ort:utc)(e.startDate),bis:ios?ort(Math.max(e.endDate,e.startDate)+12*36e5):utc(Math.max(e.endDate,e.startDate+864e5))}:{...o,start:e.startDate,ende:Math.max(e.endDate,e.startDate)}})}
 };
 
+/* ---- Widget und Timer auf dem Sperrbildschirm: Der Stand bleibt auf dem Gerät. Android: Jetzt.java, iPhone: JetztPlugin.swift ---- */
+let jetztZu=false; // nach dem Abmelden nichts mehr hinschreiben
+const jetzt={
+  setze:async o=>{if(!jetztZu)await Jetzt.setze({json:JSON.stringify(o)})},
+  // Was im Widget angetippt wurde: [{art:'schritt'|'fokus',id,nr,t,at}]. Jede Tat kommt nur einmal.
+  taten:async()=>JSON.parse((await Jetzt.taten()).json||'[]'),
+  info:()=>Jetzt.info(),
+  anheften:async()=>!!(await Jetzt.anheften()).ok
+};
+Promise.resolve(Jetzt.addListener('tat',()=>{if(window.fluseloJetzt)window.fluseloJetzt()})).catch(()=>{});
+
+/* ---- Apple Watch: Stand hinschicken, Taten vom Handgelenk abholen (UhrBruecke.swift). Was die Taten bedeuten, weiß uhrTat in index.html. ---- */
+const Uhr=ios?P('Uhr'):null;
+if(Uhr)Uhr.addListener('tat',()=>{if(window.fluseloUhr)window.fluseloUhr()});
+const uhr=Uhr&&{
+  stand:async s=>{if(!jetztZu)await Uhr.stand({json:JSON.stringify(s)}).catch(()=>{})},
+  leeren:()=>Uhr.stand({json:'{"ab":true}',leeren:true}).catch(()=>{}),
+  holen:()=>Uhr.holen().then(r=>(r.taten||[]).map(x=>{try{return JSON.parse(x)}catch{return null}}).filter(x=>x&&x.id),()=>[]),
+  weg:ids=>Uhr.weg({ids}).catch(()=>{})
+};
+
 window.FLUSELO_NATIV={
-  ios,web:WEB,push,wach,termine,dict:dict(),tts:tts(),
+  ios,web:WEB,push,wach,termine,jetzt,uhr,dict:dict(),tts:tts(),
   // ev: {title,start,mins,rule,alarm} wie in index.html. Das Handy zeigt sein eigenes Kalender-Fenster.
   async kalender(ev){
     const TAG={MO:1,TU:2,WE:3,TH:4,FR:5,SA:6,SU:7},by=/BYDAY=([A-Z,]+)/.exec(ev.rule||''),bm=/BYMONTHDAY=([\d,]+)/.exec(ev.rule||'');
@@ -172,7 +194,7 @@ window.FLUSELO_NATIV={
     const r=await Cal.createEventWithPrompt({title:ev.title,startDate:ev.start,endDate:ev.start+ev.mins*6e4,...(ev.alarm!=null?{alerts:[-ev.alarm]}:{}),...(recurrence?{recurrence}:{})});
     return ios?!!(r&&r.id):true},
   // beim Abmelden: keine Aufgabentitel mehr auf dem Sperrbildschirm, auch nicht in Meldungen, die schon dastehen
-  abmelden(){termine.aus();seq(()=>Notif.removeAllDeliveredNotifications());return push.disable().catch(()=>{})},
+  abmelden(){termine.aus();jetztZu=true;if(uhr)uhr.leeren();Jetzt.weg().catch(()=>{});seq(()=>Notif.removeAllDeliveredNotifications());return push.disable().catch(()=>{})},
   // Android kommt nicht aus einem Store, deshalb schaut die App selbst nach einer neuen Version
   async neueVersion(){
     if(ios)return null;

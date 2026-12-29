@@ -24,6 +24,19 @@
 
         </activity>
 
+        <!-- Widget „Dein nächster Schritt“ -->
+        <receiver
+            android:name=".JetztWidget"
+            android:exported="false"
+            android:label="Dein nächster Schritt">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_jetzt" />
+        </receiver>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -50,6 +63,8 @@
     <!-- Erinnerungen sollen pünktlich kommen -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+    <!-- Fokus-Timer ab Android 16 auch oben in der Statusleiste -->
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
     <!-- Termine aus dem eigenen Kalender auf „Heute“ zeigen. Nur lesen, sie bleiben auf dem Gerät. -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <!-- Zettel fotografieren, Kamera-Mimik (bleibt auf dem Gerät) -->
