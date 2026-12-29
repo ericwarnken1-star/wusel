@@ -8,7 +8,7 @@ import WatchConnectivity
    Deshalb liegen die Taten hier, bis die Web-App sie abholt und mit weg() bestätigt. */
 final class UhrBruecke: NSObject, WCSessionDelegate {
     static let shared = UhrBruecke()
-    private let ablage = UserDefaults.standard, STAND = "fluselo.uhr.stand", TATEN = "fluselo.uhr.taten", BLICK = "fluselo.uhr.blick"
+    private let ablage = UserDefaults.standard, STAND = "fluselo.uhr.stand", TATEN = "fluselo.uhr.taten", BLICK = "fluselo.uhr.blick", AT = "fluselo.uhr.at"
     var neueTat: (() -> Void)?
 
     func starten() {
@@ -19,6 +19,8 @@ final class UhrBruecke: NSObject, WCSessionDelegate {
 
     // Alles, was die Ablage anfasst, läuft auf dem Haupt-Thread, WatchConnectivity meldet sich von woanders.
     func stand(_ json: String) {
+        // Der Zeitpunkt ordnet: Der Stand geht auf zwei Wegen raus, und der langsamere darf an der Uhr nichts Neueres überschreiben
+        if json != ablage.string(forKey: STAND) { ablage.set(max(ablage.double(forKey: AT) + 1, (Date().timeIntervalSince1970 * 1000).rounded()), forKey: AT) }
         ablage.set(json, forKey: STAND)
         schicken()
     }
@@ -27,18 +29,20 @@ final class UhrBruecke: NSObject, WCSessionDelegate {
         guard WCSession.isSupported() else { return }
         let s = WCSession.default
         guard s.activationState == .activated, s.isPaired, s.isWatchAppInstalled, let json = ablage.string(forKey: STAND) else { return }
-        do { try s.updateApplicationContext(["stand": json]) } catch { NSLog("Uhr: Stand ging nicht raus: %@", error.localizedDescription) }
+        let paket: [String: Any] = ["stand": json, "at": ablage.double(forKey: AT)]
+        do { try s.updateApplicationContext(paket) } catch { NSLog("Uhr: Stand ging nicht raus: %@", error.localizedDescription) }
         // Fluselo auf dem Zifferblatt: weckt die Uhr sofort. Davon gibt es rund 50 am Tag, deshalb nur, wenn dort etwas anderes stehen muss.
         guard s.isComplicationEnabled, s.remainingComplicationUserInfoTransfers > 0, let k = blick(json), k != ablage.string(forKey: BLICK) else { return }
         ablage.set(k, forKey: BLICK)
-        s.transferCurrentComplicationUserInfo(["stand": json])
+        s.transferCurrentComplicationUserInfo(paket)
     }
 
-    /// Was auf dem Zifferblatt zu sehen ist: erste Aufgabe, ihr nächster Schritt und der Timer
+    /// Was auf dem Zifferblatt zu sehen ist: erste Aufgabe, ihr nächster Schritt, spätere Termine und der Timer
     private func blick(_ json: String) -> String? {
         guard let o = try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any] else { return nil }
-        let a = (o["auf"] as? [[String: Any]])?.first, t = o["timer"] as? [String: Any]
-        let teile: [Any?] = [o["ab"], o["geheim"], a?["t"], (a?["sch"] as? [[String: Any]])?.first?["t"], a?["s"], t?["an"], t?["ende"]]
+        let auf = o["auf"] as? [[String: Any]] ?? [], a = auf.first, t = o["timer"] as? [String: Any]
+        let termine = auf.filter { $0["ab"] != nil }.map { "\($0["t"] ?? "") \($0["ab"] ?? "")" }.joined(separator: ",")
+        let teile: [Any?] = [o["ab"], o["bis"], o["geheim"], termine, a?["t"], (a?["sch"] as? [[String: Any]])?.first?["t"], a?["s"], t?["an"], t?["ende"]]
         return teile.map { $0.map { "\($0)" } ?? "-" }.joined(separator: "|")
     }
 

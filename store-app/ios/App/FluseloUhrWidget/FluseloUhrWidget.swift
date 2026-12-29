@@ -4,13 +4,13 @@ import WidgetKit
 struct Eintrag: TimelineEntry { let date: Date; let k: Kurz? }
 
 struct Zeitplan: TimelineProvider {
-    static let beispiel = Kurz(titel: "Wäsche waschen", schritt: "Den Wäschekorb holen", um: "", offen: 3, geheim: false, tag: "")
+    static let beispiel = Kurz(jetzt: .init(titel: "Wäsche waschen", schritt: "Den Wäschekorb holen", um: ""), termine: [], offen: 3, geheim: false)
     func placeholder(in context: Context) -> Eintrag { Eintrag(date: Date(), k: Self.beispiel) }
     func getSnapshot(in context: Context, completion: @escaping (Eintrag) -> Void) { completion(Eintrag(date: Date(), k: context.isPreview ? Self.beispiel : Kurz.lies())) }
     func getTimeline(in context: Context, completion: @escaping (Timeline<Eintrag>) -> Void) {
         let k = Kurz.lies(), jetzt = Date()
-        // Zweites Bild für den Moment, in dem der Timer abläuft
-        completion(Timeline(entries: ([jetzt] + [k?.endet].compactMap { $0 }.filter { $0 > jetzt }).map { Eintrag(date: $0, k: k) }, policy: .never))
+        // Weitere Bilder: Timer um, Termin dran, Tag vorbei
+        completion(Timeline(entries: ([jetzt] + (k?.wechsel(nach: jetzt) ?? [])).map { Eintrag(date: $0, k: k) }, policy: .never))
     }
 }
 
@@ -27,23 +27,28 @@ struct FluseloZifferblatt: Widget {
 struct Blick: View {
     let e: Eintrag
     @Environment(\.widgetFamily) private var art
-    private var endet: Date? { e.k?.endet.flatMap { $0 > e.date ? $0 : nil } }
+    private var bild: Kurz.Bild? { e.k?.bild(e.date) }
+    private var timer: Kurz.Timer? { if case .timer(let t) = bild { t } else { nil } }
     private var satz: String {
-        guard let k = e.k else { return "Fluselo öffnen" }
-        if k.offen == 0 { return "Gerade nichts offen" }
-        if k.geheim { return "Dein nächster Schritt wartet" }
-        return k.schritt.isEmpty ? k.titel : k.schritt
+        switch bild {
+        case nil: "Fluselo öffnen"
+        case .neuerTag: "Neuer Tag. Öffne Fluselo am iPhone."
+        case .nichts: "Gerade nichts offen"
+        case .geheim: "Dein nächster Schritt wartet"
+        case .sache(let a, _): a.schritt.isEmpty ? a.titel : a.schritt
+        case .timer(let t): t.titel
+        }
     }
 
     var body: some View {
         switch art {
         case .accessoryInline:
-            if let endet { Text("Fokus ") + Text(timerInterval: e.date...endet, countsDown: true) } else { Text(satz).privacySensitive() }
+            if let timer { Text(timer.pause ? "Pause " : "Fokus ") + zeit(timer) } else { Text(satz).privacySensitive() }
         case .accessoryCircular:
-            if let endet { ring(endet) } else { zahl }
+            if let timer { ring(timer) } else { zahl }
         case .accessoryCorner:
-            if let endet {
-                Image(systemName: "timer").font(.title2).widgetLabel { Text(timerInterval: e.date...endet, countsDown: true) }
+            if let timer {
+                Image(systemName: "timer").font(.title2).widgetLabel { zeit(timer) }
             } else {
                 Image(systemName: "checkmark.circle").font(.title2).widgetLabel { Text(satz).privacySensitive() }
             }
@@ -51,30 +56,35 @@ struct Blick: View {
         }
     }
 
-    private func ring(_ endet: Date) -> some View {
-        ProgressView(timerInterval: endet.addingTimeInterval(-(e.k?.ganz ?? 1500))...endet, countsDown: true, label: { Image(systemName: "timer") }, currentValueLabel: { Image(systemName: "timer") })
-            .progressViewStyle(.circular).widgetAccentable().accessibilityLabel("Fokus-Timer läuft")
+    private func zeit(_ t: Kurz.Timer) -> Text { Text(timerInterval: e.date...t.endet, countsDown: true) }
+
+    private func ring(_ t: Kurz.Timer) -> some View {
+        ProgressView(timerInterval: t.endet.addingTimeInterval(-t.ganz)...t.endet, countsDown: true, label: { Image(systemName: "timer") }, currentValueLabel: { Image(systemName: "timer") })
+            .progressViewStyle(.circular).widgetAccentable().accessibilityLabel(t.pause ? "Pause läuft" : "Fokus-Timer läuft")
     }
 
+    /// Eine Zahl gibt es nur, wenn sie stimmt: nicht ohne Stand und nicht mehr am nächsten Tag
     private var zahl: some View {
-        ZStack {
+        let n = bild == nil || bild == .neuerTag ? nil : e.k?.offen
+        return ZStack {
             AccessoryWidgetBackground()
             VStack(spacing: 0) {
-                Image(systemName: "checkmark").font(.caption.bold()).widgetAccentable()
-                Text("\(e.k?.offen ?? 0)").font(.title3.bold())
+                Image(systemName: "checkmark").font(n == nil ? .title3.bold() : .caption.bold()).widgetAccentable()
+                if let n { Text("\(n)").font(.title3.bold()) }
             }
-        }.accessibilityElement(children: .ignore).accessibilityLabel("Noch \(e.k?.offen ?? 0) offen")
+        }.accessibilityElement(children: .ignore).accessibilityLabel(n.map { "Noch \($0) offen" } ?? satz)
     }
 
     private var breit: some View {
         VStack(alignment: .leading, spacing: 1) {
-            if let endet {
-                Text(e.k?.titel.isEmpty == false ? e.k!.titel : "Fokus").font(.headline).lineLimit(1).widgetAccentable().privacySensitive()
-                Text(timerInterval: e.date...endet, countsDown: true).font(.title2.bold().monospacedDigit())
-            } else if let k = e.k, k.offen > 0, !k.geheim {
-                Text(k.um.isEmpty ? k.titel : k.um + " " + k.titel).font(.headline).lineLimit(1).widgetAccentable().privacySensitive()
-                Text(k.schritt.isEmpty ? "Jetzt dran" : k.schritt).font(.body).lineLimit(2).privacySensitive()
-            } else {
+            switch bild {
+            case .timer(let t):
+                Text(t.titel).font(.headline).lineLimit(1).widgetAccentable().privacySensitive()
+                zeit(t).font(.title2.bold().monospacedDigit())
+            case .sache(let a, let spaeter):
+                Text(a.um.isEmpty ? a.titel : a.um + " " + a.titel).font(.headline).lineLimit(1).widgetAccentable().privacySensitive()
+                Text(a.schritt.isEmpty ? (spaeter ? "Als Nächstes" : "Jetzt dran") : a.schritt).font(.body).lineLimit(2).privacySensitive()
+            default:
                 Text("Fluselo").font(.headline).widgetAccentable()
                 Text(satz).font(.body).lineLimit(2)
             }

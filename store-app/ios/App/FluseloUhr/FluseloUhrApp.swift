@@ -8,7 +8,7 @@ struct FluseloUhrApp: App {
     var body: some Scene {
         WindowGroup {
             Start().environmentObject(sp)
-                .onChange(of: phase) { _, p in if p != .active { sp.abschicken() } }
+                .onChange(of: phase) { _, p in if p == .active { sp.auffrischen() } else { sp.abschicken() } }
         }
         .backgroundTask(.watchConnectivity) { await Speicher.shared.imHintergrund() }
     }

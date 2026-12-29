@@ -7,15 +7,9 @@ enum Ton {
     static func farbe(_ c: Int) -> Color { [hex(0xFF6045), hex(0x6B80FF), hex(0x2CCB9B), hex(0xFFC933), hex(0xA68CFF)][((c % 5) + 5) % 5] }
 }
 
-extension Stand {
-    static var heute: String {
-        let k = Calendar.current.dateComponents([.year, .month, .day], from: Date())
-        return String(format: "%04d-%02d-%02d", k.year ?? 0, k.month ?? 0, k.day ?? 0)
-    }
-}
-
 struct Start: View {
     @EnvironmentObject var sp: Speicher
+    @Environment(\.isLuminanceReduced) private var liegt // Handgelenk unten, das Bild bleibt gedimmt stehen
     var body: some View {
         Group {
             if let s = sp.sicht, s.ab != true {
@@ -27,6 +21,8 @@ struct Start: View {
             }
         }
         .fontDesign(.rounded)
+        // „Nur ein Hinweis“ am iPhone gewählt: Dann liest auch hier niemand mit
+        .redacted(reason: liegt && sp.stand?.geheim == true ? .privacy : [])
         .overlay(alignment: .bottom) {
             if sp.rueck != nil {
                 Button { sp.zurueck() } label: { Label("Rückgängig", systemImage: "arrow.uturn.backward").font(.footnote.weight(.semibold)).padding(.horizontal, 14).frame(minHeight: 40).background(.white, in: Capsule()).foregroundStyle(Ton.dunkel) }
@@ -60,7 +56,7 @@ struct Heute: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 8) {
                         // Neuer Tag, iPhone noch nicht geöffnet: sagen, woher die Liste kommt, statt sie zu verstecken
-                        if let tag = s.tag, tag < Stand.heute { Text("Noch von gestern. Öffne Fluselo auf dem iPhone für heute.").font(.caption2).foregroundStyle(Ton.leise) }
+                        if s.vorbei(jetztMs()) { Text("Das war dein letzter Stand. Öffne Fluselo auf dem iPhone für heute.").font(.caption2).foregroundStyle(Ton.leise) }
                         Karte(a: jetzt)
                         if auf.count > 1 {
                             Text("Heute noch").font(.footnote.weight(.semibold)).foregroundStyle(Ton.leise).padding(.top, 10)
@@ -69,7 +65,7 @@ struct Heute: View {
                                     HStack(spacing: 8) {
                                         Capsule().fill(Ton.farbe(a.c)).frame(width: 4, height: 26).accessibilityHidden(true)
                                         VStack(alignment: .leading, spacing: 1) {
-                                            Text(a.t).font(.body).lineLimit(2)
+                                            Text(a.t).font(.body).lineLimit(2).privacySensitive()
                                             if let u = a.s, !u.isEmpty { Text(u + " Uhr").font(.caption2).foregroundStyle(Ton.leise) }
                                         }
                                         Spacer(minLength: 0)
@@ -107,13 +103,13 @@ struct Karte: View {
         let f = Ton.farbe(a.c)
         VStack(alignment: .leading, spacing: 6) {
             if let u = a.s, !u.isEmpty { Text(u + " Uhr").font(.footnote.weight(.semibold)).foregroundStyle(f) }
-            Text(a.t).font(.headline).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+            Text(a.t).font(.headline).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader).privacySensitive()
             if a.kauf == true {
                 ForEach(a.sch) { Haken(a: a, s: $0) }
             } else if let n = a.sch.first {
                 Haken(a: a, s: n)
             } else if let h = a.h, a.schon == 0 {
-                Text(h).font(.footnote).foregroundStyle(Ton.leise)
+                Text(h).font(.footnote).foregroundStyle(Ton.leise).privacySensitive()
             }
             if a.kauf != true {
                 Button { sp.tu(.start, a.id, t: a.t, s: a.sekunden) } label: { Label("Los, \(Int(a.sekunden / 60)) Min.", systemImage: "play.fill").frame(maxWidth: .infinity) }
@@ -132,7 +128,7 @@ struct Haken: View {
         Button { sp.tu(.schritt, a.id, i: s.i, t: s.t) } label: {
             HStack(spacing: 10) {
                 Circle().strokeBorder(Ton.farbe(a.c), lineWidth: 2.5).frame(width: 24, height: 24)
-                Text(s.t).font(.callout).multilineTextAlignment(.leading)
+                Text(s.t).font(.callout).multilineTextAlignment(.leading).privacySensitive()
                 Spacer(minLength: 0)
             }.padding(.horizontal, 10).padding(.vertical, 6).frame(minHeight: 44).background(Ton.karte, in: RoundedRectangle(cornerRadius: 14)).contentShape(Rectangle())
         }
@@ -178,7 +174,7 @@ struct FokusAnsicht: View {
                     Button { sp.tu(.stopp, lauf.auf) } label: { Image(systemName: "xmark").frame(maxWidth: .infinity) }.accessibilityLabel("Beenden")
                 }
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(lauf.t).font(.headline)
+                    Text(lauf.t).font(.headline).privacySensitive()
                     if let a = aufgabe, let n = schritt { Haken(a: a, s: n) }
                 }.frame(maxWidth: .infinity, alignment: .leading).padding(.top, 6)
             }.padding(.bottom, 44)
@@ -195,7 +191,7 @@ struct FokusAnsicht: View {
                 } else if aufgabe != nil {
                     Button { sp.tu(.fertig, lauf.auf) } label: { Label("Erledigt", systemImage: "checkmark").frame(maxWidth: .infinity) }.buttonStyle(.borderedProminent).tint(f).foregroundStyle(Ton.dunkel).fontWeight(.semibold)
                 }
-                Button(lauf.gef == true ? "Noch 5 Min." : "Noch 10 Min.") { sp.tu(.start, lauf.auf, t: lauf.t, s: lauf.gef == true ? 300 : 600) }
+                Button(lauf.pause == true ? "Weiter, 10 Min." : lauf.gef == true ? "Noch 5 Min." : "Noch 10 Min.") { sp.tu(.start, lauf.auf, t: lauf.t, s: lauf.gef == true ? 300 : 600) }
                 Button("Reicht für jetzt") { sp.tu(.stopp, lauf.auf) }
             }.frame(maxWidth: .infinity).padding(.bottom, 44)
         }
