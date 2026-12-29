@@ -8,7 +8,7 @@ function wuselFigur(wer) {
     return { M, img: {}, raw: {}, cache: {}, order: [], hol(ns) { return Promise.all(ns.filter(n => M.l[n]).map(n => da[n] || (da[n] = new Promise((ok, no) => { const i = new Image; i.onload = () => { this.img[n] = i; ok(); }; i.onerror = () => { delete da[n]; no(n); }; i.src = wuselPuppeOrt + wer + '/' + n + '.webp'; })))); } };
   }).catch(e => { delete wuselPuppeLager[wer]; throw e; }));
 }
-async function wuselPuppe(cv, wer, start) {
+async function wuselPuppe(cv, wer, start, bild) { // bild: nur ein Standbild, dann ohne Stufenbilder, das spart Zeit beim Start der App
   const F = await wuselFigur(wer), M = F.M, S = M.s, W = M.w, H = M.h, CX = 463, KN = M.kinn, HS = (M.kinn - M.scheitel) / 230, I = M.i;
   const opt = { premultipliedAlpha: true, alpha: true, antialias: true }, gl2 = cv.getContext('webgl2', opt), gl = gl2 || cv.getContext('webgl', opt);
   if (!gl) return null;
@@ -178,7 +178,7 @@ async function wuselPuppe(cv, wer, start) {
   const T = u => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t); for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b); return t; };
   const tM = T(1), tC = T(0), tT = T(0), tB = T(0), tH = T(0); 
   // Verkleinert ohne Treppchen: Stufenbilder (geht mit krummen Größen erst ab WebGL 2)
-  const stufen = t => { if (!gl2) return; gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.generateMipmap(gl.TEXTURE_2D); };
+  const stufen = t => { if (!gl2 || bild) return; gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.generateMipmap(gl.TEXTURE_2D); };
   const up = (t, u, src, pm) => { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, pm); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); stufen(); };
   const parts = [0, 1, 2, 3, 4, 5].map(() => ({ ib: gl.createBuffer(), n: 0, vs: [], pos: new Float32Array(N * 2) }));
   function cells() { // nur Netzfelder mit Bildinhalt rechnen

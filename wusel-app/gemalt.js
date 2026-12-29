@@ -108,7 +108,7 @@ async function knipsen(){
     await lade();
     while(offen.size){
       const [k,j]=offen.entries().next().value;
-      if(!foto||foto.wer!==j.wer){if(foto)foto.api.weg();foto=null;const cv=document.createElement('canvas'),api=await window.wuselPuppe(cv,j.wer,j.L);if(!api)throw 0;foto={wer:j.wer,cv,api}}else await foto.api.look(j.L);
+      if(!foto||foto.wer!==j.wer){if(foto)foto.api.weg();foto=null;const cv=document.createElement('canvas'),api=await window.wuselPuppe(cv,j.wer,j.L,true);if(!api)throw 0;foto={wer:j.wer,cv,api}}else await foto.api.look(j.L);
       const a=foto.api,kopf=j.art==='k',w=kopf?560:480,h=kopf?960:824;a.calm(true);a.size(w,h,(kopf?.62:.5),0);a.wach();for(let i=0;i<3;i++)a.step(.02);a.draw();
       let url;
       if(kopf){const c=document.createElement('canvas'),q=330*a.mass*(a.M.kinn-a.M.scheitel)/230;c.width=c.height=192;c.getContext('2d').drawImage(foto.cv,a.kopfOrt[0]-q/2,a.kopfOrt[1]-q*.5,q,q,0,0,192,192);url=c.toDataURL('image/webp',.86)}
