@@ -65,6 +65,13 @@ if(require.main===module)(async()=>{
       await s.p.locator('#nativ-recht button').click();assert.equal(await s.p.locator('#nativ-recht').count(),0);
       await s.p.click('#gate [data-zu=neu]');await s.p.fill('#g-mail','neu@example.org');await s.p.fill('#g-pw','geheim123');await s.p.check('#g-agb');await s.p.check('#g-art9');await s.p.click('#gate [type=submit]');await s.p.waitForTimeout(400);
       assert.deepEqual(s.fehler,[]);await s.c.close()});
+    await t(plat+': nichts zu Verkauf in Rechtstexten und Profil, Gesichtsdaten erklärt',async()=>{
+      const s=await seite(br,{plat,acc:MIT_KI,ja:true,items:[{id:'profile',kind:'profile',name:'Test',goal:3}]});await s.p.waitForSelector('#nav');
+      await s.p.waitForFunction(()=>!document.querySelector('#gate'));await s.p.evaluate(()=>{const b=document.createElement('button');b.dataset.act='profile';document.body.append(b);b.click();b.remove()});await s.p.waitForTimeout(600);
+      await s.p.getByText('Konto & Daten').click();await s.p.waitForTimeout(400);
+      const profil=await s.p.evaluate(()=>[...document.querySelectorAll('.sheet,dialog')].map(e=>e.textContent).join(' '));assert(/Mein Zugang\s*KI heute 0 von 40/.test(profil),'Profil: '+profil.slice(0,900));assert(!/Basis|Paket|Abo\b|aktiv bis/.test(profil));await s.foto('profil');
+      for(const f of ['agb','datenschutz','impressum']){const x=await s.p.evaluate(async f=>(await fetch(f+'.html')).text(),f);assert(!/Stripe|Paket|Probezeit|Preis|Abos|kündigen“|data-if="verkauf"/.test(x),f);if(f==='datenschutz')assert.match(x,/id="gesicht"[\s\S]*verlassen es nicht[\s\S]*never stored, never sent/)}
+      const hilfe=await s.p.evaluate(async()=>{const x=await(await fetch('support.js')).text();return [x.includes('FLUSELO_NATIV'),!!window.FLUSELO_NATIV]});assert.deepEqual(hilfe,[true,true]);assert.deepEqual(s.fehler,[]);await s.c.close()});
     await t(plat+': Back Office öffnet für Admins die Webseite',async()=>{
       const s=await seite(br,{plat,acc:{...OK,admin:true}});await s.p.waitForSelector('#admin-btn:visible');await s.p.waitForTimeout(500);await s.p.evaluate(()=>document.getElementById('admin-btn').click());await s.p.waitForTimeout(200);
       assert.deepEqual((await s.log()).filter(x=>x[0]==='Browser.open').map(x=>x[1].url),['https://fluselo.pages.dev/admin.html']);await s.foto('backoffice');assert.deepEqual(s.fehler,[]);await s.c.close()});

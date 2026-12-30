@@ -37,7 +37,7 @@ const FRAGEN=[
  {id:'sichern',f:'Meine Daten sichern',t:'konto',r:/sicher(n|ung)|backup|export|wiederherstell|kopie/,
   a:'Du kannst dir jederzeit eine Kopie holen.',s:[PROFIL,'Öffne „Konto & Daten“ und tippe auf „Sichern“.','Füg die Kopie irgendwo sicher ein, zum Beispiel in eine Notiz. Mit „Wiederherstellen“ holst du sie zurück.']},
  {id:'loeschen',f:'Konto löschen',t:'konto',r:/konto.{0,20}(lösch|weg|entfern)|(lösch|entfern).{0,20}konto|abmelden|kündig/,
-  a:'Das geht jederzeit, ohne dass du uns fragen musst.',s:[PROFIL,'Öffne „Konto & Daten“.','Dort findest du „Abmelden“ und „Konto löschen“. Löschen ist endgültig, hol dir vorher mit „Sichern“ eine Kopie. Hast du ein Abo, steht dort auch „Verträge hier kündigen“.']},
+  a:'Das geht jederzeit, ohne dass du uns fragen musst.',s:[PROFIL,'Öffne „Konto & Daten“.','Dort findest du „Abmelden“ und „Konto löschen“. Löschen ist endgültig, hol dir vorher mit „Sichern“ eine Kopie.'+(window.FLUSELO_NATIV?'':' Hast du ein Abo, steht dort auch „Verträge hier kündigen“.')]},
  {id:'daten',f:'Was passiert mit meinen Daten?',t:'konto',r:/datenschutz|dsgvo|privat|wer (sieht|kann|liest)|meine[nr]? daten/,
   a:'Sie liegen auf deinem Gerät und in einer Datenbank in der EU. Andere Nutzer kommen nicht an sie heran. Im Profil unter „Konto & Daten“ steht unter „Was mit deinen Daten passiert“ alles kurz erklärt.'}
 ];
