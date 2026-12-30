@@ -4915,7 +4915,9 @@ const gripHtml=t=>t.done?'':`<button class="grip" data-tid="${t.id}" aria-label=
 const ADMIN_URL=(NAT?NAT.web:'')+'admin.html';
 /* ---------- Konto, Zugang, Kündigung (nur in der eigenständigen Version) ---------- */
 const accLine=()=>{const A=window.fokusAccount&&window.fokusAccount.access;if(!A)return '';
-  if(A.admin)return 'Admin-Zugang';if(!A.live&&!A.ki)return NAT?'':'Fluselo ist für dich kostenlos.';const until=A.valid_until?new Date(A.valid_until).toLocaleDateString('de-DE'):'';
+  if(A.admin)return 'Admin-Zugang';if(!A.live&&!A.ki)return NAT?'':'Fluselo ist für dich kostenlos.';// Handy-App: nie Paket, Probezeit oder Laufzeit nennen, dort gibt es nichts zu kaufen (Apple 3.1.1)
+  if(NAT)return A.ki&&A.ai_per_day!=null?`KI heute ${A.ai_today|0} von ${A.ai_per_day}`:'';
+  const until=A.valid_until?new Date(A.valid_until).toLocaleDateString('de-DE'):'';
   return `${esc(A.plan_name||'Kein Paket')} · ${A.status==='trial'?'Probezeit':A.status==='active'?'aktiv':A.status==='paused'?'pausiert':'beendet'}${until?' bis '+until:''}${A.ai_per_day!=null?` · KI heute ${A.ai_today|0} von ${A.ai_per_day}`:''}`};
 function accountBlock(){
   const F=window.fokusAccount;if(!F||!F.signedIn)return '';

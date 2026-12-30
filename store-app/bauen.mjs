@@ -16,7 +16,9 @@ ersetze('index.html',[
 ]);
 // Rechtstexte ohne Navigation, sie öffnen sich in der App als Fenster
 for(const f of ['impressum.html','datenschutz.html','agb.html'])ersetze(f,[[/<nav>[\s\S]*?<\/nav>/,'']]);
-ersetze('agb.html',[[/<a href="preise\.html">Preisseite<\/a>/,'Webseite']]);
+// In der Handy-App gibt es nichts zu kaufen: Abschnitte zu Verkauf und Probezeit kommen gar nicht erst mit (Apple 3.1.1)
+for(const f of ['datenschutz.html','agb.html'])ersetze(f,[[/<(h2|p|div|li|span) data-if="(?:verkauf|trial)" hidden>[\s\S]*?<\/\1>|<div class="box" data-if="verkauf" hidden>[\s\S]*?<\/div>/g,'']]);
+for(const f of ['impressum.html','datenschutz.html','agb.html'])if(/data-if="(?:verkauf|trial)"|Stripe|Preis|Paket|Probezeit/.test(readFileSync(join(aus,f),'utf8')))throw new Error(f+': Text zu Verkauf in der Handy-App');
 const rest=['index.html','impressum.html','datenschutz.html','agb.html'].filter(f=>f!=='index.html'&&/preise\.html|vorteile\.html|installieren\.html/.test(readFileSync(join(aus,f),'utf8')));
 if(rest.length)throw new Error('Noch Links auf entfernte Seiten in '+rest);
 // Nur für test/erinnern-emulator.sh: plant beim ersten Start Probe-Erinnerungen
